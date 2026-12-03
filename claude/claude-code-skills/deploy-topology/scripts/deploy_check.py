@@ -14,6 +14,9 @@ decide, so the stage closes on facts.
               compose files, Dockerfiles, .git, tests and keys, and leaves no exception for .env.example.
   nginx       a client's nginx/: no <<…>> left, no `upstream` block, /etc/nginx/conf.d in no tmpfs of an image with a
               shell (rendered into /tmp).
+  network     nothing about a network built into an image: no literal 127.0.0.11 (Docker's DNS) in a client's nginx/,
+              a Dockerfile or the kit's build/; every proxy_pass goes to $backend_upstream, never a written address;
+              the resolver is ${NGINX_LOCAL_RESOLVERS}; no Dockerfile renders BACKEND_SERVICE at build time.
   code        no switched-off TLS check in the project's source; no public CDN in a client's index.html.
   env         the project's own env:check passes — deploy/prod.env.example, deploy.md's variables tables and
               .env.example equal the render of the config schema (npm run env:check, or scripts/env_doc.py
@@ -22,7 +25,15 @@ decide, so the stage closes on facts.
   release     release/<version>/ (the given version, else the newest) holds a .tar, DEPLOY.md, an .env.example,
               one openapi.yaml, build/ and scan/; every file name DEPLOY.md cites in backticks is in that folder;
               scripts/build-images.sh ends with the scan (scripts/trivy_images.py beside it) — a kit is never built
-              without one.
+              without one — at every level, and writes the summary (scripts/scan_summary.py); scan/ holds
+              trivy-<container>.json (no project, no tag) and summary.txt in the registry's form; build/ holds the
+              client's nginx/; a project with a first-administrators variable fills it by scripts/fill-kit-env.sh.
+  deploy-doc  DEPLOY.md (the kit's copy, else documentation/deploy/deploy.md): no word compose and no repository
+              path; the sections «Состав комплекта и проверки образов», «Что изменилось для развёртывания», «С <прошлая>
+              на <эта>»; with a frontend — BACKEND_SERVICE's full name (svc.cluster.local) and /health/ready through 8080.
+  env-file    deploy/prod.env.example and .env.example look as the registry's: `# ===== <block> =====`, one comment
+              line over each variable, pairs apart by an empty line, a description starting with a capital letter;
+              the frontend's BACKEND_SERVICE, BACKEND_PROTOCOL, SECURE_MODE marked [required].
 
 Exit 0 — clean; 1 — a line per problem. Run at deploy-topology's close (Before you finish). A parser of the compose
 shape this skill writes, not of all YAML: an unusual layout it cannot read is reported, never passed silently.
@@ -222,6 +233,109 @@ def check_nginx(root: Path, out: list) -> None:
             out.append(f"{rel}: нет templates/")
 
 
+DOCKER_DNS = "127.0.0.11"
+
+
+def nginx_folders(root: Path) -> list[Path]:
+    return [conf.parent for conf in [*root.glob("nginx/nginx.conf"), *root.glob("*/nginx/nginx.conf")]]
+
+
+def network_problems(label: str, text: str, nginx: bool) -> list[str]:
+    """What builds a network into an image: Docker's DNS, a written backend address, a build-time BACKEND_SERVICE."""
+    found = []
+    code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+    if DOCKER_DNS in text:
+        found.append(f"{label}: литерал {DOCKER_DNS} (DNS Docker) — в кластере его нет, /api/ ответит 502; DNS берётся "
+                     "из /etc/resolv.conf пода (images.md → Frontend image)")
+    if nginx:
+        for addr in re.findall(r"(?m)^\s*proxy_pass\s+([^;\s]+)", code):
+            if not addr.startswith("$"):
+                found.append(f"{label}: proxy_pass {addr} — адрес бэкенда зашит; только $backend_upstream из "
+                             "BACKEND_SERVICE (assets/nginx → upstream.conf.template)")
+        for value in re.findall(r"(?m)^\s*resolver\s+([^;]+);", code):
+            if "${NGINX_LOCAL_RESOLVERS}" not in value:
+                found.append(f"{label}: resolver {value.split()[0]} — DNS-сервер зашит; только ${{NGINX_LOCAL_RESOLVERS}}")
+    elif re.search(r"envsubst[^\n]*\$\{?BACKEND_SERVICE", code):
+        found.append(f"{label}: BACKEND_SERVICE подставляется при сборке — адрес бэкенда зашит в образ "
+                     "(images.md → Frontend image — without a shell)")
+    return found
+
+
+def check_network(root: Path, builds: list, out: list) -> None:
+    for folder in nginx_folders(root):
+        for f in sorted(p for p in folder.rglob("*") if p.is_file()):
+            out += network_problems(str(f.relative_to(root)), f.read_text(encoding="utf-8", errors="replace"), True)
+    dockerfiles = {(root / c / d).resolve() for c, d, _t in builds}
+    dockerfiles |= {p.resolve() for p in [*root.glob("*Dockerfile*"), *root.glob("*/*Dockerfile*")]
+                    if p.is_file() and not p.name.endswith(".dockerignore")}
+    for df in sorted(dockerfiles):
+        if df.exists() and df.is_relative_to(root):
+            out += network_problems(str(df.relative_to(root)), df.read_text(encoding="utf-8", errors="replace"), False)
+
+
+REPO_PATH = re.compile(r"(?<![\w/.-])(?:documentation|scripts|deploy|docker|backend|frontend|src|tests?|e2e)/[\w.<>/-]+")
+KIT_SECTIONS = ("### Состав комплекта и проверки образов", "## Что изменилось для развёртывания",
+                "## Обновление на новую версию")
+
+
+def deploy_doc_problems(label: str, text: str, frontend: bool) -> list[str]:
+    found = []
+    for i, line in enumerate(text.splitlines(), 1):
+        line = re.sub(r"<!--.*?-->", "", line)  # env:doc's markers name the schema's path; the reader never sees them
+        if re.search(r"compose", line, re.I):
+            found.append(f"{label}:{i}: упоминает Compose — получатель видит только комплект (deploy-doc.md → Files it names)")
+        for path in REPO_PATH.findall(re.sub(r"build/\S*", "", line)):
+            found.append(f"{label}:{i}: путь репозитория {path} — в комплекте его нет")
+    for heading in KIT_SECTIONS:
+        if not re.search(rf"(?m)^{re.escape(heading)}\s*$", text):
+            found.append(f"{label}: нет раздела «{heading.lstrip('# ')}» (deploy-doc.md → What it holds)")
+    if "## Обновление на новую версию" in text and not re.search(r"(?m)^### С \S+ на \S+", text):
+        found.append(f"{label}: в «Обновлении на новую версию» нет подраздела «### С <прошлая> на <эта>»")
+    if frontend:
+        if "svc.cluster.local" not in text:
+            found.append(f"{label}: не сказано, что в Kubernetes BACKEND_SERVICE — полное имя "
+                         "<сервис>.<namespace>.svc.cluster.local:<порт> (deploy-doc.md → Сеть и проверки)")
+        if not re.search(r"/health/ready[^\n]*8080|8080[^\n]*/health/ready", text):
+            found.append(f"{label}: нет проверки всего пути — GET /health/ready через frontend на 8080 отвечает 200")
+    return found
+
+
+ENV_FILES = ("deploy/prod.env.example", ".env.example")
+FRONTEND_REQUIRED = ("BACKEND_SERVICE", "BACKEND_PROTOCOL", "SECURE_MODE")
+
+
+def env_file_problems(label: str, text: str) -> list[str]:
+    """The registry's layout: blocks, one comment line over a variable, pairs apart, a capital letter."""
+    found = []
+    lines = text.splitlines()
+    if lines and not lines[0].startswith("# ===== "):
+        found.append(f"{label}: файл начинается не с блока «# ===== <имя> =====»")
+    for i, line in enumerate(lines):
+        if not re.match(r"[A-Z][A-Z0-9_]*=", line):
+            continue
+        name = line.split("=", 1)[0]
+        above = lines[i - 1] if i else ""
+        if not above.startswith("# ") or above.startswith("# ====="):
+            found.append(f"{label}: над {name} нет строки описания")
+            continue
+        if i >= 2 and lines[i - 2].strip():
+            found.append(f"{label}: перед описанием {name} нет пустой строки — пары разделены пустой строкой")
+        desc = re.sub(r"^# (\[required\] )?(\[secret\] )?", "", above)
+        if desc[:1].islower() and re.match(r"[а-яё]", desc[:1]):
+            found.append(f"{label}: описание {name} начинается со строчной — «{desc[:40]}…» (env-and-config-contract.md "
+                         "→ The layout of both files)")
+        if name in FRONTEND_REQUIRED and label.startswith("deploy/") and "[required]" not in above:
+            found.append(f"{label}: {name} без [required] — у frontend её задают явно, хотя у образа есть умолчание")
+    return found
+
+
+def check_env_files(root: Path, out: list) -> None:
+    for rel in ENV_FILES:
+        f = root / rel
+        if f.exists():
+            out += env_file_problems(rel, f.read_text(encoding="utf-8", errors="replace"))
+
+
 def check_code(root: Path, out: list) -> None:
     def walk(folder: Path):
         for item in folder.iterdir():
@@ -250,6 +364,20 @@ def check_release(root: Path, version: str | None, out: list) -> None:
                    "(images.md → Hand-over, пункт 6)")
     if build.exists() and not (root / "scripts" / "trivy_images.py").exists():
         out.append("scripts/trivy_images.py: нет — скопируйте из deploy-topology/scripts/")
+    if build.exists():
+        script = build.read_text(encoding="utf-8", errors="replace")
+        if "trivy_images.py" in script and "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" not in script:
+            out.append("scripts/build-images.sh: скан не всех уровней — --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL")
+        if "scan_summary.py" not in script:
+            out.append("scripts/build-images.sh не пишет scan/summary.txt — scripts/scan_summary.py после скана, и "
+                       "когда скан остановил сборку тоже (images.md → Hand-over, пункт 6)")
+        elif not (root / "scripts" / "scan_summary.py").exists():
+            out.append("scripts/scan_summary.py: нет — скопируйте из deploy-topology/scripts/")
+        kit_env = root / "deploy" / "prod.env.example"
+        admin = re.search(r"(?m)^(\w*ADMIN\w*)=", kit_env.read_text(encoding="utf-8")) if kit_env.exists() else None
+        if admin and "fill-kit-env.sh" not in script:
+            out.append(f"scripts/build-images.sh: {admin.group(1)} не вписывается в файл комплекта — "
+                       "scripts/fill-kit-env.sh (deploy-topology/assets/, images.md → Hand-over, пункт 4)")
     rel = root / "release"
     if not rel.is_dir():
         out.append("release/: нет папки релиза — её собирает scripts/build-images.sh")
@@ -269,8 +397,23 @@ def check_release(root: Path, version: str | None, out: list) -> None:
             out.append(f"release/{v}: нет {need}")
     if not list((folder / "build").glob("*Dockerfile")):
         out.append(f"release/{v}/build: нет Dockerfile образов — их копирует scripts/build-images.sh")
-    if not list((folder / "scan").glob("trivy-*.json")):
+    reports = list((folder / "scan").glob("trivy-*.json"))
+    if not reports:
         out.append(f"release/{v}/scan: нет отчётов сканера — trivy_images.py <tar> release/{v}/scan")
+    for r in reports:
+        if not re.fullmatch(r"trivy-[a-z0-9]+\.json", r.name):
+            out.append(f"release/{v}/scan/{r.name}: отчёт называется по контейнеру — trivy-backend.json, "
+                       "trivy-frontend.json, без имени проекта и тега")
+    summary = folder / "scan" / "summary.txt"
+    if reports and not summary.exists():
+        out.append(f"release/{v}/scan: нет summary.txt — scripts/scan_summary.py")
+    elif summary.exists() and not summary.read_text(encoding="utf-8").startswith(f"Проверка образов комплекта {v} — "):
+        out.append(f"release/{v}/scan/summary.txt: не в виде эталона — первая строка «Проверка образов комплекта {v} — <дата>»")
+    if nginx_folders(root) and not list((folder / "build").rglob("nginx.conf")):
+        out.append(f"release/{v}/build: нет настройки nginx фронта — build/frontend/nginx/")
+    for f in sorted(p for p in (folder / "build").rglob("*") if p.is_file()):
+        out += network_problems(str(f.relative_to(root)), f.read_text(encoding="utf-8", errors="replace"),
+                                "nginx" in f.parts)
     if not any(n.endswith(".env.example") for n in names):
         out.append(f"release/{v}: нет <project>.env.example")
     deploy = folder / "DEPLOY.md"
@@ -279,6 +422,18 @@ def check_release(root: Path, version: str | None, out: list) -> None:
         for n in sorted(cited - names):
             if not (root / n).exists() or n.startswith(("docker-compose.", ".env")):
                 out.append(f"release/{v}/DEPLOY.md: называет `{n}`, а в папке релиза его нет")
+
+
+def check_deploy_doc(root: Path, version: str | None, out: list) -> None:
+    rel = root / "release"
+    vs = sorted((p.name for p in rel.iterdir() if p.is_dir() and re.fullmatch(r"\d+(\.\d+)*", p.name)),
+                key=lambda v: [int(x) for x in v.split(".")]) if rel.is_dir() else []
+    v = version or (vs[-1] if vs else None)
+    kit = rel / v / "DEPLOY.md" if v else None
+    doc = kit if kit and kit.exists() else root / "documentation" / "deploy" / "deploy.md"
+    if doc.exists():
+        out += deploy_doc_problems(str(doc.relative_to(root)), doc.read_text(encoding="utf-8", errors="replace"),
+                                   bool(nginx_folders(root)))
 
 
 def env_check_command(root: Path) -> tuple[list[str], Path] | None:
@@ -342,8 +497,11 @@ def main() -> None:
     builds = check_compose(root, out)
     check_images(root, builds, out)
     check_nginx(root, out)
+    check_network(root, builds, out)
     check_code(root, out)
     check_release(root, version, out)
+    check_deploy_doc(root, version, out)
+    check_env_files(root, out)
     check_env(root, out)
     for line in out:
         print("✗", line)

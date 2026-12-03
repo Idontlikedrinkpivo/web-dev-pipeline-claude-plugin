@@ -72,6 +72,18 @@
         proxy_set_header X-Request-ID $request_id;
     }
 
+    # Готовность backend через этот вход — проверка всего пути после развёртывания (200 — nginx нашёл backend).
+    # Только этот путь: /health/live и /metrics остаются внутри кластера. Пробы frontend — /_healthz на 8081, не он.
+    location = /health/ready {
+        proxy_pass $backend_upstream;
+        include <<CONF_DIR>>/backend-${BACKEND_PROTOCOL}.conf;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        access_log off;
+    }
+
     # Статические файлы с хешами (JS, CSS, изображения, шрифты) - долгое кэширование
     location ~* \.(mjs|js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|otf)$ {
         expires 1y;

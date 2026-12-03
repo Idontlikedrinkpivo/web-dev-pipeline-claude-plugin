@@ -148,11 +148,11 @@ missing. This file decides order, not whether an input is present.
 
 ## Service version
 
-One number, `MAJOR.MINOR.PATCH`, names the release: the manifest's
-`version`, the folder `documentation/plans/<version>/`, the branch
-`iteration/<version>`, and the tag `v<version>` that closes the iteration.
-MAJOR is the owner's call on a big new capability; MINOR and PATCH are
-computed from the iteration's typed changes.
+One number, `MAJOR.MINOR.PATCH`, names the release: the manifest's `version`, the folder
+`documentation/plans/<version>/`, the branch `iteration/<version>`, and the tag `v<version>` that closes the
+iteration. MAJOR is the owner's call on a big new capability; MINOR and PATCH are computed from the iteration's typed
+changes; a kit rebuilt with other behaviour after the hand-over or the tag is a new number, at least PATCH
+(`references/service-version.md` → A rebuilt kit).
 
 **The iteration opens at its first stage that commits anything or writes
 into `plans/`** (`brainstorm` on its document, else usually `srs-writer`);

@@ -74,7 +74,8 @@ from the rows: `✅` and `⏭ пропущено: не запускался` cou
 `отложено`, `в отчёт` (P2/P3).
 
 `deploy-topology` adds a section «Образы» when it scans the built images
-(Step 8): image, HIGH/CRITICAL count, what the base image update fixes.
+(Step 8): image, the CRITICAL and HIGH count (the lower levels are in `scan/summary.txt`), what the base image
+update fixes.
 
 A re-audit after a fix plan rewrites the verdict line and the rows it
 re-ran, marks fixed findings `✅ готово: <commit>`, and keeps the rest. This

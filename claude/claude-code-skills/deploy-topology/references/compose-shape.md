@@ -445,20 +445,26 @@ CI instead of shipping:
   `/tmp` in `tmpfs`, `ALL` in `cap_drop`, `no-new-privileges:true` in
   `security_opt`, and no `user:`; `migrate` and `backend` have
   different `DATABASE_URL`s, neither with the database image's superuser.
-- With a client: no `<<…>>` placeholder is left in `nginx/`, and its only
-  uncommented `proxy_pass` is under `location /api/` (the backend's
-  `/health/*` and `/metrics` stay off the entry point), that `proxy_pass` names a variable, and no `upstream {`
-  block is left: a name resolved once at the start kills the container when the backend is not up. With a shell,
-  `frontend`'s healthcheck reaches `:8081/_healthz` and its environment
+- With a client: no `<<…>>` placeholder is left in `nginx/`, and its uncommented `proxy_pass` lines sit only under
+  `location /api/` and `location = /health/ready` (the backend's `/health/live` and `/metrics` stay off the entry
+  point), every one is `proxy_pass $backend_upstream` — never a written address — and no `upstream {` block is left:
+  a name resolved once at the start kills the container when the backend is not up. No `127.0.0.11` anywhere in
+  `nginx/` or the Dockerfiles, and the `resolver` is `${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off`. With a shell (the
+  default), `frontend`'s healthcheck reaches `:8081/_healthz` and its environment
   sets `BACKEND_SERVICE`, `BACKEND_PROTOCOL`, `SECURE_MODE`, `LOG_LEVEL` and `TRUSTED_PROXY_CIDR`, its Dockerfile
-  sets `NGINX_ENVSUBST_OUTPUT_DIR=/tmp` and the defaults of `MAX_BODY_SIZE`, `CLIENT_TIMEOUT` and `BACKEND_TIMEOUT`,
-  and `/etc/nginx/conf.d` is in no `tmpfs`; without
-  one, it has neither and its Dockerfile renders the templates at build.
+  sets `NGINX_ENVSUBST_OUTPUT_DIR=/tmp`, `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` and the defaults of `BACKEND_SERVICE`,
+  `BACKEND_PROTOCOL`, `SECURE_MODE`, `MAX_BODY_SIZE`, `CLIENT_TIMEOUT` and `BACKEND_TIMEOUT`, and `/etc/nginx/conf.d`
+  is in no `tmpfs`; without one (the owner's decision), it has neither, its Dockerfile renders every template but
+  `upstream.conf` at build, and the stand mounts `docker/nginx/upstream.conf`.
 - `scripts/build-images.sh` runs the project's env:check before its first
   `docker` call and before it copies `deploy/prod.env.example`, passes `--platform "$PLATFORM"` and both `--build-arg`s, saves to
   `release/<APP_VERSION>/<project>-<APP_VERSION>.tar`, and puts
   `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (bundled when
-  the contract is split) and `build/` beside it.
+  the contract is split) and `build/` (with the client's `nginx/`) beside it; scans with
+  `--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` and runs `scripts/scan_summary.py` whatever the scan's exit; with a
+  first-administrators variable, runs `scripts/fill-kit-env.sh` on the kit's copy. A test runs that script on a
+  temporary kit file and `.env.dev.local`: the line is filled, the output is `admins: 2 from .env.dev.local` and holds
+  no address, `deploy/prod.env.example` is unchanged; with no value the placeholder stays and a `warn:` is printed.
 - Every Dockerfile's final stage sets `APP_VERSION` and `CI_COMMIT_SHORT_SHA` from build arguments.
 - `documentation/deploy/deploy.md` agrees with the schema (its variables
   tables are env:doc's render), the kit file `deploy/prod.env.example` and

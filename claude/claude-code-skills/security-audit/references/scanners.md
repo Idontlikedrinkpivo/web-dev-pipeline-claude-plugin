@@ -107,10 +107,12 @@ The built images exist only in `deploy-topology` Step 8, so the image scan
 runs there, over the images named in the release tar:
 
 ```bash
-python3 <plugin>/deploy-topology/scripts/trivy_images.py release/<version>/<project>-<version>.tar "$OUT" --severity HIGH,CRITICAL
+python3 <plugin>/deploy-topology/scripts/trivy_images.py release/<version>/<project>-<version>.tar "$OUT" --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+python3 <plugin>/deploy-topology/scripts/scan_summary.py "$OUT" <version>
 ```
 
-It writes one `$OUT/trivy-<image>.json` per image. The script keeps the
+It writes one report per image, named by its container — `$OUT/trivy-backend.json`, `$OUT/trivy-frontend.json` —
+at every level, as the registry's kit; `scan_summary.py` adds `$OUT/summary.txt`. The script keeps the
 `pipeline-trivy-cache` volume and scans by image name through the docker
 socket, because `trivy image --input` over a multi-image archive gives
 nothing and no error — a false «0 findings». An empty report is a failed scan.

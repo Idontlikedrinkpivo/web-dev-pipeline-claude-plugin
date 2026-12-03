@@ -21,7 +21,10 @@ each extra one is a fact the operators must check and nobody asked for. What eve
 - **The SQL migrations at their repository path** — the backend image carries
   `documentation/db/migrations/`, the one place migrations live, not a copy in the code tree.
 - **A tag with the app version and the build date**, nginx's upload size and timeouts from the SRS NFRs,
-  and a variant without a shell when the project chose one.
+  and a backend without a shell when the project chose one.
+- **Nothing about the network built in** — the frontend's nginx takes the backend's address from `BACKEND_SERVICE`
+  and its DNS servers from the pod's `/etc/resolv.conf` at every start; one image runs in Compose and in Kubernetes
+  alike, and an «adapted image for the cluster» is never built.
 
 Contents:
 
@@ -36,7 +39,8 @@ Contents:
 - `.dockerignore`
 - Healthchecks through the runtime
 - Frontend image — the reference (SPA)
-- Frontend image — without a shell
+- Frontend image — without a shell (only on the owner's decision)
+- The images' smoke
 - Version, date, tag
 - Architecture
 - Hand-over: one tar and the release folder
@@ -51,7 +55,7 @@ One image per container of the architecture (foundation §1 «Состав
 |---|---|---|---|---|
 | Backend API (and its `migrate` one-shot — same image, other command), TypeScript | `<project>-backend` | `node:<pinned>-alpine` | `gcr.io/distroless/nodejs<major>-debian<N>:nonroot`, built on `node:<pinned>-<codename>-slim` of the same Debian branch | 1000 / 65532 |
 | Backend API, Python | `<project>-backend` | `python:<pinned>-slim` | `gcr.io/distroless/cc-debian<N>:nonroot` with a uv-managed CPython from a build stage on the same branch | 10001 / 65532 |
-| SPA client (React + Vite) | `<project>-frontend` | `nginxinc/nginx-unprivileged:<version>-alpine-slim` | an nginx image with no shell, by digest (e.g. `cgr.dev/chainguard/nginx`) | 101 / 65532 |
+| SPA client (React + Vite) | `<project>-frontend` | `nginxinc/nginx-unprivileged:<version>-alpine-slim` by digest — whatever the answer | only on the owner's direct decision about the frontend (below): an nginx image with no shell, by digest (e.g. `cgr.dev/chainguard/nginx`) | 101 / 65532 |
 | SSR client (Next.js) | `<project>-frontend` | `node:<pinned>-alpine` with `output: "standalone"`, shaped like the backend; no nginx | the backend's distroless Node shape | 1000 / 65532 |
 
 No client in the architecture → only the backend image. `<project>` is the
@@ -79,12 +83,13 @@ Dockerfiles, per `pipeline` → `references/question-format.md`:
 ```text
 **Вопрос 1 из M. Образы с оболочкой или без**
 
-В образе без оболочки нет `sh`, утилит и пакетного менеджера: зайти в
-контейнер командой `docker exec … sh` нельзя, зато сканер находит в нём
-меньше уязвимостей, а платформы с правилом «образ без оболочки» его
-принимают. Приложение работает одинаково, а настройки фронта задаются
-переменными только в образе с оболочкой; без неё это смонтированный файл
-(`distroless` — образ только с рантаймом: Node или Python, без утилит ОС).
+Речь об образе backend. В образе без оболочки нет `sh`, утилит и пакетного
+менеджера: зайти в контейнер командой `docker exec … sh` нельзя, зато сканер
+находит в нём меньше уязвимостей, а платформы с правилом «образ без оболочки»
+его принимают. Приложение работает одинаково (`distroless` — образ только с
+рантаймом: Node или Python, без утилит ОС). Образ фронта остаётся с оболочкой
+в обоих случаях: только так nginx берёт адрес бэкенда и DNS из переменных и
+из настроек пода.
 
   A. Без оболочки — distroless; проверки делает сам рантайм или кластер.
   B. С оболочкой — alpine / slim; тоже без root и с защитой контейнера. (рекомендую)
@@ -100,7 +105,37 @@ B is the default recommendation: a platform's preflight often lists an image thr
 «<платформа, куда уходит сервис, требует образ без оболочки>», only when the user or their platform's requirements
 say so. Write the answer into the progress
 file's Step 2 row at once («Образ: с оболочкой»), and into the card in
-Step 8 («Образ: с оболочкой» | «Образ: без оболочки»).
+Step 8 («Образ: с оболочкой» | «Образ: backend без оболочки, frontend с оболочкой»).
+
+**The frontend keeps its shell, whatever the answer** — the executor never picks the shell-less frontend itself.
+Its entrypoint renders the nginx templates at the container's start: the backend's address from `BACKEND_SERVICE`,
+the DNS servers from the pod's `/etc/resolv.conf`. A shell-less nginx renders nothing at start, so the network is
+either built in (Docker's DNS `127.0.0.11` and `backend:<port>` — exactly what broke a cluster: pods Ready, static
+files served, `/api/*` 502, and the probes, each asking its own container, saw nothing; dashboard 1.2.0) or mounted
+by the operators. Only when the owner's own words ask for it about the frontend («фронт тоже без оболочки», a
+platform rule naming every image) — one more question, with the warning:
+
+```text
+**Вопрос 1 из M. Образ фронта без оболочки**
+
+Образ nginx без оболочки не читает переменные окружения: в кластере адрес
+бэкенда, DNS-сервер, сеть прокси и лимиты не задаются переменными — эксплуатация
+монтирует файл `/etc/nginx/conf.d/upstream.conf` (DEPLOY.md даст его образец), и
+без этого файла фронт не стартует. Один и тот же образ останется для Compose и
+Kubernetes, но настройка станет файлом, а не переменными.
+
+  A. Фронт с оболочкой — настройка переменными, как у backend. (рекомендую)
+  B. Фронт без оболочки — эксплуатация монтирует `upstream.conf`.
+
+Рекомендую A: <почему — правило платформы, если оно есть, и цена файла для эксплуатации>.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+B goes into the card's «Образ» row («frontend без оболочки — настройка файлом `upstream.conf`») and the progress row.
+In no variant does an image carry `127.0.0.11` or a backend's address: `deploy_check.py` finds the literal in
+`frontend/nginx/`, the Dockerfiles and the kit's `build/`, and a `proxy_pass` with an address in place of
+`$backend_upstream`; `image_preflight.py contents` finds it inside the built image.
 
 ## Checking a tag
 
@@ -411,8 +446,11 @@ RUN npm ci
 COPY . .
 RUN npm run build                                  # → /app/dist
 
-FROM nginxinc/nginx-unprivileged:<version>-alpine-slim
-ENV NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+FROM nginxinc/nginx-unprivileged:<version>-alpine-slim@sha256:<digest>
+# The entrypoint renders templates/*.template into /tmp at every start, from the environment; the DNS servers come
+# from the container's /etc/resolv.conf (Docker's in Compose, the cluster's in Kubernetes). Below are only defaults.
+ENV NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 NGINX_ENTRYPOINT_QUIET_LOGS=1 \
+    BACKEND_SERVICE=backend:<app-port> BACKEND_PROTOCOL=http SECURE_MODE=plain \
     LOG_LEVEL=notice TRUSTED_PROXY_CIDR=127.0.0.1/32 \
     MAX_BODY_SIZE=<from the NFR> CLIENT_TIMEOUT=<from the NFR> BACKEND_TIMEOUT=<from the NFR>
 COPY nginx/ /etc/nginx/
@@ -432,7 +470,7 @@ write-time values filled:
 | Placeholder | File | Value |
 |---|---|---|
 | `<<SERVICE>>` | `nginx.conf`, three log formats | `<project>-frontend` |
-| `<<CONF_DIR>>` | `nginx.conf`, `default`, `plain`, `secure`, `runtime` templates | `/tmp` with a shell (rendered at start); `/etc/nginx/conf.d` without one (rendered at build) |
+| `<<CONF_DIR>>` | `nginx.conf`, `default`, `plain`, `secure`, `runtime` templates | `/tmp` (rendered at start); `/etc/nginx/conf.d` only in the shell-less variant the owner chose (rendered at build) |
 
 The Dockerfile's `ENV` holds the defaults of the three limits, from foundation §1 «Решения по NFR»: `MAX_BODY_SIZE`
 from the NFR for the largest upload (`4G`), `CLIENT_TIMEOUT` from the longest client request or upload (`600s`),
@@ -461,17 +499,24 @@ environment and `/tmp` is the only path it writes:
 - `/api/` is proxied to the backend on the same origin, with the
   forwarding, `X-Request-ID` and `X-Correlation-ID` headers. The SPA calls
   relative `/api/...` URLs; no CORS, no build-time API host.
-- **The backend is looked up per request.** `upstream.conf` holds the address in a variable and a `resolver`
-  (`NGINX_LOCAL_RESOLVERS`, read from the container's own `resolv.conf`), never an `upstream` block, which
-  resolves once at the start: nginx would die when the backend is not up yet and would keep a dead address after
-  the backend is recreated. A backend that is down gives 502 on `/api/`; the container and the static files keep
-  working.
+- **The backend is looked up per request.** `upstream.conf` holds the address in a variable
+  (`map … $backend_upstream` from `BACKEND_SERVICE`, every `proxy_pass $backend_upstream`) and
+  `resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;` — the servers of the container's own `resolv.conf`
+  (`NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1`): Docker's DNS in Compose, the Cluster DNS in Kubernetes. Never an `upstream`
+  block, which resolves once at the start: nginx would die when the backend is not up yet and would keep a dead
+  address after the backend is recreated. A backend that is down gives 502 on `/api/`; the container and the static
+  files keep working. `dnsPolicy`, `dnsConfig` or a manifest edit cannot fix a DNS server built into the image —
+  that is why none is.
+- **In Kubernetes `BACKEND_SERVICE` is the full name** `<service>.<namespace>.svc.cluster.local:<port>`: nginx's own
+  DNS client does not apply the search domains of `resolv.conf`, so a short name does not resolve even when both
+  Services sit in one namespace. The schema's description of the variable, DEPLOY.md and the kit file say so.
 - `X-Forwarded-Proto` passes on what the proxy in front said, so the backend knows the client came over TLS.
-- **Only `/api/` reaches the backend.** Its service endpoints —
-  `/health/live`, `/health/ready`, `/metrics` — sit outside `/api/`, so
-  the entry point never exposes them: a request for `/metrics` there gets
-  the SPA's `index.html`. The cluster reaches them on the backend's own
-  port. Do not add a `location` that proxies them.
+- **Only `/api/` and `= /health/ready` reach the backend.** `/health/ready` through the frontend on 8080 is the
+  check of the whole path after a deployment — 200 means nginx found the backend by its name and the backend its
+  database; the frontend's probes stay on `/_healthz` (8081), which never asks the backend, so a probe on this path
+  would restart a frontend that is not at fault. `/health/live` and `/metrics` stay inside: a request for
+  `/metrics` there gets the SPA's `index.html`, and the cluster reaches them on the backend's own port. Do not add
+  a `location` for them.
 - `X-Request-ID` carries nginx's own `$request_id`, which its access log
   records too; the backend logs it as `request_id`, so one id follows a
   request through both logs.
@@ -488,11 +533,13 @@ environment and `/tmp` is the only path it writes:
 - Stop: the image's signal is SIGQUIT, a graceful stop bounded by `worker_shutdown_timeout 25s`; SIGTERM also ends
   it with code 0, at once.
 
-## Frontend image — without a shell
+## Frontend image — without a shell (only on the owner's decision)
 
-A shell-less nginx has no entrypoint script to render templates at start,
-so the templates are rendered at build time, in a stage that only lends its
-`envsubst`:
+Built only after the owner's B to «Образ фронта без оболочки» (Shell or no shell). A shell-less nginx has no
+entrypoint script to render templates at start, so the templates that do not depend on the network are rendered at
+build time, in a stage that only lends its `envsubst`. `upstream.conf` — the backend's address, the DNS server, the
+proxy's network, the limits — is **not in the image at all**: it is always a mounted file, so nothing about a network
+is built in and the image fails to start without it rather than calling a wrong address.
 
 ```dockerfile
 FROM node:<pinned>-alpine AS build
@@ -502,19 +549,13 @@ RUN npm ci
 COPY . .
 RUN npm run build                                  # → /app/dist
 
-FROM nginxinc/nginx-unprivileged:<version>-alpine-slim AS config   # only for envsubst; nothing of it ships
-ARG BACKEND_SERVICE=backend:<app-port>
+FROM nginxinc/nginx-unprivileged:<version>-alpine-slim@sha256:<digest> AS config   # only for envsubst; nothing of it ships
 ARG BACKEND_PROTOCOL=http
 ARG SECURE_MODE=plain
 ARG LOG_LEVEL=notice
-ARG TRUSTED_PROXY_CIDR=127.0.0.1/32
-ARG NGINX_LOCAL_RESOLVERS=127.0.0.11               # Docker's DNS: the compose stand; a cluster mounts its own upstream.conf
-ARG MAX_BODY_SIZE=<from the NFR>
-ARG CLIENT_TIMEOUT=<from the NFR>
-ARG BACKEND_TIMEOUT=<from the NFR>
 COPY nginx/templates/ /tmp/templates/
-RUN mkdir -p /tmp/conf.d && for t in /tmp/templates/*.template; do \
-      envsubst '${BACKEND_SERVICE} ${BACKEND_PROTOCOL} ${SECURE_MODE} ${LOG_LEVEL} ${TRUSTED_PROXY_CIDR} ${NGINX_LOCAL_RESOLVERS} ${MAX_BODY_SIZE} ${CLIENT_TIMEOUT} ${BACKEND_TIMEOUT}' \
+RUN rm /tmp/templates/upstream.conf.template && mkdir -p /tmp/conf.d && for t in /tmp/templates/*.template; do \
+      envsubst '${BACKEND_PROTOCOL} ${SECURE_MODE} ${LOG_LEVEL}' \
         < "$t" > "/tmp/conf.d/$(basename "$t" .template)"; \
     done
 
@@ -532,17 +573,59 @@ EXPOSE 8080
   `$host` and the rest stay as they are.
 - The base's `ENTRYPOINT`/`CMD` stay when `docker image inspect` shows
   nginx in the foreground reading `/etc/nginx/nginx.conf`; otherwise set
-  `CMD` to that. Prove the built image once:
-  `docker run --rm --read-only --tmpfs /tmp <project>-frontend:<tag> -t`
-  (nginx's config test, through its entrypoint) — it fails on a missing
-  `mime.types` or include.
-- **What depends on the environment comes as a mounted file.** A shell-less image reads no variables, so in a
-  cluster the operators mount `/etc/nginx/conf.d/upstream.conf`: its DNS server, the backend's full name, the
-  proxy's network and the limits (DEPLOY.md gives the file). Built in are only the compose stand's values. TLS inside the
-  container (`SECURE_MODE=secure`) needs a rebuild with that build argument.
+  `CMD` to that. Prove the built image once with a mounted `upstream.conf`:
+  `docker run --rm --read-only --tmpfs /tmp -v "$PWD/docker/nginx/upstream.conf:/etc/nginx/conf.d/upstream.conf:ro" <project>-frontend:<tag> -t`
+  (nginx's config test, through its entrypoint) — it fails on a missing `mime.types` or include.
+- **Everything that depends on the network is the mounted `/etc/nginx/conf.d/upstream.conf`.** The test and dev stands
+  mount `docker/nginx/upstream.conf` (the stand's file: Docker's DNS and `backend:<app-port>`; it never enters the
+  image or the kit); in a cluster the operators mount their own — the Cluster DNS, the backend's full name, the
+  proxy's network, the limits (DEPLOY.md gives the file, `deploy-doc.md`). TLS inside the container
+  (`SECURE_MODE=secure`) needs a rebuild with that build argument.
 - Only `/tmp` needs to be writable (the config is already in the image).
   No compose healthcheck (table above); `frontend`'s compose
   `environment:` holds no `BACKEND_*` / `SECURE_MODE`.
+
+## The images' smoke
+
+`scripts/image-smoke.sh [TAG]` — the project's own script, run by CI's image job and once in Step 8 before the hand-over.
+The probes cannot catch a frontend that does not reach its backend — each asks its own container — so the smoke asks
+through the frontend, as a user does. It starts PostgreSQL, the one-shot `migrate`, `backend` and `frontend` hardened
+(`--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true`) on a network of their own, sends its
+requests from a container of the backend image (its runtime is the HTTP client), removes everything on exit, and
+checks at least:
+
+1. **frontend before backend** — `frontend` starts alone: `/_healthz` on 8081 answers, `/` serves the SPA, `/api/…`
+   answers 502 at once; then `backend` starts and `/health/ready` through the frontend on 8080 turns 200 without
+   restarting nginx (the per-request lookup).
+2. **another DNS server and the full name** — on Docker's default bridge network, where `resolv.conf` has no Docker
+   DNS, a frontend started with `--dns <a small DNS server>` and `BACKEND_SERVICE=<name>.test:<another port>` (a full
+   name, a port other than the app's) reaches an echo server only that DNS server knows: the rendered `resolver` is
+   that server, `resolv.conf` does not name Docker's DNS, and the DNS server's log shows the query.
+3. **after the backend stops** — `/api/…` answers 502 or 504 within 10 s, the SPA is still served; both containers
+   stop on `docker stop` with exit code 0 within the grace period; every log line is JSON.
+
+The core of part 2, in a POSIX shell (the full sample — dashboard's `scripts/image-smoke.sh` — adds the client-address
+checks):
+
+```sh
+# A DNS server that knows one name: <name> -> the echo server (A, TTL 5 s); any other — NXDOMAIN. Runs in the backend
+# image's Python, so the script needs nothing but the docker CLI.
+docker run -d --name "$ECHO" $HARDENED --entrypoint python "$BACKEND" -c '<HTTPServer on 0.0.0.0:9000 echoing the path>'
+ECHO_IP=$(docker inspect "$ECHO" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+docker run -d --name "$DNS" --user 0 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE --entrypoint python \
+  "$BACKEND" -c '<UDP :53 — A record for argv[1] → argv[2]>' echo.smoke.test "$ECHO_IP"
+DNS_IP=$(docker inspect "$DNS" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+
+docker run -d --name "$WEB2" $HARDENED --dns "$DNS_IP" -e BACKEND_SERVICE=echo.smoke.test:9000 "$FRONTEND"
+docker exec "$WEB2" grep -q '^nameserver 127\.0\.0\.11' /etc/resolv.conf && fail "resolv.conf names Docker's DNS"
+docker exec "$WEB2" grep -q "^resolver $DNS_IP " /tmp/upstream.conf || fail "the rendered resolver is not $DNS_IP"
+# a request through the frontend reaches the echo server: 200 and the path it sent
+docker run --rm $HARDENED --entrypoint python "$BACKEND" -c '<GET http://<WEB2 address>:8080/api/whoami → 200, path /api/whoami>'
+docker logs "$DNS" 2>&1 | grep -q '^echo.smoke.test 1 True' || fail "the DNS server was never asked"
+```
+
+A shell-less frontend (the owner's B) runs parts 1–3 with an `upstream.conf` mounted for each case instead of `-e` and
+`--dns`. No Docker here — the script is written and CI runs it; the report says the smoke did not run locally.
 
 ## Version, date, tag
 
@@ -554,6 +637,12 @@ EXPOSE 8080
   share it.
 - Tag: `<APP_VERSION>-<YYYYMMDD-HHMM>`, e.g. `1.4.0-20261004-0936`.
   Never `latest`.
+- **A rebuilt kit that behaves differently is a new version.** Once a release was handed over or tagged
+  `v<version>`, a change of what the operators run — a variable, nginx's config, the kit's files, a command — raises
+  the number by at least PATCH (`pipeline` → `references/service-version.md` → A rebuilt kit). Only a rebuild for the
+  base packages alone (security updates) keeps the version, with one line in DEPLOY.md's «Что изменилось для
+  развёртывания». The dashboard's 1.2.0 was rebuilt with a new nginx under the same number, the tag's date the only
+  difference; the operators took the new kit for the old one and debugged November's image.
 
 ## Architecture
 
@@ -607,8 +696,23 @@ Images are handed over as one file, never pushed to a registry. Write
    - `documentation/operations/operations.md`, when it exists →
      `OPERATIONS.md` (`operations-doc`);
    - each Dockerfile and its `.dockerignore` → `build/<backend|frontend>.Dockerfile`,
-     `build/<backend|frontend>.dockerignore`: what the images were built from, and DEPLOY.md's «Сборка образа»
-     says how;
+     `build/<backend|frontend>.dockerignore`, and the client's `nginx/` → `build/frontend/nginx/`: what the images
+     were built from, and DEPLOY.md's «Сборка образа» says how;
+   - the first administrators into the kit's variables file — `scripts/fill-kit-env.sh`, copied from this skill's
+     `assets/` with its `VAR=` line set to the schema's name for them (`ADMIN_EMAILS`); only when the schema has such
+     a variable:
+
+     ```bash
+     cp deploy/prod.env.example "release/$APP_VERSION/<project>.env.example"
+     sh scripts/fill-kit-env.sh "release/$APP_VERSION/<project>.env.example" .
+     ```
+
+     The value comes from the environment variable, else from its line in `.env.dev.local`; quotes and the spaces
+     around commas go. No value — the placeholder stays and a `warn:` line is printed; a value with `|`, `&` or `\`
+     stops the build. `deploy/prod.env.example` in git never changes. The addresses are personal data: the script
+     prints only `admins: N from <source>`, never an address. The closing report and the script's last lines say
+     where they came from; from `.env.dev.local` it adds «это список стенда dev; для прода задайте
+     `ADMIN_EMAILS=… make build-images`» — a user once did not recognise the list as the dev stand's;
 5. checks the folder against `DEPLOY.md`, so an operator never gets an
    instruction for a file they do not have. A file name is a backtick span
    with no space or `/` that ends in a known extension — a logger name
@@ -623,20 +727,48 @@ Images are handed over as one file, never pushed to a registry. Write
    done
    [ "$missing" -eq 0 ] || exit 1
    ```
-6. scans the images it saved — `scripts/trivy_images.py`, copied into the project from `deploy-topology/scripts/`
-   (it is not the project's own code); a kit is not finished before its scan, and a separate step got forgotten (2026-11-23):
+6. scans the images it saved at every level — `scripts/trivy_images.py` and `scripts/scan_summary.py`, both copied
+   into the project from `deploy-topology/scripts/` as they are (they are not the project's own code; the summary
+   imports the scanner's image and cache from the first); a kit is not finished before its scan, and a separate step
+   got forgotten (2026-11-23):
 
    ```bash
    if [ "${SKIP_SCAN:-0}" = 1 ]; then
      echo "СКАН ПРОПУЩЕН (SKIP_SCAN=1): в release/$APP_VERSION/scan нет отчётов — комплект не готов к передаче" >&2
    else
+     scan=0
      python3 scripts/trivy_images.py "release/$APP_VERSION/<project>-$APP_VERSION.tar" "release/$APP_VERSION/scan" \
-       || { echo "скан не пройден — комплект не передаётся (images.md → What stops the hand-over)" >&2; exit 2; }
+       --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL || scan=$?
+     python3 scripts/scan_summary.py "release/$APP_VERSION/scan" "$APP_VERSION" || true   # written when the scan stopped too
+     [ "$scan" -eq 0 ] || { echo "скан не пройден — комплект не передаётся (images.md → What stops the hand-over)" >&2; exit 2; }
    fi
    ```
-   A failed scan (exit 1) and a CRITICAL or a secret (exit 2) both fail the script; HIGH is printed and passes;
-7. prints the folder, the tar size, both image names with tags and the
-   platform.
+   The reports are `scan/trivy-backend.json` and `scan/trivy-frontend.json` — named by the container, without the
+   project or the tag — and full, every level, as the registry's kit; `scan/summary.txt` (below) counts them. A failed
+   scan (exit 1) and a CRITICAL or a secret (exit 2) both fail the script; HIGH and lower are listed and pass;
+7. prints the folder, the tar size, both image names with tags, the platform, and where the administrators came from
+   (`fill-kit-env.sh`'s line, with the dev-stand note).
+
+**`scan/summary.txt`** — `scan_summary.py`'s, in the registry's form; the operators read it before the JSON:
+
+```text
+Проверка образов комплекта 2.3.3 — 2026-11-23
+Сканер: Trivy 0.76.2, база уязвимостей от 2026-11-23 07:04 UTC; проверки: уязвимости (пакеты ОС и Node.js) и секреты.
+
+ai-initiatives-backend:2.3.3-20261123-1234  (alpine 3.24.2, 18 пакетов ОС, 232 пакета Node.js)
+  уязвимостей: 0 (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0); секретов: 0
+ai-initiatives-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
+  уязвимостей: 0 (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0); секретов: 0
+
+Полные отчёты: trivy-backend.json, trivy-frontend.json.
+```
+
+- The database's date is `VulnerabilityDB.UpdatedAt` of `trivy version --format json`, in the same trivy image with
+  the same cache the scan used; the packages are one more call per image, `trivy image … --list-all-pkgs
+  --skip-db-update`, the OS is the report's `Metadata.OS`.
+- The language follows the packages' type: `python-pkg` → Python, `node-pkg` → Node.js; Russian plural forms (пакет,
+  пакета, пакетов); the image names padded to the longest.
+- «без уровня N» is added after LOW only when N > 0.
 
 The file name carries the version so the releases sit side by side and an
 older one is still there for a rollback; a rebuild of the same version

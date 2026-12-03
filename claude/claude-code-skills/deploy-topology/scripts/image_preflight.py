@@ -8,7 +8,8 @@
   contents   needs no shell in the image: lists it with `docker export`. Checks the numeric non-root USER, the
              version in the environment, and that the app's own folders hold no compose file, .env*, Dockerfile,
              test, document, client source, key or working config (migrations are runtime and stay). In the static
-             files of a client, no link to a public CDN.
+             files of a client, no link to a public CDN. Nothing about a network built in: no 127.0.0.11 (Docker's
+             DNS) in the image's environment or under /etc/nginx, no proxy_pass to a written address there.
   stand      brings the test compose file up as its own project under UID 5000 (read-only root, no capabilities —
              as the file already says) and checks: every app service starts; with the database stopped, liveness is
              200, readiness 503, a restarted backend stays up; the frontend starts with no backend and /metrics is
@@ -32,6 +33,7 @@ import urllib.request
 from pathlib import Path
 
 FOREIGN_UID = "5000:5000"
+DOCKER_DNS = "127.0.0.11"
 SKIP_TREES = ("node_modules/", ".venv/", "site-packages/", "/python/")
 FORBIDDEN = [
     (re.compile(r"(^|/)docker-compose[^/]*\.ya?ml$"), "compose-файл"),
@@ -74,6 +76,9 @@ def check_image(image: str, out: list[str]) -> None:
     env = dict(e.split("=", 1) for e in config.get("Env") or [] if "=" in e)
     if env.get("APP_VERSION", "dev") == "dev" or env.get("CI_COMMIT_SHORT_SHA", "unknown") == "unknown":
         out.append(f"{image}: в окружении образа нет APP_VERSION и CI_COMMIT_SHORT_SHA — соберите через build-images.sh")
+    for key, value in env.items():
+        if DOCKER_DNS in value:
+            out.append(f"{image}: {key}={value} — DNS Docker зашит в образ; в кластере его нет (images.md → Frontend image)")
     workdir = (config.get("WorkingDir") or "").strip("/")
     created = run(["docker", "create", image])
     if created.returncode != 0:
@@ -87,6 +92,13 @@ def check_image(image: str, out: list[str]) -> None:
             with tarfile.open(fileobj=tmp) as tar:
                 for member in tar:
                     name = member.name.lstrip("./")
+                    if member.isfile() and name.startswith("etc/nginx/"):
+                        handle = tar.extractfile(member)
+                        text = (handle.read() if handle else b"").decode("utf-8", "replace")
+                        if DOCKER_DNS in text:
+                            out.append(f"{image}: /{name} — литерал {DOCKER_DNS}: DNS Docker зашит в образ")
+                        for addr in re.findall(r"(?m)^\s*proxy_pass\s+([^;\s$][^;\s]*)", text):
+                            out.append(f"{image}: /{name} — proxy_pass {addr}: адрес бэкенда зашит в образ")
                     if not member.isfile() or not own_path(name, workdir):
                         continue
                     relative = name[len(workdir) + 1:] if workdir and name.startswith(workdir + "/") else name

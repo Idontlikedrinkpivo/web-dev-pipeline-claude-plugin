@@ -5,8 +5,8 @@ Contents:
 - Where it lives — the source in `documentation/deploy/`, the hand-over copy.
 - What it holds — the template of `deploy.md`, section by section: Карточка сервиса, Контейнеры, Порядок
   запуска, Сеть и проверки, Ресурсы, Масштабирование, Переменные, Внешние зависимости, Для DBA, Логи, Метрики,
-  Остановка, Безопасность пода, Трассировка, Состояние и тома, Первый запуск, Сборка образа, Обновление на новую
-  версию; then probe
+  Остановка, Безопасность пода, Трассировка, Состояние и тома, Первый запуск, Сборка образа (with «Состав комплекта и
+  проверки образов»), Что изменилось для развёртывания, Обновление на новую версию (with «С <прошлая> на <эта>»); then probe
   timings, secrets and the files it may name.
 - The stand's proof (Step 7b) — the service check in the container, measuring resources.
 - The variables file — `deploy/prod.env.example`, rendered from the schema; `<project>.env.example` in the kit.
@@ -18,8 +18,8 @@ Step 7 while writing its sync test, and in Step 7b for the stand's proof
 
 The operators receive one folder per release: the image archive,
 `DEPLOY.md`, the variables file `<project>.env.example`, the API contract
-`openapi.yaml`, `build/` (the Dockerfiles and `.dockerignore`), `scan/` (the
-scanner's reports), and `OPERATIONS.md` when the operations document exists.
+`openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore` and the frontend's nginx config), `scan/` (the
+scanner's two reports and `summary.txt`), and `OPERATIONS.md` when the operations document exists.
 The repository has no prod compose file and no prod `.local` file: the
 operators run the images their own way (their orchestrator, their secrets
 store), so they need the facts written down. So `DEPLOY.md` names no file
@@ -70,9 +70,15 @@ comes from this project's files.
 Комплект: `<project>-<версия>.tar` (образы `<project>-backend:<тег>`,
 `<project>-frontend:<тег>`), этот файл, `<project>.env.example` —
 переменные прода с пометками, `openapi.yaml` — контракт API, папка `build/` — Dockerfile и
-.dockerignore каждого образа, папка `scan/` — отчёты сканера уязвимостей и секретов.
+.dockerignore каждого образа и настройка nginx (`build/frontend/nginx/`), папка `scan/` — отчёты сканера
+уязвимостей и секретов `trivy-backend.json`, `trivy-frontend.json` и их итог `summary.txt` (раздел «Сборка образа»).
 
 Загрузка образов: `docker load -i <project>-<версия>.tar`
+
+Куда проксировать `/api/`, nginx во `frontend` берёт из `BACKEND_SERVICE`: при старте контейнера значение
+подставляется в настройку nginx, DNS-серверы — из `/etc/resolv.conf` пода. В Kubernetes — полное имя, например
+`BACKEND_SERVICE=backend.<namespace>.svc.cluster.local:3000`: короткое имя nginx не найдёт. Пересобирать образ не
+нужно (раздел «Сеть и проверки»).
 
 ## Карточка сервиса
 
@@ -84,9 +90,9 @@ comes from this project's files.
 | Версия | `APP_VERSION`, `CI_COMMIT_SHORT_SHA` в окружении образа; метрика `app_build_info` у backend |
 | Пользователь | backend и migrate — UID 1000, frontend — UID 101; root не нужен; работают и под другим UID (проверено под 5000) |
 | Порты | backend 3000 — API, проверки, метрики; frontend 8080 — вход, 8081 — его проверка |
-| Проверки | backend: живость `GET /health/live`, готовность `GET /health/ready`; frontend: `GET /_healthz` на 8081 |
+| Проверки | backend: живость `GET /health/live`, готовность `GET /health/ready`; frontend: `GET /_healthz` на 8081; весь путь — `GET /health/ready` через frontend на 8080 |
 | Метрики | `GET /metrics` на backend:3000, формат Prometheus |
-| Переменные | раздел «Переменные»; образец — `<project>.env.example` |
+| Переменные | раздел «Переменные»; образец — `<project>.env.example`; у frontend `BACKEND_SERVICE`, `BACKEND_PROTOCOL`, `SECURE_MODE` задайте явно, в Kubernetes `BACKEND_SERVICE` — полным DNS-именем |
 | Ресурсы | backend: 100m и 128Mi, лимит памяти 256Mi; frontend: 50m и 64Mi, лимит 64Mi (замерено 2026-10-23) |
 | Зависимости | PostgreSQL 17, S3-совместимое хранилище, почтовый сервис — раздел «Внешние зависимости» |
 | Масштабирование | backend и frontend — можно несколько реплик; компонентов в одном экземпляре нет — раздел «Масштабирование» |
@@ -122,10 +128,20 @@ comes from this project's files.
 с таймаутом 2 с, поэтому таймаут пробы — 3 с. Проверка запуска (startup) не нужна: backend готов
 через 3 с (раздел «Ресурсы»).
 
-Наружу публикуется только `frontend:8080`. Служебные пути backend — `/health/live`, `/health/ready`,
-`/metrics` — доступны только внутри кластера на порту 3000: `frontend` проксирует к бэкенду лишь
-`/api/`. TLS и внешний прокси перед `frontend` — на стороне эксплуатации; `frontend` работает по
-HTTP, а адрес бэкенда получает из `BACKEND_SERVICE` и ищет его при каждом запросе.
+Пробы `frontend` (`/_healthz` на 8081) проверяют только nginx, бэкенд они не проверяют: поды могут быть Ready,
+а `/api/` — отвечать 502. После развёртывания проверьте весь путь: `GET /health/ready` через `frontend` на 8080
+отвечает 200. Ответ 502 — nginx не нашёл `backend`: проверьте `BACKEND_SERVICE`. Пробы `frontend` на этот путь не
+ставьте: при недоступном `backend` они перезапустят `frontend`, который не виноват.
+
+Куда проксировать `/api/`, nginx берёт из `BACKEND_SERVICE`: при старте контейнера значение подставляется в
+настройку nginx, DNS-серверы — из `/etc/resolv.conf` пода. В Kubernetes — полное имя
+`BACKEND_SERVICE=backend.<namespace>.svc.cluster.local:3000`: DNS-клиент nginx не применяет домены поиска, и
+короткое имя не разрешится, даже если оба Service в одном namespace. Пересобирать образ не нужно. Имя ищется
+при каждом запросе (кеш 10 с), поэтому `frontend` можно запускать раньше `backend`.
+
+Наружу публикуется только `frontend:8080`. Служебные пути backend `/health/live` и `/metrics` доступны только
+внутри кластера на порту 3000; через `frontend` проходят `/api/` и `/health/ready`. TLS и внешний прокси перед
+`frontend` — на стороне эксплуатации; `frontend` работает по HTTP.
 
 Отдельного служебного порта у backend нет: проверки и метрики на порту приложения. Поэтому порт 3000
 в ingress не публикуется; наружу выходит только `frontend:8080`.
@@ -184,7 +200,7 @@ requests — обычное значение, округлённое вверх;
 <!-- env-doc:frontend — сгенерировано из backend/src/shared/providers/env-schema.ts (npm run env:doc в backend/), руками не править -->
 | Переменная | Обязательна | Секрет | Пример / формат | Что задаёт |
 |---|---|---|---|---|
-| BACKEND_SERVICE | да | нет | `backend.<namespace>.svc.cluster.local:3000` | адрес бэкенда; в кластере — полное DNS-имя: короткое nginx не найдёт |
+| BACKEND_SERVICE | да | нет | `backend:3000`; в Kubernetes — полное имя `backend.<namespace>.svc.cluster.local:3000` | узел и порт бэкенда; имя ищется DNS-сервером из `/etc/resolv.conf` пода при каждом запросе, домены поиска не применяются: в кластере короткое имя не найдётся. По умолчанию `backend:3000` |
 | BACKEND_PROTOCOL | да | нет | `http` или `https` | протокол до бэкенда; `https` проверяет сертификат по файлу `/etc/nginx/ssl/backend-ca.pem`, без файла контейнер не стартует |
 | LOG_LEVEL | нет | нет | `notice`; допустимо `debug`, `info`, `notice`, `warn`, `error`, `crit` | подробность журнала ошибок |
 | TRUSTED_PROXY_CIDR | нет | нет | `10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому | сеть внешнего прокси: от неё принимается `X-Forwarded-For` |
@@ -294,20 +310,50 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
 Как появляется первый администратор (или начальные данные) — по шагам. Его учётные данные задаются
 переменными из Secret, значений по умолчанию нет.
 
+Проверьте `ADMIN_EMAILS` в `<project>.env.example`: если адреса были известны при сборке, они уже вписаны; иначе
+там заглушка — впишите.
+
 ## Сборка образа
 
 Образы собраны из файлов папки `build/`. Пересборка из исходников того же коммита:
 
-`docker buildx build --platform linux/amd64 --build-arg APP_VERSION=<версия> --build-arg CI_COMMIT_SHORT_SHA=<коммит> -t <project>-backend:<тег> -f build/backend.Dockerfile <корень репозитория>`
+`docker buildx build --platform linux/amd64 --build-arg APP_VERSION=<версия> --build-arg CI_COMMIT_SHORT_SHA=<коммит> -t <project>-backend:<тег> -f build/backend.Dockerfile <корень исходников>`
 
-Базовые образы закреплены версией или digest и обновляются при каждом выпуске. Отчёты сканера за этот выпуск —
-в папке `scan/`.
+Базовые образы закреплены версией или digest и обновляются при каждом выпуске.
+
+### Состав комплекта и проверки образов
+
+В `build/` лежат Dockerfile и `.dockerignore` каждого образа и настройка nginx (`build/frontend/nginx/`). Последним
+шагом сборки оба образа проверены сканером Trivy — уязвимости пакетов ОС и Node.js всех уровней и секреты в слоях:
+
+```
+trivy image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --format json <project>-backend:<тег>
+trivy image --scanners secret --format json <project>-backend:<тег>
+```
+
+(и так же `<project>-frontend:<тег>`). Отчёты — `scan/trivy-backend.json` и `scan/trivy-frontend.json`, итог —
+`scan/summary.txt`: версия сканера, дата базы уязвимостей, у каждого образа — ОС, число пакетов ОС и Node.js, число
+уязвимостей по уровням (CRITICAL, HIGH, MEDIUM, LOW) и секретов. Комплект с уязвимостью CRITICAL или с секретом не
+собирается и не передаётся. Находки HIGH и ниже сборку не останавливают — они перечислены в отчётах.
+
+## Что изменилось для развёртывания
+
+- `frontend` берёт адрес `backend` из `BACKEND_SERVICE`, а DNS-серверы — из `/etc/resolv.conf` пода; в Kubernetes
+  задайте полное имя. Источник: 1.4.0.
+- Базовые образы пересобраны с обновлениями безопасности, поведение не менялось. Источник: 1.4.0.
 
 ## Обновление на новую версию
 
 1. `docker load -i <project>-<новая версия>.tar`.
 2. Запустить `migrate` нового образа, дождаться кода 0.
 3. Перезапустить `backend` и `frontend` на новом теге.
+
+### С 1.3.0 на 1.4.0
+
+- Заменить образы `backend` и `frontend` на тег `<тег>`; новые переменные — раздел «Что изменилось для
+  развёртывания».
+- Миграции: <нет | ревизии … — `migrate` перед `backend`>.
+- Откат: образы с тегом выпуска 1.3.0 из его комплекта<; миграции этого выпуска данные не удаляют>.
 
 Откат: предыдущий комплект лежит в своей папке выпуска; откат версии с миграцией,
 которая меняет или удаляет данные, согласовывается отдельно.
@@ -324,11 +370,11 @@ stubs:
 
 | Section | Source |
 |---|---|
-| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, and `OPERATIONS.md` only when `documentation/operations/operations.md` exists |
+| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports and `summary.txt`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists; then the `BACKEND_SERVICE` paragraph, when there is a frontend |
 | Карточка сервиса | the sections below, one line each; «Архитектура» — `PLATFORM` in the build script; «Образ» — the project's answer (`images.md` → Shell or no shell); «Пользователь» — each image's numeric `USER` |
 | Контейнеры | the test stand's kit containers, the Dockerfiles' `CMD`, the migrate command |
 | Порядок запуска | the `depends_on` conditions among the test stand's kit containers |
-| Сеть и проверки | the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
+| Сеть и проверки | the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready; with a frontend, the three paragraphs above — its probes do not check the backend, the whole path is `GET /health/ready` on 8080 answering 200, `BACKEND_SERVICE` is the full name in Kubernetes. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
 | Ресурсы | the measurement in Step 7b (below); the load profile from the SRS NFRs, or «в требованиях не задан»; a Node backend's `NODE_OPTIONS` from the memory limit |
 | Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason. A one-instance component is named with its lock (`pg_advisory_lock`, a Redis lock) |
 | Переменные | the config schema, rendered between the `env-doc` markers by the project's env:doc (`env-and-config-contract.md` → One description per variable); compose-only variables of the stands (`DEV_BIND`, the stands' own store passwords) never appear |
@@ -340,9 +386,10 @@ stubs:
 | Безопасность пода | each Dockerfile's `USER`; the `tmpfs:` paths of the test stand's kit containers |
 | Трассировка | «Нет.», or the `OTEL_` variables when the project chose tracing |
 | Состояние и тома | the writable `volumes:` of the test stand's kit containers (a read-only fixture mount is the stand's, not the pod's) |
-| Первый запуск | the architecture or SRS (how the first admin or seed data appears), through variables from a Secret, never a default in code or config; ask the user when neither says |
-| Сборка образа | `PLATFORM` and the Dockerfiles from the build script; one command per image |
-| Обновление | fixed text above, with the project's names; «Когда откатывать»: the readiness wait from «Сеть и проверки», the 5xx share and the key scenario from the SRS NFRs and this release's main change — when the NFRs give no threshold, ask the user once; never left as a placeholder |
+| Первый запуск | the architecture or SRS (how the first admin or seed data appears), through variables from a Secret, never a default in code or config; ask the user when neither says. With a first-administrators variable, the «Проверьте `<переменная>`» line with the schema's name (`fill-kit-env.sh` fills it at build) |
+| Сборка образа | `PLATFORM` and the Dockerfiles from the build script; one command per image. «Состав комплекта и проверки образов»: what `build/` holds, the trivy commands with every level, what `scan/` and `summary.txt` hold — the languages from the backend's stack — and what stops the build |
+| Что изменилось для развёртывания | what this release changes for the operators — a variable, nginx's config, a port, a command, the kit's files, a migration that needs their step — each item ending «Источник: <версия>»; the older items stay below the new ones. A rebuild of the same version for the base packages alone is one line here (`images.md` → Version, date, tag) |
+| Обновление | fixed text above, with the project's names; «### С <прошлая> на <эта>» per supported path: what to replace, whether migrations run, the rollback to the previous release's tags; «Когда откатывать»: the readiness wait from «Сеть и проверки», the 5xx share and the key scenario from the SRS NFRs and this release's main change — when the NFRs give no threshold, ask the user once; never left as a placeholder |
 
 **The variables tables are rendered, never typed.** Each sits between
 `<!-- env-doc:<table> — сгенерировано из <schema path> (<command>), руками не править -->` and
@@ -353,8 +400,8 @@ template the rows show the shape only. Write the headings, the pairs and any lin
 `DATABASE_URL` values, the pointer to the kit file) by hand; then run env:doc. A new variable is a new schema entry,
 never a new row here.
 
-The image without a shell changes three places: «Образ» says «без
-оболочки (distroless)», the UIDs are 65532, and the frontend reads no
+A backend without a shell changes the card: «Образ» says «backend без оболочки (distroless)» and its UID is 65532.
+A frontend without a shell — only on the owner's decision (`images.md` → Shell or no shell) — also reads no
 variables — the schema has no frontend entries and the generator's `DOC_TABLES` no `frontend` table, so there is
 no `frontend` marker pair: its heading holds the line
 «Переменных нет: что зависит от среды, задаётся смонтированным файлом» and the network
@@ -574,22 +621,44 @@ then copies it into the release folder as `<project>.env.example`. The layout is
 ```bash
 # ===== backend и migrate =====
 
-# [required] среда приложения: test, dev или prod
+# [required] Среда приложения: test, dev или prod
 APP_ENV=prod
 
-# [required] [secret] подключение к PostgreSQL; у migrate и backend свои учётки
+# [required] [secret] Подключение к PostgreSQL; у migrate и backend свои учётки
 DATABASE_URL=postgresql://<пользователь>:<пароль>@<хост>:5432/<база>?options=-csearch_path%3D<схема>
 
-# подробность логов: trace, debug, info, warn, error, fatal
+# [secret] Ключ API почтового сервиса; пусто — письма не отправляются
+MAIL_API_KEY=
+
+# Подробность логов: trace, debug, info, warn, error, fatal
 LOG_LEVEL=info
+
+# [required] Email первых администраторов через запятую
+ADMIN_EMAILS=<адреса через запятую>
 
 # ===== frontend =====
 
+# [required] Узел и порт backend; в Kubernetes — полное имя backend.<namespace>.svc.cluster.local:3000
+BACKEND_SERVICE=backend:3000
+
+# [required] Протокол до backend: http или https
+BACKEND_PROTOCOL=http
+
 # [required] plain — HTTP на 8080; secure — TLS на самом поде
 SECURE_MODE=plain
+
+# Сеть внешнего прокси: X-Forwarded-For принимается только от неё
+TRUSTED_PROXY_CIDR=127.0.0.1/32
 ```
 
-The value is the schema entry's `prod`; a secret is empty or a `<заглушка>`, never a real value. It is not the root
+The value is the schema entry's `prod`. A required secret is `<секрет>` or a placeholder of its shape
+(`postgresql://<пользователь>:<пароль>@<хост>…`); an optional one is empty; never a real value. The frontend's
+`BACKEND_SERVICE`, `BACKEND_PROTOCOL` and `SECURE_MODE` are `[required]` although the image has defaults — the
+operators set them explicitly, and DEPLOY.md's table says «да»; the value of `BACKEND_SERVICE` is the image's default
+(`backend:<port>`), its description recalls the full name in a cluster. The frontend's other variables
+(`TRUSTED_PROXY_CIDR`, the limits, the timeouts) carry no marker. Each description starts with a capital letter —
+the generator makes it so; one that starts with a value or a name (`plain — HTTP…`) stays as it is, and a Latin
+word in front is written `Email …`, `ID …`. `fill-kit-env.sh` fills `ADMIN_EMAILS` in the kit's copy only. It is not the root
 `.env.example`, which lists only what the stands' `.local` files may hold, in the same layout.
 
 ## The sync test
@@ -602,8 +671,12 @@ Dockerfiles), both compose files, the kit file `deploy/prod.env.example`, the sc
 `scripts/build-images.sh`, parses the tables of `documentation/deploy/deploy.md` (plain Markdown tables with fixed
 headers — split rows on `|`), and asserts:
 
-1. **Sections.** Every `##` section of the template above is present, and «Карточка сервиса» is the first; the
-   document never mentions compose.
+1. **Sections.** Every `##` section of the template above is present, and «Карточка сервиса» is the first, with
+   «### Состав комплекта и проверки образов» inside «Сборка образа», «Что изменилось для развёртывания» before
+   «Обновление на новую версию» (each item ending «Источник: <версия>») and a «### С <прошлая> на <эта>» inside it;
+   the document never mentions compose and names no repository path (`documentation/…`, `scripts/…`, `backend/…`
+   outside the env-doc markers); with a frontend it says `svc.cluster.local` near `BACKEND_SERVICE` and gives
+   `GET /health/ready` on 8080 as the check of the whole path. `deploy_check.py` holds the same on the kit's copy.
 2. **Containers.** The test stand's kit containers equal the rows of «Контейнеры».
 3. **Variables tables.** Each «Переменные» table sits between its `env-doc` marker pair, and a container with no
    variables has the «Переменных нет» line under its heading.

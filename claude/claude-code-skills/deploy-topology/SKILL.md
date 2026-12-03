@@ -96,8 +96,10 @@ list dropped it as done). First the question (`pipeline` → `references/questio
 words already asked for the kit: «Собрать комплект поставки `release/<version>/`? A. Собрать B. Не нужен — в итоге
 запишется «не собирался»». B ends the stage: the summary's «Релиз» row «не собирался — не нужен». A runs: Step 8.1 (the audit); Step 1 as a diff only — `git diff v<previous>..HEAD`
 over the env schema, the compose files, `build/`, the migrations; a changed schema reaches the kit file and
-`deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step 8.2), and nothing changed leaves them; the manifest's `version` is
-this iteration's (`pipeline` → Service version); Steps 8.4–8.5 (the build, which scans); Step 7a's refresh when a screen or
+`deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step 8.2, «Что изменилось для развёртывания»
+and «С <прошлая> на <эта>»), and nothing changed leaves them; the manifest's `version` is this iteration's (`pipeline`
+→ Service version) — a kit handed over or tagged `v<version>` is never rebuilt with other behaviour under its number
+(`images.md` → Version, date, tag); Steps 8.4–8.5 (the build, which scans); Step 7a's refresh when a screen or
 an operation changed; `deploy_check.py`; Step 9. The progress file has only these rows. A new container or a new
 external dependency is the full stage.
 
@@ -140,9 +142,12 @@ Four project-level facts shape every Dockerfile (`references/images.md`):
 - **A numeric non-root `USER`** ends each final stage (1000 Node, 10001
   Python, 101 nginx-unprivileged, 65532 shell-less): Kubernetes'
   `runAsNonRoot` can verify only a number.
-- **Shell or not — asked once per project.** Reuse the card's «Образ» row,
-  the existing Dockerfiles' base or the progress file's Step 2 row; none —
-  ask the question in Shell or no shell and write the answer into that row.
+- **Shell or not — asked once per project**, for the backend. Reuse the card's «Образ» row, the existing
+  Dockerfiles' base or the progress file's Step 2 row; none — ask (Shell or no shell). The frontend keeps its shell
+  either way: nginx's entrypoint takes the backend from `BACKEND_SERVICE` and DNS from the pod's `resolv.conf` at
+  start; its shell-less variant only on the owner's direct words, after its own question and warning. No image
+  carries `127.0.0.11` or a backend's address; in Kubernetes `BACKEND_SERVICE` is the full name
+  `<service>.<namespace>.svc.cluster.local:<port>`.
 - **One platform**: `linux/amd64`, or `linux/arm64` when the user says the
   cluster is ARM (Architecture).
 - **Base references checked against the registry** (Checking a tag), never
@@ -276,7 +281,8 @@ writing them:
 - the test file copyable;
 - Dockerfiles: no hot reload, exec form, pinned `FROM`, numeric non-root `USER`;
 - app services hardened, two database accounts in test;
-- the client's nginx: no placeholder left, only `/api/` proxied, the healthcheck per the shell answer;
+- the client's nginx: no placeholder left, only `/api/` and `= /health/ready` proxied to `$backend_upstream`, no
+  `127.0.0.11`, the healthcheck per the shell answer; `scripts/image-smoke.sh` (`images.md` → The images' smoke);
 - the build script and the release folder;
 - `deploy.md` agrees with the test stand's kit containers, the Dockerfiles and the schema ("The sync test" in
   `references/deploy-doc.md`);
@@ -363,21 +369,24 @@ from the project's own Dockerfiles and compose files as they are
    the operators get: `DEPLOY.md`; `<project>.env.example`, a copy of `deploy/prod.env.example` made after the
    script's first step, env:check (`references/deploy-doc.md` → The variables file — left out
    only when the user says the operators keep variables in their own
-   store); `openapi.yaml`, one file (a split contract bundled); and
+   store), with the first administrators filled by `scripts/fill-kit-env.sh` (from `assets/`, when the schema has
+   such a variable); `openapi.yaml`, one file (a split contract bundled); and
    `OPERATIONS.md` when the operations document exists (`operations-doc`,
    the next stage). The script ends by checking that every file `DEPLOY.md`
    names is in the folder, and fails naming the one that is not.
    `release/` is in `.gitignore` and `.dockerignore`. Images leave as the
    tar only — no push: the operators load them into their own registry. Each base is resolved again first
-   (`references/images.md` → Checking a tag), and `build/` holds the Dockerfiles and `.dockerignore`.
-4. **Run it once** and report the folder, the tar size, the image tags and the platform;
+   (`references/images.md` → Checking a tag), and `build/` holds the Dockerfiles, `.dockerignore` and the client's `nginx/`.
+4. **Run it once** and report the folder, the tar size, the image tags, the platform and where the administrators
+   came from (from `.env.dev.local`: «это список стенда dev; для прода задайте `ADMIN_EMAILS=… make build-images`»);
    if Docker or buildx is not available here, say so instead of claiming the
    build. Add the «Сборка образов» section to the README. Then
    `python3 "${CLAUDE_SKILL_DIR}/scripts/image_preflight.py" contents <each image:tag>`: what is inside each image.
-5. **The scan** is the script's own last step: `scripts/trivy_images.py` (copied from this skill's `scripts/`) over
-   the tar into `release/<version>/scan` (one `trivy-<image>.json` per image; `security-audit` →
-   `references/scanners.md` → Docker images, with its proxy, cache and
-   fallback rules): vulnerabilities HIGH and CRITICAL, secrets at any level. Exit 2 — a secret or a CRITICAL — stops
+5. **The scan** is the script's own last step: `scripts/trivy_images.py` and `scripts/scan_summary.py` (copy both
+   from this skill's `scripts/` as they are, Python and TypeScript alike) over the tar into `release/<version>/scan` —
+   `trivy-backend.json`, `trivy-frontend.json` and `summary.txt` in the registry's form, written when the scan stops
+   the build too (`security-audit` → `references/scanners.md` → Docker images, with its proxy, cache and
+   fallback rules): vulnerabilities at every level, secrets too. Exit 2 — a secret or a CRITICAL — stops
    the hand-over, `references/images.md` → What stops the hand-over, the same inside
    `upgrade-code`; HIGH goes into the closing report and under «Образы»
    in `security-audit.md` when it exists. A separate step was a step to forget: a kit built by hand went out
@@ -444,8 +453,8 @@ USER, .dockerignore, the release folder and what DEPLOY.md names); each line it 
   `references/deploy-doc.md` — probes, resources, dependencies, «Для DBA», logs, metrics, shutdown, pod security,
   tracing — Step 8.
 - `scripts/build-images.sh` ran for the card's platform: `release/<version>/` holds the tar with every image under
-  the `<version>-<date>` tag, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (one file), `build/` and `scan/`;
-  `image_preflight.py contents` and the scan are clean — Step 8.
+  the `<version>-<date>` tag, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (one file), `build/` and `scan/`
+  (two reports, `summary.txt`); `image_preflight.py contents` and the scan are clean — Step 8.
 - Mock gate enforced in application config — Steps 3 and 5.
 - `up-test` runs the suite with zero outbound network calls — Step 4.
 - The schema, the generator and its three files with env:check clean; `.env.test.local`, `.env.dev.local`, `up-test`
@@ -458,7 +467,9 @@ USER, .dockerignore, the release folder and what DEPLOY.md names); each line it 
 ## References
 
 - `references/images.md` — the images with and without a shell, the shell
-  question, tag checks, `.dockerignore`, healthchecks, platform, tag and release folder (Steps 2, 8).
+  question, tag checks, `.dockerignore`, healthchecks, the smoke, platform, tag and release folder (Steps 2, 8).
+- `scripts/trivy_images.py`, `scripts/scan_summary.py`, `assets/fill-kit-env.sh` — copied into the project's
+  `scripts/` (Step 8).
 - `references/deploy-doc.md` — what `deploy.md` holds, where each fact comes
   from, the stand's proof, and its sync test (Steps 7, 7b and 8).
 - `assets/nginx/` — the SPA image's nginx config and templates, copied as

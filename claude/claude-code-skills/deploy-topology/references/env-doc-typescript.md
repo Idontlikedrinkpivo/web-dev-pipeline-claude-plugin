@@ -40,34 +40,34 @@ const LOG_LEVELS = ["trace", "debug", "info", "warn", "error", "fatal"] as const
 export const ENV_SCHEMA = {
   APP_ENV: variable(z.enum(["test", "dev", "prod"]), {
     block: BACKEND, required: true, secret: false, prod: "prod",
-    purpose: "среда приложения: test, dev или prod",
+    purpose: "Среда приложения: test, dev или prod",
     example: "`prod`", details: "без неё процесс не стартует; заглушки разрешены только в test",
   }),
   LOG_LEVEL: variable(z.enum(LOG_LEVELS), {
     block: BACKEND, required: false, secret: false, default: "info", prod: "info",
-    purpose: "подробность логов: trace, debug, info, warn, error, fatal",
+    purpose: "Подробность логов: trace, debug, info, warn, error, fatal",
     example: "`info`", details: "значение вне списка — процесс не стартует",
   }),
   SHUTDOWN_TIMEOUT_SEC: variable(z.coerce.number().int().min(1).max(25), {
     block: BACKEND, required: false, secret: false, default: "25", prod: "25",
-    purpose: "сколько секунд дорабатывать запросы после SIGTERM",
+    purpose: "Сколько секунд дорабатывать запросы после SIGTERM",
     example: "`25`", details: "меньше 30 с grace period пода",
   }),
   DATABASE_URL: variable(z.string().url(), {
     block: BACKEND, required: true, secret: true,
     prod: "postgresql://<пользователь>:<пароль>@<хост>:5432/<база>?options=-csearch_path%3D<схема>",
-    purpose: "подключение к PostgreSQL",
+    purpose: "Подключение к PostgreSQL",
     example: "`postgresql://user:***@host:5432/db?options=-csearch_path%3D<схема>`",
     details: "у migrate — учётка-владелец схемы, у backend — учётка только для данных; у каждого контейнера своё значение",
   }),
   MAIL_API_URL: variable(z.string().url(), {
     block: "почта", required: true, secret: false, prod: "<адрес почтового сервиса>",
-    purpose: "адрес почтового сервиса",
+    purpose: "Адрес почтового сервиса",
     example: "`https://mail.example.ru/api`", details: "на стенде test — заглушка mail-stub",
   }),
   MAIL_API_TOKEN: variable(z.string().min(1).optional(), {
     block: "почта", required: false, secret: true, prod: "",
-    purpose: "токен почтового сервиса; пусто — письма не отправляются",
+    purpose: "Токен почтового сервиса; пусто — письма не отправляются",
     example: "`***`", details: "Bearer-токен; без него процесс работает, писем нет",
   }),
 } as const;
@@ -77,22 +77,37 @@ export const RECOGNIZED_ENV_KEYS = Object.keys(ENV_SCHEMA) as EnvKey[];
 /** Required = `required` with no default; the start check and the tests use this one list. */
 export const REQUIRED_ENV_KEYS = RECOGNIZED_ENV_KEYS.filter((key) => ENV_SCHEMA[key].required && ENV_SCHEMA[key].default === undefined);
 
-/** The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend. */
+/**
+ * The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend. The default is the
+ * image's (its Dockerfile's ENV); the three that say where and how to reach the backend are required all the same —
+ * the operators set them explicitly (the generator marks them [required]). The rest (TRUSTED_PROXY_CIDR, the limits,
+ * the timeouts) follow with required: false.
+ */
+export const FRONTEND = "frontend";
 export const FRONTEND_ENV_VARIABLES: readonly (EnvDoc & { readonly name: string })[] = [
   {
-    name: "BACKEND_SERVICE", block: "frontend", required: true, secret: false, prod: "<сервис backend>:3000",
-    purpose: "куда nginx проксирует /api/", example: "`backend:3000`", details: "имя сервиса backend и его порт",
+    name: "BACKEND_SERVICE", block: FRONTEND, required: true, secret: false, default: "backend:3000", prod: "backend:3000",
+    purpose: "Узел и порт backend; в Kubernetes — полное имя backend.<namespace>.svc.cluster.local:3000",
+    example: "`backend:3000`; в Kubernetes — полное имя `backend.<namespace>.svc.cluster.local:3000`",
+    details: "узел и порт `backend`; имя ищется DNS-сервером из `/etc/resolv.conf` пода при каждом запросе, домены поиска " +
+      "не применяются: в кластере короткое имя не найдётся. По умолчанию `backend:3000`",
   },
   {
-    name: "SECURE_MODE", block: "frontend", required: true, secret: false, prod: "plain",
-    purpose: "plain — HTTP на 8080; secure — TLS на самом поде", example: "`plain`", details: "TLS обычно у ingress",
+    name: "BACKEND_PROTOCOL", block: FRONTEND, required: true, secret: false, default: "http", prod: "http",
+    purpose: "Протокол до backend: http или https", example: "`http` или `https`",
+    details: "`https` проверяет сертификат по `/etc/nginx/ssl/backend-ca.pem`; без файла контейнер не стартует",
+  },
+  {
+    name: "SECURE_MODE", block: FRONTEND, required: true, secret: false, default: "plain", prod: "plain",
+    purpose: "plain — HTTP на 8080; secure — TLS на самом поде", example: "`plain` или `secure`",
+    details: "TLS обычно у ingress; другое значение — nginx не стартует",
   },
 ];
 
 /** Read only by compose (stand infrastructure), never by the app: root .env.example only. */
 export const STAND_ENV_VARIABLES = [
-  { name: "DEV_BIND", secret: false, purpose: "на каком интерфейсе открыт сайт стенда dev: 127.0.0.1 или 0.0.0.0" },
-  { name: "DEV_DB_PASSWORD", secret: true, purpose: "пароль локальной PostgreSQL стенда dev" },
+  { name: "DEV_BIND", secret: false, purpose: "На каком интерфейсе открыт сайт стенда dev: 127.0.0.1 или 0.0.0.0" },
+  { name: "DEV_DB_PASSWORD", secret: true, purpose: "Пароль локальной PostgreSQL стенда dev" },
 ] as const;
 
 /** What each .local file may hold — secrets and per-machine values — with the root .env.example's value. */
@@ -148,9 +163,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-  ENV_BLOCKS, ENV_SCHEMA, FRONTEND_ENV_VARIABLES, LOCAL_ENV_FILES, RECOGNIZED_ENV_KEYS, REQUIRED_ENV_KEYS,
+  ENV_BLOCKS, ENV_SCHEMA, FRONTEND, FRONTEND_ENV_VARIABLES, LOCAL_ENV_FILES, RECOGNIZED_ENV_KEYS, REQUIRED_ENV_KEYS,
   STAND_ENV_VARIABLES, type EnvBlock, type EnvDoc,
-} from "../src/shared/providers/env-schema.js";
+} from "../src/shared/providers/env-schema.js"; // or from a module beside it — «A schema file over the limit»
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SCHEMA = "backend/src/shared/providers/env-schema.ts";
@@ -165,11 +180,21 @@ export function documentedVariables(): Documented[] {
 }
 
 const markers = (required: boolean, secret: boolean): string => `${required ? "[required] " : ""}${secret ? "[secret] " : ""}`;
-const isRequired = (v: Documented): boolean => v.required && v.default === undefined;
+// A frontend variable's default is the image's, not the schema's: marked required, it is set explicitly.
+const isRequired = (v: Documented): boolean => v.required && (v.default === undefined || v.block === FRONTEND);
+
+const WORDS: Record<string, string> = { email: "Email", id: "ID" }; // Latin words a sentence may start with; other Latin is a value
+
+/** The comment over a variable starts with a capital, as in the registry's kit; a value or a name stays as is. */
+export function sentence(purpose: string): string {
+  const [word = "", ...rest] = purpose.split(" ");
+  if (WORDS[word]) return [WORDS[word], ...rest].join(" ");
+  return /^[а-яё]/.test(purpose) ? purpose[0]!.toUpperCase() + purpose.slice(1) : purpose;
+}
 
 export function renderEnvFile(variables = documentedVariables()): string {
   const blocks = ENV_BLOCKS.map((block) => {
-    const pairs = variables.filter((v) => v.block === block).map((v) => `# ${markers(isRequired(v), v.secret)}${v.purpose}\n${v.name}=${v.prod}`);
+    const pairs = variables.filter((v) => v.block === block).map((v) => `# ${markers(isRequired(v), v.secret)}${sentence(v.purpose)}\n${v.name}=${v.prod}`);
     return [`# ===== ${block} =====`, ...pairs].join("\n\n");
   });
   return `${blocks.join("\n\n")}\n`;
@@ -189,7 +214,7 @@ export function renderLocalExample(): string {
   const blocks = LOCAL_ENV_FILES.map(({ file, keys }) => {
     const pairs = keys.map(([name, value]) => {
       const doc = localDoc(name);
-      return `# ${markers(doc.required, doc.secret)}${doc.purpose}\n${name}=${value}`;
+      return `# ${markers(doc.required, doc.secret)}${sentence(doc.purpose)}\n${name}=${value}`;
     });
     return [`# ===== ${file} =====`, ...pairs].join("\n\n");
   });
@@ -243,6 +268,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
 ```
 
 `backend/package.json` scripts: `"env:doc": "tsx scripts/env-doc.ts"`, `"env:check": "tsx scripts/env-doc.ts --check"`.
+
+### A schema file over the limit
+
+When the project limits a file's length (500 lines, say) and the schema reaches it, `FRONTEND_ENV_VARIABLES`,
+`STAND_ENV_VARIABLES` and `LOCAL_ENV_FILES` move to a module beside it — `env-outside.ts`, which imports `EnvDoc` and
+`FRONTEND` from the schema — and the generator and the tests import them from there; the schema keeps the app's own
+entries. Do not run a formatter (`prettier --write`, `biome format`) over the schema file unless the project
+requires it: it spreads every compact entry over many lines, and the file grows past the limit it was split for.
 eslint's `files`, knip's `entry` and `tsconfig.test.json`'s `include` name `scripts/**/*.ts`.
 
 ## `backend/tests/deploy/env-doc.test.ts`
@@ -322,6 +355,23 @@ describe("layout of both files", () => {
     expect(text.split("\n").filter((line) => line.startsWith("# ====="))).toEqual(ENV_BLOCKS.map((block) => `# ===== ${block} =====`));
     const names = text.split("\n").filter((line) => NAME_LINE.test(line)).map((line) => line.slice(0, line.indexOf("=")));
     expect(names).toEqual(documentedVariables().map((v) => v.name));
+  });
+
+  it("the kit file reads as the registry's: capitals, the three frontend variables [required]", () => {
+    for (const file of [ENV_FILE, LOCAL_EXAMPLE]) {
+      for (const line of read(file).split("\n").filter((l) => l.startsWith("# ") && !l.startsWith("# ====="))) {
+        const text = line.replace(/^# (\[(required|secret)\] )*/, "");
+        expect(text, `${file}: ${line}`).not.toMatch(/^([а-яё]|email |id )/);
+      }
+    }
+    const lines = read(ENV_FILE).split("\n");
+    for (const name of ["BACKEND_SERVICE", "BACKEND_PROTOCOL", "SECURE_MODE"]) {
+      const at = lines.findIndex((line) => line.startsWith(`${name}=`));
+      expect(lines[at - 1], name).toMatch(/^# \[required\] /);
+    }
+    const service = lines.indexOf("BACKEND_SERVICE=backend:3000");
+    expect(service).toBeGreaterThan(0);
+    expect(lines[service - 1]).toContain("svc.cluster.local");
   });
 
   it(".env.example: headers are only the file names, values empty or a safe machine default, no placeholder", () => {

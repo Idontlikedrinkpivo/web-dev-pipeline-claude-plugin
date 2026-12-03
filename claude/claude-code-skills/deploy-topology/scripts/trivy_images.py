@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Scan every image of a release tar with trivy, one JSON file per image.
 
-Usage: trivy_images.py <release tar> <out dir> [--severity HIGH,CRITICAL]
+Usage: trivy_images.py <release tar> <out dir> [--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL]
 
 `trivy image --input` takes a single-image archive; on the release tar
 (backend + frontend in one file) it prints nothing and exits 0. So the image
 names are read from manifest.json, loaded into docker if missing, and scanned
 by name through the docker socket. An empty or malformed report is a failed
-scan, never "0 findings". Vulnerabilities are filtered by --severity; a secret
-counts at any severity. Exit 0: every image scanned, nothing that stops the
-hand-over; 2: scanned, and a CRITICAL or a secret was found; 1: a scan failed.
+scan, never "0 findings". Vulnerabilities are filtered by --severity (every
+level by default: the reports are the full ones, as the registry's kit); a
+secret counts at any severity. Each report is named by its container —
+trivy-backend.json, trivy-frontend.json: the image's repository name after its
+last «-» (<project>-backend → backend), never the project or the tag.
+scan_summary.py (beside this file) writes summary.txt from them and imports
+TRIVY, so the database date and the package counts come from the same image
+and cache. Exit 0: every image scanned, nothing that stops the hand-over;
+2: scanned, and a CRITICAL or a secret was found; 1: a scan failed.
 """
 import json
 import re
@@ -17,6 +23,24 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+
+
+TRIVY = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
+         "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:latest"]
+ALL_LEVELS = "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+
+
+def container_of(name):
+    """<registry>/<project>-backend:<tag> → backend."""
+    repo = name.rsplit("/", 1)[-1].split("@", 1)[0].rsplit(":", 1)[0]
+    return repo.rsplit("-", 1)[-1]
+
+
+def report_names(names):
+    """{image: report file name}; two images of one container fall back to the full name, never overwrite."""
+    containers = [container_of(n) for n in names]
+    return {n: "trivy-%s.json" % (c if containers.count(c) == 1 else re.sub(r"[/:@]", "_", n))
+            for n, c in zip(names, containers)}
 
 
 def image_names(tar_path):
@@ -32,9 +56,7 @@ def run(cmd):
 
 def trivy(name, *options):
     """Return (report dict, None) or (None, reason)."""
-    cmd = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
-           "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:latest",
-           "image", name, "--format", "json", *options]
+    cmd = [*TRIVY, "image", name, "--format", "json", *options]
     res = run(cmd)
     if not res.stdout.strip():
         return None, "пустой вывод trivy (%s)" % (res.stderr.strip()[-200:] or "без сообщения")
@@ -61,12 +83,12 @@ def scan(name, severity):
 
 def main(argv):
     args = [a for a in argv if not a.startswith("--severity")]
-    severity = "HIGH,CRITICAL"
+    severity = ALL_LEVELS
     if "--severity" in argv:
         severity = argv[argv.index("--severity") + 1]
         args = [a for a in args if a != severity]
     if len(args) != 2:
-        print("Использование: trivy_images.py <tar релиза> <папка вывода> [--severity HIGH,CRITICAL]")
+        print("Использование: trivy_images.py <tar релиза> <папка вывода> [--severity %s]" % ALL_LEVELS)
         return 1
     tar_path, out_dir = args
     try:
@@ -82,6 +104,7 @@ def main(argv):
         loaded = False
         failed = 0
         total = {"HIGH": 0, "CRITICAL": 0, "SECRET": 0}
+        files = report_names(names)
         for name in names:
             if run(["docker", "image", "inspect", name]).returncode != 0 and not loaded:
                 loaded = True
@@ -99,7 +122,7 @@ def main(argv):
                     if vuln.get("Severity") in counts:
                         counts[vuln["Severity"]] += 1
                 counts["SECRET"] += len(result.get("Secrets") or [])
-            out = Path(out_dir) / ("trivy-%s.json" % re.sub(r"[/:]", "_", name))
+            out = Path(out_dir) / files[name]
             out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
             for key in total:
                 total[key] += counts[key]

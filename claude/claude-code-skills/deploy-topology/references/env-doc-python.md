@@ -47,34 +47,34 @@ class Settings(BaseSettings):
 
     app_env: Literal["test", "dev", "prod"] = Field(json_schema_extra=env_doc(
         block=BACKEND, required=True, secret=False, prod="prod",
-        purpose="среда приложения: test, dev или prod",
+        purpose="Среда приложения: test, dev или prod",
         example="`prod`", details="без неё процесс не стартует; заглушки разрешены только в test",
     ))
     log_level: Literal["debug", "info", "warning", "error", "critical"] = Field("info", json_schema_extra=env_doc(
         block=BACKEND, required=False, secret=False, prod="info",
-        purpose="подробность логов: debug, info, warning, error, critical",
+        purpose="Подробность логов: debug, info, warning, error, critical",
         example="`info`", details="значение вне списка — процесс не стартует",
     ))
     shutdown_timeout_sec: int = Field(25, ge=1, le=25, json_schema_extra=env_doc(
         block=BACKEND, required=False, secret=False, prod="25",
-        purpose="сколько секунд дорабатывать запросы после SIGTERM",
+        purpose="Сколько секунд дорабатывать запросы после SIGTERM",
         example="`25`", details="меньше 30 с grace period пода",
     ))
     database_url: SecretStr = Field(json_schema_extra=env_doc(
         block=BACKEND, required=True, secret=True,
         prod="postgresql+asyncpg://<пользователь>:<пароль>@<хост>:5432/<база>?options=-csearch_path%3D<схема>",
-        purpose="подключение к PostgreSQL",
+        purpose="Подключение к PostgreSQL",
         example="`postgresql+asyncpg://user:***@host:5432/db?options=-csearch_path%3D<схема>`",
         details="у migrate — учётка-владелец схемы, у backend — учётка только для данных; у каждого контейнера своё значение",
     ))
     mail_api_url: AnyUrl = Field(json_schema_extra=env_doc(
-        block="почта", required=True, secret=False, prod="<адрес почтового сервиса>",
-        purpose="адрес почтового сервиса",
+        block="почта", required=True, secret=False, prod="<Адрес почтового сервиса>",
+        purpose="Адрес почтового сервиса",
         example="`https://mail.example.ru/api`", details="на стенде test — заглушка mail-stub",
     ))
     mail_api_token: SecretStr | None = Field(None, json_schema_extra=env_doc(
         block="почта", required=False, secret=True, prod="",
-        purpose="токен почтового сервиса; пусто — письма не отправляются",
+        purpose="Токен почтового сервиса; пусто — письма не отправляются",
         example="`***`", details="Bearer-токен; без него процесс работает, писем нет",
     ))
     # From the image (APP_VERSION, CI_COMMIT_SHORT_SHA), not from the operator: no env_doc, not in the kit file.
@@ -123,16 +123,29 @@ RECOGNIZED_ENV_KEYS: Final = tuple(v.name for v in schema_variables())
 # Required = `required` with no default; the start check and the tests use this one list.
 REQUIRED_ENV_KEYS: Final = tuple(v.name for v in schema_variables() if v.required and v.default is None)
 
-# The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend.
+# The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend. The default is
+# the image's (its Dockerfile's ENV); the three that say where and how to reach the backend are required all the same —
+# the operators set them explicitly (the generator marks them [required]). The rest (TRUSTED_PROXY_CIDR, the limits,
+# the timeouts) follow with required=False.
+FRONTEND: Final = "frontend"
 FRONTEND_ENV_VARIABLES: Final = (
     Documented(
-        name="BACKEND_SERVICE", block="frontend", required=True, secret=False, default=None,
-        prod="<сервис backend>:8000", purpose="куда nginx проксирует /api/",
-        example="`backend:8000`", details="имя сервиса backend и его порт",
+        name="BACKEND_SERVICE", block=FRONTEND, required=True, secret=False, default="backend:8000",
+        prod="backend:8000",
+        purpose="Узел и порт backend; в Kubernetes — полное имя backend.<namespace>.svc.cluster.local:8000",
+        example="`backend:8000`; в Kubernetes — полное имя `backend.<namespace>.svc.cluster.local:8000`",
+        details="узел и порт `backend`; имя ищется DNS-сервером из `/etc/resolv.conf` пода при каждом запросе, "
+        "домены поиска не применяются: в кластере короткое имя не найдётся. По умолчанию `backend:8000`",
     ),
     Documented(
-        name="SECURE_MODE", block="frontend", required=True, secret=False, default=None, prod="plain",
-        purpose="plain — HTTP на 8080; secure — TLS на самом поде", example="`plain`", details="TLS обычно у ingress",
+        name="BACKEND_PROTOCOL", block=FRONTEND, required=True, secret=False, default="http", prod="http",
+        purpose="Протокол до backend: http или https", example="`http` или `https`",
+        details="`https` проверяет сертификат по `/etc/nginx/ssl/backend-ca.pem`; без файла контейнер не стартует",
+    ),
+    Documented(
+        name="SECURE_MODE", block=FRONTEND, required=True, secret=False, default="plain", prod="plain",
+        purpose="plain — HTTP на 8080; secure — TLS на самом поде", example="`plain` или `secure`",
+        details="TLS обычно у ingress; другое значение — nginx не стартует",
     ),
 )
 
@@ -147,8 +160,8 @@ class StandVariable:
 
 
 STAND_ENV_VARIABLES: Final = (
-    StandVariable("DEV_BIND", False, "на каком интерфейсе открыт сайт стенда dev: 127.0.0.1 или 0.0.0.0"),
-    StandVariable("DEV_DB_PASSWORD", True, "пароль локальной PostgreSQL стенда dev"),
+    StandVariable("DEV_BIND", False, "На каком интерфейсе открыт сайт стенда dev: 127.0.0.1 или 0.0.0.0"),
+    StandVariable("DEV_DB_PASSWORD", True, "Пароль локальной PostgreSQL стенда dev"),
 )
 
 # What each .local file may hold — secrets and per-machine values — with the root .env.example's value.
@@ -198,9 +211,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT = BACKEND_DIR.parent
 sys.path.insert(0, str(BACKEND_DIR))  # the app package, whether or not uv installed it
 
-from app.bootstrap.env_schema import (  # noqa: E402
-    ENV_BLOCKS, FRONTEND_ENV_VARIABLES, LOCAL_ENV_FILES, REQUIRED_ENV_KEYS, STAND_ENV_VARIABLES, Documented,
-    schema_variables,
+from app.bootstrap.env_schema import (  # noqa: E402  (or from a module beside it — «A schema file over the limit»)
+    ENV_BLOCKS, FRONTEND, FRONTEND_ENV_VARIABLES, LOCAL_ENV_FILES, REQUIRED_ENV_KEYS, STAND_ENV_VARIABLES,
+    Documented, schema_variables,
 )
 
 SCHEMA = "backend/app/bootstrap/env_schema.py"
@@ -219,14 +232,27 @@ def _markers(required: bool, secret: bool) -> str:
 
 
 def _is_required(v: Documented) -> bool:
-    return v.required and v.default is None
+    # A frontend variable's default is the image's, not the schema's: marked required, it is set explicitly.
+    return v.required and (v.default is None or v.block == FRONTEND)
+
+
+_WORDS = {"email": "Email", "id": "ID"}  # the Latin words a sentence may start with; other Latin is a value (plain)
+
+
+def _sentence(purpose: str) -> str:
+    """The comment over a variable starts with a capital, as in the registry's kit; a value or a name stays as is."""
+    word, _, rest = purpose.partition(" ")
+    if word in _WORDS:
+        return f"{_WORDS[word]} {rest}"
+    head = purpose[:1]
+    return head.upper() + purpose[1:] if "а" <= head <= "я" or head == "ё" else purpose
 
 
 def render_env_file(variables: list[Documented] | None = None) -> str:
     variables = documented_variables() if variables is None else variables
     blocks = []
     for block in ENV_BLOCKS:
-        pairs = [f"# {_markers(_is_required(v), v.secret)}{v.purpose}\n{v.name}={v.prod}" for v in variables if v.block == block]
+        pairs = [f"# {_markers(_is_required(v), v.secret)}{_sentence(v.purpose)}\n{v.name}={v.prod}" for v in variables if v.block == block]
         blocks.append("\n\n".join([f"# ===== {block} =====", *pairs]))
     return "\n\n".join(blocks) + "\n"
 
@@ -247,7 +273,7 @@ def render_local_example() -> str:
         pairs = []
         for name, value in keys:
             required, secret, purpose = _local_doc(name)
-            pairs.append(f"# {_markers(required, secret)}{purpose}\n{name}={value}")
+            pairs.append(f"# {_markers(required, secret)}{_sentence(purpose)}\n{name}={value}")
         blocks.append("\n\n".join([f"# ===== {file} =====", *pairs]))
     return "\n\n".join(blocks) + "\n"
 
@@ -305,6 +331,15 @@ if __name__ == "__main__":
 ```
 
 ruff's and mypy's paths name `scripts/`; pytest gets `pythonpath = ["."]` so the tests import `scripts.env_doc`.
+
+### A schema file over the limit
+
+When the project limits a file's length (500 lines, say) and the schema reaches it, `FRONTEND_ENV_VARIABLES`,
+`STAND_ENV_VARIABLES` and `LOCAL_ENV_FILES` move to a module beside it — `app/bootstrap/env_outside.py`, which
+imports `Documented` and `FRONTEND` from the schema — and the generator and the tests import them from there; the
+schema keeps the settings' own fields. Do not run a formatter (`ruff format`) over the schema file unless the project
+requires it: it spreads every compact `env_doc(...)` call over many lines, and the file grows past the limit it was
+split for.
 
 ## `backend/tests/deploy/test_env_doc.py`
 
@@ -394,6 +429,22 @@ def test_the_kit_file_layout() -> None:
     assert [line for line in text.split("\n") if line.startswith("# =====")] == [f"# ===== {b} =====" for b in ENV_BLOCKS]
     names = [line.split("=", 1)[0] for line in text.split("\n") if NAME_LINE.match(line)]
     assert names == [v.name for v in documented_variables()]
+
+
+def test_the_kit_file_reads_as_the_registrys() -> None:
+    """Each comment starts with a capital (a value such as `plain` stays as it is); the three frontend variables that
+    say where and how to reach the backend are [required]; BACKEND_SERVICE holds the image's default."""
+    for file in (ENV_FILE, LOCAL_EXAMPLE):
+        for line in read(file).splitlines():
+            if line.startswith("# ") and not line.startswith("# ====="):
+                text = re.sub(r"^# (\[(required|secret)\] )*", "", line)
+                assert not re.match(r"[а-яё]|email |id ", text), f"{file}: {line}"
+    lines = read(ENV_FILE).splitlines()
+    for name in ("BACKEND_SERVICE", "BACKEND_PROTOCOL", "SECURE_MODE"):
+        comment = lines[lines.index(next(line for line in lines if line.startswith(f"{name}="))) - 1]
+        assert comment.startswith("# [required] "), name
+    assert "BACKEND_SERVICE=backend:8000" in lines
+    assert "svc.cluster.local" in lines[lines.index("BACKEND_SERVICE=backend:8000") - 1]
 
 
 def test_the_local_example_layout() -> None:

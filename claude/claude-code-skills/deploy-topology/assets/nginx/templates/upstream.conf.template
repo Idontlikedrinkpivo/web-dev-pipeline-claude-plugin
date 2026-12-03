@@ -1,6 +1,9 @@
 # Адрес бэкенда, DNS-сервер, доверенный прокси, размер загрузки и таймауты — всё, что зависит от среды.
 # Без блока upstream: с ним nginx ищет адрес один раз при старте и падает, если бэкенда ещё нет.
-resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+# NGINX_LOCAL_RESOLVERS — DNS-серверы из /etc/resolv.conf самого контейнера (NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1):
+# в Compose это встроенный DNS Docker, в Kubernetes — DNS кластера. Ни DNS, ни адрес бэкенда в образ не зашиваются.
+# Домены поиска nginx не применяет: в кластере BACKEND_SERVICE — полное имя <сервис>.<namespace>.svc.cluster.local:<порт>.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
 
 map $host $backend_upstream {
     default "${BACKEND_PROTOCOL}://${BACKEND_SERVICE}";

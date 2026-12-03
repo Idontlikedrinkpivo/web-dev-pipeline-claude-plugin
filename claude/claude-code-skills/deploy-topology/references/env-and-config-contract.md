@@ -127,14 +127,19 @@ The kit file and the root `.env.example` share one layout; they differ in what t
 ```bash
 # ===== backend и migrate =====
 
-# [required] среда приложения: test, dev или prod
+# [required] Среда приложения: test, dev или prod
 APP_ENV=prod
 
-# [required] [secret] подключение к PostgreSQL, схема room_booking
+# [required] [secret] Подключение к PostgreSQL, схема room_booking
 DATABASE_URL=postgresql://<пользователь>:<пароль>@<хост>:5432/<база>
 
-# подробность логов: trace, debug, info, warn, error, fatal
+# Подробность логов: trace, debug, info, warn, error, fatal
 LOG_LEVEL=info
+
+# ===== frontend =====
+
+# [required] Узел и порт backend; в Kubernetes — полное имя backend.<namespace>.svc.cluster.local:3000
+BACKEND_SERVICE=backend:3000
 ```
 
 - A block opens with `# ===== <блок> =====` and a blank line. In the kit file the block is the schema's; in the root
@@ -142,14 +147,23 @@ LOG_LEVEL=info
   explanation: README and the architecture explain the stands.
 - The marker line sits directly above `NAME=value`: `[required]` and `[secret]` where they apply, then the purpose.
   Pairs are split by one blank line; no double blank line; the file ends with one newline.
-- The kit file: every variable prod reads, in the schema's order, `NAME=<prod>`; a secret is empty or `<заглушка>`.
+- The purpose starts with a capital letter, as in the registry's kit; the generator makes it so (`_sentence` /
+  `sentence`): a purpose that starts with a value or a name (`plain — HTTP…`) stays as it is, and a Latin word in
+  front is written `Email …`, `ID …`. Write the schema's purposes with the capital already.
+- The kit file: every variable prod reads, in the schema's order, `NAME=<prod>`. A required secret is `<секрет>` or a
+  placeholder of its shape (`postgresql://<пользователь>:<пароль>@<хост>…`); an optional secret is empty.
+- The frontend's `BACKEND_SERVICE`, `BACKEND_PROTOCOL` and `SECURE_MODE` are `[required]` though the image has
+  defaults — the operators set them explicitly, and DEPLOY.md's table says «да». `BACKEND_SERVICE`'s value is the
+  image's default (`backend:<port>`), its purpose recalls the full name in a cluster
+  (`<service>.<namespace>.svc.cluster.local:<port>`: nginx's resolver does not use the search domains). The
+  frontend's other variables carry no marker.
 - The root `.env.example`: per `.local` file, the keys it may hold — secrets and per-machine values — all empty
   except safe machine defaults (`DEV_BIND=127.0.0.1`, `AUTH_MODE=external`). No `<заглушка>`, and no name a compose
   file sets. Compose never reads it.
 
 | Marker | Means |
 |---|---|
-| `[required]` | `required` and no default: prod refuses to start without it — «Обязательна: да» in DEPLOY.md |
+| `[required]` | `required` and no default: prod refuses to start without it — «Обязательна: да» in DEPLOY.md; also the frontend's three above |
 | `[secret]` | a credential or key: never a real value in git — «Секрет: да» in DEPLOY.md |
 
 ## The fail-fast rules, as a checklist for the app's own config/settings code
@@ -203,6 +217,9 @@ each one:
 - **Drift**: the three files equal the render, and a hand edit of any one is named alone.
 - **Layout**, for both files: the blocks in order, the marker line directly above each `NAME=value`, pairs split by
   one blank line, no double blank line; the root file's headers are only the file names.
+- **The registry's look** (`the kit file reads as the registry's`): no comment starts with a lower-case Russian
+  letter or `email `/`id `; the frontend's three are `[required]`; `BACKEND_SERVICE=backend:<port>` with
+  `svc.cluster.local` in its comment.
 - **Schema entries**: unique names; a one-line purpose; `example` and `details` filled and free of `|`; each default
   passes its own parser; every name in the root `.env.example` is in the schema or the compose-only list; the
   frontend's names are not read by the backend.

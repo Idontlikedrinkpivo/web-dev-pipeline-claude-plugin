@@ -23,6 +23,17 @@ A «ломает» alone makes a MINOR, not a MAJOR. Before the first release
 versions are `0.x.y` (a new project: the number is asked, `0.1.0` recommended); the owner says
 when the first release, `1.0.0`, is.
 
+### A rebuilt kit
+
+A number names what the operators received. Once a release was handed over or tagged `v<version>`, a kit rebuilt
+with other behaviour of an image or of the kit — a variable, nginx's config, the files in `release/<version>/`, a
+command — takes a new number, at least a PATCH up, through a new iteration (a small one when that is all it
+changes). Rebuilding the same version is allowed only when nothing but the base packages change (security updates):
+the tag's date tells the builds apart, and DEPLOY.md's «Что изменилось для развёртывания» gets one line for it. The
+dashboard's 1.2.0 was rebuilt with a new nginx under the same number, only the tag's date differing; the operators
+took the new kit for the old one and debugged November's image (`deploy-topology` → `references/images.md` →
+Version, date, tag).
+
 ## Opening the iteration
 
 **The iteration opens at its first stage that commits anything or writes

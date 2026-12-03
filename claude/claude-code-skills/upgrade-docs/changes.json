@@ -1321,5 +1321,188 @@
       ]
     },
     "fix": "upgrade-code → «Переход на схему переменных»; образец — deploy-topology → references/env-and-config-contract.md и шаблоны env-doc-typescript.md / env-doc-python.md. Это изменение кода, поэтому сначала спросить пользователя — сделать сейчас обычным коммитом (в ветке открытой итерации, если она идёт, иначе отдельной веткой chore/plugin-<версия>) или первым юнитом ближайшей итерации; версию продукта оно само не поднимает. 1) Перенести каждую переменную из шаблона .env.example, prod.env.example и compose в схему настроек (блок, required, secret, «для чего», default, пример для прода); переменные только compose — в STAND_ENV_VARIABLES, переменные фронта — в FRONTEND_ENV_VARIABLES, разрешённые ключи .local — в LOCAL_ENV_FILES. Секретов из .local не читать и не переносить. 2) Добавить генератор и env-doc.test.ts / test_env_doc.py из шаблона, команды env:doc и env:check; запустить env:doc и закоммитить три файла. 3) Удалить scripts/env_files.py, docker-compose.prod.yml, цели up-prod, env, env-*, тест env-files.test.ts; build-images.sh — env:check перед docker и копия deploy/prod.env.example в комплект; deploy.md — таблицы между пометками env-doc. 4) Развёрнутые стенды не ломать: старые .env.test.local и .env.dev.local с лишними ключами должны разбираться (неизвестные имена игнорируются) и запускаться; environment: dev-стенда молча не менять — разницу показать пользователю. Генератор на сервере не запускать никогда: сервер обновляется только git pull --ff-only и docker compose --env-file .env.<стенд>.local -f docker-compose.<стенд>.yml up -d --build. Проверка: env:check, тесты проекта, make up-test, python3 <deploy-topology>/scripts/deploy_check.py."
+  },
+  {
+    "id": "frontend-network-from-env",
+    "version": "1.2.307",
+    "title": "Адрес бэкенда и DNS фронта — только из среды, образ один для Compose и Kubernetes",
+    "kind": "code",
+    "what": "nginx фронта берёт адрес бэкенда из BACKEND_SERVICE, а DNS-серверы — из /etc/resolv.conf пода (resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off). Ни 127.0.0.11 (DNS Docker), ни адрес бэкенда в образ не зашиваются: с ними в Kubernetes поды Ready, а /api/* отвечает 502. В кластере BACKEND_SERVICE — полное имя <сервис>.<namespace>.svc.cluster.local:<порт>. Фронт по умолчанию с оболочкой; без неё — только по решению владельца, тогда upstream.conf монтирует эксплуатация. Через фронт проходит и /health/ready — проверка всего пути после развёртывания. В DEPLOY.md это сказано в начале, в «Сети и проверках» и в таблице frontend; смоук образов проверяет фронт с чужим DNS и полным именем.",
+    "applies": {
+      "any": [
+        {
+          "exists": "nginx/nginx.conf"
+        },
+        {
+          "exists": "*/nginx/nginx.conf"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "nginx/templates/upstream.conf.template",
+                "pattern": "^\\s*resolver\\s(?![^;]*ipv6=off)"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/nginx/templates/upstream.conf.template",
+                "pattern": "^\\s*resolver\\s(?![^;]*ipv6=off)"
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "nginx/templates/default.conf.template",
+                "pattern": "\\A(?![\\s\\S]*location = /health/ready)"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/nginx/templates/default.conf.template",
+                "pattern": "\\A(?![\\s\\S]*location = /health/ready)"
+              }
+            }
+          ]
+        },
+        {
+          "grep": {
+            "path": "*/nginx/**/*",
+            "pattern": "127\\.0\\.0\\.11"
+          }
+        },
+        {
+          "grep": {
+            "path": "nginx/**/*",
+            "pattern": "127\\.0\\.0\\.11"
+          }
+        },
+        {
+          "grep": {
+            "path": "*Dockerfile*",
+            "pattern": "127\\.0\\.0\\.11"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/Dockerfile*",
+            "pattern": "127\\.0\\.0\\.11"
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → Shell or no shell, Frontend image, The images' smoke: образ фронта на nginx-unprivileged alpine-slim по digest, шаблоны собираются при старте (ENV NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 и умолчания BACKEND_SERVICE, BACKEND_PROTOCOL, SECURE_MODE); заново скопировать assets/nginx/templates/upstream.conf.template и location = /health/ready из default.conf.template; убрать 127.0.0.11 и зашитые адреса из nginx/ и Dockerfile; описание BACKEND_SERVICE в схеме — про полное имя; абзацы DEPLOY.md по references/deploy-doc.md; scripts/image-smoke.sh — части с чужим DNS и фронтом без бэкенда. Вариант без оболочки — только после вопроса владельцу. Проверка: deploy_check.py, image_preflight.py contents, scripts/image-smoke.sh."
+  },
+  {
+    "id": "scan-summary",
+    "version": "1.2.307",
+    "title": "Скан всех уровней, отчёты trivy-backend.json и trivy-frontend.json, итог summary.txt",
+    "kind": "code",
+    "what": "Скрипт сборки сканирует образы на всех уровнях (UNKNOWN…CRITICAL), как в комплекте реестра; останавливает по-прежнему только CRITICAL или секрет. Отчёты называются scan/trivy-backend.json и scan/trivy-frontend.json, без имени проекта и тега; scan/summary.txt — итог в виде эталона: версия Trivy, дата базы, ОС и число пакетов каждого образа, уязвимости по уровням и секреты. Итог пишется и тогда, когда скан остановил сборку.",
+    "applies": {
+      "exists": "scripts/build-images.sh"
+    },
+    "behind": {
+      "any": [
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "scan_summary\\.py"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/trivy_images.py",
+              "pattern": "def report_names"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 6: заново скопировать deploy-topology/scripts/trivy_images.py и scan_summary.py в scripts/ проекта (свой scan_summary проекта заменить), в build-images.sh — --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL и вызов scan_summary.py при любом исходе скана; в DEPLOY.md — подраздел «Состав комплекта и проверки образов». Проверка: deploy_check.py."
+  },
+  {
+    "id": "kit-admins",
+    "version": "1.2.307",
+    "title": "Первые администраторы вписываются в файл переменных комплекта",
+    "kind": "code",
+    "what": "Шаг сборки scripts/fill-kit-env.sh вписывает переменную первых администраторов (ADMIN_EMAILS) в копию deploy/prod.env.example внутри release/<версия>/: из переменной окружения или из .env.dev.local. Печатает только число адресов и источник; из .env.dev.local напоминает, что это список стенда dev. Нет значения — остаётся заглушка и warn. deploy/prod.env.example в git не меняется. В DEPLOY.md «Первый запуск» — «Проверьте ADMIN_EMAILS».",
+    "applies": {
+      "all": [
+        {
+          "exists": "scripts/build-images.sh"
+        },
+        {
+          "grep": {
+            "path": "deploy/prod.env.example",
+            "pattern": "^\\w*ADMIN\\w*="
+          }
+        }
+      ]
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "scripts/build-images.sh",
+          "pattern": "fill-kit-env\\.sh"
+        }
+      }
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 4: скопировать deploy-topology/assets/fill-kit-env.sh в scripts/ проекта, строку VAR= — имя переменной из схемы; в build-images.sh вызвать после копирования файла переменных; строка в «Первом запуске» DEPLOY.md по references/deploy-doc.md; тест проекта по compose-shape.md. Проверка: deploy_check.py."
+  },
+  {
+    "id": "kit-registry-look",
+    "version": "1.2.307",
+    "title": "Файл переменных и DEPLOY.md — в виде комплекта реестра",
+    "kind": "code",
+    "what": "Описания в deploy/prod.env.example и .env.example начинаются с заглавной (генератор делает это сам); BACKEND_SERVICE, BACKEND_PROTOCOL и SECURE_MODE помечены [required], значение BACKEND_SERVICE — умолчание образа. DEPLOY.md: «Комплект» называет build/ и scan/, «Состав комплекта и проверки образов», «Что изменилось для развёртывания» (каждый пункт — «Источник: <версия>»), «С <прошлая> на <эта>»; ни Compose, ни путей репозитория. Пересобранный комплект с другим поведением после передачи — новая версия.",
+    "applies": {
+      "exists": "deploy/prod.env.example"
+    },
+    "behind": {
+      "any": [
+        {
+          "grep": {
+            "path": "deploy/prod.env.example",
+            "pattern": "^# (\\[required\\] |\\[secret\\] )*[а-яё]"
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/deploy/deploy.md",
+              "pattern": "^## Что изменилось для развёртывания"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/deploy/deploy.md",
+              "pattern": "^### Состав комплекта и проверки образов"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/env-doc-python.md или env-doc-typescript.md: в генератор — _sentence/sentence и _is_required/isRequired (frontend с [required]), описания в схеме — с заглавной, тест «the kit file reads as the registry's»; схема у лимита строк — переменные nginx, стендов и .local в соседний модуль, форматер по файлу схемы не прогонять; затем env:doc. deploy.md — разделы по references/deploy-doc.md. Проверка: env:check, тесты проекта, deploy_check.py."
   }
 ]
