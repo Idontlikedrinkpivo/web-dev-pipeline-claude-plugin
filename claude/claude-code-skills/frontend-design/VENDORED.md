@@ -44,6 +44,13 @@
   (UX-12, UX-21, UX-44, UX-45, UX-78, UX-79); sentence case → a capital
   only on the first word.
 
+## Added
+
+- `references/figma-system.md` — not in the original: how a Figma file the
+  pipeline draws is built inside (variables, styles, components, the
+  Tokens page, hygiene), taken from a designer's rework of a pipeline file;
+  `SKILL.md` points to it in one paragraph after the opening.
+
 ## Moved
 
 - The note on CSS selector specificity → `frontend`, where screen code is

@@ -1504,5 +1504,33 @@
       ]
     },
     "fix": "deploy-topology → references/env-doc-python.md или env-doc-typescript.md: в генератор — _sentence/sentence и _is_required/isRequired (frontend с [required]), описания в схеме — с заглавной, тест «the kit file reads as the registry's»; схема у лимита строк — переменные nginx, стендов и .local в соседний модуль, форматер по файлу схемы не прогонять; затем env:doc. deploy.md — разделы по references/deploy-doc.md. Проверка: env:check, тесты проекта, deploy_check.py."
+  },
+  {
+    "id": "figma-system",
+    "version": "1.2.308",
+    "title": "Макеты в Figma — на системе: переменные в два слоя, стили, компоненты со свойствами и состояниями",
+    "what": "Плагин строит файл Figma изнутри так, как его довела дизайнер: переменные Primitives (шкалы цветов, отступы, скругления) и Semantic (роли со ссылками на них, с цветами наведения, нажатия и статусов), стили текста по шкале Tailwind, тени и кольцо фокуса стилями, компоненты с вариантами variant, size, state и всеми состояниями, страница Tokens как документация. После каждой отрисовки сессия проверяет файл скриптом и пишет в реестр кадров строку «Система в Figma». Вид макетов не меняется.",
+    "applies": {
+      "all": [
+        {
+          "exists": "documentation/ui"
+        },
+        {
+          "grep": {
+            "path": "documentation/ui",
+            "pattern": "\\*\\*Кадры рисует:\\*\\* *ui-design"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "documentation/ui",
+          "pattern": "^- \\*\\*Система в Figma:\\*\\*"
+        }
+      }
+    },
+    "fix": "ui-design → references/system-mode.md: проверка figma_audit.py, затем figma-sonnet в MODE system приводит файл к frontend-design → references/figma-system.md, не меняя вида и nodeId; сверка скриншотов, повторная проверка без ошибок, строка «Система в Figma» в шапке реестра кадров (references/frames-register.md). Отказ пользователя — та же строка «не приводилась — отказ <дата>». Связанная библиотека — строка «по библиотеке <имя>», переменные библиотеки не трогаются. Если фронтенд уже собран, следом этап plan с единицей темы."
   }
 ]

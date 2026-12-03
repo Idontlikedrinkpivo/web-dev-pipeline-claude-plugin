@@ -22,6 +22,12 @@ and layout that are specific to this brief. In this pipeline that judgment
 goes into the visual direction (`ui-design`) and the frames the Figma
 builders draw; `frontend` then builds the frames as they are.
 
+**How the file is built inside** — two variable collections, Tailwind-named
+text and effect styles, component sets whose properties are the code's
+props, every state drawn, every value bound, the Tokens page — is
+`references/figma-system.md`. The Figma builders read it before the first
+variable, style or component they create; taste here, structure there.
+
 **Loaded straight from a request?** This skill is read by `ui-design` and
 the Figma builders; it changes no frame itself. When it came from the
 user's words alone («перерисуй стильнее», «сделай менее шаблонно», «нужен

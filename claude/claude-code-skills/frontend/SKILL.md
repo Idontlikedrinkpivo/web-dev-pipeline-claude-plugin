@@ -91,7 +91,9 @@ says the row is missing.
 2. **Map every row.** Walk the screen spec's «Элементы» table row by row — a unit for part of a screen (`S-<n> эл.
    <from>–<to>`) walks its own rows and builds on what the earlier parts set up, reading the rest of the spec only where
    its elements point: the row says what the element does in each condition and which operation and fields it uses; the
-   frame (its nodeId / variant) says what it looks like. «Загрузка и вызовы» says which call loads the screen in which
+   frame (its nodeId / variant) says what it looks like; a component's Figma properties are the code component's
+   props by the same names (`variant`, `size`, `state` → the variant classes, `disabled`, `aria-busy`), and its
+   description names the role and ARIA to render. «Загрузка и вызовы» says which call loads the screen in which
    condition and in which order: an item that takes a field from an earlier response («из ответа 1») runs after that
    response. Links to other `S-n` → the router. An element not in the table is not built; a derived value is computed
    only as «Производные значения» defines it, or taken from the API field it names.
@@ -112,12 +114,14 @@ says the row is missing.
    register's «Размеры» (an older register's desktop width) is built first; a narrow width with a frame follows that
    frame; every other size has no frame and is held by `web-design-guidelines` → Responsive layout — breakpoints from
    the register, a maximum width or more columns on an ultrawide screen, the key content within the lowest height,
-   fluid sizes, widgets by their container — with no sideways page scroll at any size (UX-74). **Theme** comes from the Figma variables (`get_variable_defs`): each one maps to
-   the project's theme variable for the same role — on shadcn/ui its theme variable of the same name; in a project with
+   fluid sizes, widgets by their container — with no sideways page scroll at any size (UX-74). **Theme** comes from the Figma variables (`get_variable_defs`): each `Semantic` role (resolved through
+   `Primitives`, `frontend-design` → `references/figma-system.md`) maps to the project's theme variable for the same
+   role — on shadcn/ui its theme variable of the same name, `primary-hover` and the statuses included; in a project with
    its own names (`--color-surface`, `--text-strong`) the one for that role — light and dark, in the project's one theme
    file; radius, shadows and fonts likewise. A restyle in Figma is a theme unit: the theme file changes, and the screens
    follow without edits unless one hardcodes a value — that value moves into the theme in the same unit. **Fonts** come
-   from the frame: the family, weights and sizes its text styles or variables name. Load that family with its `cyrillic`
+   from the frame: the family, weights and sizes its text styles or variables name (`text-sm/Medium` is Tailwind's
+   `text-sm font-medium`; `space/*` and `radius/*` are the spacing and radius scale). Load that family with its `cyrillic`
    subset (the framework's font loader or self-hosted files, UX-59) instead of letting the browser fall back to a system
    font, because a fallback changes every text width and weight on the screen. Fonts, scripts and styles ship in the
    build: no `<link>` or `<script>` to a public CDN (`fonts.googleapis.com`, `cdnjs`), which a closed network cannot reach.

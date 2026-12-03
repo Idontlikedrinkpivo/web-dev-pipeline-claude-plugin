@@ -1,8 +1,9 @@
 ---
 name: ui-design
 description: >-
-  Figma design stage: visual direction, mockups from the SRS, restyles, frames edited by hand. Use for «нарисуй
-  макеты», «подбери стиль», «перерисуй стильнее», «макеты поменялись». A screen not in the SRS: brainstorm first.
+  Figma design stage: visual direction, mockups from the SRS, restyles, design system, frames edited by hand. Use
+  for «нарисуй макеты», «подбери стиль», «перерисуй стильнее», «приведи макеты к системе», «макеты поменялись». A
+  screen not in the SRS: brainstorm first.
   Not screen-spec or frontend.
 ---
 
@@ -90,8 +91,10 @@ addressed to a stage).
    Mode **index**: indexing → completeness questions to the designer.
    **Restyle**: the existing frames take the chosen direction →
    verification. **Redraw**: every screen drawn anew on a new page, the old
-   frames untouched → verification. **Frames changed by hand**: the
-   register, then the specs and cases, follow the edited frames.
+   frames untouched → verification. **System**: a file drawn before the
+   two-layer design system is brought to it, the look unchanged →
+   verification. **Frames changed by hand**: the register, then the specs
+   and cases, follow the edited frames.
 5. Quality gate, then Closing and the next stage.
 
 A later run (an SRS increment, a redesign request, «дорисуй состояние»,
@@ -300,6 +303,7 @@ information; the dispatch does not wait.
 | Every touched screen is `правка` | `figma-sonnet`, `MODE edit` |
 | Style tiles of the visual direction | `figma-opus`, `MODE direction` |
 | The existing frames take a new direction; nothing else changes | `figma-sonnet`, `MODE restyle` |
+| A file drawn before the design system is brought to it, the look unchanged (System) | `figma-sonnet`, `MODE system` |
 | Every in-scope screen is `без изменений` and the completeness check passes | nobody |
 
 One subagent for the whole set; do not parallelize edits to one file.
@@ -317,6 +321,21 @@ frame shows its «Элементы» and «Тексты» tables. A miss goes ba
 `figma-sonnet` with only the missing items, round after round while each
 round places at least one (`pipeline` → `references/convergence.md`); an item no round can
 place is a row in `open-questions.md` and the screen stays `черновик`.
+
+Then check how the file is built inside (`frontend-design` →
+`references/figma-system.md`): `python3
+"${CLAUDE_SKILL_DIR}/scripts/figma_audit.py" js` prints a read-only script
+— pass it as `code` to `use_figma`, save the result (Write) to
+`$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/figma-audit.json`,
+then `figma_audit.py check <that file>` (`--library` when DESIGN SYSTEM is
+a linked library). Every «Ошибки» line goes back to the builder of the run
+in its mode, with the printed lines as `AUDIT`, round after round while
+each round fixes one; the «Замечания» are named in Closing. An error only
+in what this run did not draw is not sent back: offer System once
+(`references/system-mode.md`). Then write the header line **Система в
+Figma** (`references/frames-register.md`). Why: a file that only looks
+right — hex fills, no focus variant, detached copies — was the designer's
+complaint, and the frames' ids alone do not show it.
 
 Write the verified ids into the register and set a screen to `готово к
 разработке` when its frames resolve, its completeness items pass, and its
@@ -339,6 +358,14 @@ Read `references/restyle-redraw.md` and follow it.
   untouched on theirs; S-ids, M-ids and element № stay.
 
 The library-bound stop and the next stage after each are in that reference.
+
+## System — a file brought to the design system
+
+A file drawn before 1.2.308 (one collection of hex roles, no styles, controls without focus or disabled) is
+brought to `frontend-design` → `references/figma-system.md` without changing its look — on the user's request
+(«приведи макеты к системе», «сделай системность компонентов»), the `upgrade-docs` change `figma-system`, or the
+offer after a failed check. Read `references/system-mode.md` and follow it: the check, `figma-sonnet` with `MODE
+system`, every nodeId kept, the screenshots compared, the register line.
 
 ## Frames changed by hand
 
@@ -414,6 +441,9 @@ row named in Closing.
    user declined the step.
 9. The screenshots show realistic content in Russian — no «Lorem ipsum»,
    «Название 1» or empty tables standing in for data.
+10. After every run that drew or changed frames, `figma_audit.py check`
+    printed no «Ошибки» line, or each left one is an `open-questions.md`
+    row; the header's **Система в Figma** line says so.
 
 ## Gate and next stage
 
@@ -434,7 +464,10 @@ Mode — the pipeline cannot set that status itself. One line, not a
 question; the stage does not wait for it.
 
 After a restyle, name the direction and the screens restyled; after a
-redraw, the new page and the screens drawn on it.
+redraw, the new page and the screens drawn on it; after System, what was
+built (collections, styles, component sets) and the contrast questions.
+After any drawing run, the Figma check in one line: errors left (none, or
+their rows) and the count of notes.
 
 Then, when the frames are done, this one line, as is: «Макеты готовы, реестр кадров записан. Проверьте кадры
 в Figma. Если поправите их сами, напишите «макеты поменялись» — я обновлю реестр, ТЗ на экраны и тест-кейсы

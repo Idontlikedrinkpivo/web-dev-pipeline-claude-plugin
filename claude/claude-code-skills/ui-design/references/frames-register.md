@@ -28,6 +28,7 @@ sources:
   старом реестре строка «Ширины» — одни ширины, высота любая
 - **Доступность:** WCAG 2.2 AA
 - **Визуальное направление:** «<имя>» — primary <hex>, <шрифты>, плотность <компактная | обычная>, тема <светлая | светлая и тёмная>; токены — страница `🎨 Tokens`; выбрано YYYY-MM-DD; отклонены: «<имя>», … | по библиотеке <имя> | по кадрам файла | по макетам дизайнера | отказ — нейтральная палитра, YYYY-MM-DD
+- **Система в Figma:** проверена YYYY-MM-DD — ошибок нет, замечаний N | ошибок N — вопросы в open-questions.md | по библиотеке <имя> | не приводилась — отказ YYYY-MM-DD        ← только при «Кадры рисует: ui-design»
 - **Слои по действиям:** да | нет        ← только при «Кадры рисует: дизайнер»
 - **Прежние кадры:** страница «<имя>» — <кто рисовал>; не используются        ← только после «нарисовать заново»
 
@@ -56,6 +57,12 @@ Cell rules:
   existed), `по макетам дизайнера` — or `отказ — …` when the user declined
   the step, so a later run neither asks again nor mistakes it for «not
   chosen yet».
+
+- **Система в Figma** — written by the Figma check after every drawing run
+  (`SKILL.md` → Drawing → Verification) and by System
+  (`references/system-mode.md`): the date and what `figma_audit.py check`
+  left. An older register without the line is a file drawn before the
+  two-layer design system; `upgrade-docs` offers System for it.
 
 - **Экран** — the object or job, never a widget (`Мои брони`, not
   `Таблица броней`).
@@ -102,6 +109,7 @@ sources:
 - **Размеры:** 1440×900, 375×812
 - **Доступность:** WCAG 2.2 AA
 - **Визуальное направление:** «Хвойный тихий» — primary #1F6F5C, Onest, плотность компактная, тема светлая; токены — страница `🎨 Tokens`; выбрано 2026-10-04; отклонены: «Тёплый графит»
+- **Система в Figma:** проверена 2026-10-05 — ошибок нет, замечаний 2
 
 ## Экраны
 

@@ -87,6 +87,8 @@ The «every-stage» section is printed after the stage's own.
 - The Figma builder draws; the session checks each screen against the frames register and the UX checklists
   (`ux-patterns`) and writes its row in `progress-design.md` with Edit.
 - The register header holds «Кадры рисует» and «Дизайн ведёт».
+- After drawing, the Figma check (`scripts/figma_audit.py`: `js` → `use_figma` → `check`): every «Ошибки» line goes
+  back to the builder as `AUDIT`; then the header line «Система в Figma».
 - The close says «Макеты готовы… Если поправите их сами, напишите «макеты поменялись»…» before the transition
   question; those words start Frames changed by hand (`references/frames-changed.md`).
 

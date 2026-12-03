@@ -24,7 +24,10 @@ change is `редизайн` and goes through `SKILL.md` → Drawing (mode draw)
    frames, `VISUAL DIRECTION` the chosen direction.
 4. Verify: every `nodeId` of the register still resolves under its name;
    one `get_screenshot` per screen shows the new look with no clipped text
-   and no template tells (UX-60). A miss goes back with only the missing
+   and no template tells (UX-60); the Figma check (`SKILL.md` → Drawing →
+   Verification, `scripts/figma_audit.py`) prints no «Ошибки» line — a
+   restyle leaves the file on the two-layer system of `frontend-design` →
+   `references/figma-system.md`. A miss goes back with only the missing
    items, round after round while each round fixes at least one; what no
    round can fix is a row in `open-questions.md`.
 
