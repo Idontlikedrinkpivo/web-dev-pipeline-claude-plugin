@@ -100,8 +100,10 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   one batch per user turn; say so once.
 - **Starting the next stage** — on a report from a nested session (below): `mark` the sender, send the next row
   «начинай» (`SendMessage`, which works in any turn; `mark … идёт`), and the user a line: «Дальше — «<title>» в
-  боковом списке». Two branches after the SRS (`references/branch-order.md`): start both, unless the user asked for
-  one order. A row whose «Когда» says «после API» (the screen specs — `plan` sets it; `subsessions.py … after` for
+  боковом списке». Two branches after the SRS (`references/branch-order.md`): by the answer to the order
+  question — «всё одновременно» starts both; «сначала экраны» starts the mockups, and the backend's first row gets
+  `subsessions.py … after design`, so its «начинай» waits for the mockups' close (the look and the screens check
+  run inside the mockups' session). A row whose «Когда» says «после API» (the screen specs — `plan` sets it; `subsessions.py … after` for
   any other) is opened with the rest but gets «начинай» only when that stage closes: `mark … закрыт` prints the rows
   it frees. A report that names several stages (the architecture and the screen specs after the API) starts each.
 

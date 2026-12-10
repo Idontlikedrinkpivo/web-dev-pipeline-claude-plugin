@@ -1,8 +1,9 @@
 ---
 name: docs-consistency
 description: >-
-  Checks that the finished SRS, schema, OpenAPI, architecture and screen specs agree. Use before plan, or for «проверь
-  документы», «сходятся ли документы», «сверь ТЗ и API». One document: doc-review.
+  Checks that the finished SRS, schema, OpenAPI, architecture and screen specs agree; right after the mockups, that the
+  screens agree with the requirements. Use before plan, or for «проверь документы», «сходятся ли документы», «сверь ТЗ
+  и API», «сверь экраны со спецификацией». One document: doc-review.
 ---
 
 # Docs Consistency
@@ -46,7 +47,7 @@ Find the set by `doc-versioning` → Registry, in chain order (paths under
 | OpenAPI `api/openapi.yaml` | when the API stage (`openapi-spec-generator`) ran |
 | `architecture/architecture.md` (its diagrams embedded), `architecture/domain.md`, `architecture/scenarios/<area>/<group>.md` of every SRS group | when the architecture stage (`clean-architecture-design`) ran |
 | `ui/frames-register.md` and every `ui/screen-specs/S-<n>-*.md` | when the screen-spec stage (`screen-spec`) ran |
-| Business requirements, `ui-wishes.md` | no — the SRS absorbed the first; wishes are never grounds for a finding |
+| Business requirements, `ui-wishes.md` | no — the SRS absorbed the first (only Early mode reads them); wishes are never grounds for a finding |
 
 At least two contracts besides the SRS, or there is no set to check: say
 so and stop. A skipped stage is not a gap — read the stage's skip line
@@ -56,6 +57,40 @@ API-only service.
 
 Several candidates for one row: stop and ask, as `doc-versioning` →
 Registry says. Never pick one.
+
+## Early mode — the screens against the requirements
+
+The gate of the mockups stage (`pipeline` → the chain table, row 7;
+`ui-design` → `references/after-frames.md` → Step 2 calls it), run before
+anything is built on the frames. It is a smaller check with its own set,
+axes and report, and it never stands in for the whole-set check before the
+plan.
+
+- **The set**: the SRS and the frames register, plus the business
+  requirements when the project has them. The rule «at least two contracts
+  besides the SRS» does not apply. No Figma access: the checker reads the
+  register (screens, their use cases and actors, state and nested-step
+  frames, the header), not the frames.
+- **No Step 1**: no pins, no document-form run, no test-case trace — those
+  belong to the whole set.
+- **The packet**: `references/checker-prompt.md` → The early packet, to the
+  same `docs-consistency-checker`, one dispatch.
+- **Judging**: Step 4's levels and dismissal rules. A departure of the SRS
+  from the business requirements is a finding only where the SRS is silent
+  about a goal or a boundary the requirements state, or adds a capability
+  they exclude — the requirements are an unversioned draft, and a decision
+  the SRS's interview reversed on purpose is not a gap.
+- **Verdict**: `PASS` with no P0 / P1, else `RETURN_TO_STAGE` naming the
+  owner — the SRS or the frames. The fix and the single re-check are
+  `after-frames.md`'s; this mode only reports.
+- **The report**: `documentation/plans/<version>/screens-check.md`, the same
+  shape as the report below — `Verdict:` on line 1, the `checked:` block
+  from `python3 "${CLAUDE_SKILL_DIR}/scripts/checked.py" . --early`, the
+  findings table under `## Сверка экранов со спецификацией — <дата> —
+  <вердикт>`. It never writes or touches `docs-consistency.md`: that file's
+  presence means the whole-set check ran.
+- **Commit and push** as in Before you finish, with the subject `docs:
+  сверка экранов со спецификацией — <вердикт>`.
 
 ## Workflow
 
@@ -269,7 +304,7 @@ skipped: none
 
 ## References
 
-- `references/checker-prompt.md` — the packet and the reply format.
+- `references/checker-prompt.md` — the packet, the early packet and the reply format.
 - `executor-catalog` — the `docs-consistency-checker` row.
 - `doc-versioning` → Registry (paths), Staleness and cascade (pins).
 - `pipeline` — this is a stage of its own, not a gate inside another stage: it

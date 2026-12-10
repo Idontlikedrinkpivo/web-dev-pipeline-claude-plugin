@@ -63,10 +63,12 @@ first — is `не запускался`, and "Where am I" offers it again.
 
 ## The chain
 
-After the SRS the pipeline runs **two branches**. The backend branch needs
-the SRS, the schema and the API; the design branch needs only the SRS, so it
-can run in parallel — while mockups are drawn, the backend is designed and
-scaffolded. They meet before the plan.
+After the SRS the pipeline runs **two branches**: the design branch
+(mockups, then the screen specs and the tests) and the backend branch
+(schema, API, architecture, skeleton). Neither needs the other's documents, so they
+can run in parallel — but a person who sees the screens live often changes
+the requirements, so the user chooses: the screens first, or everything at
+once (`references/branch-order.md`). They meet before the plan.
 
 ```
 1 → 2 ─┬─ 3 → 4 → 5 → 6 ─────────┐
@@ -76,12 +78,12 @@ scaffolded. They meet before the plan.
 | # | Stage | Skill | Gates (ask, in order) | Then offer (ask) |
 |---|---|---|---|---|
 | 1 | Business requirements | `brainstorm` | `grill-me` | `srs-writer` |
-| 2 | SRS | `srs-writer` | `grill-me` → `doc-review` | a branch: the backend branch's first applicable stage, or `ui-design` — see "Two branches" |
+| 2 | SRS | `srs-writer` | `grill-me` → `doc-review` | the order question, then `ui-design`, the backend branch's first applicable stage, or both — see "Two branches" |
 | 3 | DB schema | `db-schema-design` | `doc-review` | `openapi-spec-generator` when the surface is HTTP, else `clean-architecture-design` |
 | 4 | API contract | `openapi-spec-generator` | `doc-review` | `clean-architecture-design` |
 | 5 | Architecture — foundation, domain model, scenarios by area | `clean-architecture-design` | `doc-review` on each document written | `repo-scaffold` |
 | 6 | Repository skeleton | `repo-scaffold` | none — also writes `documentation/project-map/project-map.md` | the meeting point — see "Two branches" |
-| 7 | Mockups | `ui-design` | none — frames are not a document | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed, nothing while the other session runs it); after a restyle of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the changed screens' specs and cases, then back to where the iteration stood |
+| 7 | Mockups | `ui-design` | the user's look at the frames, then the screens checked against the SRS (`docs-consistency`, early mode) — both asked; neither is `grill-me` or `doc-review` | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed — in the screens-first order it starts here —, nothing while the other session runs it); after a restyle of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the changed screens' specs and cases, then back to where the iteration stood |
 | 8 | Screen specs (ТЗ на экран) | `screen-spec` | `doc-review` | `ui-test-cases` (write) |
 | 9 | UI test cases | `ui-test-cases` — mode write | two scripts at its close (`check_trace.py`, `check_coverage.py`), then `doc-review` | the meeting point — see "Two branches" |
 | 10 | Document set check | `docs-consistency` | none — it is the check | `plan` |
@@ -95,14 +97,22 @@ scaffolded. They meet before the plan.
 
 ### Two branches
 
-- **After the SRS** (stage 2) ask one question about the order of the
-  branches: both in parallel, one after the other in either order, only
-  one of them, or stop — the options, the recommendation and how two
-  branches run in one session are in `references/branch-order.md`. The
-  backend branch starts at its first applicable stage (`db-schema-design`
-  when something must survive a restart, else `openapi-spec-generator`
-  when there is HTTP, else `clean-architecture-design`); the design branch
-  at `ui-design` when a human faces a screen. Another person can take
+- **After the SRS** (stage 2), when the iteration draws or changes
+  screens, ask one question about the order: the screens first, everything
+  at once, a part done by another person, or stop — when it is asked, what
+  each answer starts, where the answer is kept and how two branches run in
+  one session are in `references/branch-order.md`. The backend branch starts at
+  its first applicable stage (`db-schema-design` when something must
+  survive a restart, else `openapi-spec-generator` when there is HTTP,
+  else `clean-architecture-design`); the design branch at `ui-design`. In the
+  screens-first order the backend branch starts only after the mockups' two gates.
+- **The mockups' gates** (stage 7), in any order of the branches: the user
+  looks at the frames and names what to change — the change goes into the
+  SRS and the frames before anything is built on them — and then the
+  screens are checked against the business requirements and the SRS
+  (`docs-consistency` → Early mode; its report is
+  `plans/<version>/screens-check.md`). `ui-design` → Gate and next stage
+  runs both. Another person can take
   any stage from the branch (`references/team.md`): the stage's close
   commits and pushes everything, the next person pulls and runs `continue`.
 - **`screen-spec` needs the API.** When stage 7 ends and stage 4 is not
@@ -301,25 +311,23 @@ the site, the summary, the tag, `reflect`. The summary's «Малая итера
 ## Asking before a transition
 
 This is the only way a stage outside `work` starts its gate or the next
-stage. One transition per question, shown as every question is —
-`references/question-format.md`: what the person gets in plain words with
-an example first, then the skill's real name and what it means, the
-options, the recommendation, «Ответьте сообщением». Before a gate
-question, `references/gates.md` says why that gate sits there and what it
-costs. In a nested session the answer goes to the parent, which opens the next stage
+stage. One transition per question, its text taken from
+`references/transition-texts.md` as it stands: the question in bold,
+options that read as the person's own reply, `Плюсы:` / `Минусы:` only
+where there is one, «Остановиться» last, stages named in words — no stage
+number, no skill name, no lead-in paragraph, no «Рекомендую». The rest of
+`references/question-format.md` holds (one question per message, no card,
+no answer is not an answer). `references/gates.md` says why each gate sits
+where it does. In a nested session the answer goes to the parent, which opens the next stage
 (`references/parent-session.md`); otherwise, before a transition, check the context
 (`references/context.md`): a session over the limit hands the next stage to a fresh one instead of
 starting it here. When the user wants the next iterations to run without them, the
 questions are asked once, before the first (`references/unattended.md`).
 
-Explain the skill in the user's terms: `grill-me` is the interview that
-tries to knock down assumptions in the document; `doc-review` is a review
-of the written document by several checks, and it spends model calls;
-`docs-consistency` reads all the documents together and finds where they
-contradict each other or leave a requirement without a home; the next
-stage is the writer named in this table's offer cell, including a skip (no
-UI, no storage, no HTTP) — name the skill the skip selects and why the
-skipped ones do not apply.
+The next stage is the writer named in this table's offer cell, including
+a skip (no UI, no storage, no HTTP): one plain line before the question
+says what is skipped and why (`references/transition-texts.md` → When the
+text needs one more line).
 
 ### What to offer at a close
 
@@ -384,26 +392,14 @@ others' commits conflict with these) is a question to the user before
 anything else; exit 3 (a document the push carries fails `doc_check.py`;
 nothing was pushed) — fix the lines it prints, commit, and run it again.
 
-For a **gate**, three options, always these letters:
+For a **gate**, three options, always in this order: run it, skip it and
+go on, stop. For an **offer**, two: yes, stop. The words of each are in
+`references/transition-texts.md`; the letters never move.
 
-- `A. Запустить <gate>`
-- `B. Пропустить и перейти к <the next transition>`
-- `C. Остановиться`
-
-Mark the recommended one «(рекомендую)» where it stands — the letters do
-not move — and say why in one line. Judge by what the stage just decided,
-not by habit: a new document, a security or money decision, or a reversal
-worth falsifying → recommend running the gate; a small, fully specified
-change (a field, a control, an edit the user already spelled out) →
-recommend skipping, and say the gate would have little to find.
-
-For an **offer**, two options: `A. Запустить <skill> (рекомендую)` and
-`B. Остановиться`.
-
-A runs that skill now and follows it. When it returns, ask the next
-unrun transition in the row: the next gate, then the offer. B on a gate
-records the skip (see "Two kinds of transition") and asks the next
-transition in the same way. C, or B on an offer, stops the sitting. A
+The first option runs that skill now and follows it. When it returns, ask
+the next unrun transition in the row: the next gate, then the offer. A
+skip on a gate records it (see "Two kinds of transition") and asks the
+next transition in the same way. «Остановиться» stops the sitting. A
 message that answers neither is not a choice
 (`references/question-format.md` → Answers). Do not start a skill the user
 did not pick. Do not ask the following transition in the same turn as the
@@ -416,44 +412,14 @@ Example — the SRS was just written and its grill closed; the next unrun
 transition in row 2 is `doc-review`:
 
 ```text
-**Проверить требования ревьюерами?**
+**Отдать спецификацию на ревью?**
 
-Несколько независимых проверяющих прочитают требования и найдут места,
-где они противоречат себе или их нельзя выполнить: например, бронь «на
-любой срок» рядом с лимитом в 4 часа. Это `doc-review`: две постоянные
-роли и условные — здесь ещё проверка безопасности, потому что в
-требованиях есть оплата; каждая роль — отдельный вызов модели.
-
-  A. Запустить doc-review (рекомендую)
-  B. Пропустить и перейти к выбору порядка веток
-  C. Остановиться
-
-Рекомендую A: документ новый, в нём деньги.
-
-Ответьте сообщением: буква или свой текст.
-```
-
-Example — the SRS gates are done; both branches open (options from
-`references/branch-order.md`):
-
-```text
-**Что делаем дальше: базу и API или макеты экранов**
-
-Требования готовы. Дальше две независимые ветки: бэкенд — таблицы базы,
-API, устройство кода, каркас проекта; дизайн — макеты экранов в Figma,
-описание каждого экрана для вёрстки (ТЗ на экран), тест-кейсы. Описания
-экранов в любом порядке дождутся API.
-
-  A. Обе ветки параллельно; вопросы помечены [Бэкенд] / [Дизайн] (рекомендую)
-  B. Сначала бэкенд (db-schema-design), потом дизайн
-  C. Сначала дизайн (ui-design), потом бэкенд
-  D. Только бэкенд — дизайн ведёт другой человек или позже
-  E. Только дизайн — бэкенд позже
-  F. Остановиться
-
-Рекомендую A: правки макетов небольшие, и ветки не мешают друг другу.
-
-Ответьте сообщением: буква или свой текст.
+  A. Да. Пусть ИИ-проверяющие найдут противоречия и неясные места.
+     Плюсы: ошибки найдутся до того, как по спецификации начнётся работа.
+     Минусы: займёт время и потратит часть лимита.
+  B. Нет, идём дальше.
+     Минусы: ошибки перейдут в экраны и код.
+  C. Остановиться.
 ```
 
 When a gate produced findings the user chose not to apply, say which gate

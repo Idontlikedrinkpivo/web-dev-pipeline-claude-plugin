@@ -100,15 +100,26 @@ options when both are open — equal ones, with no «(рекомендую)» be
 them unless the user said whose session this is: which branch is theirs is
 not in the files, and a guess from a git name or a habit sends the
 designer to the API; one line says so. Their shape: one option per
-branch's next stage, tagged «[Дизайн]» / «[Бэкенд]», then the earliest
+branch's next stage, tagged «[Экраны]» / «[Проектирование]», then the earliest
 unrun gate, then «Остановиться»; several letters run both branches in this
 session), else stage 10, with the unrun gates as
 options. An unrun gate may have been skipped on purpose: list the unrun
 gates in one line and offer the earliest as an option, never as the only
 way forward.
 
-Ask it as one transition, per `pipeline` → "Asking before a transition".
-Do not list every remaining stage.
+**The order after the SRS and the screens check.** When the iteration's
+order was asked (`references/branch-order.md`), the script prints «порядок
+после SRS: …» and, beside the mockups, «сверка экранов со спецификацией: …»
+— not run, its verdict, or «после неё изменены: …». Mockups done and not
+checked, or a check gone stale, is an open point: the look and the check
+(`ui-design` → `references/after-frames.md`) come before the stages
+«Готовность этапов» shows waiting for them. An iteration with no order
+line gets none of this.
+
+Ask it as one transition, per `pipeline` → "Asking before a transition"
+(the text from `references/transition-texts.md`; what the files show —
+a stale document, a run stopped mid-way — is one plain line before the
+question). Do not list every remaining stage.
 
 Example — a fresh session, the user asks «что дальше?»; the script printed
 (shortened):
@@ -128,17 +139,11 @@ Example — a fresh session, the user asks «что дальше?»; the script 
 The answer:
 
 ```text
-**Что дальше: обновить схему базы данных**
+В новой версии спецификации бронь не длиннее 4 часов, а база данных
+построена по прошлой версии.
 
-В новой версии требований бронь теперь не длиннее 4 часов, а таблицы в
-базе построены по прошлой версии: такую длинную бронь база ещё примет.
-`db-schema-design` прочитает, что изменилось в SRS после 1.2.0 (правило
-BR-3), и обновит схему; без этого API построится на старых таблицах.
+**Обновляем базу данных?**
 
-  A. Запустить db-schema-design (рекомендую)
-  B. Остановиться
-
-Рекомендую A: всё дальше по цепочке опирается на схему.
-
-Ответьте сообщением: буква или свой текст.
+  A. Да.
+  B. Остановиться.
 ```

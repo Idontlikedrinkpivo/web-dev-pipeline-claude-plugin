@@ -59,8 +59,9 @@ iteration and can change at any message («дизайнер ушёл, рисуе
 
 | | A. Сами | B. Дизайнер с плагином | C. Дизайнер без плагина | D. Без макетов |
 |---|---|---|---|---|
-| Fork after the SRS (`references/branch-order.md`) | the usual options and recommendation | recommend «только бэкенд»: the design branch is theirs; the backend goes on here | recommend «сначала бэкенд»: the design branch here starts when the designer's file arrives | no design branch: the backend branch only |
+| Fork after the SRS (`references/branch-order.md`) | the order question as it stands | the order question; C («часть работы делает другой человек») is the answer that fits — the design branch is theirs, the backend goes on here | the order question; until the designer's file arrives the backend can go on (B), or wait for the frames (A) — the user's call | no question: the backend branch only |
 | `ui-design` | in this session; its entry question offers only B and C (draw) | in the designer's session; it asks its own entry question | in this session, its entry option A only — the designer's frames: screen ids, the register, the completeness check; gaps go to the designer as questions | skipped; the answer is recorded as below, so «где я» stops asking |
+| The look at the frames and the screens check (`ui-design` → Gate and next stage) | in this session | in the designer's session | in this session, once the frames are registered | none — there are no frames |
 | Screen specs and test cases | in this session | whoever pulls the branch next: the stage is offered to whoever runs `continue` (`references/team.md`) | in this session | in this session; specs from the frontend's routes and the architecture, «Кадров нет» in each |
 | Meeting point (`docs-consistency`) | both branches done here | waits until the frames (and the specs, the cases) are on the branch | both branches done here, once the designer's frames are registered | the backend branch and the screen specs |
 

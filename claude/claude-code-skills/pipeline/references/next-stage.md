@@ -34,6 +34,13 @@ with its title, so the answer starts that session rather than a new one. The scr
 the product has: drop a stage the project skips — no storage, no schema; no
 HTTP, no API; no screens, no design branch — and say which and why.
 
+The block also holds stages back by the order the user chose
+(`references/branch-order.md`): with «сначала экраны» the backend's stages
+wait for the mockups and their check against the SRS; with any recorded
+order the screen specs wait for that check. A stage shown waiting for
+«сверка экранов со спецификацией» is not offered — the mockups' gates are
+(`ui-design` → `references/after-frames.md`).
+
 ## The offer
 
 1. **Offer every stage that can start now**, the table's order first. Two or
@@ -59,7 +66,8 @@ Examples from the design branch:
 - mockups closed, the schema runs in the other session: «ТЗ на экраны ждут
   API; схема БД делается в сессии «1.2.0 · 03 схема БД»; здесь работу
   завершаем» — options: wait, stop;
-- mockups closed, the backend not started: «для ТЗ на экраны нужен API, а
-  для него схема БД; не сделано: схема БД, API» — offer the schema;
+- mockups closed, looked at and checked, the backend not started (the
+  order «сначала экраны», or a backend left for later): one line «ТЗ на
+  экраны напишу, когда будет готов API» and the offer of the schema;
 - the API closed, the architecture and the screen specs not done: offer
   both, in parallel.

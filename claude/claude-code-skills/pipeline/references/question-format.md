@@ -16,7 +16,7 @@ one project the user answered «ничего не понял» four times runnin
 ## The shape
 
 1. **Title line** — `**Вопрос N из M. <что решаем, простыми словами>**`
-   (a gate or a transition may drop the number). The number always
+   (a gate or a transition has its own shape — below). The number always
    carries its total: «Вопрос 1.» alone leaves the user guessing how
    many are left. `M` is how many questions this sitting of the stage
    has in hand now — the ones already asked plus the ones still to ask
@@ -67,6 +67,15 @@ Then stop. The next question is a new message after the user answered.
 Ответьте сообщением: буква или свой текст.
 ```
 
+## A gate or a transition
+
+A question that starts a gate or the next stage is not written by this
+shape: its text is taken from `references/transition-texts.md` — the
+question in bold, options that read as the person's own reply, `Плюсы:` /
+`Минусы:` only where there is one, «Остановиться» last, stages in words,
+and no title number, no lead-in paragraph, no «Рекомендую», no closing
+line. Everything below this heading holds for it as for any question.
+
 ## One question, one message, no card
 
 - One question per message. Several open questions in one message dilute
@@ -97,7 +106,7 @@ Then stop. The next question is a new message after the user answered.
 - **An answer that fits no open question is not guessed.** A lone letter
   after its question was closed, or a letter two open questions both
   offer, gets one line back: which question it answers. Two branches run
-  in one session put the branch into the letter («Б-A», «Д-A» —
+  in one session put the branch into the letter («П-A», «Э-A» —
   `references/branch-order.md`).
 - The user's own text instead of a letter is an answer: restate in one
   line how you understood it before acting on it when it could be read

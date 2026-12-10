@@ -17,8 +17,9 @@ The «every-stage» section is printed after the stage's own.
 
 ## pipeline
 
-- Before every next stage, ask (`SKILL.md` → Asking before a transition); the questions go in the chat, never in a
-  choice card (`references/question-format.md`).
+- Before every next stage, ask (`SKILL.md` → Asking before a transition), the text taken from
+  `references/transition-texts.md` as it stands; the questions go in the chat, never in a choice card
+  (`references/question-format.md`).
 - A decision made in the chat goes into its document before the stage closes (`references/decision-changes.md`).
 - At a stage's input, the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for
   "<этап>"`) go to its writer or are settled; at its close each settled row is marked «Решено: <где>»
@@ -91,6 +92,8 @@ The «every-stage» section is printed after the stage's own.
   back to the builder as `AUDIT`; then the header line «Система в Figma».
 - The close says «Макеты готовы… Если поправите их сами, напишите «макеты поменялись»…» before the transition
   question; those words start Frames changed by hand (`references/frames-changed.md`).
+- After the frames, two gates before the next stage: the user's look («Посмотрите экраны… Всё устраивает?») and the
+  screens checked against the SRS (`references/after-frames.md`).
 
 ## screen-spec
 

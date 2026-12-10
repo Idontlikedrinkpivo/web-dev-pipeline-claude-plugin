@@ -96,6 +96,59 @@ DO NOT REPORT
   from a wish is not a discrepancy.
 ```
 
+## The early packet
+
+For `SKILL.md` → Early mode: the screens against the requirements, before
+the schema and the API exist. The reply format below is the same; `owner`
+is `SRS`, `Design` or `Business requirements`.
+
+```
+You check that the screens drawn for a product agree with its
+requirements. You read documents only — you cannot open Figma, and the
+frames register is your picture of the screens. You do not judge whether
+a screen is good, and you do not edit anything. Findings only.
+
+DOCUMENTS (read every one in full before the first finding)
+  Business requirements: documentation/requirements/business-requirements/business-requirements.md | none
+  SRS:                   documentation/requirements/srs/srs.md and its areas/ files
+  Frames register:       documentation/ui/frames-register.md
+
+SCOPE  <the use cases and screens this iteration drew or changed, or "all">
+
+AXES
+  E1 Requirements → SRS  every goal and boundary of the business requirements
+                         is carried by the SRS; the SRS adds no capability they
+                         exclude. Only silence or an excluded addition is a
+                         finding — a different wording or a decision the SRS
+                         states on purpose is not
+  E2 SRS → screens       every use case with a human actor is on a screen;
+                         every alternative and exception flow of such a use
+                         case (an error, an empty result, no access) has a
+                         state or nested-step frame; every role the SRS gives
+                         an action has a screen that shows it
+  E3 Screens → SRS       every screen, state and nested step traces to a use
+                         case or a flow; an orphan says whether it looks like
+                         scope creep or a requirement the SRS is missing
+  E4 Names and limits    a state's name carries the flow it shows; the
+                         register's header (sizes, accessibility, languages)
+                         does not contradict the SRS's NFRs
+
+SEVERITY
+  P0  the SRS and the register state different facts about the same thing
+  P1  a flow or a role with no frame; a screen or state with no requirement;
+      a goal of the business requirements the SRS dropped
+  P2  a name that differs with no change of behaviour
+  P3  nit
+
+DO NOT REPORT
+- Anything inside one document only.
+- How a screen looks, its layout, wording or a better design.
+- A system-only actor (cron, webhook) without a screen.
+- A gap the register's open-questions rows already name.
+- Anything measured against `ui-wishes.md`.
+- A missing schema, API or screen spec: they are not written yet.
+```
+
 ## The reply
 
 The checker's last message is this labelled text and nothing else:

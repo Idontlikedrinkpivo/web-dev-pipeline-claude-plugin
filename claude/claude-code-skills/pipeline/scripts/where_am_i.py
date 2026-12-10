@@ -5,7 +5,8 @@
 Prints, in Russian: the branch; the open iteration(s) — two open ones end in a request to ask which is current;
 a resume note left by a stopped run (read it first); progress files with unfinished rows; each pipeline document
 with its version, gates and pins (stale when a «ломает» row came after the pin); the plan's review, the
-document-set check, the UI run and the audit with their verdicts; the open questions of every document by addressee
+document-set check, the UI run and the audit with their verdicts; the order chosen after the SRS and the screens'
+check against the requirements (references/branch-order.md, docs-consistency → Early mode); the open questions of every document by addressee
 (doc-versioning/scripts/open_questions.py --pending), each addressee stage still ahead an open point next to that
 stage's own; the readiness of stages 3–10 — which can start now (their inputs on the branch and closed), which wait
 for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
@@ -361,6 +362,37 @@ def plan_state(folder: Path) -> list:
     return out, opens
 
 
+def order(doc: Path, version: str | None) -> str:
+    """The answer to the order question for this iteration (pipeline → references/branch-order.md): the text after
+    «<version> · » of "order" in documentation/.dev-pipeline.json, "" when the line is absent or of another version —
+    an iteration opened before the rule, or one with no screens to draw, is held back by nothing."""
+    try:
+        import json as _json
+        value = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get("order", ""))
+    except ValueError:
+        return ""
+    head, _, tail = value.partition("·")
+    return tail.strip().lower() if version and head.strip() == version else ""
+
+
+def screens_check(root: Path, folder: Path | None) -> tuple:
+    """(line, open point, passed) for the early check — the screens against the requirements, the mockups' gate
+    (docs-consistency → Early mode; report plans/<version>/screens-check.md). No report → ("", None, False)."""
+    rep = folder / "screens-check.md" if folder else None
+    if rep is None or not rep.is_file():
+        return "", None, False
+    verdict = (read(rep).splitlines() or [""])[0].replace("Verdict:", "").strip() or "нет строки Verdict"
+    line = f"сверка экранов со спецификацией: {verdict}"
+    moved = dc_checked.diff(root, rep, dc_checked.EARLY_PATTERNS) if dc_checked is not None else []
+    if moved:
+        names = ", ".join(Path(p).name for _, p in moved[:4]) + (" …" if len(moved) > 4 else "")
+        return (f"{line} · после неё изменены: {names}",
+                "сверка экранов устарела: спецификация или реестр кадров изменились после неё — сверить заново "
+                "(ui-design → references/after-frames.md, шаг 2)", False)
+    ok = verdict.startswith("PASS")
+    return line, None if ok else f"сверка экранов со спецификацией: {verdict}", ok
+
+
 def consistency(root: Path, folder: Path) -> tuple:
     rep = folder / "docs-consistency.md"
     if not rep.is_file():
@@ -466,7 +498,7 @@ def session_rows(folder: Path | None, states: tuple = ("идёт", "переда
     return out
 
 
-def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict) -> list:
+def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
     """Stages 3–10 by readiness — the input of pipeline → What to offer at a close: a stage is done when its document
     is on the branch and its stage is closed («этап не закрыт» is not done); it can start when every input it needs
     is done; it waits otherwise; a stage a nested session holds is named with that session, not offered. The chain's
@@ -500,14 +532,28 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict) ->
             return f"{word} (написан, этап не закрыт)"
         return word
 
+    # the order question's answer (references/branch-order.md): with «сначала экраны» the backend branch's stages wait
+    # for the mockups and their check; the screen specs wait for that check whenever the order was asked at all
+    asked = order(doc, version)
+    checked_ok = screens_check(root, folder)[2]
+    hold = {n: [] for n in range(3, 11)}
+    if asked.startswith("сначала экраны"):
+        for n in (3, 4, 5):
+            if 7 not in done:
+                hold[n].append("макеты")
+            elif not checked_ok:
+                hold[n].append("сверка экранов со спецификацией")
+    if asked and 7 in done and not checked_ok:
+        hold[8].append("сверка экранов со спецификацией")
+
     can, wait = [], []
     for n in range(3, 11):
         if n in done or n in busy or n in open_stages:
             continue
         word, skill = STAGE_NAMES[n]
         missing = [m for m in NEEDS[n] if m not in done]
-        if missing:
-            wait.append(f"{word} ({skill}) — нет: " + ", ".join(name(m) for m in missing))
+        if missing or hold[n]:
+            wait.append(f"{word} ({skill}) — нет: " + ", ".join([name(m) for m in missing] + hold[n]))
         else:
             can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(STAGE_NAMES[m][0] for m in NEEDS[n])
                        + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else ""))
@@ -698,6 +744,18 @@ def main() -> None:
 
     if folder:
         print(f"Итерация {cur}:")
+        early_line, early_issue, early_ok = screens_check(root, folder)
+        asked = order(doc, it_version)
+        if early_line:
+            print(f"  7. {early_line}")
+            if early_issue:
+                opens.append(early_issue)
+        elif asked and mockups_done(doc) and not (folder / "docs-consistency.md").is_file():
+            print("  7. сверка экранов со спецификацией: не запускалась")
+            opens.append("макеты готовы, а экраны не сверены со спецификацией — посмотреть макеты и сверить "
+                         "(ui-design → references/after-frames.md)")
+        if asked:
+            print(f"  порядок после SRS: {asked}")
         line, issue = consistency(root, folder)
         print(f"  10. {line}")
         if issue and (folder / "docs-consistency.md").is_file():
@@ -736,7 +794,7 @@ def main() -> None:
         question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages)
 
     if it_version:
-        for line in readiness(root, docs, folder, open_stages):
+        for line in readiness(root, docs, folder, open_stages, it_version):
             print(line)
 
     print("Открытые пункты (по порядку):" if opens else "Открытых пунктов по файлам нет — следующий этап по готовности "

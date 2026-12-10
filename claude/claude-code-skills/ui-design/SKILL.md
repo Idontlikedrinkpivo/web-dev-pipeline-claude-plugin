@@ -448,8 +448,11 @@ row named in Closing.
 ## Gate and next stage
 
 The frames are not a document, so this stage has no `grill-me` or
-`doc-review` gate of its own; the completeness check above is its check.
-`ui-wishes.md` is never grounds for a finding here.
+`doc-review`. Its two gates are the user's look and the screens check —
+`references/after-frames.md`, read when the frames of a draw, an index, a
+redraw or «макеты поменялись» are done (not after a restyle or System:
+nothing the user decides moved). The completeness check above stays this
+skill's own; `ui-wishes.md` is never grounds for a finding in any of them.
 
 ## Closing
 
@@ -469,17 +472,18 @@ built (collections, styles, component sets) and the contrast questions.
 After any drawing run, the Figma check in one line: errors left (none, or
 their rows) and the count of notes.
 
-Then, when the frames are done, this one line, as is: «Макеты готовы, реестр кадров записан. Проверьте кадры
-в Figma. Если поправите их сами, напишите «макеты поменялись» — я обновлю реестр, ТЗ на экраны и тест-кейсы
+Then, when the frames are done, this one line, as is: «Макеты готовы, реестр кадров записан. Если позже
+поправите кадры в Figma сами, напишите «макеты поменялись» — я обновлю реестр, ТЗ на экраны и тест-кейсы
 под ваши правки.» Name only the documents that exist: before any screen spec, «я обновлю реестр под ваши
-правки»; with specs and no cases, «реестр и ТЗ на экраны». Why: the user reviews the frames anyway, and
-without the line an edit made in Figma never reaches the documents (Frames changed by hand).
+правки»; with specs and no cases, «реестр и ТЗ на экраны». Why: the look itself is asked next (`references/after-frames.md`), but
+without this line a later edit made in Figma never reaches the documents (Frames changed by hand).
 
-Then read `pipeline` and ask about the next stage per "What to offer at a
-close" (normally `screen-spec`, which needs these frames and the OpenAPI
+Then the two gates (`references/after-frames.md`). After them read
+`pipeline` and ask about the next stage per "What to offer at a
+close" (in the screens-first order the backend's first stage; else normally `screen-spec`, which needs these frames and the OpenAPI
 contract; the contract not closed yet — the backend's first stage not
 closed, or, while the other session runs it, nothing: say what the specs
 wait for and where it is being done, and end the sitting; after a
-restyle or a redraw, the stage `references/restyle-redraw.md` names), per "Asking before a transition". A no stops the sitting. While frames are still
+restyle or a redraw, the stage `references/restyle-redraw.md` names), per "Asking before a transition". «Остановиться» stops the sitting. While frames are still
 missing (a failed dispatch, a blocking header row), the last message is the
 blocker, not the next stage.

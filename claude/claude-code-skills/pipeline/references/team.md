@@ -38,12 +38,12 @@ proof is git's ref-update line (`<old>..<new> <branch> -> <branch>`) — «Every
 
 | Stage | Needs before it starts |
 |---|---|
-| `db-schema-design` (3) | the SRS |
+| `db-schema-design` (3) | the SRS; in the screens-first order (`references/branch-order.md`) also the mockups, looked at and checked against the SRS — the same for the backend's first stage when there is no storage |
 | `openapi-spec-generator` (4) | the SRS; the schema when there is storage |
 | `clean-architecture-design` (5) | the SRS, the schema, the API |
 | `repo-scaffold` (6) | the architecture |
 | `ui-design` (7) | the SRS |
-| `screen-spec` (8) | the frames register and the API |
+| `screen-spec` (8) | the frames register, looked at and checked against the SRS, and the API |
 | `ui-test-cases` write (9) | the screen specs |
 | `docs-consistency` (10) | every document of stages 2–9 the iteration has — the meeting point |
 

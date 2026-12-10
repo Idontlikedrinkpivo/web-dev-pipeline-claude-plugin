@@ -2,6 +2,7 @@
 
     python3 checked.py [<project dir>]                          # print the block for the set as it is now
     python3 checked.py [<project dir>] --verify <report.md>     # exit 0 when the report's block still matches
+    python3 checked.py [<project dir>] --early [--verify <screens-check.md>]   # the early set: requirements, SRS, frames register
 
 A contract split into files is one document in several files (the SRS's areas/, the OpenAPI paths/ and
 components/, the migrations beside the schema): an edit in any of them is an edit of the document, so the block
@@ -32,11 +33,19 @@ def blob(path: Path) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()[:7]
 
 
-def doc_set(root: Path) -> dict:
+# the early set — the screens against the requirements (docs-consistency → Early mode), report screens-check.md
+EARLY_PATTERNS = [
+    "requirements/business-requirements/business-requirements.md",
+    "requirements/srs/srs.md", "requirements/srs/areas/*.md",
+    "ui/frames-register.md", "ui/*/frames-register.md",
+]
+
+
+def doc_set(root: Path, patterns: list | None = None) -> dict:
     """{repo-relative path: hash} for every file of the set present now."""
     doc = root / "documentation"
     files: dict = {}
-    for pat in PATTERNS:
+    for pat in patterns or PATTERNS:
         for p in sorted(doc.glob(pat)):
             if p.is_file() and not p.name.startswith("."):
                 files.setdefault(p.relative_to(root).as_posix(), blob(p))
@@ -63,9 +72,9 @@ def recorded(report: Path) -> dict:
     return files
 
 
-def diff(root: Path, report: Path) -> list:
+def diff(root: Path, report: Path, patterns: list | None = None) -> list:
     """What moved since the report: (kind, path) with kind changed | gone | new."""
-    then, now = recorded(report), doc_set(root)
+    then, now = recorded(report), doc_set(root, patterns)
     out = [("changed", p) for p, h in then.items() if p in now and not now[p].startswith(h[:7]) and not h.startswith(now[p])]
     out += [("gone", p) for p in then if p not in now]
     out += [("new", p) for p in now if p not in then]
@@ -77,12 +86,13 @@ def main() -> None:
     report = Path(args[args.index("--verify") + 1]) if "--verify" in args else None
     pos = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--verify")]
     root = Path(pos[0] if pos else ".").resolve()
+    patterns = EARLY_PATTERNS if "--early" in args else None
     if report is None:
-        sys.stdout.write(block(doc_set(root)))
+        sys.stdout.write(block(doc_set(root, patterns)))
         return
     if not report.is_file():
         sys.exit(f"no report {report}")
-    moved = diff(root, report)
+    moved = diff(root, report, patterns)
     if not moved:
         print("checked: every file matches")
         return
