@@ -14,6 +14,7 @@ two-phase one (`executor-catalog` → Dispatch contract → Paths, not pasted do
 |---|---|
 | any `.ts` / `.tsx` | `typescript` |
 | React components and hooks (`.tsx`, `use*.ts`; test files are the test row) | `react`; for a screen or component source file also `frontend` with its one profile and `web-design-guidelines` (SKILL.md → Inputs) |
+| the app-wide handler, the common screen states, the route error boundary | `react` and `frontend` as above, and `frontend` → `references/common-states.md` |
 | Fastify routes, plugins, the server factory, the error handler | `typescript-fastify` |
 | the contract test (`tests/contract/openapi.contract.test.ts`) | `typescript-fastify` and its `references/contract-test-template.ts` |
 | TypeScript login, registration, password hashing, tokens, the current-user and role guards | `typescript-fastify` and its `references/auth.md` |

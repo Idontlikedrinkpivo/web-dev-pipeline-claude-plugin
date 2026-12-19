@@ -72,7 +72,10 @@ commit, once the site was not rebuilt (ai-initiatives).
 1. **Write it down first.** One line in the stage's report under
    «Изменённые решения» — `<было> → <стало> · решил <кто> · документы ·
    код по старому решению` — so a compaction or a stop mid-way cannot lose
-   the decision.
+   the decision. «Решил <кто>» is a source: `пользователь: «<слова>»`,
+   `документ <путь>`, `макет <nodeId>` — with none of them the decision is
+   not made yet, ask (`references/parent-session.md` → What the parent says,
+   decides and asks).
 2. **Find every document that states the old decision.** The owner, plus
    the documents downstream of it that repeat it: search `documentation/`
    for the changed token (an id, a column, an `operationId`, a variable)
@@ -197,9 +200,10 @@ only the parent sees the other branch the change may touch.
    владелец: <stage> · жду» — then ends the turn with one line to the
    user: «Решение ушло в «<the owner's session title>»; продолжу, когда
    документ обновят».
-2. **The parent** finds the owner stage's row (`scripts/subsessions.py …
-   show`). The row has a session → `mark` it «идёт» and send it «РЕШЕНИЕ
-   ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>». No live
+2. **The parent** runs `scripts/subsessions.py … decision <owner stage>
+   "<было> → <стало>" --by="<кто>" --from=<stage>`: it finds the owner's
+   session and prints «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> ·
+   от <stage>» for it → `mark` the row «идёт» and send it. No live
    session for that stage (closed and archived, a fresh clone, never in the
    list) → `scripts/subsessions.py … add <stage>` writes a row «<version> ·
    NN <word>: правки» (the stage's own row keeps «закрыт»); the parent opens

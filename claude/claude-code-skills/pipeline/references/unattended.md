@@ -15,6 +15,9 @@ default for each, so the user answers once:
 - **Behaviour questions from reviews** (a `STOP` on a design gap, a finding against a
   settled decision): stop that iteration and go on with the next one / take the
   recommended option and record it as a changed decision / stop the whole chain.
+- **Technical details no document settles** (invisible in the product): take the
+  recommended option and list them at the close / ask, the branch waits. The first
+  is recorded with `subsessions.py … technical self "<слова>"`.
 - **The gates** each iteration offers: which run without asking (`doc-review`,
   `plan-review`, `docs-consistency` are recommended), which are skipped.
 - **The security audit** and **the UI-test run** at each iteration's end: run / skip /

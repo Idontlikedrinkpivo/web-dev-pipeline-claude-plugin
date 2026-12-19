@@ -6,8 +6,12 @@ auth, authorization, money, migrations over live rows, secrets.
 For these units, do not accept the red as a claim — witness it. Dispatch the
 unit's own implementer twice:
 
-1. `PHASE tests-only` — it writes the tests for the listed scenarios and
-   touches no production code. You then run those tests yourself and confirm
+1. `PHASE tests-only` — on a High unit it first writes the «Правила» table
+   (`executor-catalog/references/worker-prompt.md` → RULE LIST), then the tests
+   for the listed scenarios and for the table's rows, and
+   touches no production code. Look through the table before the second
+   phase: a rule of the design you know and do not see there is cheaper to
+   add now than after a review. You then run those tests yourself and confirm
    they fail for the reason the scenario names. A test that passes here is a
    finding, not a pass: it asserts nothing, or the behavior already exists.
 2. `PHASE implementation` — the same implementer makes them pass without

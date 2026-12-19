@@ -67,6 +67,7 @@ Slice along the architecture's own seams:
 | HTTP surface | one unit per operation group sharing a controller |
 | Migration | one unit per new file in `documentation/db/migrations/`, ordered before its adapter |
 | Screen | one unit per screen with all its states, citing its screen spec and the `nodeId`. A screen of more than ~25 element rows or three nested steps, or a spec over ~100 KB, is split by its parts (the context limit below) — a form, a block, a dialog, a panel, as the annotation groups them: each unit cites `S-<n> эл. <from>–<to>` with the states and response errors those elements show; the first sets up the screen (route, data hook, layout) and the rest depend on it in order; together they cover every element once, and the last runs the whole screen's check |
+| Common screen states (no network, session over, server error, a page that did not load) | built once, in shared code, before the screens that use them: a unit of its own, or part of the first screen unit when it fits the size limit; `Документы` cite the register's «Общие состояния» and the `общий обработчик` rows; its scenarios walk every row of `frontend/references/common-states.md` |
 | Theme (after a `ui-design` restyle or System) | one unit: the project's theme file — colours light and dark (every `Semantic` role, states and statuses included), radius, shadows, density, the type scale from the text styles, fonts with their Cyrillic subset — from the Figma variables and styles, and the values screens hardcode moved into it; `Документы` cite the register's «Визуальное направление» line and the `🎨 Tokens` `nodeId`; `impl-ui`; screen units that fix the look depend on it |
 | Mechanical batch | one unit for a repo-wide rename, codemod, or config sweep |
 | Plugin code change (DEFERRED in the packet) | one unit per change, first in the plan: its `fix` is the approach, `Документы` cite `plugin change <id>`; graded by the cascade |
@@ -209,7 +210,23 @@ error maps to which status. No code, no imports, no signatures invented here.
 must agree on) gets a property scenario («для любых … верно …») beside its examples. One per line, each naming input, action, expected
 outcome. Cover every invariant row this unit enforces (`covers BR-3`), the
 AC of each flow it serves, its error paths, and its boundary crossings.
-A unit with no behavior writes `none — <reason>` instead. A unit that splits, moves or renames code «без
+A unit with no behavior writes `none — <reason>` instead.
+
+A screen unit's scenarios walk its spec's two tables that plans forget. The specs had the rows and the plans did not
+(of 9 screen units of Project manager assistant 0.1.0 three named a 404 or 422, two named focus), and 18 of 33 blocking
+findings on screens were about errors, refetches and focus:
+
+- **«Ошибки ответов»** — a scenario for every row the screen answers itself, naming the `operationId`, the code and
+  what the user sees. Rows with one outcome share a line: «`getTask` 403 / 404 / 422 → …». The `общий обработчик`
+  rows belong to the unit of the common states, not to each screen.
+- **The same error over data already on screen** — one scenario for each read the screen repeats (a search, a filter,
+  polling, «Обновить»): the first answer is good, the next one fails, and the user sees the failure.
+- **«Фокус»** — a scenario for every row, named by the words of its «Когда»: «фокус: закрытие M1 → …».
+
+A screen split into parts shares these rows out with its elements. In an increment the rows are those this version
+added or changed. `plan_lint.py` lists the rows no scenario names.
+
+ A unit that splits, moves or renames code «без
 изменения поведения» first pins what the code does now — a characterization scenario that stays green.
 
 **Мутации** is the only place that decides what `work`'s close puts through the mutation run

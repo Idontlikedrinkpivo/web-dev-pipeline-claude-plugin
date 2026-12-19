@@ -93,6 +93,15 @@ TEST CHECK
   - a rule the unit implements (a boundary, a rounding, a number, a branch)
     missing from the worker's BREAK CHECK, or listed there with a test that
     could not fail when that line breaks;
+  - a new test the worker's details file names no break for, or one that would
+    still pass with the named line broken — check the ones that expect
+    something to be absent, gone or unchanged first;
+  - High units: a rule, an order of outcomes, an edge value of a number or a
+    setting, a failure midway or an overlap that THE DESIGN states or implies
+    and the details file's «Правила» table does not have, or has without a
+    test that proves it; a High unit with no table at all is one P1. Walk the
+    design excerpts against the table, row by row — the diff alone does not
+    show what is missing;
   - an existing assertion relaxed or deleted without the report saying the
     design changed;
   - something in the worker's details file that needed the orchestrator's

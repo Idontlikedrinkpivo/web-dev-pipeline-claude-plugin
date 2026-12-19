@@ -2,7 +2,7 @@
 
 Read before the first question of a stage — a grill round, a review
 finding, a gate or a transition, a version, a format change, any choice
-the user makes. Every stage asks the same way, so the user learns one
+the user makes. Every stage, and the parent session, asks the same way, so the user learns one
 shape and never has to guess what a message wants from them. Older texts
 point here as `grill-me` → "How a question is shown"; it is this file.
 
@@ -30,6 +30,9 @@ one project the user answered «ничего не понял» four times runnin
    words, with a concrete example**: an input and what comes out
    («файл «Отчёт.docx» скачается как «download»»), a screen and what is
    on it, an action and its result.
+   A question that came from a line — a customer's answer, a table row,
+   an open question — quotes that line and says where it stands: the user
+   asked «про какой конкретно пункт таблицы мы сейчас говорим?».
 3. **Then the terms, in brackets or after a dash**, each with what it
    means for this choice: the id (`OQ-1` — открытый вопрос 1), the token
    (`Bearer` — вход по токену в заголовке), the skill (`doc-review` —

@@ -123,13 +123,41 @@ EVIDENCE STRATEGY   <test-first | characterization-first | smoke | none>
     or install check instead and report what it returned.
   none — no behavior at all; the report says why.
 
+RULE LIST     grade High only — before any production code, in PHASE tests-only too
+  TEST SCENARIOS name what the plan thought of; on a High unit the review keeps
+  finding the rest. So first write into the details file a table «Правила»:
+  № | правило | откуда (документ, строка) | крайние значения | тест.
+  Walk DESIGN, PLAN-WIDE RULES, CHANGED DECISIONS and the settings the unit
+  reads, sentence by sentence, not the scenarios. A row for each:
+  - rule, limit, error mapping, and order of outcomes the text states;
+  - number or setting — its edges: zero, the limit itself and one past it, a
+    fraction, empty, absent, repeated, incomplete, a value from outside the list;
+  - outside call and write — what holds when it fails midway, fails after the
+    data was committed, is cancelled, or the process environment changes it;
+  - two calls at once, for everything the unit checks and then writes.
+  Every row gets a test, TEST SCENARIOS named it or not. A row the documents
+  give no outcome for goes to NEEDS FROM ORCHESTRATOR — do not pick one. Keep
+  the table true to the end: the review reads the same documents against it and
+  returns the unit for a rule it lacks. Of 39 blocking findings on High units
+  38 were a rule missed or not really tested, an edge value, a failure midway
+  or a race (four iterations, 2026-12).
+
 BREAK CHECK   grades Low, Mid and High, with test-first or characterization-first
   After the tests are green, prove they pin the rules. For each rule the unit
   implements — a boundary, a rounding, a number from the SRS, a branch, an error
   mapping — change its line once (flip the comparison, change the constant, drop
   the branch), run the unit's tests, see a test fail, then restore the line. A
   change no test notices means no test pins that rule: add the assertion and
-  repeat. Only in this unit's files; when done the tree is exactly your final
+  repeat. Then look from the other side: every test you added must have failed in
+  at least one break. For one that never did, name the line it guards, break
+  that, and see it fail; if nothing you can break fails it, the test proves
+  nothing — rewrite or delete it. Such tests look right and pass always: text
+  expected to disappear from a page that is gone anyway; «—» found in another
+  cell of the row; a redirect to an address that cannot answer; a page that
+  cannot scroll because its container hides the overflow. On a screen the breaks
+  are the error branch, the focus call, the skeleton, the announcement. Only in this unit's files; a script that makes the breaks, and any copy it
+  works on, is named after the unit — executors running side by side share the
+  temporary folder, and one ran another's script over its own code; when done the tree is exactly your final
   diff and the full checks are green again. A red observed before the
   implementation proves a test can fail; this proves it fails for the right
   reason — review sent back half the Low units of Дашборд руководителя 1.2.0
@@ -242,8 +270,10 @@ RED OBSERVED      one line: the failing test and the first line of the failure y
                   saw before the implementation, or the exception the strategy
                   allows (baseline captured / smoke check / none — reason)
 VERIFICATION      one line per check: what ran → its summary line (run_check.py)
-BREAK CHECK       one line per rule: <rule> → <the test that failed>; a rule no
-                  test caught, and the assertion added for it; or `n/a — <reason>`
+BREAK CHECK       one line per rule: <rule> → <the tests that failed>; a rule no
+                  test caught, and the assertion added for it; last line —
+                  «новых тестов N, упали хотя бы раз N»; on High first —
+                  «правил N, с тестом N» of the «Правила» table; or `n/a — <reason>`
                   (grade 0, smoke, none)
 SCREEN CHECK      UI units only: each size checked and what was done at it, then
                   ok or the items that are defects — one line each; `n/a` otherwise
@@ -259,8 +289,8 @@ BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED: what is missing or
 DETAILS           the path of the details file you wrote
 ```
 
-The details file: each test with the scenario it proves; the full red you observed; each break of the break check
-and the failure it gave; each check's command and
+The details file: on High the «Правила» table; each test with the scenario it proves and the break that failed it; the
+full red you observed; each break of the break check and the failure it gave; each check's command and
 the path of its log; the evidence strategy as you followed it; the screen check item by item and the Figma
 comparison (UI units). A part of a screen checks its own elements; the last part checks the whole screen.
 

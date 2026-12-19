@@ -100,8 +100,10 @@ says the row is missing.
 3. **Implement every row of «Состояния экрана»** — Loading, Empty, Error, Forbidden and the rest, each nested step — as
    a reachable branch, not a TODO, showing the frame for that state and the next action the row names.
 4. **Implement every row of «Ошибки ответов»**: branch on the typed status from the generated client, never on a message
-   string. `общий обработчик` goes to the one app-wide handler drawn on the register's «Общие состояния» frames (the
-   first screen unit builds it in shared code; later screens use it and never copy it per screen). A success without
+   string. `общий обработчик` goes to the one app-wide handler drawn on the register's «Общие состояния» frames (one
+   unit builds it in shared code by the cases of `references/common-states.md`; screens use it and never copy it). An
+   error that arrives while data is already shown has to be seen too: a query library keeps the old data after a failed
+   refetch, so a branch that looks at the data first never reaches the error. A success without
    navigation is announced as a status message (`aria-live`).
 5. **Fields** follow «Поля ввода»: the rule, when it is checked, the exact error text next to the field. The form's
    schema, a format rule the server also checks, and which actions the user may take come from the contract and the

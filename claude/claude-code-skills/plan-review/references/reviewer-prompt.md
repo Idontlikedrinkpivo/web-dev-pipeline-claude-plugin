@@ -159,6 +159,14 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     A screen split into part units (`S-<n> эл. <from>–<to>`): the ranges
     cover every element of its spec exactly once, the first part sets the
     screen up and the last one checks it whole — a gap or an overlap is P1.
+    Screen rows — for each screen unit, every row of its spec's «Ошибки
+    ответов» the screen answers itself and every row of «Фокус» has a
+    scenario, and each read the screen repeats has one where the error comes
+    over data already shown (in an increment: the rows this version added or
+    changed). plan_lint.py's ⚠ lines name the missing rows; a missing
+    scenario is P1. The unit that builds the common screen states covers
+    every row of <SKILLS ROOT>/frontend/references/common-states.md, or
+    says «не бывает: <reason>» — a missing row is P1.
   Мутации — the row marks the units that parse outside data, do an important
     calculation, decide access rights or status transitions, and no other:
     a unit of these kinds with «—» is P2, so is a mark on anything else. No

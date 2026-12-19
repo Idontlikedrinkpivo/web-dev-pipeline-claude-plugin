@@ -76,19 +76,22 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      1. <title>
      2. <title> — если <condition>
      …
-     Какие открыть? Ответьте «все» или номера нужных этапов.
+     Какие открыть? Ответьте «все» или номера нужных этапов. Рекомендую «все»: этап, который вы не выберете, сам не
+     начнётся — только по вашему сообщению.
      ```
      A stage the user asked for directly is in the list and marked «— вы просили». When the parent's window is not
      lowered to `context_limit` yet, the same message ends with the window question (`references/context.md` →
      Compaction → The window), and a yes is written before step 4, so the sessions open with it. Nothing is opened
-     before the answer. Then `plan` with the chosen stages; a stage left out is not run in this iteration. When a left-out stage
+     before the answer. Then `plan` with the chosen stages; a stage left out starts only when the user asks for it — say so again when the
+     chain reaches its place, once (a scaffold waited 19 hours for a message nobody knew was needed, Project manager
+     assistant 0.1.0). When a left-out stage
      is a gate a chosen one needs (the chain table), say so in one line and ask once more.
   4. On the answer — a user turn — open each row «не открыта», in the list's order: locally, in this folder, a fresh
      context, no worktree, `wake_when_done: false`, titled as the row, with the waiting prompt below; record each id
      at once (`set <row> <id>`) and the parent's own (`parent <id>`). Not `true`: it wakes the opener at the end of
      every turn of that session — a closed stage's session spent its turns retelling the next one's work (live run
      2026-10-31). The reports below come by `SendMessage`; a note that a nested session's turn ended, when one comes
-     anyway, gets no reply and no retelling.
+     anyway, gets no reply, and the user is not told of it either (below, What the parent says).
      **The parent's own model and effort** (`mcp__ccd_session_mgmt__get_session` with `self` gives both): pass the
      model to the session tool, and right after opening set the effort the same
      (`mcp__ccd_session_mgmt__set_session_effort` — the parent's own level asks the user nothing) when the new
@@ -119,7 +122,7 @@ One line each from a nested session (`SendMessage` to the parent):
   and `mark … идёт` (`references/context.md` → Compaction). The parent and its nested sessions stay in one
   permission mode: a session in another mode holds cross-session messages for the user's approval and the chain
   silently stalls, so the parent never changes one session's mode alone;
-- «ОСТАНОВЛЕНА · <причина>» → tell the user, with the session's title; then — and on the user's own stop here
+- «ОСТАНОВЛЕНА · <причина>» → `mark … остановлена`, tell the user, with the session's title; then — and on the user's own stop here
   («стоп», «на сегодня всё») — the parent runs `reflect` over the window since its last section, a part «… · часть
   <n>, до <что остановило>» (`reflect` → The section → Its heading; not on a short «подожди»): it alone sees every nested session's end, and a stopped live test otherwise leaves its
   evidence only in transcripts nobody reads later;
@@ -128,12 +131,55 @@ One line each from a nested session (`SendMessage` to the parent):
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
   work back»;
 - «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» — a decision that changes another
-  stage's document (`references/decision-changes.md` → Under a parent session): `mark` the owner stage's row
-  «идёт» and send it «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>»; no live session for that
+  stage's document (`references/decision-changes.md` → Under a parent session): `subsessions.py … decision` prints
+  «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>» and the session it goes to — send it there and
+  `mark` that row «идёт»; no live session for that
   stage (closed and archived, a fresh clone) → `subsessions.py … add <stage>` and open «<version> · NN <word>:
   правки» in a user turn, then send it the same — never the owner's writer here, out of the user's sight. On «РЕШЕНИЕ ЗАПИСАНО · <document> ·
   коммит <sha> · задеты: …» → `mark` the owner «закрыт», route each document named the same way, and send the
   waiting session «продолжай: <document> обновлён, коммит <sha>».
+
+### What the parent says, decides and asks
+
+The user reads the parent between other things. Silence means the work goes on; a message means something happened.
+
+**It writes when something happened**, one message per event: a stage closed or started, a question that needs the user,
+a stop or a failure, an answer to what the user asked. A nested session that ended a turn with no report is not an
+event: no «ждут ревью», no «от вас ничего не нужно» (24 such messages in Дашборд руководителя 1.3.0). A question is
+asked once; while it is open, the next message that has news ends with one line reminding of it — it was once repeated
+seven times in 25 minutes.
+
+**«Идёт» is said only after a look.** `subsessions.py … show` prints for each row in work how long ago it last wrote
+anything. Over 30 minutes the script marks it «⚠»: look at the session, its processes and its progress file, and tell
+the user what you found — «последняя запись в ЧЧ:ММ, проверяю» — not «без сбоев», which stood for an hour over a run
+where two of three streams were dead.
+
+**It decides alone only what is already decided**: the answer stands in a document, on a frame, or follows directly
+from a decision the user made. It names its source and tells the user in one line of the next message.
+
+**Everything else it asks, before anything changes:**
+
+- what the user of the product sees or can do, texts included;
+- limits and numbers; access, protection, keeping data; the version's scope; a risk to accept;
+- technical details no document settles, invisible in the product included — the user's choice (2026-12-19). When the
+  user says otherwise («техническое решай сама»), record their words: `subsessions.py … technical self "<слова>"`; it
+  holds to the iteration's end or until they take it back (`technical ask`), and covers this line only — the two above
+  are always asked. `show` and `whoami` print it, so it outlives a compaction.
+
+What a stage's own skill leaves to its executor — a name, a signature, a file inside a plan unit — is not this: it goes
+to the run report as before. A fact a run can check is checked, not asked (`references/unattended.md` → Keeping the run
+moving).
+
+**«Решил <кто>» names a source, never a guess**: `пользователь: «<их слова>»`, `документ <путь, раздел>`, `макет
+<nodeId>`, `по поручению: «<слова>»` for a technical detail under `technical self`. A recommendation the user has not
+answered is an open question: two that weakened protection went out to the stages as the user's an hour before they
+said yes. `subsessions.py … decision` refuses «пользователь» without the words.
+
+**It asks like any stage** (`references/question-format.md`): one question per message, an example, the options, a
+recommendation; several in hand — «Вопрос 1 из 4», the next after the answer. A question that arrives while another is open waits its
+turn without a message of its own: it follows the answer, «Вопрос 2 из 2», and its session is told that its part waits.
+Who asks: what a nested session sent the parent («ВОПРОС», a «РЕШЕНИЕ» nobody made yet), the parent asks and tells that
+session not to repeat it; what it asked in its own window, the parent does not retell — it only says where to answer.
 
 ### Checks, the close, the state
 
@@ -198,7 +244,8 @@ documentation/plans/<version>/resume.md и git.
 назвал. Решение, которое
 меняет документ другого этапа (SRS, схему, API, архитектуру, ТЗ на экран), здесь не правь и его писателя не
 запускай: напиши родительской «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <этап> · жду» и жди
-«продолжай»; а на «РЕШЕНИЕ ИЗМЕНЕНО · …» от родительской внеси решение в свой документ своим писателем,
+«продолжай» (решил — «пользователь: «<его слова>»», «документ <путь>» или «макет <номер>»; чего нет ни в документах, ни
+в словах пользователя, сначала спроси у него); а на «РЕШЕНИЕ ИЗМЕНЕНО · …» от родительской внеси решение в свой документ своим писателем,
 закоммить, отправь и ответь «РЕШЕНИЕ ЗАПИСАНО · <документ> · коммит <sha> · задеты: <документы или «нет»>».
 Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
 исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ

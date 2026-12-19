@@ -23,6 +23,8 @@ Warnings (exit 0 when only these):
     unit is fixed; plan → references/writer.md → Step 2);
   - the three largest units, when their Файлы list more than 8 existing files over 4,000 lines — a look at whether each
     is one commit (same step). One line, not one per unit: a warning on 60 units of 70 pointed at none;
+  - a screen the plan builds whose spec has rows of «Ошибки ответов» (those the screen answers itself) or «Фокус» that no
+    scenario names; a spec that existed at the last release tag is checked by its new and changed rows only;
   - no unit has the row «Мутации» — a plan from before 1.2.310: `work` then picks the places itself.
 Мутации other than `—` or one of the four kinds (plan → references/writer.md → Step 4) is an error.
 
@@ -146,6 +148,104 @@ def upgrade_needed(repo: Path) -> str:
     return tag if added else ""
 
 
+SCREEN = re.compile(r"\bS-(\d+)\b")
+SCREEN_RANGE = re.compile(r"\bS-(\d+)\s*(?:…|\.\.\.?|–|—)\s*S-(\d+)\b")
+# Words of a «Когда» cell that say nothing about which row it is.
+COMMON_WORDS = ("посл", "экра", "пане", "откр", "закр", "оста", "кноп", "фоку", "стро", "отве", "пока")
+
+
+def screens_of(u: dict) -> set[int]:
+    cited = u["f"].get("Документы", "")
+    out = {int(n) for n in SCREEN.findall(cited)}
+    for a, b in SCREEN_RANGE.findall(cited):
+        out.update(range(int(a), int(b) + 1))
+    return out
+
+
+def table_rows(text: str, start: str) -> list[list[str]]:
+    """The body rows of the first table after the line that starts with `start`; [] when there is none."""
+    rows, on, seen = [], False, False
+    for line in text.splitlines():
+        if not on:
+            on = line.startswith(start)
+        elif line.lstrip().startswith("|"):
+            seen = True
+            rows.append([c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))])
+        elif seen or line.startswith("## "):
+            break
+    return [r for r in rows[1:] if not set("".join(r)) <= set("-: ")]
+
+
+def error_rows(text: str) -> list[list[str]]:
+    return [r for r in table_rows(text, "## Ошибки ответов")
+            if len(r) >= 3 and "`" in r[0] and not r[2].lower().startswith("общий обработчик")]
+
+
+def missing_rows(now: str, before: str, us: list[dict]) -> list[str]:
+    """The rows of «Ошибки ответов» and «Фокус» of one spec that no scenario line of these units names; rows the last
+    release already had word for word are left out. A line may leave the operation out («ответ 409 BOOKING_OVERLAP →
+    …») when its unit names it and the line's condition names no other."""
+    said = [(s, u["block"]) for u in us for s in u["p"].get("Тестовые сценарии", "").splitlines()]
+    lines = [s for s, _ in said]
+    out = []
+    old = error_rows(before)
+    rows = error_rows(now)
+    operation = lambda row: re.sub(r"[`\s]", "", row[0]).split(",")[0]
+    other = lambda s: re.search(r"`[a-z]+[A-Z]\w*`", s.split("→")[0])   # an operation in the condition, not the outcome
+    for r in rows:
+        if r in old:
+            continue
+        op = operation(r)
+        num = re.search(r"\b[1-5]\d\d\b", r[1])
+        name = re.search(r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b", r[1])
+        twins = [x for x in rows if x[0] == r[0] and num and re.search(rf"\b{num.group()}\b", x[1])]
+        if num and num.group().startswith("2"):      # a good answer that carries a failure: named by its field's value
+            words = re.findall(r"\b[a-z]+_[a-z_]+\b", r[1])
+            shared = " ".join(x[1] for x in twins if x is not r)
+            keys = [w for w in words if not re.search(rf"\b{w}\b", shared)] or words or [num.group()]
+        elif name and len(twins) > 1:
+            keys = [name.group()]
+        elif num:
+            keys = [num.group()] + ([name.group()] if name else [])
+        else:
+            keys = ["сет", "нет ответ", "без ответ"]
+        if not any((op in s or (op in block and not other(s))) and any(k in s.lower() or k in s for k in keys)
+                   for s, block in said):
+            label = keys[0] if num or name else "нет ответа"
+            out.append(f"{op} {label}")
+    old = table_rows(before, "**Фокус**")
+    focus = [s.lower() for s in lines if "фокус" in s.lower()]
+    for r in table_rows(now, "**Фокус**"):
+        if r in old or len(r) < 2:
+            continue
+        when = r[0].lower()
+        marks = re.findall(r"\bm\d+\b|эл\. \d+", when)
+        stems = {w[:4] for w in re.findall(r"[а-яёa-z]{4,}", when)} - set(COMMON_WORDS)
+        if not any(any(re.search(re.escape(m) + r"\b", s) for m in marks) or any(re.search(r"\b" + re.escape(x), s) for x in stems)
+                   for s in focus):
+            out.append("фокус «" + (r[0] if len(r[0]) <= 50 else r[0][:49] + "…") + "»")
+    return out
+
+
+def screen_rows(repo: Path, docs: Path, us: list[dict]) -> list[str]:
+    """One warning per screen of the plan whose spec has rows no scenario names (plan → references/writer.md → Step 4)."""
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True)
+    tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*").stdout.strip()
+    out = []
+    for spec in sorted((docs / "ui").rglob("screen-specs/**/S-*.md")) if (docs / "ui").is_dir() else []:
+        n = re.match(r"S-(\d+)\b", spec.name)
+        mine = [u for u in us if n and int(n.group(1)) in screens_of(u)]
+        if not any(u["f"].get("Исполнитель", "").strip("` ") == "impl-ui" for u in mine):
+            continue
+        before = git("show", f"{tag}:./{spec.relative_to(repo).as_posix()}").stdout if tag else ""
+        missing = missing_rows(spec.read_text(encoding="utf-8", errors="replace"), before, mine)
+        if missing:
+            more = f" и ещё {len(missing) - 12}" if len(missing) > 12 else ""
+            out.append(f"S-{n.group(1)}: в сценариях нет строк ТЗ на экран ({len(missing)}) — {'; '.join(missing[:12])}{more}: "
+                       "сценарий называет операцию с кодом или «фокус» со словами строки (plan → references/writer.md → Step 4)")
+    return out
+
+
 def main() -> None:
     args = sys.argv[1:]
     if not args:
@@ -251,6 +351,11 @@ def main() -> None:
                         + " — проверьте, что каждая это один коммит (plan → references/writer.md → Step 2)")
     if us and not any("Мутации" in u["f"] for u in us):
         warnings.append("ни у одной задачи нет строки «Мутации» (plan → references/writer.md → Step 4)")
+
+    try:
+        warnings.extend(screen_rows(repo, docs, us))
+    except (OSError, ValueError) as e:  # a hint; never let it hide the errors above
+        warnings.append(f"строки ТЗ на экраны не сверены: {e}")
 
     req, ops = requirement_ids(docs), operation_ids(docs)
     for u in us:
