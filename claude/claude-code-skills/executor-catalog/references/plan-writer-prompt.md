@@ -81,7 +81,8 @@ REPORT ROWS     <fix only: the row ids the user chose to fix — TC-n of
                  code-audit-<date>.md — one per line.
                  Otherwise: none>
 CHANGED DECISION <an increment into an open plan only: было → стало, the
-                 documents' commit, the units already committed
+                 documents' commit — or «просьбы»: each request in the
+                 user's words; and the units already committed
                  (plan → references/modes.md → An open plan takes new
                  units). Otherwise: none>
 FINDINGS        <revise only: the blocking row numbers of plan-review.md

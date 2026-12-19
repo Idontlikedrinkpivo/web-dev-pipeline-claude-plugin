@@ -408,6 +408,34 @@ def declined(doc: Path, version: str | None) -> dict:
     return out
 
 
+HOTFIX_EDIT = re.compile(r"^Plan-Unit:\s*(?:\d+\.\d+\.\d+/chat-\d+|fix/\S+)\s*$", re.M)
+
+
+def by_hotfix(root: Path, path: str, was: str) -> bool:
+    """Every commit that moved the file since the check (its hash then: was) is a hotfix's documents' commit — «docs:
+    решение изменено — …» with the trailer chat-<n> or fix/<name> (work → references/chat-change.md, step 2). The user
+    gave up the check of such lines; a changed decision without that trailer still makes the check stale."""
+    if git(root, "status", "--porcelain", "--", path):
+        return False
+    for c in git(root, "log", "--format=%H%x1f%B%x1e", "--", path).split("\x1e"):
+        sha, _, body = c.strip().partition("\x1f")
+        if not body.startswith("docs: решение изменено") or not HOTFIX_EDIT.search(body):
+            return False
+        if git(root, "rev-parse", "-q", "--verify", f"{sha}^:./{path}").startswith(was[:7]):
+            return True
+    return False
+
+
+def moved_since(root: Path, rep: Path, patterns: list | None = None) -> tuple[list, list]:
+    """What moved since the check: (what makes it stale, the names of the files only hotfixes touched)."""
+    if dc_checked is None:
+        return [], []
+    then = dc_checked.recorded(rep)
+    moved = dc_checked.diff(root, rep, patterns)
+    fixed = [p for k, p in moved if k == "changed" and by_hotfix(root, p, then[p])]
+    return [(k, p) for k, p in moved if p not in fixed], [Path(p).name for p in fixed]
+
+
 def screens_check(root: Path, folder: Path | None) -> tuple:
     """(line, open point, passed) for the early check — the screens against the requirements, the mockups' gate
     (docs-consistency → Early mode; report plans/<version>/screens-check.md). No report → ("", None, False)."""
@@ -416,12 +444,14 @@ def screens_check(root: Path, folder: Path | None) -> tuple:
         return "", None, False
     verdict = (read(rep).splitlines() or [""])[0].replace("Verdict:", "").strip() or "нет строки Verdict"
     line = f"сверка экранов со спецификацией: {verdict}"
-    moved = dc_checked.diff(root, rep, dc_checked.EARLY_PATTERNS) if dc_checked is not None else []
+    moved, fixed = moved_since(root, rep, dc_checked.EARLY_PATTERNS if dc_checked else None)
     if moved:
         names = ", ".join(Path(p).name for _, p in moved[:4]) + (" …" if len(moved) > 4 else "")
         return (f"{line} · после неё изменены: {names}",
                 "сверка экранов устарела: спецификация или реестр кадров изменились после неё — сверить заново "
                 "(ui-design → references/after-frames.md, шаг 2)", False)
+    if fixed:
+        line += f" · после неё hotfix поправил строки: {', '.join(fixed)} — повтор не нужен"
     ok = verdict.startswith("PASS")
     return line, None if ok else f"сверка экранов со спецификацией: {verdict}", ok
 
@@ -433,7 +463,7 @@ def consistency(root: Path, folder: Path) -> tuple:
     verdict = (read(rep).splitlines() or [""])[0].replace("Verdict:", "").strip() or "нет строки Verdict"
     line = f"сверка (docs-consistency): {verdict}"
     if dc_checked is not None:
-        moved = dc_checked.diff(root, rep)
+        moved, fixed = moved_since(root, rep)
         if moved:
             kinds = {}
             for k, p in moved:
@@ -442,7 +472,8 @@ def consistency(root: Path, folder: Path) -> tuple:
             line += " · после сверки: " + "; ".join(f"{word[k]} {', '.join(v[:4])}{' …' if len(v) > 4 else ''}"
                                                     for k, v in kinds.items())
             return line, "сверка устарела: документы изменились после неё — этап 10 заново"
-        line += " · документы с тех пор не менялись"
+        line += (f" · после сверки hotfix поправил строки: {', '.join(fixed)} — повтор не нужен" if fixed else
+                 " · документы с тех пор не менялись")
     return line, None if verdict.startswith("PASS") else f"сверка: {verdict}"
 
 
@@ -666,6 +697,9 @@ def main() -> None:
                                                                          f"{' …' if len(set(units)) > 8 else ''})" if units else ""))
     cur = open_[-1] if open_ else None
     it_version = cur or (by_branch[0][0] if by_branch else None)
+    if not it_version:
+        print("  открытой итерации нет: каким путём пойдёт просьба — hotfix, малая итерация, приращение, полный путь — "
+              "решает таблица pipeline → references/entry.md")
     folder = plans / cur if cur else None
 
     if folder and (folder / "resume.md").is_file():
@@ -840,8 +874,11 @@ def main() -> None:
         for line in readiness(root, docs, folder, open_stages, it_version):
             print(line)
 
-    print("Открытые пункты (по порядку):" if opens else "Открытых пунктов по файлам нет — следующий этап по готовности "
-          "(блок выше) и таблице pipeline.")
+    blank = not it_version and not closed and not any(d.path.is_file() for d in docs) and not git(root, "tag", "--list", "v*")
+    print("Открытые пункты (по порядку):" if opens else "Открытых пунктов нет: ни документов, ни версий — новый продукт "
+          "или код без документов (pipeline → references/entry.md → An empty project)." if blank else "Открытых пунктов по файлам нет — следующий этап по готовности "
+          "(блок выше) и таблице pipeline." if it_version else
+          "Открытых пунктов по файлам нет — спросить, что делаем дальше (pipeline → references/entry.md).")
     for o in dict.fromkeys(opens):
         print(f"  - {o}")
 

@@ -24,6 +24,8 @@ default for each, so the user answers once:
   only at the last iteration. The audit's live check (Shannon, `security-audit` →
   `references/live-pentest.md`): skip / run when it is set up — skip when not asked, it spends
   the user's own model budget.
+- **Small defects the UI run finds**: as hotfixes / through the fix plan — the plan when not asked (`work` →
+  `references/chat-change.md` → Rows of an acceptance report).
 - **The e2e scope**: the whole suite / the areas the iteration touched.
 - **Where the next iteration starts**: on top of the closed one's branch (`open_iteration.py <version> --base
   iteration/<closed version>`), so the chain goes on / wait until the user merges it into `main`. The merge and the

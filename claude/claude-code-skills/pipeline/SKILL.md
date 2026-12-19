@@ -35,6 +35,12 @@ step — which one you are (a new project counts), the session tool and how to l
 `scripts/subsessions.py` and asked once, and the app's rule on who may open a session; without that tool the session
 runs the stages itself.
 
+## What is asked → which route
+
+A request that names no stage is sized before its first step: a small fix, a fix to release, a new function and a new
+product pass different parts of this chain. The table, and the one question that confirms the route, are in
+`references/entry.md`; it also says what «где я» answers when no iteration is open.
+
 ## Two kinds of transition
 
 The distinction is load-bearing. Outside `work`, both kinds are questions.
@@ -131,7 +137,7 @@ once (`references/branch-order.md`). They meet before the plan.
 - **A fix plan** (rows 13 and 14) goes through `plan-review` and `work`
   like any plan; after its `work`, offer the check that sent it — the UI
   run or the audit — so it re-runs over the fixes. Under a parent session the
-  plan's and the run's own sessions, still open, take it, with no question in
+  plan's and the run's own sessions, still open, take it, with no transition question in
   between (`references/parent-session.md` → Checks, the close, the state).
 
 `work`, the design writers (`db-schema-design`, `openapi-spec-generator`,
@@ -293,10 +299,9 @@ Two rules keep this honest:
 **A decision changed after its stage closed** (in `work`, a later stage, the
 chat) goes straight into the documents that state it, committed at once with
 no version change, unasked: `references/decision-changes.md`. **A code
-change asked in the chat between stages** is not typed by the session: it
-goes through `work` → "A change asked in chat outside a run" (an executor,
-a review, the affected tests on the branch); in the middle of a run it joins that run's queue. A new screen
-or operation asked in the chat is an increment: it starts here, at the SRS.
+change asked in the chat between stages** is not typed by the session: hotfix or the full cycle is asked, and a
+hotfix goes through `work` → "A change asked in chat outside a run" (an executor, a review, the affected tests on the
+branch); in the middle of a run it becomes a unit of the open plan. A new screen or operation is an increment: it starts here, at the SRS.
 
 The plan is the exception `doc-versioning` already names: every iteration
 gets a **new** `plans/<version>/` folder with its own plan and U-ids,
@@ -305,13 +310,13 @@ version's plan is never edited.
 
 ### A small iteration
 
-**Малая итерация** — a chat-size change (`work` → `references/chat-change.md` → Size it first, «Small and settled»)
-the user wants released as a version of its own: «сделай сейчас как 2.2.1», «выпусти как патч». It opens as any
+**Малая итерация** — one or two hotfixes (`work` → `references/chat-change.md`) released as a version of their own:
+«сделай сейчас как 2.2.1», «выпусти как патч», or that option of the hotfix question. It opens as any
 iteration (`references/service-version.md` → Opening the iteration: `open_iteration.py`, the branch, the folder) and
 runs by `chat-change.md` instead of plan + `work`: the unit spec from the user's words, the executor,
 `code-review-unit`, the tests it can break, the commit with `Plan-Unit: <version>/chat-<n>`. It skips, each for its
-reason: the plan and `plan-review` — one unit needs no plan; `code-review-full` — the unit's review is the whole
-diff; mutation runs and the code-health table — nothing to compare; the full UI run — the same scope rule as any run, with the
+reason: the plan and `plan-review` — one change needs no plan; `code-review-full` — each change had its review and they share
+nothing; mutation runs and the code-health table — nothing to compare; the full UI run — the same scope rule as any run, with the
 unit as the touched surface (`ui-test-cases` → Mode run → Scope, `affected_cases.py --touch <S-n,operationId>`), and
 no full set at the close: CI's `test:e2e` runs the whole suite (no screen touched — no UI run). It never skips: the document
 change when the change contradicts a document (`references/decision-changes.md`), the security-audit question (the

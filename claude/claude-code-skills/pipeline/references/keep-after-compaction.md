@@ -139,8 +139,8 @@ The «every-stage» section is printed after the stage's own.
   believe the tree where they differ.
 - «Low-партии» in the run report says which Low units were batch-reviewed — the next batch takes the committed
   rest.
-- «Очередь из чата» in the run report holds the user's small requests: one is taken after the unit in flight, and none
-  is left at the close (`work/references/chat-change.md` → While a run is in progress).
+- «Просьбы из чата, ещё не в плане» in `resume.md`: none is done as a hotfix; the plan takes them in one pass when its units are
+  done, and none is left at the close (`work/references/chat-change.md` → While a run is in progress).
 - A unit: the executor, `run_check.py`, `code-review-unit`, then its own commit with `Plan-Unit:` and
   `Co-Authored-By:` in the last paragraph — never chained to a check.
 - A parallel unit works in its worktree with repo-relative paths.

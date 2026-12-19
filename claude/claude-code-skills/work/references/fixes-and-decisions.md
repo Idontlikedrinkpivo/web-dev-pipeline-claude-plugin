@@ -2,8 +2,8 @@
 
 Read by `work` when either happens, before the next dispatch: a Low-batch or final-review verdict asks for a fix
 on a committed unit, or the user answers a stop, changes their mind, or a fact overrules a document. A small request
-that changes no decision («поправь текст на кнопке») is neither: it waits in the run's queue
-(`references/chat-change.md` → While a run is in progress).
+that changes no decision («поправь текст на кнопке») is neither: it is written down and becomes a unit of the plan
+(`references/chat-change.md` → While a run is in progress), by the last section here.
 
 ## A fix after a commit
 
@@ -35,7 +35,9 @@ that leaves a changed decision only in code has failed this step.
 
 The decision is made and in its documents, but no unit of the plan builds it. `work` never writes the plan, and a unit
 invented here would reach an executor with no grade and no review, so the open plan takes it through `plan`. It is the
-user's decision already: nobody asks again whether to do it.
+user's decision already: nobody asks again whether to do it. Small requests from the chat take the same steps, all that
+`resume.md` holds in one pass: with no changed decision, «просьбы: «<слова>»» stands where a message or the stop point
+names the decision and the documents.
 
 1. **Finish what is out.** The dispatches in flight return and are committed; no new one goes out — `plan.md` is about to
    change, and the readiness gate would refuse the next unit anyway.

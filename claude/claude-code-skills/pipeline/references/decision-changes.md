@@ -84,6 +84,21 @@ commit, once the site was not rebuilt (ai-initiatives).
    for the changed token (an id, a column, an `operationId`, a variable)
    and read the hits, using `pipeline` → Increments («Changed → Names») for
    where to look.
+   - **Search by the property, not by its old value.** Each document has its
+     own word for one thing: the requirement's phrase, the API field, the
+     column, the label on the screen. List them with their synonyms, search
+     for each in the SRS, the scenarios, the API, the screen specs and the
+     test cases, and read the whole place that describes the operation or the
+     screen, not only the matched line.
+   - **A line can state the old decision without saying it.** One that names
+     the property and gives no value is read as the usual case by whoever
+     builds from it: «форма: имя, телефон, почта» means three required fields
+     until somebody writes «телефон — по желанию». It is edited too, with the
+     new value in words. Leave a hit alone only when it is true of the new
+     behaviour and cannot be read as the old one.
+   - **Why so wide.** On the hotfix route no review and no cross-document
+     check comes after this step, so a line missed here stays wrong, and the
+     next unit is built from it.
 3. **Edit them**, owner first, each through its writer with one
    `SETTLEMENT` line per change and nothing else. The documents `doc-typist`
    edits (schema, OpenAPI, architecture, domain, scenarios) go in **one**
@@ -113,6 +128,12 @@ commit, once the site was not rebuilt (ai-initiatives).
    pushed — a changed decision is final at its commit
    (`scripts/push_branch.py`, `SKILL.md` → Commit each document).
 6. **Then go on.** What runs next reads the new text.
+
+**On the hotfix route** (`work` → `references/chat-change.md`) these steps are all the documents get: the edit is of lines,
+the user chose it knowing that, and no document review, cross-document check or gate question is run or offered after it. The commit of step 5 carries the hotfix's
+trailer, `Plan-Unit: <version>/chat-<n>` or `Plan-Unit: fix/<name>`: without it «где я» calls the cross-document check stale.
+The branch waits for the code's commit instead of the push in step 5, so nobody pulls documents that are ahead of the
+code (under a parent session the owner's session sends as usual, with the note about the unfinished code). With no iteration open there is no report for step 1: the commit's message holds the decision.
 
 ## Work already built on the old decision
 
@@ -237,6 +258,25 @@ guesses why.
    обновлён, коммит <sha>» — the sessions share one checkout, no pull — and
    it goes on (step 6). What the change makes wrong in the waiting
    session's own document is that session's edit, after the owner's commit.
+
+**A hotfix's lines** (`work` → `references/chat-change.md`, step 2) go the same way, each to its stage's session; the
+hotfix's session is the one that waits. What differs:
+
+- **Before the first message** that session takes the change's number, `chat-<n>`, writes the unfinished half into
+  `resume.md` — the documents awaited, then the code — and commits it. The stages' sessions send the branch with their
+  commits, and whoever pulls it must see that the code is still to come.
+- **One «РЕШЕНИЕ · … · владелец: <stage> · hotfix: chat-<n> · жду» per document, all at once**: the lines are settled and the files
+  are different, so nobody waits for the owner's edit first. The parent runs `decision` with `--hotfix=chat-<n>` for each.
+- **«One commit» means one per document**, made by its stage's session, every one with the line `Plan-Unit:
+  <version>/chat-<n>` the message names. One commit for all would need one session in other stages' documents.
+- **The code waits for all of them.** The parent sends «продолжай: <documents> обновлены, коммиты <sha>, …» once, after
+  the last «РЕШЕНИЕ ЗАПИСАНО». A document named under «задеты» that was not on the list is routed and awaited too. The
+  hotfix's session then checks step 4 over every document and only now dispatches the executor: code written against a
+  half-edited set is written twice.
+- **A stage's session finds that lines are not enough** → it edits nothing and answers «РЕШЕНИЕ НЕ ВНЕСЕНО · <document> · <why>»;
+  the parent passes it on, and the hotfix is bigger than it looked (`chat-change.md`).
+- **A stop in between** — the note and `git log --grep "Plan-Unit: <version>/chat-<n>"` show which documents are done; only
+  the rest are sent again. On another machine their sessions are missing: `add <stage>` in the user's turn, as at the start.
 
 Without a parent (one session runs the iteration) the steps above apply
 as written: the session dispatches the owner's writer itself.

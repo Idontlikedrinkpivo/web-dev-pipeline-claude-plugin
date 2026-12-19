@@ -1,26 +1,64 @@
-# A change asked in chat
+# A change asked in chat — hotfix, or a longer route
 
 Read when the user asks in the chat for a change to code the pipeline built — «сделай поле необязательным»,
-«убери предупреждение», «поправь текст на кнопке». With no run of `work` in progress, or after it closed: Size it
-first, then Steps. In the middle of a run: Size it first, then While a run is in progress.
+«убери предупреждение», «поправь текст на кнопке» — and when `plan` has the defects of an acceptance run to fix (Rows of
+an acceptance report). With no run of `work` in progress, or after it closed: Size it first, The question, then Steps. In
+the middle of a run only While a run is in progress holds: nothing goes in as a hotfix there.
 
-Such a change is still code on the iteration's branch, and the user will ship it with the rest. Without this
-procedure it went from the executor straight into a commit and a push, with no review and no tests, four times in
-one evening (ai-initiatives, 2026-10-06), until the user dictated the order themselves: review, then the tests on
-the branch, then the merge. A unit of a plan gets that order from `work`; a change asked in chat gets the same
-order, sized down.
+Such a change is still code the user will ship with the rest. Without this procedure it went from the executor straight
+into a commit and a push, with no review and no tests, four times in one evening (ai-initiatives, 2026-10-06), until the
+user dictated the order themselves: review, then the tests on the branch, then the merge. The hotfix route keeps that
+order and drops what one small diff does not need. What it drops is the user's to give up, so they are asked.
 
 ## Size it first
 
+Look before sizing: search `documentation/` and the code for what changes — the field, the text, the operation — and read
+the hits. Words alone do not show that a second area holds the same rule, or that saved rows would have to change; and the
+question names every document the change touches, the lines that only imply the old behaviour included (`pipeline` →
+`references/decision-changes.md` → The steps, 2). With no iteration open also run `git fetch --tags` (when there is a
+remote; no network — go on, and say the state is as of the last fetch) and `python3 <SKILLS ROOT>/work/scripts/plan_state.py
+<project folder>`: whether the last version is released and merged decides which options the question has.
+
 | The change | Route |
 |---|---|
-| Small and settled: one screen element, a text, a validation rule, a field made optional, a log line — the documents already say it, or the user's words settle it and no document says otherwise | this procedure |
-| It contradicts a document (SRS, OpenAPI, schema, architecture, screen spec) | `pipeline` → `references/decision-changes.md` first — the document fixed and committed — then this procedure |
+| It has every sign of a hotfix (below) | **hotfix** — The question, then Steps |
 | A whole screen whose ТЗ is ready («сверстай экран S-3») | a plan unit, not a chat change: the open plan has it → `work` with the scope narrowed to that unit and the undone units it waits for; no plan or no such unit → `plan` (`increment`), then `work` |
-| Larger: a new screen or operation, a change across areas, a migration over live rows, a new dependency | an increment: the documents first — below |
+| A behaviour the documents already describe, whose way of working the code does not have yet | a plan unit too, said to the user first — A mechanism the code lacks, below |
+| Anything else | the full cycle: an increment, the documents first — below |
 
-**The increment.** A screen or an operation no document describes has nothing for `plan` to cut and nothing for a
-review to check against, so it starts where the chain does: the SRS (`srs-writer`; `brainstorm` when the wish itself is
+**The signs of a hotfix**, all of them together:
+
+- a small change of what is already there: an element of a screen, a text, a field's check, a calculation in one place. «A
+  defect» says only that the result is wrong, not that the repair is small;
+- there is nothing to choose about how it is done. A missing label or check is still small: the code has the place for it
+  and one obvious way. A behaviour that needs a way of working the code does not have yet — a retry, a background job, a
+  cache — can be built in several ways, and each has its price. On this route the session would pick one alone, with no plan
+  review to question it; an assumption written into the question does not mend that, because the user is asked about the
+  route there, not about the design;
+- one area of the product: one module — a row of «Модули и функциональные области» in `architecture.md`, or with no
+  architecture the code one job of the product uses — together with the screen that shows it;
+- the documents already say it, or change by lines: a value, a text, «обязательное», an error code.
+
+**Not a hotfix**, however short the request sounds: a new screen, operation or role; a change of tables or of the data in
+them; a new dependency; a document to be redesigned rather than corrected — the flow of a scenario, what a screen consists
+of; a change across several areas. Each of these can break something the review of one small diff does not see, so it is not
+offered as a choice: say why in one line, which is the first sentence of the increment's question.
+
+**A mechanism the code lacks.** The documents need no change, so nothing starts at the SRS; the way is chosen in the plan,
+where its review sees it. The user asked for something that sounds small and gets a plan, so they hear why before it starts.
+The texts are in `pipeline/references/transition-texts.md` → A small change:
+
+- **An iteration is open** → the line «Hotfix не подойдёт: …», no question. `plan.md` exists → `plan` (`increment`) appends the
+  unit to it (`plan/references/modes.md` → An open plan takes new units), then `work`. No plan yet → a row in the
+  `open-questions.md` beside the SRS, the user's words, class `Решить при: план`: the version's own plan reads it there.
+- **No iteration is open** → the same reason above the options of the question about the new version's number, which has to be
+  asked anyway; then `plan` (`increment`) and `work`. Its packet carries the user's words: no document of this version
+  changed, and nothing else tells the writer what to cut.
+- A row of an acceptance report has its own question (Rows of an acceptance report); a run in progress has its own line
+  (While a run is in progress).
+
+**The increment.** A screen or an operation no document describes — or a document that needs redesign — gives `plan`
+nothing to cut and a review nothing to check against, so it starts where the chain does: the SRS (`srs-writer`; `brainstorm` when the wish itself is
 still unclear) → the documents its downstream verdict names (`pipeline` → SKILL.md → Increments) → `plan` → `work`. Say it
 in one line and ask one question, the version in it — there is nothing to decide about the screen itself yet: who sees it,
 its limits and its look are the questions of the stages that write them, and asked here they stop the user before they
@@ -31,7 +69,10 @@ have agreed to the route at all. The form of every question here — title line,
   новая версия 1.3.0. Начинаем?»
 - an iteration is open — «Экрана настроек в требованиях нет: сначала опишем его в SRS, затем макет, API и план. Когда его
   делать?» with the answers: **а)** в этой версии, 1.2.0 — она выйдет позже; **б)** в следующей — 1.2.0 закончим как
-  есть; **в)** пока не делать; recommend «б» once the code of this version is being written, «а» before that.
+  есть; **в)** пока не делать; recommend «б» once the code of this version is being written, «а» before that;
+- it was asked as something small — the reason comes first, the rest is the same: «Hotfix не подойдёт: меняются данные в
+  базе, номера всех сохранённых клиентов. Сначала опишем правку в SRS, затем схема БД, API и план. Это будет новая версия
+  1.3.0. Начинаем?»
 
 In this version, after its plan exists, its units join that plan (`plan/references/modes.md` → An open plan takes new units). A project with
 no documents at all: `upgrade-docs` writes them from the code, or `plan` works from the code alone
@@ -40,13 +81,48 @@ no documents at all: `upgrade-docs` writes them from the code, or `plan` works f
 A small screen change needs no screen spec: in a project whose screens predate screen specs, the current screen
 and the user's words are the spec for a change this size. A new screen still needs one.
 
+## The question
+
+Hotfix or the full cycle is the user's choice: a hotfix is quicker because nobody but one reviewer looks at it. Ask
+«Как вносим правку» and change nothing before the answer. **Open `pipeline/references/transition-texts.md` → A small change
+first and take the text from there**, here and at every place below that names one: the title, the options and their number
+are agreed with the plugin's owner, only the facts are filled in. An option added on the way offers a route nobody agreed to,
+and a title reworded hides from the user that this is the question they have met before. The route is asked once: whatever else the change needs decided is said
+inside an agreed option, so the user does not answer twice about one line. One fact can come before it. `plan_state.py` printed
+`unknown` → whether the last version is merged is «Вопрос 1 из 2» (the words are in Steps, 1) and the route «Вопрос 2 из
+2», in the next message: the options say what the branch will bring to the main branch, which nobody knows before that answer.
+
+- **The full cycle names the stages this change will really pass**, so the price is visible. Documents change: each of
+  them, its review asked → the check of the documents against each other → plan → its review → the code, each unit
+  reviewed → the final review → acceptance of the touched cases → the security audit. No document changes: from the plan
+  on. A stage the project does not have is left out.
+- **It names its version**: this one, or the next when this version's code is already being written or no iteration is
+  open (the number: `pipeline/references/service-version.md`). The answer settles it; neither the increment's question
+  nor the number is asked again.
+- **The version is released** — the tag is there, or the operators have the kit —, no iteration is open and the change
+  alters what it does: the hotfix comes as two options, with a release of its own (a small iteration, the next PATCH) and without one (the `fix/`
+  branch). A number names what the operators received (`pipeline` → `references/service-version.md` → A rebuilt kit), so
+  recommend the release when the change goes to them.
+- **Several small changes in one message** are sized one by one, and one question covers those that fit. There is no
+  limit on how many: what counts is each change, not their number.
+
+**Not asked** when the user's words already choose: «hotfix», «срочно поправь», «сделай сейчас как 2.2.1» — and the signs
+hold. The first thing the user sees is then the line «Делаю как hotfix: …» from the same texts: one wording names the documents
+whose lines change, the other says that none do. It is sent before the first edit or dispatch: nobody asked them anything, so it is their one chance to say
+«стой» while nothing is changed. Then do it. The words do not name a release of a released
+version → ask only that: the two hotfix options, without the full cycle — «срочно» says how fast, not whether the
+operators get a new number, and the files do not say it either. The signs do not hold → the reason and the
+increment's question, or the text of A mechanism the code lacks: the user chose a route for the change they imagined, not for the one the files show.
+
+Under a parent session the parent asks, before it opens a session for the change, and gives that session the answer in the
+user's words (`pipeline` → `references/parent-session.md` → The parent).
+
 ## Steps
 
-1. **Branch.** `git fetch --tags` first when there is a remote; no network — go on, and say the state is as of the last
-   fetch.
+1. **Branch.**
    - **An iteration is open** → its `iteration/<version>`.
-   - **None is open** → `python3 <SKILLS ROOT>/work/scripts/plan_state.py <project folder>` prints `start`, what the branch
-     is cut from; then `git switch --no-track -c fix/<short-name> <start>`.
+   - **None is open** → the `start` line `plan_state.py` printed while sizing names what the branch is cut from:
+     `git switch --no-track -c fix/<short-name> <start>`.
      - `origin/main` (or `main`, `master` — as the project has it): the last version is merged. The user merges the fix, as
        an iteration.
      - the tag `v<version>`: that version is closed and not merged yet. The main branch lacks its code, so a fix from there
@@ -54,66 +130,144 @@ and the user's words are the spec for a change this size. A new screen still nee
        tag, where no document mentions it. Tell the user what the branch holds: merging it brings the version and the fix
        together.
      - `unknown`: git cannot tell a squash merge with later edits from a version that never came in, and a guess either way
-       cuts the branch without somebody's code. Ask (`pipeline/references/question-format.md`), with the names the line gives: «По git не видно, слита ли версия 1.1.0
+       cuts the branch without somebody's code. Asked before the route (The question above; `pipeline/references/question-format.md`), with the names the line gives: «По git не видно, слита ли версия 1.1.0
        в main, а от этого зависит, с какого кода начинать правку. Версия 1.1.0 уже слита в main?» Yes → from the main
        branch; no → from the tag.
 
-   **A released version's behaviour** — the tag is there, or the operators have the kit: a fix that changes what it does
-   takes a new number (`pipeline` → `references/service-version.md` → A rebuilt kit). Offer it as one question: a small
-   iteration with the next PATCH (recommended when it goes to the operators), or the `fix/` branch with no release. The user
-   may ask for it at once («сделай сейчас как 2.2.1», «выпусти как патч»). A small iteration: `pipeline` → SKILL.md → A
-   small iteration — it opens, these steps run in it, and its close records what was skipped; over a version not merged
-   yet, `open_iteration.py <new version> --base iteration/<version>`.
-2. **Executor.** Write a unit spec from the user's words — a goal sentence, the files, the scenario that proves
+   **With a release** («выпуском 1.2.1», «сделай сейчас как 2.2.1», «выпусти как патч») — a small iteration: `pipeline` →
+   SKILL.md → A small iteration. It opens, these steps run in it, and its close records what was skipped; over a version
+   not merged yet, `open_iteration.py <new version> --base iteration/<version>`.
+2. **The documents, before the code**, when any of them states or implies the old behaviour: `pipeline` →
+   `references/decision-changes.md` → The steps — every place found, the lines edited through their writers with the owner
+   first, the new wording there and the old gone, one commit. On this route:
+   - **Nothing follows the edit.** No document review, no check of the documents against each other, no gate question is
+     run or offered: the user gave them up in the answer, and an offer now asks the same thing again.
+   - **The commit carries the trailer of step 6**, on either branch and whoever makes it. By it «где я» tells these lines
+     from a changed decision, which does make the check of the documents stale.
+   - **The unfinished half is written down.** Until the code is committed the documents promise what it does not do, and
+     a session that picks the work up sees only finished documents. On a `fix/` branch the commit's subject ends «· код
+     следующим коммитом», which `plan_state.py` shows. On an iteration's branch
+     `documentation/plans/<version>/resume.md` gets «Следующий шаг: код hotfix — <слова пользователя>» before the edit —
+     one more line when another run's note is there — and loses it after the code's commit. Do not send the branch between
+     the two commits; on a stop it goes with the note (`pipeline` → `references/pause-and-resume.md` → Pausing).
+   - **Under a parent session** each document is edited and committed by its own stage's session, and this one waits for all
+     of them before step 3: `pipeline` → `references/decision-changes.md` → A hotfix's lines.
+   - A document turns out to need more than its lines → Bigger than it looked.
+3. **Executor.** Write a unit spec from the user's words — a goal sentence, the files, the scenario that proves
    it («поле «Отчество» пустое → форма сохраняется, в карточке прочерк») — for a defect («работало, а теперь
    нет»), a scenario that reproduces it, so the test fails without the fix and passes with it; when a regression's
    cause is not obvious, the packet's `STACK SKILLS` gets the absolute path of `work/references/diagnose.md` (reproduce,
    the cause, the commit that broke it, the three-attempts stop) — grade it by
    `plan/references/complexity.md`, and dispatch the row `executor-catalog` names for that grade (`impl-ui` for a
-   screen) with the worker packet. The session writes no code itself, as in a run.
-3. **Review.** `code-review-unit` with that spec. At least one `review-medium` pass, whatever the grade: no plan
-   graded this change and no batch is coming to catch it. Its verdict is honored as in a run (`work` → Step 5.4).
-4. **Tests on the branch, before the commit.** The unit's own tests, then every test the change can break: the
+   screen) with the worker packet. The spec says where the executor stops: a new dependency, a migration or a change in
+   another module is `HARDER_THAN_EXPECTED`, not part of the job — the user agreed to a change without them. The session writes no code itself, as in a run.
+4. **Review.** `code-review-unit` with that spec. At least one `review-medium` pass, whatever the grade: no plan
+   graded this change and no batch is coming to catch it. A change that touches sign-in, access rights or money goes to
+   `review-hard`: a hole there looks like a working screen, and on this route nobody looks after this reviewer. Its verdict is honored as in a run (`work` → Step 5.4).
+5. **Tests on the branch, before the commit.** The unit's own tests, then every test the change can break: the
    module's suite, and the e2e specs or UI test cases that cover the changed screen or operation (search the
-   spec files and `documentation/ui/test-cases/` for the screen id, the operation, the old text). A red goes
+   spec files and `documentation/ui/test-cases/` for the screen id, the operation, the old text) — for a row of an acceptance report its own case first, red before the fix. A red goes
    back to the executor, never into the commit. A suite that needs the test stand runs on it per the project's
    verify skill.
-5. **Commit** the change alone with the trailer `Plan-Unit: <version>/chat-<n>` (`n` counts the iteration's chat
-   changes from 1; `plan_state.py` lists the ones already made under `other`), so `code-review-full` maps it
+6. **Commit** the change alone with the trailer `Plan-Unit: <version>/chat-<n>` (`n` counts the iteration's chat
+   changes from 1, the documents' commit and the code's share one; `plan_state.py` lists the ones already made under `other`), so `code-review-full` maps it
    when it falls inside a run's range. On a `fix/` branch there is no version being built to name: the trailer is the
    branch, `Plan-Unit: fix/<short-name>`, the same on each of its commits, and `plan_state.py <project folder>` prints
-   the ones already made — a session that picks the branch up sees there what is done. Stop here: the merge is the
-   user's.
+   the ones already made — a session that picks the branch up sees there what is done. A report's row is named in the
+   subject («fix: … (TC-12)»): the report stays red until its check runs again, and the subject is what says the row is
+   fixed. Stop here: the merge is the user's.
+
+### Bigger than it looked
+
+The executor answers `HARDER_THAN_EXPECTED`, the fix reaches into a second area, or a document needs redesign. In a run
+that moves the unit a tier up; here it disproves what the user agreed to, so stop, commit nothing more and ask again with what was found: the text is
+«Как вносим правку: она больше, чем казалось» in `transition-texts.md`, its two options and no third, the full cycle recommended.
+Whether the hotfix gets a release was settled when it began and is not reopened here. When the finding is on the list of what is not a
+hotfix for another reason (saved data, a table, a dependency, a new screen), there is no choice to offer: the reason and
+the increment's question.
+
+- **Hotfix all the same** → go on, the executor one grade up, the spec and the tests widened to what was found.
+- **The full cycle** → the line «код hotfix» leaves `resume.md`: there is no such code to come. The unfinished code leaves the tree: `git diff -- <the files this change touched>` shows nothing
+  else in them, then those files go back to the last commit, the new ones are deleted. The documents' commit stays: the
+  decision is the user's and the full cycle starts from it — from a `fix/` branch with `open_iteration.py <version> --base
+  fix/<short-name>`. What the executor found goes into the first stage's packet.
+
+## Rows of an acceptance report
+
+Read by `plan` (`MODE fix`) before it grades or dispatches a writer, and by `work` when the message that starts it, or
+`resume.md`, names hotfix rows (step 4). A wrong label found by the UI run used to cost three
+sessions, a plan writer and two plan reviews. Only the rows the user chose to fix in `test-run.md` are sized here. The rows
+of a security or a code audit all go through the plan: what they break is seldom visible in one diff.
+
+1. A row already answered is not asked again: `resume.md` names it (step 4), a unit of `plan.md` that is open or was committed
+   after the report's run cites it, or `git log --oneline --grep "TC-12"` since the report's run finds its fix, which waits for
+   its check.
+2. Size each row by the signs above. None fits, or a run still has units to do → the plan, with no question.
+3. One question for all that fit — «Как исправляем дефекты приёмки», the text in `transition-texts.md`; the
+   rest are named in it as going to the plan. The user's list of what to fix is not its answer: it picks the defects and says
+   nothing of the way. The question stands alone in its message: what the larger rows leave open is asked afterwards, when it
+   is known which rows the plan has at all. With the user away the standing answer
+   decides (`pipeline` → `references/unattended.md`), and without one the plan takes every row.
+4. **Write the answer down before acting on it**, in `documentation/plans/<version>/resume.md`, committed with the iteration's
+   reports: «Следующий шаг: дефекты приёмки — hotfix: TC-3, TC-12; через план: TC-7». A stop loses what is only in the chat, and
+   the session that writes the code may be another one.
+   - **Hotfix** → Steps 2–6 for each row, before a run opens on the fix units. The row leaves the note with its commit.
+     Under a parent session the run's session does them: the rows come in the message that starts it.
+   - **Through the plan** → REPORT ROWS of the plan writer. The rows leave the note when `plan.md` has their units.
+   - **Hotfixes alone** open no run: no plan, no plan review, no close checks, no final review. The session removes what
+     it raised and sends the branch (`pipeline` → Commit each document).
+5. The check that found the rows runs their cases again, as after a fix plan.
 
 ## While a run is in progress
 
-A small settled request joins the run's queue, and the run does it after the unit in flight. No new session and no second
-executor beside the run: two writers in one tree stage each other's files, and the run's review would not know the
-change. Dropping the unit in hand for it costs that unit's round again.
+A small request made now becomes a unit of the open plan, graded and reviewed like the others — the user's decision
+(2026-12-19), «hotfix» in their words included. There is one route, so there is no question. A run is in progress from its first
+dispatch to its close, a stop in the middle included.
 
-1. **Write it down at once** — a line in the run report's «Очередь из чата»: `chat-<n>` (the next free number), the user's
-   words. The same request again — the parent forwarded it and the user repeated it here — is the same line: answer with
-   its number, and add only what is new in the words. A compaction or a stop loses what is only in the chat. Answer in one line: «Записал: <что> — сделаю после
-   U7, прогон не останавливаю».
-2. **Size it** by the table above. One that contradicts a document is first a changed decision
-   (`references/fixes-and-decisions.md`); one that needs a new unit goes by → A decision that needs a new unit there. When a unit
-   still ahead changes the same element, the words go into that unit's packet instead.
-3. **Do it** after the commit of the unit in flight — in a parallel wave, once the wave is home — and before the next
-   dispatch: Steps 2–5 above, on this branch. It is not a unit: the progress count does not change.
-4. **Take the line off** once the request is safe somewhere else. The run's session does it, whichever way it went:
+1. **Which of three it is.** Look in the documents and take the first row that fits:
 
-   | The request | The line goes when |
+   | The request | Route |
    |---|---|
-   | done as a chat change | its commit with `chat-<n>` is made — the trailer keeps the record |
-   | done inside a later unit | that unit is committed; until then the line reads «chat-2 — «…» → в U9», and the words go into U9's packet from this line whenever the packet is built — after a compaction too, when nothing else remembers them |
-   | became a changed decision, a new unit or an increment | it is written there: a row of «Изменённые решения», the unit in `plan.md`, or the user's answer to the increment question |
-   | dropped by the user | at once; the words go to «Out of scope» with «отменил пользователь» |
+   | needs something no document describes, or a document redesigned: a screen, an operation, a role, a table or saved data, a dependency | an increment: its question (Size it first → The increment); the run goes on |
+   | says the opposite of what a document says («не 10, а 20») | a changed decision: the documents first, before the next dispatch (`references/fixes-and-decisions.md` → A decision changed during the run) |
+   | neither: the documents already say it, or say nothing about such a detail — a label, a typo, a defect | a unit of the open plan: the steps below |
 
-   The number is not reused: the next request takes the next one.
+2. **Write it down at once**, in the user's words, as a line of `resume.md` → «Просьбы из чата, ещё не в плане»: a compaction or
+   a crash loses what is only in the chat. Commit the note by its path straight away, as the reports commit («chore: отчёты
+   итерации <version>», `pipeline` → `references/service-version.md` → The iteration's files in git): it touches no unit's files
+   and `plan_state.py` skips it. It is sent with the branch at the next stop. The same request again adds only what is new in
+   its words. Answer in one line: «Записал: <что>. Допишу в план задачей, когда закончу текущие. Разработка не
+   останавливается.»
+3. **The plan takes them all in one pass** — `references/fixes-and-decisions.md` → A decision that needs a new unit — when the
+   last planned unit is committed, before the close checks. A writer and a plan review for each label would stop the run each
+   time. Earlier in two cases, after the unit or the wave in flight: a decision sends the run to the plan anyway, or the user
+   says this one cannot wait («срочно», «прямо сейчас»; «hotfix» alone names a route, not a hurry). A request that arrives while
+   the plan is already writing is written down like any other and goes in the next pass: the writer's packet is fixed by then.
+4. **One that turns out not to be small.** Reading the code may show more than the words did: `plan` grades it High
+   (`executor-catalog/references/plan-complexity.md` → Grading small requests) or finds that it changes tables, saved data or
+   several areas. The session that grades leaves it out of the packet, so the others do not wait for it, and tells the user itself —
+   under a parent session that is the plan's session, in its own window:
+   - **it needs an increment** → «Правка «<слова>» больше, чем казалась: <причина>. Одной задачей плана её не сделать. Сначала
+     опишем её в SRS, затем <документы>, план и код. Когда её делать?» with the three answers of Size it first → The
+     increment. In this version → its documents start, and its units join this plan afterwards. In the next one →
+     a row in the `open-questions.md` beside the SRS: the user's words, «следующая версия», class «Отложено», committed by
+     its path; `resume.md` is deleted at the close, and that file is the one the next version reads. Not at all → the line
+     only goes. With the user away it is the next version: it changes nothing in this one.
+   - **it contradicts a document** → «Правка «<слова>» меняет записанное в <документ>: было <было>, станет <стало>. Сначала
+     поправлю документ, затем добавлю задачу в план.» No question: the user has decided already. It goes on as a changed decision
+     (`references/fixes-and-decisions.md`).
 
-The run does not close with a line left in the queue. Under a parent session the request usually comes to the parent: it
-sends the words to the run's session — «ПРАВКА ИЗ ЧАТА · «<слова пользователя>»» — and tells the user where it went
-(`pipeline` → `references/parent-session.md` → The parent).
+   Nothing left for the packet → no writer and no plan review; the run goes on, under a parent session by the same
+   «ИСПРАВЛЕНИЯ · … · продолжай» without «задачи».
+5. **The line goes** when the request is safe somewhere else: `plan.md` has its unit, the user answered the increment's question,
+   the changed decision is in its document, or the user took the request back. Whoever did that removes it: `plan` for what
+   it took or asked about, the run's session for the rest.
+
+The run does not close with a line left there. A request made during the close waits for the fixes of the final review and
+goes the same way; `code-review-full` then reads only the new units' commits.
+
+Under a parent session the request usually comes to the parent: it sends the words to the run's session — «ПРАВКА ИЗ ЧАТА ·
+«<слова пользователя>»» — and tells the user where it went (`pipeline` → `references/parent-session.md` → The parent).
 
 ## The report
 

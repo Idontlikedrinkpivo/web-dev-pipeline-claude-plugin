@@ -1,7 +1,7 @@
 # Diagnosing a defect
 
 Read before writing a fix for something that worked and stopped, or never worked as its document says: by the executor
-of a chat fix (`chat-change.md`, step 2), and by the executor of a fix unit whose cause the plan does not name
+of a chat fix (`chat-change.md`, step 3), and by the executor of a fix unit whose cause the plan does not name
 (`plan/references/modes.md` → fix: its `Подход` starts with «Причина не установлена»). A wrong text or a missing label needs none of this: its cause is the line itself.
 
 A fix written where the symptom shows usually hides it there and leaves the cause working for the next symptom. The order

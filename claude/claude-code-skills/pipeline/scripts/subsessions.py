@@ -9,7 +9,7 @@
     python3 subsessions.py <project dir> <version> parent <session id>
     python3 subsessions.py <project dir> <version> add <stage key>
     python3 subsessions.py <project dir> <version> fix <who sends back: ui | audit | check | work>
-    python3 subsessions.py <project dir> <version> decision <owner stage key> "<было> → <стало>" --by="<кто>" --from=<stage key>
+    python3 subsessions.py <project dir> <version> decision <owner stage key> "<было> → <стало>" --by="<кто>" --from=<stage key> [--hotfix=chat-<n>]
     python3 subsessions.py <project dir> <version> technical <self "<слова пользователя>" | ask>
     python3 subsessions.py <project dir> <version> show
     python3 subsessions.py <project dir> <version> whoami <session id>
@@ -44,11 +44,12 @@ add     a row «<version> · NN <word>: правки» for a stage whose documen
 fix     a check found what to fix («ИСПРАВИТЬ · …»): the plan's row goes back to «идёт», the run's waits «после план», the
         check's «после разработка» — so `mark … закрыт` of each prints the next one. The sessions are the ones already
         open; a stage with no id in the list gets a «правки» row to open in a user turn (pipeline →
-        references/parent-session.md → Checks, the close, the state). «fix work»: a decision needs a unit the plan does not
+        references/parent-session.md → Checks, the close, the state). «fix work»: a decision, or small requests from the chat, need units the plan does not
         have (work → references/fixes-and-decisions.md) — the plan goes to «идёт», the run itself waits for it.
 decision  the message «РЕШЕНИЕ ИЗМЕНЕНО · …» and the session it goes to: the owner stage's own, or how to open one. <кто> is
         a source — «пользователь: «<слова>»», «документ <путь>», «макет <nodeId>», «по поручению: «<слова>»» (only under
         «technical self»); anything else refuses: a decision nobody made must not reach a document as the user's.
+        --hotfix adds the line each document's commit must carry, so where_am_i.py knows it for a hotfix's edit.
 technical  who settles a technical detail no document holds: «ask» — the user, the default; «self» — the session, with the
         user's words that said so. Kept in the file, printed by show and whoami.
 show    the table, then: the stage in work, the next one to start, the rows not opened yet — the input of «продолжим».
@@ -107,8 +108,9 @@ CHECKS = ("check", "ui", "audit")   # the stages that send work back
 AFTER_RUN = f"после {STAGES['work'][0]}"
 NEW_UNITS = f"после {STAGES['plan'][0]} — новые задачи"   # the run waits for units a decision added to its plan
 ADDS = "сейчас — новые задачи"   # the plan's «правки» row opened to add them: its first message is ADD_UNITS
-ADD_UNITS = ("«ИСПРАВЛЕНИЯ · разработка · решение: <было> → <стало> · документы: <коммит> · начинай: /dev-pipeline:plan MODE "
-             "increment — в открытый план»")
+ADD_UNITS = ("«ИСПРАВЛЕНИЯ · разработка · решение: <было> → <стало> · документы: <коммит> · просьбы: «<слова>» · начинай: "
+             "/dev-pipeline:plan MODE increment — в открытый план» (чего нет, того не писать)")
+FIXES = "ИСПРАВЛЕНИЯ · задачи: <номера> · hotfix: <строки> · начинай"   # a part that has nothing is left out
 STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "остановлена", "убран")
 PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md"], "specs": ["progress-screen-specs.md"],
             "cases": ["progress-test-cases.md"], "work": ["progress.md", "progress-mutation.md"], "ui": ["test-run.md"],
@@ -363,8 +365,9 @@ def main() -> None:
                 fixing = any(c["stage"] in CHECKS and c["when"] == AFTER_RUN and c.get("state") == "ждёт" for c in rows)
                 send = ("ИСПРАВЛЕНИЯ · задачи: <номера> · продолжай" if r["when"] == NEW_UNITS else
                         "начинай" if not fixing else "ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <от>..<до> · перепроверь"
-                        if r["stage"] in CHECKS else "ИСПРАВЛЕНИЯ · задачи: <номера> · начинай")
-                print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «{send}»")
+                        if r["stage"] in CHECKS else FIXES)
+                print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «{send}»"
+                      + (" (чего нет, того не писать)" if send == FIXES else ""))
     elif cmd == "after" and len(rest) == 2 and (rest[1] in STAGES or rest[1] == "none"):
         hit = [r for i, r in enumerate(rows, 1) if rest[0] in (str(i), r.get("id"))]
         if not hit:
@@ -429,7 +432,7 @@ def main() -> None:
         write(path, version, parent, rows)
         for key, what in (("plan", "сейчас отправить «ИСПРАВЛЕНИЯ · <проверка> · отчёт: <путь> · строки: <номера> · начинай: "
                                    "/dev-pipeline:plan MODE fix»"),
-                          ("work", "после закрытия плана — «ИСПРАВЛЕНИЯ · задачи: <номера> · начинай»")):
+                          ("work", f"после закрытия плана — «{FIXES}» (чего нет, того не писать)")):
             r = turn[key]
             print(f"sessions: {rows.index(r) + 1}. «{r['title']}» " + (f"({r['id']}) — {what}" if r.get("id") else
                   f"— сессии нет: открыть в ход пользователя, set <строка> <id>, затем {what}"))
@@ -437,7 +440,10 @@ def main() -> None:
               "коммиты: <от>..<до> · перепроверь»")
     elif cmd == "decision" and len(rest) == 2 and rest[0] in STAGES and "→" in rest[1]:
         value = lambda name: next((f.split("=", 1)[1].strip() for f in sys.argv[1:] if f.startswith(f"--{name}=")), "")
-        by, sender = value("by"), value("from")
+        by, sender, hotfix = value("by"), value("from"), value("hotfix")
+        if hotfix and not re.fullmatch(r"chat-\d+", hotfix):
+            sys.exit(f"sessions: не отправляю — --hotfix={hotfix}: нужен номер правки, chat-<n> (work → references/chat-change.md, "
+                     "шаг 6)")
         if not SOURCE.fullmatch(by):
             sys.exit(f"sessions: не отправляю — «решил {by or '?'}» не называет источник. Годится: --by='пользователь: «его слова»', "
                      "--by='документ <путь, раздел>', --by='макет <nodeId>'. Пользователь ещё не ответил — сначала вопрос ему")
@@ -446,7 +452,8 @@ def main() -> None:
                      "или запишите его слова: technical self \"<слова>\"")
         owner = next((r for r in reversed(rows) if r["stage"] == rest[0] and r.get("id")
                       and r.get("state") not in ("убран", "не открыта")), None)
-        print(f"РЕШЕНИЕ ИЗМЕНЕНО · {rest[1]} · решил {by} · от {STAGES[sender][0] if sender in STAGES else sender or 'родительской'}")
+        print(f"РЕШЕНИЕ ИЗМЕНЕНО · {rest[1]} · решил {by} · от {STAGES[sender][0] if sender in STAGES else sender or 'родительской'}"
+              + (f" · hotfix: только эти строки, без ревью и сверки; в коммите строка Plan-Unit: {version}/{hotfix}" if hotfix else ""))
         print(f"sessions: отправить в «{owner['title']}» ({owner['id']}), затем mark … идёт; сессия в архиве или удалена — "
               f"add {rest[0]}" if owner else f"sessions: сессии этапа «{STAGES[rest[0]][0]}» в списке нет — add {rest[0]}, открыть "
               "в ход пользователя и отправить ей; в сессию другого этапа не отправлять")

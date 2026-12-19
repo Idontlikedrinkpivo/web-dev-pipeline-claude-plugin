@@ -51,10 +51,12 @@ and 3 below are skipped when the branch already has documents.
 1. **The number.** Greenfield (no manifest version, no tag, no documents):
    ask, as one question (`references/question-format.md`) — «Номер первой
    версии?» `A. 0.1.0 (рекомендую)`, `B. 1.0.0 — сразу первый выпуск`, or
-   the user's own number. Otherwise the documents and the manifest decide:
+   the user's own number; the line above the options names the route
+   (`references/transition-texts.md` → A small change, a new product, no work under way). Otherwise the documents and the manifest decide:
    propose the number after the manifest's, with its level and a one-line
    reason («MINOR: новые UC-5, UC-6 в бронированиях»), as one question:
-   `A. <версия> (рекомендую)`, `B. Остановиться`, or the user's own number.
+   `A. <версия> (рекомендую)`, `B. Остановиться`, or the user's own number —
+   unless the answer about the route already named it (`references/entry.md`).
    A parent session asks it before anything else — its title, «iteration
    <version>», and its sessions' titles carry the number
    (`references/parent-session.md`).
@@ -124,7 +126,8 @@ already run (the user, 2026-11-03).
   orchestrator takes it.
 - **Committed by the session** before each push — «chore: отчёты итерации <version>», by their paths, the `.md`
   files of `documentation/plans/<version>/` only — at every stage's close and every stop
-  (`references/pause-and-resume.md`). `scripts/push_branch.py` commits nothing: it sends what is committed,
+  (`references/pause-and-resume.md`); `resume.md` alone also when a request made during the run is written into it, with no
+  push (`work` → `references/chat-change.md` → While a run is in progress). `scripts/push_branch.py` commits nothing: it sends what is committed,
   then lists what under `documentation/` stayed out and prints that command for this iteration's reports — another
   session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again. In
   2.3.0 it once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other

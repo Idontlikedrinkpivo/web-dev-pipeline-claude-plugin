@@ -78,6 +78,9 @@ question in bold, options that read as the person's own reply, `Плюсы:` /
 `Минусы:` only where there is one, «Остановиться» last, stages in words,
 and no title number, no lead-in paragraph, no «Рекомендую», no closing
 line. Everything below this heading holds for it as for any question.
+The questions about a small change are in that file too, but keep the title and the closing line of this one; and when
+the user's own words already chose the hotfix, there is one line and no question (`work` → `references/chat-change.md` →
+The question).
 
 ## One question, one message, no card
 

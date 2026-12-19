@@ -51,10 +51,15 @@ A decision made while the plan runs may need work no unit does: the user wants a
 nothing in the plan builds it. The version is the same, so the plan is the same file. The packet's CHANGED DECISION
 says what changed and which commit put it into the documents.
 
+Small requests from the chat come the same way («поправь подпись на кнопке»), all of them in one packet, in the user's
+words. Each is a unit; those on one screen with one check may share one. Their `Документы` cite the place that already says
+it, or `code:<path>` when no document mentions such a detail. Read «decision» below as «request» for them.
+
 - **In scope: that decision and nothing else.** The rest of the version was sliced and reviewed already; slicing it again
   would change units under a run in progress.
 - **Append.** New units take the next unused U-ids, cite the changed document, and may depend on committed ones. §2 gets
-  their rows, §4 their wave, §1 one line — «Добавлено по решению: <было> → <стало> — U12, U13».
+  their rows, §4 their wave, §1 one line — «Добавлено по решению: <было> → <стало> — U12, U13», or
+  «Добавлено по просьбе: «<слова>» — U12».
 - **A unit with a commit is history.** Never edit it: what the decision changes in built code is a new unit, or a
   follow-up the run makes itself (`work/references/fixes-and-decisions.md`).
 - **A unit not started yet** may be edited when the decision changes it; one the decision makes pointless is removed and
@@ -63,7 +68,8 @@ says what changed and which commit put it into the documents.
   the version's level changes the number itself: the session asks first (`plan/SKILL.md`, step 2).
 
 The session's side: `code-explorer` looks only at the code this decision reaches; the question about plugin changes
-(step 3) and the gaps §1 already answers are not raised again; the grade is the decision's, not the plan's. `plan-review`
+(step 3) and the gaps §1 already answers are not raised again; the grade is the decision's, not the plan's (requests:
+`executor-catalog/references/plan-complexity.md` → Grading small requests). `plan-review`
 reviews the units in NEW UNITS against that decision, and its `checked:` line takes the hash of the whole file, so the run's
 gate opens again.
 
@@ -132,7 +138,8 @@ After a UI acceptance run with the verdict `DEFECTS`
 (`documentation/plans/<version>/test-run.md`) or a security audit with
 `FIX` (`security-audit.md`), for the rows the user chose to fix — REPORT
 ROWS in the packet, `TC-n` or `F<n>`. The plan of this version already
-ran; fix units join it.
+ran; fix units join it. An acceptance row the user sent as a hotfix is not in REPORT ROWS and gets no unit: it is
+done before the run opens (`work/references/chat-change.md` → Rows of an acceptance report). Rows of an audit are always units.
 
 From a code audit (`documentation/plans/code-audit-<date>.md`, rows
 `A<n>` the user chose to fix or to rewrite — `upgrade-code` →

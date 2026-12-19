@@ -36,6 +36,7 @@ it finds as a stopped run).
 - **Незакоммиченное:** <<git dir>/pipeline-work/<version>/U14.patch — what it holds> | нет
 - **Запущено:** <stands by compose project, stream containers, worktrees, buckets, temporary databases, watchers by task id> | ничего
 - **Решения по ходу, ещё не в документах:** <decision → its owner document> | нет
+- **Просьбы из чата, ещё не в плане:** <`work` only — each in the user's words: `work` → `references/chat-change.md`> | нет
 - **Подвохи:** <what the next session must know that no file says>
 ```
 

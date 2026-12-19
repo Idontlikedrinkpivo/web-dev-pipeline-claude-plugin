@@ -34,7 +34,8 @@ project's root and answer from its output. It prints, in this order:
    не на этой машине» is read from the branch's reflog, which a new clone or 90 days erase: when the user says they
    closed it themselves and have no tag elsewhere, place it with `git tag v<version> <the commit of the close>`. «Ставит
    другой запуск» is read from a process number, which may by now belong to another program: when no such run exists,
-   `git worktree remove --force` the `dev-pipeline-tag-…` folder that `git worktree list` shows.
+   `git worktree remove --force` the `dev-pipeline-tag-…` folder that `git worktree list` shows. **None open** — the
+   script names `references/entry.md`: what comes next depends on what the user wants, not on the chain (below, The answer).
 3. **A resume note** — `resume.md` in the open folder means a long run
    (`work`, the UI test run, the security audit) stopped mid-way. Read it
    before anything else and check its claims against git, the tree and
@@ -76,7 +77,8 @@ project's root and answer from its output. It prints, in this order:
      not by a rewrite.
 6. **The open iteration's checks**: the document-set check (its verdict,
    and whether any file of the set changed after it — then stage 10 has
-   not run for the current set), the plan and `plan-review` (verdict, and
+   not run for the current set; lines a hotfix changed do not count — the script knows them by the commit's trailer and says
+   «повтор не нужен»), the plan and `plan-review` (verdict, and
    «план изменён после проверки» when the plan changed since — `plan`
    runs the review again before `work`), the units with `Plan-Unit:` on
    the branch, the UI run's and the audit's verdicts (`DEFECTS` / `FIX` —
@@ -119,6 +121,10 @@ session), else stage 10, with the unrun gates as
 options. An unrun gate may have been skipped on purpose: list the unrun
 gates in one line and offer the earliest as an option, never as the only
 way forward.
+
+**No iteration is open and no point is left** — a new one is not offered by its first stage: `references/entry.md` →
+«Где я» with no open iteration says what to check on a `fix/` branch and what to ask, and An empty project what to say
+where nothing exists yet.
 
 **The order after the SRS and the screens check.** When the iteration's
 order was asked (`references/branch-order.md`), the script prints «порядок

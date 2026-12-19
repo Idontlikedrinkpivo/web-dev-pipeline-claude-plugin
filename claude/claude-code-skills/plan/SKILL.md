@@ -44,8 +44,8 @@ against the fixed text (`pipeline` → `references/decision-changes.md`).
 | MODE | When | The writer |
 |---|---|---|
 | `greenfield` | the product's first plan: the code is what `repo-scaffold` made | slices everything the documents hold |
-| `increment` | a version over code that runs — its documents changed; also a brownfield repo whose code is the design (no documents); also a decision made during the run that needs a unit the open plan does not have | slices only what this version added or changed, against the inventory of the code it reaches; into an open plan — only that decision's units (`references/modes.md` → An open plan takes new units) |
-| `fix` | a UI acceptance run returned `DEFECTS`, a security audit `FIX`, or a code audit's rows: the report rows the user chose to fix | appends fix units to this version's `plan.md`, no bump unit; a code audit's fix plan is born in its own iteration, with one |
+| `increment` | a version over code that runs — its documents changed; also a brownfield repo whose code is the design (no documents); also a decision or small requests made during the run that need units the open plan does not have | slices only what this version added or changed, against the inventory of the code it reaches; into an open plan — only their units (`references/modes.md` → An open plan takes new units) |
+| `fix` | a UI acceptance run returned `DEFECTS`, a security audit `FIX`, or a code audit's rows: the report rows the user chose to fix, without the acceptance rows that go as hotfixes (Orchestrator step 1) | appends fix units to this version's `plan.md`, no bump unit; a code audit's fix plan is born in its own iteration, with one |
 | `revise` | `plan-review` returned `FIX_THEN_PROCEED` or `RETURN_TO_PLAN` | settles the blocking findings only |
 
 What each mode changes — scope, inventory, citations, coverage:
@@ -96,7 +96,12 @@ written in each source file.
    foundation, domain model, or scenarios document for an area in scope.
    Name what would write it: a screen or an operation the user just asked for starts at the SRS (`pipeline` →
    Increments), an older project without documents at `upgrade-docs`.
-   Brownfield with no docs is allowed. Pick MODE (Modes). Read the inputs
+   Brownfield with no docs is allowed. Pick MODE (Modes). `fix` over a `test-run.md` — before anything else read
+   `work` → `references/chat-change.md` → Rows of an acceptance report and sort the rows by it: a small defect can go as a
+   hotfix, with no unit and no plan review; one whose repair leaves a choice of how to do it is the plan's, however short its row. When at least one row fits and the run has no units left to do, ask «Как
+   исправляем дефекты приёмки», one question, before any other; otherwise every row goes to the plan and nothing is asked.
+   The user's list of what to fix chose the defects, not the way: taking them all into the plan in silence spends a writer
+   and two reviews on a label. The steps below are for the rows that stay, and with none left this stage closes. Read the inputs
    far enough to run the grade below: level, risk, and the counts in the
    cascade. Do not slice. The questions addressed to this stage —
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "план"` — go into

@@ -50,8 +50,8 @@ The plan's mode decides what is in scope: a **greenfield** plan answers for
 everything the documents hold; an **increment** for what this version
 added or changed; a **fix** plan (units appended after a `DEFECTS` or `FIX`
 report, or born from a code audit's rows, `plan` → `references/modes.md`) for the report rows, and only its
-appended units are reviewed; an **increment into an open plan** (a decision made during the run added units) for that
-decision, and only the units it added or changed are reviewed; a **brownfield** plan with no design
+appended units are reviewed; an **increment into an open plan** (a decision or small requests made during the run added units) for that
+decision or those requests, and only the units it added or changed are reviewed; a **brownfield** plan with no design
 documents cites `code:<path>` and answers for the request §1 names.
 
 Without the cited documents this degrades into proofreading: every coverage and
@@ -106,7 +106,7 @@ version is «первый выпуск» brings all its ids (greenfield). An id 
 earlier version built is not this plan's to cover — demanding it buries
 every second iteration under P0s for work that shipped long ago. A fix
 plan's ledger is its report rows, an open plan's new units' — what the changed decision asks for (§1 «Добавлено по
-решению», its documents' commit), a brownfield plan's the items of the
+решению», its documents' commit) or the user's words say (§1 «Добавлено по просьбе»), a brownfield plan's the items of the
 request. The units are checked against both parts. Build the ledger even
 when the plan says it covered everything — that claim is what is being
 checked.

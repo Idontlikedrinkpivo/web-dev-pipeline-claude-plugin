@@ -9,7 +9,7 @@ the rest of `plans/`: a run handed to another machine lost it while it sat outsi
 executors' `DECISIONS` (the `FROM DEPENDENCIES` of later units), «В работе», «Low-партии», BASE and the
 cross-unit watch. It is written with Edit — it is not a progress file, so the guard's progress-file rule does not
 touch it — and committed only in the reports commit («chore: отчёты итерации <version>», the command
-`scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close (`pipeline` → `references/service-version.md` → The iteration's files in
+`scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close, and the resume note alone when a request from the chat is written into it (`pipeline` → `references/service-version.md` → The iteration's files in
 git), never by a unit's commit: a unit stages only its own files, so the plan stays byte-identical and no
 unit's `Файлы` grows. The agents' details files (`U<n>-details.md`, reviews, logs, diffs) stay in
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`, outside git. A second run
@@ -23,13 +23,13 @@ unit listed there is still running: wait for its result, or confirm its task
 ended, and never send it to a second executor. Its «Low-партии» line — which
 Low units a batch review already covered — is read with «В работе» after a
 compaction: the next batch takes exactly the committed Low
-units not listed there, none skipped, none reviewed twice. Its «Очередь из чата» line holds the small requests the user
-made during the run (`references/chat-change.md` → While a run is in progress): read it with the other two, and take the
-next one after the unit in flight. A line whose `chat-<n>` is already under `other` of `plan_state.py`, or whose «→ в U9» names a committed unit, is done — clear it.
+units not listed there, none skipped, none reviewed twice. A report started by plugin
+1.2.318 may hold an «Очередь из чата» line: move its requests to the resume note.
 
 **The resume note.** On start read `documentation/plans/<version>/resume.md`
 when a run left one (`pipeline` → `references/pause-and-resume.md` → Picking
-up). Refresh it after every commit and every stop, and delete it when the run
+up). Refresh it after every commit and every stop, keeping its «Просьбы из чата, ещё не в плане» until the plan has them
+(`references/chat-change.md` → While a run is in progress), and delete it when the run
 closes (Step 7): a note left behind sends the next session after a run that
 is over.
 

@@ -30,13 +30,21 @@ itself, as before, and the host compacts it in place (`references/context.md` �
 - **It runs no stage.** It reads where the project stands (`scripts/where_am_i.py`, `references/where-am-i.md`),
   starts each stage's session in its turn, and waits. It answers «где я», «что дальше» itself, from the script and the
   sessions' states.
-- **A request that is not a stage** («поправь поле», «добавь экран настроек») goes by what the iteration is doing
-  (`work` → `references/chat-change.md`):
+- **A request that is not a stage** («поправь поле», «добавь экран настроек») is sized by `references/entry.md` and goes by
+  what the iteration is doing (`work` → `references/chat-change.md`):
   - the run («разработка») is under way, a small change → its session: «ПРАВКА ИЗ ЧАТА · «<слова пользователя>»». It
-    joins the run's queue and is done after the unit in flight. A session of its own here would edit the same files beside
-    the run. Tell the user in one line: «Передал в «<title>»: сделает после текущей задачи»;
+    becomes a unit of the open plan, with no question. A session of its own here would edit the same files beside
+    the run. Tell the user in one line: «Передал в «<title>»: станет задачей плана, когда закончатся текущие»;
   - a new screen or operation → an increment: the stage that writes it first is the SRS, so it goes to that stage's
     session (`subsessions.py … add srs` when it is closed), not to a session that draws or codes;
+  - a small change, no run under way → the parent asks «Как вносим правку» itself (`chat-change.md` → The question): the
+    answer is a user turn, and only in one can the sessions be opened. On «hotfix» it opens a session of its own for the
+    change, titled for that job, with the user's answer and the documents in the prompt so that it is not asked again — and, in the same
+    turn, the «правки» session of each named document whose stage has none live (`subsessions.py … add <stage>`, then
+    `set`): closed and archived, or never on this machine. It tells the user who does what in one line: «Правка затрагивает три документа:
+    строки поправят сессии SRS, API и ТЗ на экран, затем код». Who waits for whom: `references/decision-changes.md` → A
+    hotfix's lines. With no iteration open there are no stages' sessions, and the hotfix's own session edits the lines
+    through their writers;
   - anything else, no run under way → a session of its own, opened in that user turn and titled for that job.
 - **It writes one kind of file: those under `.claude/`.** The host lets no nested session write there, so on «ЗАДАЧА U<n> · пишет
   родительская сессия · …» (`work` → `references/parallel-waves.md`) or «СКИЛЛ verify · пишет родительская сессия · …»
@@ -148,8 +156,8 @@ One line each from a nested session (`SendMessage` to the parent):
   `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
   work back»;
-- «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду» — a decision needs a unit the plan
-  does not have: below, «A decision that needs a new unit»;
+- «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду», or with «просьбы: «<слова>»» — a decision
+  or small requests from the chat need units the plan does not have: below, «A decision that needs a new unit»;
 - «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» — a decision that changes another
   stage's document (`references/decision-changes.md` → Under a parent session): `subsessions.py … decision` prints
   «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>» and the session it goes to — send it there and
@@ -157,7 +165,9 @@ One line each from a nested session (`SendMessage` to the parent):
   stage (closed and archived, a fresh clone) → `subsessions.py … add <stage>` and open «<version> · NN <word>:
   правки» in a user turn, then send it the same — never the owner's writer here, out of the user's sight. On «РЕШЕНИЕ ЗАПИСАНО · <document> ·
   коммит <sha> · задеты: …» → `mark` the owner «закрыт», route each document named the same way, and send the
-  waiting session «продолжай: <document> обновлён, коммит <sha>».
+  waiting session «продолжай: <document> обновлён, коммит <sha>». With «· hotfix: chat-<n>» in it — `decision` gets
+  `--hotfix=chat-<n>`, and «продолжай» goes once, after the last document; «РЕШЕНИЕ НЕ ВНЕСЕНО · <document> · <why>» is passed on
+  to the waiting session at once (`references/decision-changes.md` → A hotfix's lines).
 
 ### What the parent says, decides and asks
 
@@ -211,14 +221,17 @@ session not to repeat it; what it asked in its own window, the parent does not r
   2. The parent runs `subsessions.py <project> <version> fix <ui | audit>`: the plan's row goes back to «идёт», the
      run's row waits «после план», the check's own «после разработка». Then it sends the plan's session what the script
      printed: «ИСПРАВЛЕНИЯ · <check> · отчёт: <path> · строки: <ids> · начинай: /dev-pipeline:plan MODE fix».
-  3. The plan's session appends the fix units, `plan-review` passes, it closes as usual; the parent's `mark … закрыт`
-     prints who is freed, and the run's session gets «ИСПРАВЛЕНИЯ · задачи: <U-ids> · начинай». Its run ends with
-     `code-review-full` over those commits, and it closes.
+  3. The plan's session sorts the UI run's rows: those small enough may go as hotfixes, and it asks the user in its own
+     window (`work` → `references/chat-change.md` → Rows of an acceptance report); with the user away their standing answer
+     decides. It appends the fix units for the rest, `plan-review` passes, it closes as usual; the parent's `mark … закрыт`
+     prints who is freed, and the run's session gets «ИСПРАВЛЕНИЯ · задачи: <U-ids> · hotfix: <строки> · начинай» — the rows
+     stand in `resume.md`; the part that has nothing is left out. The hotfixes go first. Its run ends with `code-review-full` over the
+     units' commits — hotfixes alone have none — and it closes.
   4. The check's session gets «ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <from>..<to> · перепроверь», re-runs what the fixes touched
      (its own skill says how) and closes when it passes — or reports «ИСПРАВИТЬ · …» again: the next round, by the same
      path, while it makes progress (`references/convergence.md`).
 
-  In this loop nobody asks the user «что дальше»: the choice was made at step 1. What stays in the check's session: an
+  In this loop nobody asks the user «что дальше»: the choice was made at step 1, and the hotfix question is only about how. What stays in the check's session: an
   error of its own test or tool, a wrong line in its own cases, the report. «План» and «разработка» therefore stay in
   the sidebar, not archived, until the last check passes. One that is gone all the same: archived → unarchive it
   (`mcp__ccd_session_mgmt__unarchive_session`); deleted, or a fresh clone → `fix` adds a «правки» row for it, opened
@@ -228,7 +241,7 @@ session not to repeat it; what it asked in its own window, the parent does not r
   `subsessions.py <project> <version> fix work` sets the plan's row «идёт» and the run's «после план — новые задачи», and
   prints both messages; with no live session of the plan it adds «план: правки», and `show` repeats the same first
   message for it. The plan's session gets «ИСПРАВЛЕНИЯ · разработка · решение: … · документы: <commit> · начинай:
-  /dev-pipeline:plan MODE increment — в открытый план», reviews only the units it added or changed, and closes; `mark …
+  /dev-pipeline:plan MODE increment — в открытый план» (small requests from the chat stand there as «просьбы: «<слова>»»), reviews only the units it added or changed, and closes; `mark …
   закрыт` prints «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай» for the run. Nobody asks the user «что дальше»: they made
   the decision already.
 - A stage dropped on the way: `mark` it «убран» and archive its session
@@ -278,8 +291,8 @@ documentation/plans/<version>/resume.md и git.
 Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
 исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ
 ВНЕСЕНЫ». Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
-же, вопрос «что дальше» не задавай и закрой этап ещё раз. Разработка на «ПРАВКА ИЗ ЧАТА · …» записывает просьбу в очередь
-прогона и делает её после текущей задачи (work → references/chat-change.md).
+же, вопрос «что дальше» не задавай и закрой этап ещё раз. Разработка на «ПРАВКА ИЗ ЧАТА · …» записывает просьбу в resume.md и,
+когда закончит текущие задачи, отправляет все просьбы в план одним разом (work → references/chat-change.md → While a run is in progress).
 В этой папке работают и другие сессии, индекс git общий: коммить только свои файлы — git add -- <путь> <путь>, затем
 git commit -m "…" -- <путь> <путь>, каждый путь отдельным словом.
 Файл для другой сессии клади в documentation/plans/<version>/ — не в заметки сессии и не во временную папку: другая

@@ -2,7 +2,7 @@
 name: work
 description: >-
   Executes a finished plan, unit by unit, each reviewed and committed; also a code change or tests asked in chat. Use
-  for «выполни план», «поправь…», «сверстай экран S-3», «напиши тесты к модулю». After a break: pipeline; a defects
+  for «выполни план», «поправь…», «hotfix», «сверстай экран S-3», «напиши тесты к модулю». After a break: pipeline; a defects
   report: plan.
 ---
 
@@ -110,6 +110,10 @@ units as done. The run's scope is the `todo` line unless the user narrows it;
 line. A unit with a trailer is never dispatched again: re-dispatching finished
 units after losing your place is the single most expensive way a run fails.
 A follow-up that is not in the plan changes neither number.
+
+A starting message («ИСПРАВЛЕНИЯ · … · hotfix: TC-3 · начинай») or a `resume.md` that names hotfix rows: do those first, before
+the readiness gate and the first dispatch — `references/chat-change.md` → Rows of an acceptance report, step 4. They are no
+units, so `todo` does not show them.
 
 - **The `where` line.** A linked worktree whose branch has no plan committed
   yet: stop and tell the user to open the session in the main folder the
@@ -347,7 +351,8 @@ unit, and a plan carrying scars stops being a decision artifact.
 
 ### Step 7. Close the run
 
-When every unit in scope is committed, run the close checks yourself
+Small requests from the chat still in `resume.md` go into the plan first (`references/chat-change.md` → While a run is in
+progress). When every unit in scope is committed, run the close checks yourself
 — the plan's §5 критерии готовности
 (a browser suite with its verify skill and parallel stands), health and mutants, and the dead-code report — as
 `references/close.md` → The checks lists them; read it now. Save each output under
@@ -394,15 +399,17 @@ push and prod are the owner's steps» is no substitute: it ended a run with the 
 
 ## A change asked in chat outside a run
 
-**In the middle of a run** a small request joins the run's queue and is done after the unit in flight; no new session
-opens and the run does not stop — `references/chat-change.md` → While a run is in progress.
+**In the middle of a run** a small request is written into `resume.md` and becomes a unit of the open plan, all of them in one
+pass when the planned units are done; nothing goes in as a hotfix and nothing is asked —
+`references/chat-change.md` → While a run is in progress.
 
 When no run is in progress and the user asks in the chat for a change to the
-built code — «сделай поле необязательным», «убери предупреждение» — it is not
-committed on the executor's word. The executor writes it, `code-review-unit`
+built code — «сделай поле необязательным», «убери предупреждение» — the user first chooses how it goes in: a hotfix or the
+full cycle. A hotfix drops the plan and the final review, and only the user can give those up; «hotfix» in their own words is
+the choice made. It is still not committed on the executor's word. The executor writes it, `code-review-unit`
 reviews it, the tests it can break run on the branch, and only then is it
 committed; the report line names both checks
-(«Ревью: … · тесты: …»). How to size it, the steps and the line:
+(«Ревью: … · тесты: …»). How to size it, the question, the steps and the line:
 `references/chat-change.md` — read it before the first dispatch of such a
 change.
 

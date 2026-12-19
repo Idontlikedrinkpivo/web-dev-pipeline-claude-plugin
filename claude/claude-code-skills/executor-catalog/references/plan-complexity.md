@@ -89,6 +89,15 @@ failure (lite → medium → hard), and that dispatch asks again; at
 question for the user is asked and sent back to the same row
 (`executor-catalog` → Escalation).
 
+## Grading small requests
+
+Small requests from the chat go into an open plan in one pass (`plan` → `references/modes.md` → An open plan takes new units).
+Grade each alone and take the highest, not the plan's grade and not their number: a label in a Full system is still a label.
+The user's words settle the outcome and the code has a pattern → **Low** (rule 1), which is nearly all of them; auth, access or
+money, or a defect whose cause spans several units → **Mid**. One that seems **High**, or that changes tables or saved data
+whatever its size, is not a small request: leave it out of the packet and tell the user, by `work` →
+`references/chat-change.md` → While a run is in progress, step 4.
+
 ## Grading a fix plan
 
 `MODE fix` appends units for report rows to a plan that already ran

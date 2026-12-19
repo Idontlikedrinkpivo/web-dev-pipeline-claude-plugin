@@ -323,7 +323,7 @@ says it; a set with none of them gets one from the writer (`MODE increment`)
 before the run. A
 `DEFECTS` re-run after a fix plan takes the failed cases plus the cases of
 the screens the fix plan touched (`--since` the last run's commit, `--failed`
-with this iteration's report, `--plan` with the fix plan, and `--code-only`
+with this iteration's report, `--plan` with the fix plan when there is one, and `--code-only`
 when documents were re-stamped since — a re-stamp touches nearly every case,
 the code only a few); a small iteration
 has no plan and names its unit's screens and operations with `--touch
@@ -405,8 +405,8 @@ never edits application code. After pass 2 it sets the `Verdict:` line —
 under it).
 
 A `DEFECTS` verdict names, per defect, the unit or screen it points at, so
-the next step is one increment plan of fix units, not a hunt. Ask about that
-per `pipeline`; do not fix here. Under a parent session the answer goes to
+the next step is one plan of fix units — the small ones may go as hotfixes, which `plan` sorts out — not a hunt. Ask about
+that per `pipeline`; do not fix here. Under a parent session the answer goes to
 the parent — «ИСПРАВИТЬ · UI-тесты · отчёт: <path> · строки: <TC ids> · жду»
 — and this session waits for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ», then re-runs: the open
 plan and run sessions make the fixes (`pipeline` →
