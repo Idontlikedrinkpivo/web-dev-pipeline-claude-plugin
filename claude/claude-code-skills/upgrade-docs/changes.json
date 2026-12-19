@@ -1532,5 +1532,22 @@
       }
     },
     "fix": "ui-design → references/system-mode.md: проверка figma_audit.py, затем figma-sonnet в MODE system приводит файл к frontend-design → references/figma-system.md, не меняя вида и nodeId; сверка скриншотов, повторная проверка без ошибок, строка «Система в Figma» в шапке реестра кадров (references/frames-register.md). Отказ пользователя — та же строка «не приводилась — отказ <дата>». Связанная библиотека — строка «по библиотеке <имя>», переменные библиотеки не трогаются. Если фронтенд уже собран, следом этап plan с единицей темы."
+  },
+  {
+    "id": "scanner-pinned",
+    "version": "1.2.313",
+    "title": "Сканер образов — точная версия с контрольной суммой",
+    "kind": "code",
+    "what": "Скрипт скана образов запускал сканер trivy по метке latest, с доступом к Docker на машине. В марте 2026 года под этой меткой несколько дней раздавали вредоносный образ. Теперь версия и контрольная сумма записаны в scripts/trivy_images.py и меняются только с обновлением плагина; scan/summary.txt пишет, когда вышла новая версия.",
+    "applies": {
+      "exists": "scripts/trivy_images.py"
+    },
+    "behind": {
+      "grep": {
+        "path": "scripts/trivy_images.py",
+        "pattern": "aquasec/trivy:latest"
+      }
+    },
+    "fix": "deploy-topology → references/images.md → The scanner's version: заново скопировать deploy-topology/scripts/trivy_images.py и scan_summary.py в scripts/ проекта как есть. Проверка: deploy_check.py."
   }
 ]

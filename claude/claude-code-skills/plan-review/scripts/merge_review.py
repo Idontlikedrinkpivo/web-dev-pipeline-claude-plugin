@@ -12,8 +12,9 @@ COVERAGE LEDGER, GRADE TABLE, DISMISSED, OPEN. The script writes, beside the pla
     checked: <sha256 of plan.md>               — the plan file as reviewed; work compares it with the plan on disk
     ## Ревью плана — <plan> — <verdict>
     the findings table                         — P0 → P3, structural rows before judgment rows within a level,
-                                                 numbered once; the same units and lens from both halves is one row,
-                                                 the stricter level kept
+                                                 numbered once; the same finding from both halves (units, lens and text,
+                                                 its case, spacing and end punctuation aside) is one row, the
+                                                 stricter level kept
     Coverage ledger (structural half), Grade table (judgment half), Dismissed and Open (both), Not blocking (#s)
 
 The verdict: STOP when either half returned STOP (a finding is upstream); otherwise any P0/P1 → FIX_THEN_PROCEED when
@@ -73,10 +74,10 @@ def unit_key(units: str) -> tuple:
 
 
 def merge(rows: list) -> list:
-    """One row per (units, lens); the stricter level wins, its text kept."""
+    """One row per finding — units, lens and text, its case, spacing and end punctuation aside; the stricter level wins."""
     best: dict = {}
     for r in rows:
-        key = (unit_key(r["units"]), r["lens"].strip().lower())
+        key = (unit_key(r["units"]), r["lens"].strip().lower(), " ".join(r["what"].lower().split()).rstrip(" .,;:!?…"))
         if key not in best or r["sev"] < best[key]["sev"]:
             best[key] = r
     order = {"structural": 0, "judgment": 1}

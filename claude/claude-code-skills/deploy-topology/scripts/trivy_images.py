@@ -14,7 +14,10 @@ trivy-backend.json, trivy-frontend.json: the image's repository name after its
 last «-» (<project>-backend → backend), never the project or the tag.
 scan_summary.py (beside this file) writes summary.txt from them and imports
 TRIVY, so the database date and the package counts come from the same image
-and cache. Exit 0: every image scanned, nothing that stops the hand-over;
+and cache. The scanner is pinned here, by version and digest, and nowhere
+else (references/images.md → The scanner's version); newer_release() only
+tells that a newer one exists, nothing switches to it.
+Exit 0: every image scanned, nothing that stops the hand-over;
 2: scanned, and a CRITICAL or a secret was found; 1: a scan failed.
 """
 import json
@@ -22,12 +25,60 @@ import re
 import subprocess
 import sys
 import tarfile
+import threading
+import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
+VERSION = "0.77.0"   # released 2026-12-01; the digest is the image index's, one for amd64 and arm64
+DIGEST = "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+REPO = "aquasecurity/trivy"
+WAIT = 5   # seconds for the whole lookup of a newer version
+MIN_AGE = timedelta(days=7)   # a malicious trivy image was served for days in March 2026
 TRIVY = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
-         "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:latest"]
+         "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:%s@%s" % (VERSION, DIGEST)]
 ALL_LEVELS = "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+
+
+def fetch_releases(repo):
+    """The project's releases from GitHub, no key needed."""
+    with urllib.request.urlopen("https://api.github.com/repos/%s/releases?per_page=30" % repo, timeout=WAIT) as res:
+        return json.load(res)
+
+
+def within(seconds, work):
+    """work()'s result, or None when it failed or is not back in time: a socket timeout does not bound a DNS lookup.
+    The thread is a daemon, so a stuck one holds neither the scan nor the exit."""
+    done = []
+
+    def run_it():
+        try:
+            done.append(work())
+        except Exception:   # no network, a refusal, a cut answer: the newer version is simply not known
+            pass
+
+    thread = threading.Thread(target=run_it, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    return done[0] if done else None
+
+
+def newer_release(repo=REPO, version=VERSION, fetch=fetch_releases, now=None, wait=WAIT):
+    """The newest release above `version` that is at least MIN_AGE old, or None — also when it cannot be learnt."""
+    def number(tag):
+        match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", tag)
+        return tuple(map(int, match.groups())) if match else None
+
+    limit = (now or datetime.now(timezone.utc)) - MIN_AGE
+    try:
+        found = [number(r["tag_name"]) for r in within(wait, lambda: fetch(repo)) or []
+                 if not r["prerelease"] and not r["draft"]
+                 and datetime.fromisoformat(r["published_at"].replace("Z", "+00:00")) <= limit]
+    except (ValueError, KeyError, TypeError, AttributeError):   # an answer that is not the list
+        return None
+    newest = max(filter(None, found), default=None)
+    return ".".join(map(str, newest)) if newest and newest > number(version) else None
 
 
 def container_of(name):

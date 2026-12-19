@@ -1,10 +1,11 @@
 # Scanners
 
 Read in Step 1. Each scanner runs from the repository root through its
-Docker image, so nothing is installed on the machine. Pull the image once
-per audit, check its flags with `--help` before relying on the commands
-below (tools rename subcommands between majors), and save the raw output in
-one folder, created once before the first scanner:
+Docker image, so nothing is installed on the machine. The images are pinned
+by version and digest, and a project's session runs them as written — a
+newer one comes with the plugin's update (`deploy-topology` →
+`references/images.md` → The scanner's version). Save the raw output in one
+folder, created once before the first scanner:
 
 ```bash
 OUT="$(git rev-parse --absolute-git-dir)/pipeline-work/security"
@@ -53,7 +54,8 @@ Known vulnerabilities in the versions the lockfiles pin
 `poetry.lock`, `requirements*.txt`).
 
 ```bash
-docker run --rm -v "$PWD:/src" ghcr.io/google/osv-scanner:latest \
+docker run --rm -v "$PWD:/src" \
+  ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
   scan source -r /src --format json > "$OUT/osv.json"
 ```
 
@@ -72,12 +74,12 @@ commit**: a secret deleted in a later commit is still in the history and
 still has to be rotated.
 
 ```bash
-docker run --rm -v "$PWD:/repo" -v "$OUT:/out" ghcr.io/gitleaks/gitleaks:latest \
+docker run --rm -v "$PWD:/repo" -v "$OUT:/out" \
+  ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
   git /repo --report-format json --report-path /out/gitleaks.json --redact
 ```
 
-`--redact` keeps the secret's value out of the report. Older majors spell
-the subcommand `detect --source /repo`. The history scan needs the real git
+`--redact` keeps the secret's value out of the report. The history scan needs the real git
 folder inside the container: in a linked worktree run it from the main
 working tree (`git worktree list`, first line), which holds the same history. Fixture values the test compose
 file declares on purpose (`deploy-topology` → Step 6) are not findings;
@@ -88,7 +90,8 @@ anything else that looks live is P0 until the user says it is a dummy.
 Code patterns of the OWASP Top 10 and the stack's own pitfalls.
 
 ```bash
-docker run --rm -v "$PWD:/src" -v "$OUT:/out" semgrep/semgrep:latest \
+docker run --rm -v "$PWD:/src" -v "$OUT:/out" \
+  semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 \
   semgrep scan --config p/owasp-top-ten --config p/<stack> \
   --json --output /out/semgrep.json /src
 ```

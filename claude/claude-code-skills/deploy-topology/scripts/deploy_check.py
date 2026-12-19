@@ -26,8 +26,10 @@ decide, so the stage closes on facts.
               one openapi.yaml, build/ and scan/; every file name DEPLOY.md cites in backticks is in that folder;
               scripts/build-images.sh ends with the scan (scripts/trivy_images.py beside it) — a kit is never built
               without one — at every level, and writes the summary (scripts/scan_summary.py); scan/ holds
-              trivy-<container>.json (no project, no tag) and summary.txt in the registry's form; build/ holds the
-              client's nginx/; a project with a first-administrators variable fills it by scripts/fill-kit-env.sh.
+              trivy-<container>.json (no project, no tag) and summary.txt in the registry's form; the project's
+              trivy_images.py pins the same scanner, VERSION and DIGEST, as the plugin's;
+              build/ holds the client's nginx/; a project with a first-administrators variable fills it by
+              scripts/fill-kit-env.sh.
   deploy-doc  DEPLOY.md (the kit's copy, else documentation/deploy/deploy.md): no word compose and no repository
               path; the sections «Состав комплекта и проверки образов», «Что изменилось для развёртывания», «С <прошлая>
               на <эта>»; with a frontend — BACKEND_SERVICE's full name (svc.cluster.local) and /health/ready through 8080.
@@ -357,6 +359,13 @@ def check_code(root: Path, out: list) -> None:
                            "лежать в образе")
 
 
+def scanner_pin(script: Path) -> tuple:
+    """(VERSION, DIGEST) a trivy_images.py pins, None for a missing one; any other difference of a copy is not ours."""
+    text = script.read_text(encoding="utf-8", errors="replace")
+    found = (re.search(rf'(?m)^{key} = "([^"]+)"', text) for key in ("VERSION", "DIGEST"))
+    return tuple(m.group(1) if m else None for m in found)
+
+
 def check_release(root: Path, version: str | None, out: list) -> None:
     build = root / "scripts" / "build-images.sh"
     if build.exists() and "trivy_images.py" not in build.read_text(encoding="utf-8", errors="replace"):
@@ -373,6 +382,11 @@ def check_release(root: Path, version: str | None, out: list) -> None:
                        "когда скан остановил сборку тоже (images.md → Hand-over, пункт 6)")
         elif not (root / "scripts" / "scan_summary.py").exists():
             out.append("scripts/scan_summary.py: нет — скопируйте из deploy-topology/scripts/")
+        copy = root / "scripts" / "trivy_images.py"
+        if copy.exists() and scanner_pin(copy) != scanner_pin(Path(__file__).resolve().parent / "trivy_images.py"):
+            out.append(f"scripts/trivy_images.py: сканер {scanner_pin(copy)[0] or 'без точной версии'}, а в плагине "
+                       f"{scanner_pin(Path(__file__).resolve().parent / 'trivy_images.py')[0]} — скопируйте заново "
+                       "trivy_images.py и scan_summary.py из deploy-topology/scripts/ и пересоберите комплект")
         kit_env = root / "deploy" / "prod.env.example"
         admin = re.search(r"(?m)^(\w*ADMIN\w*)=", kit_env.read_text(encoding="utf-8")) if kit_env.exists() else None
         if admin and "fill-kit-env.sh" not in script:

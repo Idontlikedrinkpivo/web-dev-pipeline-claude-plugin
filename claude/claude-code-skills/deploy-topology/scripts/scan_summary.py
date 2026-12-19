@@ -9,6 +9,7 @@ the owner see what stopped it. The summary:
 
     Проверка образов комплекта <версия> — <YYYY-MM-DD>
     Сканер: Trivy <версия>, база уязвимостей от <YYYY-MM-DD HH:MM> UTC; проверки: уязвимости (пакеты ОС и <язык>) и секреты.
+    Вышла новая версия сканера — <новая>; комплект проверен версией <версия>. Новая придёт с обновлением плагина dev-pipeline.
 
     <образ:тег, выровнено по самому длинному> (<ОС версия>, <N> пакетов ОС, <M> пакетов <язык>)
       уязвимостей: <всего> (CRITICAL a, HIGH b, MEDIUM c, LOW d); секретов: s
@@ -17,7 +18,9 @@ the owner see what stopped it. The summary:
 
 The database date is VulnerabilityDB.UpdatedAt of `trivy version --format json`, and the packages are one more
 call per image (`trivy image … --list-all-pkgs --skip-db-update`) — both through trivy_images.TRIVY, the same
-image and cache the scan used. The OS is the report's Metadata.OS. «без уровня N» is added only when N > 0.
+image and cache the scan used; without trivy_images.py beside it both are unknown — the version lives there
+only. The newer version is trivy_images.newer_release(): none, or no network — no line; the summary never switches.
+The OS is the report's Metadata.OS. «без уровня N» is added only when N > 0.
 Exit 1 when the folder has no report or a report is not JSON. Standard library only.
 """
 from __future__ import annotations
@@ -33,19 +36,24 @@ LEVELS = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
 LANGUAGES = {"python-pkg": "Python", "node-pkg": "Node.js", "gobinary": "Go", "jar": "Java", "rustbinary": "Rust"}
 
 
-def _trivy():
-    try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from trivy_images import TRIVY  # the same image and cache as the scan
-        return list(TRIVY)
-    except ImportError:
-        return ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
-                "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:latest"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import trivy_images  # the same image and cache as the scan
+except ImportError:
+    trivy_images = None
+
+
+def newer_scanner():
+    """The newer scanner version, or None — also without network or with an older trivy_images.py."""
+    lookup = getattr(trivy_images, "newer_release", None)
+    return lookup() if lookup else None
 
 
 def trivy_json(*args):
+    if trivy_images is None:
+        return None
     try:
-        res = subprocess.run([*_trivy(), *args], capture_output=True, text=True)
+        res = subprocess.run([*trivy_images.TRIVY, *args], capture_output=True, text=True)
         return json.loads(res.stdout)
     except (OSError, ValueError):
         return None
@@ -108,8 +116,9 @@ def found_line(found):
     return f"  уязвимостей: {total} ({levels}); секретов: {found['SECRET']}"
 
 
-def render(version, day, db_date, reports, listed):
-    """reports: [(file name, report dict)]; listed: {image name: [(kind, count)]}. Returns the summary's text."""
+def render(version, day, db_date, reports, listed, newer=None):
+    """reports: [(file name, report dict)]; listed: {image name: [(kind, count)]}; newer: a scanner
+    version. Returns the summary's text."""
     width = max(len(r.get("ArtifactName") or "?") for _f, r in reports)
     versions = sorted({(r.get("Trivy") or {}).get("Version") or "неизвестна" for _f, r in reports})
     languages = sorted({kind for _f, r in reports for kind, _n in listed.get(r.get("ArtifactName"), []) if kind != "ОС"})
@@ -118,6 +127,8 @@ def render(version, day, db_date, reports, listed):
         f"Проверка образов комплекта {version} — {day}",
         f"Сканер: Trivy {', '.join(versions)}, база уязвимостей от {db_date}; "
         f"проверки: уязвимости ({checked}) и секреты.",
+        *([f"Вышла новая версия сканера — {newer}; комплект проверен версией {', '.join(versions)}. "
+           "Новая придёт с обновлением плагина dev-pipeline."] if newer else []),
         "",
     ]
     for _f, report in reports:
@@ -126,7 +137,7 @@ def render(version, day, db_date, reports, listed):
     return "\n".join(lines) + "\n"
 
 
-def summarize(scan_dir, version, *, day=None, db_date=None, list_packages=packages):
+def summarize(scan_dir, version, *, day=None, db_date=None, list_packages=packages, newer=newer_scanner):
     """Write <scan dir>/summary.txt; return its text, or raise ValueError naming what is wrong."""
     scan_dir = Path(scan_dir)
     files = sorted(scan_dir.glob("trivy-*.json"))
@@ -139,7 +150,8 @@ def summarize(scan_dir, version, *, day=None, db_date=None, list_packages=packag
         except ValueError:
             raise ValueError(f"{path} — не JSON") from None
     listed = {r.get("ArtifactName"): list_packages(r.get("ArtifactName") or "") for _f, r in reports}
-    text = render(version, day or f"{datetime.now(timezone.utc):%Y-%m-%d}", db_date or database_date(), reports, listed)
+    text = render(version, day or f"{datetime.now(timezone.utc):%Y-%m-%d}", db_date or database_date(), reports, listed,
+                  newer())
     (scan_dir / "summary.txt").write_text(text, encoding="utf-8")
     return text
 

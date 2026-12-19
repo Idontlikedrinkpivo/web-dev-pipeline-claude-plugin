@@ -175,6 +175,23 @@ docker buildx imagetools inspect gcr.io/distroless/nodejs<major>-debian<N>:nonro
 No access to the registry here: say so and leave the placeholder for the
 user rather than a remembered tag.
 
+## The scanner's version
+
+The scanner runs with access to the machine's Docker, so it is pinned as a base image is: version and digest, in
+`scripts/trivy_images.py` (`VERSION`, `DIGEST`) and nowhere else; the security audit's three scanners — in
+`security-audit` → `references/scanners.md`.
+
+- **Who and when.** The plugin's author, when releasing the plugin: its release check names a newer version. A project
+  gets it with the plugin's update — copy `trivy_images.py` and `scan_summary.py` into `scripts/` again;
+  `deploy_check.py` finds a copy with another scanner version.
+- **Which.** At least seven days old, with no open security advisory of the vendor (the repository's Security →
+  Advisories page); the digest is the `Digest:` line of `docker buildx imagetools inspect <image>:<version>` — the
+  whole image index, not one architecture's.
+- **An advisory on the pinned version** — the author moves to the fixed version at once, without the seven days.
+- **Never at scan time.** In March 2026 a malicious trivy image was served for days: «a newer one is out, take it»
+  is `latest` again. `scan/summary.txt` names the version and, when a newer one is out, says it comes with the
+  plugin's update; the scan stays on the pinned one. The vulnerability database is separate and refreshes by itself.
+
 ## What stops the hand-over (Step 8, item 5)
 
 **A secret in an image** always stops it: `trivy_images.py` exits 2. Remove it from the image, rotate it (a key
@@ -770,6 +787,9 @@ ai-initiatives-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
 - The language follows the packages' type: `python-pkg` → Python, `node-pkg` → Node.js; Russian plural forms (пакет,
   пакета, пакетов); the image names padded to the longest.
 - «без уровня N» is added after LOW only when N > 0.
+- «Вышла новая версия сканера — <новая>; комплект проверен версией <версия>. Новая придёт с обновлением плагина
+  dev-pipeline.» is added under the scanner's line, as one line, only when there is a newer one (The scanner's
+  version); nobody has to do anything about it.
 
 The file name carries the version so the releases sit side by side and an
 older one is still there for a rollback; a rebuild of the same version

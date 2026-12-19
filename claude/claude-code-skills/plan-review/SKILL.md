@@ -228,8 +228,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/merge_review.py" documentation/plans/<versi
 ```
 
 It writes both header lines, one findings table (P0 → P3, structural rows
-first within a level, the same units and lens from both halves one row at
-the stricter level) and the verdict computed from the merged rows: `STOP`
+first within a level, the same finding from both halves — units, lens and
+text, its case, spacing and end punctuation aside — one row at the stricter
+level; different findings on one unit stay separate rows) and the verdict computed from the merged rows: `STOP`
 if either half returned `STOP`; otherwise any P0/P1 → `FIX_THEN_PROCEED`
 when every blocking row's «Вид правки» is `mechanical`, else
 `RETURN_TO_PLAN`; none → `PASS`. Merging by hand drifts from those rules,
