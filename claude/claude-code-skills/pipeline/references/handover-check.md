@@ -31,19 +31,32 @@ is the session's own; this check is a second reader that did not write the stage
 
 ## The stage's leftovers
 
+**What a stage starts says whose it is.** A stand comes up by compose, under the `name:` of its file or a copy's
+`-p <name>-e2e-<n>`: compose labels it. A container started by `docker run` and left running carries
+`--name <stand>-<what>`, `--label dev-pipeline.project="<the project's folder>"` and
+`--label dev-pipeline.stage=<version>/<stage>` — `stage=user` for one the user asked for themselves; a one-off
+command takes `--rm` and no `-d`. The plugin's hook refuses the rest: five nameless containers on one machine belonged to
+nobody, and a test database started by hand outlived its stage by six hours (2026-12).
+
 Every stage, nested or not, before its close report — «ЭТАП … ЗАКРЫТ», `work`'s run report, a UI run's verdict:
 
 1. Remove what the stage started — the note's «Запущено» (`references/pause-and-resume.md` → The note): stand
    copies (`scripts/e2e-stands.sh down`, or `docker compose -p <copy> down -v`), stream containers (`docker rm -f
-   <project>-s<k>-pg`), worktrees (`git worktree remove`), buckets, temporary databases (`DROP DATABASE` of the
+   <stand>-s<k>-pg`), worktrees (`git worktree remove`), buckets, temporary databases (`DROP DATABASE` of the
    `tmp_test_` ones on the stand's server). Only its own: the main stand the next stage waits for, another live
    stage's worktree, the user's `dev` stay — and nothing is pruned wholesale.
 2. Check: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" .` lists the project's containers and volumes beside
    the main stand, the worktrees beside the main one, and temporary databases on its postgres. What it lists is
-   removed if the stage's, or named with whose it is.
+   removed if the stage's, or named with whose it is. It knows the stand by the `name:` of the compose files, never by the
+   folder's name, and says when it could not tell.
 3. Its last line goes into the close report — «стенды удалены: …», or what is left and why. A stage that skips
    this leaves the next one a slower machine: 79 dead test databases held 3.5 GB of the Docker VM, and stream
    containers outlived their streams (ai-initiatives 2.3.0).
+
+**The main test stand** works between the stages and goes off once, at the iteration's close (the user's decision,
+2026-12-19; `SKILL.md` → End of the pipeline, step 7): `docker compose -p <name> down`, **without `-v`** — its data stays,
+the next iteration starts it again. Not at a stage's close, not on «на сегодня всё». A stand the user asked to start for
+themselves (`dev`, `live`, `stage=user`) is never touched.
 
 ## The packet
 

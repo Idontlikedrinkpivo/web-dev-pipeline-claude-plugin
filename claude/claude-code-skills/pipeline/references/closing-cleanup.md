@@ -26,6 +26,11 @@ runs (`documentation/plans/<version>/.progress-server` exists):
 The documentation site's server too, when it runs:
 `python3 <docs-site skill folder>/scripts/site_server.py --stop` — after the site is rebuilt and committed.
 
+**Then the main test stand** — its work ends with the iteration: `python3 <pipeline skill folder>/scripts/leftovers.py . --close`
+lists it and whatever a stage left. Stop the stand with the command it prints (`docker compose -p <name> down`, never `-v`:
+the data stays), remove the rest if it is this iteration's, run it again, and tell the user in one line: «Тестовый стенд
+выключен, данные сохранены». The user's own stand (`dev`, `live`) stays. Neither step waits for the question's answer.
+
 **Before removing**, check that nothing the project still relies on lives
 only in a file about to go: every accepted risk of `security-audit.md` is in
 architecture §1 «Принятые риски», every decision of a run report is in its

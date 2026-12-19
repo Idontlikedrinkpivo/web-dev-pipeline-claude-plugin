@@ -14,6 +14,8 @@ The «every-stage» section is printed after the stage's own.
   («Коммичу.», «Ошибся — правлю через Edit.», never «Committing.»), right after a compaction too (`pipeline` → Names).
 - Before the stage's close report, remove what the stage started and run `pipeline/scripts/leftovers.py`; its last
   line goes into the report (`pipeline` → `references/handover-check.md` → The stage's leftovers).
+- A container left running by `docker run` carries `--name <stand>-<what>` and the labels `dev-pipeline.project`,
+  `dev-pipeline.stage`; a one-off one — `--rm`. The main test stand goes off only at the iteration's close.
 
 ## pipeline
 
@@ -27,7 +29,7 @@ The «every-stage» section is printed after the stage's own.
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
 - The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, summary, tag, reflect to the
-  end, servers. Never merge into main or delete `iteration/<version>` before the tag.
+  end, servers and the main test stand (`down` without `-v`). Never merge into main or delete `iteration/<version>` before the tag.
 - At every stop by the user («стоп», «на сегодня всё», «ОСТАНОВЛЕНА» from a nested session) run `reflect` for the
   window since its last section — a part (`references/pause-and-resume.md` → Pausing, step 6); with a parent, the
   parent runs it. A short «подожди» after which the work goes on is not a stop.

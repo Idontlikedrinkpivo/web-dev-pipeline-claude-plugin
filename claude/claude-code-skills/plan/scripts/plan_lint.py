@@ -10,6 +10,9 @@ Errors (exit 1), one line each with the unit and what to fix:
     paragraph (`work` refuses such a unit at its readiness gate, so the plan must not pass here);
   - Сложность other than 0 / Low / Mid / High; Исполнитель not in executor-catalog → assignable-implementers.md
     (impl-critical is never written); Вложенный other than `—` or mechanical-worker; impl-ui with a Вложенный;
+  - Файлы under `.claude/` with an Исполнитель other than «родительская сессия», or together with files outside it; that
+    name on any other unit (plan → references/writer.md → Step 6);
+  - a unit citing a row of security-audit.md graded below Mid (executor-catalog → references/plan-complexity.md);
   - Зависит от naming a unit the plan does not have, or a cycle;
   - two units with Параллельно yes, neither depending on the other, that list the same file;
   - Образец naming a path that is neither in the repository nor in any unit's Файлы;
@@ -27,6 +30,8 @@ Warnings (exit 0 when only these):
     scenario names; a spec that existed at the last release tag is checked by its new and changed rows only;
   - no unit has the row «Мутации» — a plan from before 1.2.310: `work` then picks the places itself.
 Мутации other than `—` or one of the four kinds (plan → references/writer.md → Step 4) is an error.
+
+Those two rules skip a unit already committed (its `Plan-Unit:` trailer is in the branch): a plan from before them runs on.
 
 The repository is read at its current state (--repo, default the plan's repository): run it before work starts.
 Standard library only; the plan format is plan → references/plan-template.md.
@@ -47,6 +52,7 @@ REQUIRED = ["Документы", "Файлы", "Образец", "Зависи�
 BODY_REQUIRED = ["Тестовые сценарии", "Проверка"]
 PARA = re.compile(r"^\*\*([^*\n]+)\*\*[ \t]*[—–:-]?[ \t]*", re.M)
 GRADES = {"0", "Low", "Mid", "High"}
+PARENT = "родительская сессия"     # writes `.claude/`: the host refuses a nested session and its agents there
 SILENT = r"(?:разбор внешних данных|важн\w+ расч[её]т\w*|права доступа|переход\w* статус\w*)"   # where a mutation run pays
 PATH = re.compile(r"`([\w./@+-]+/[\w./@*+-]+|[\w-]+\.[\w.]+)`")
 MODEL = re.compile(r"\b(?:opus|sonnet|haiku|fable|gpt-\d[\w.-]*)\b", re.I)
@@ -275,6 +281,8 @@ def main() -> None:
         seen.add(u["id"])
     names = assignable(skills)
     planned = set().union(*(files_of(u) for u in us)) if us else set()
+    done = set(re.findall(rf"^Plan-Unit:\s*{re.escape(plan.parent.name)}/U(\d+)\s*$", subprocess.run(
+        ["git", "-C", str(repo), "log", "--format=%B", "--grep=^Plan-Unit:"], capture_output=True, text=True).stdout, re.M))
     for u in us:
         f = u["f"]
         missing = [k for k in REQUIRED if k not in f]
@@ -292,7 +300,19 @@ def main() -> None:
         if "Сложность" in f and g not in GRADES:
             err(u, f"Сложность «{f['Сложность']}» — допустимо 0, Low, Mid, High")
         ex = f.get("Исполнитель", "").strip("` ")
-        if "Исполнитель" in f and ex not in names:
+        own = {p for p in files_of(u) if p.startswith(".claude/") and not p.startswith(".claude/worktrees")}
+        if str(u["id"]) not in done:
+            if own and ex != PARENT:
+                err(u, f"«Файлы» в `.claude/` ({sorted(own)[0]}) — Исполнитель «{PARENT}»: подсессии и её исполнителям "
+                       "приложение туда писать не даёт (plan → references/writer.md → Step 6)")
+            if own and own != files_of(u):
+                err(u, "файлы из `.claude/` и остальные — в разных задачах: их пишут разные сессии")
+            if "security-audit.md" in f.get("Документы", "") and g in ("0", "Low"):
+                err(u, f"исправление по аудиту безопасности — не ниже Mid, а стоит {g} (executor-catalog → plan-complexity.md "
+                       "→ Grading a fix plan)")
+        if ex == PARENT and not own:
+            err(u, f"Исполнитель «{PARENT}» — только для файлов в `.claude/`")
+        if "Исполнитель" in f and ex not in names and ex != PARENT:
             err(u, f"Исполнитель «{ex}» не из executor-catalog → assignable-implementers.md ({', '.join(sorted(names))})")
         silent = f.get("Мутации", "").strip("` ")
         if silent not in ("", "—", "-") and not re.match(SILENT, silent, re.I):
@@ -301,8 +321,8 @@ def main() -> None:
         nested = f.get("Вложенный", "").strip("` ")
         if "Вложенный" in f and nested not in ("—", "-", "", "mechanical-worker"):
             err(u, f"Вложенный «{nested}» — допустимо «—» или mechanical-worker")
-        if ex == "impl-ui" and nested == "mechanical-worker":
-            err(u, "у impl-ui Вложенный — «—»")
+        if ex in ("impl-ui", PARENT) and nested == "mechanical-worker":
+            err(u, f"у {ex} Вложенный — «—»")
         for d in sorted(deps_of(u)):
             if d not in by_id:
                 err(u, f"Зависит от U{d}, а такой задачи в плане нет")

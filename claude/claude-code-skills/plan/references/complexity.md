@@ -39,7 +39,8 @@ abstraction, an open algorithmic choice) to the Mid implementer.
    idempotency key, a balance read and written in one transaction) is
    unforgiving even when every step is written down, and only a race test
    proves it. No file count argues this down, and no later rule grades a risk
-   unit Low or 0 — a fully quoted money invariant is still Mid. Then go on
+   unit Low or 0 — a fully quoted money invariant is still Mid. A unit that
+   fixes a row of `security-audit.md` is on this floor by that fact. Then go on
    to rule 2.
 2. **Compound gate.** Three or more signals at the expensive end, or signal 1
    expensive together with 3 or 6 → **High**. This is the route for work that

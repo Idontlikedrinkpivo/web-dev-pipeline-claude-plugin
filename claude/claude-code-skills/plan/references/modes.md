@@ -120,8 +120,11 @@ it anew by the documents, and removes the old code in its last unit.
   (`pipeline` → `references/decision-changes.md`).
 - **§1 gets one line** — «Исправления по test-run.md: TC-3, TC-12», «по
   security-audit.md: F2, F5» or «по code-audit-<date>.md: A1, A4». §2 gets the new rows, §4 their wave.
-- Grade each unit by the unit cascade as usual; a finding about access,
-  auth or data leaks keeps the risk floor.
+- Grade each unit by the unit cascade as usual, with one floor: a unit that
+  fixes a row of `security-audit.md` is **at least Mid**, whatever its size —
+  `plan_lint.py` refuses less. An address leaking into the log and a blind
+  secrets scan once came graded Low, for an executor that mirrors a pattern and
+  a batch review; the plan's review sent them back (Project manager assistant 0.1.0).
 
 `plan-review` then reviews the appended units only, and its coverage
 ledger is the report rows.

@@ -298,6 +298,12 @@ are illegal here. A frontend unit whose `Документы` cite a screen spec 
 model slug into the plan: the catalog and its agent files own the mapping, so
 a model rename touches one agent file instead of every plan ever written.
 
+**Files under `.claude/`** (the project's skills, agents, hooks, settings — `.claude/skills/verify/` among them) are a unit
+of their own with the `Исполнитель` `родительская сессия` and no `Вложенный`: the host refuses a nested session and its
+agents a write there, and a unit given to an executor stood until the user decided who writes it (Project manager
+assistant 0.1.0, U69). The parent session writes it (`pipeline` → `references/parent-session.md` → The parent). Grade it as
+any unit.
+
 Fill `Вложенный` only when the unit genuinely contains mechanics separable from
 its decision — apply a settled shape across many files, generate fixtures,
 port a pattern to N call sites. Then `Что делает вложенный` states exactly that

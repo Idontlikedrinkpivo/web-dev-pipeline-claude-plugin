@@ -58,7 +58,8 @@ COVERAGE LEDGER   (structural packet only)
 
 LEGAL EXECUTOR NAMES
   <executor-catalog/references/assignable-implementers.md, verbatim —
-   «Исполнитель»: mechanical-worker | impl-lite | impl-medium | impl-hard | impl-ui;
+   «Исполнитель»: mechanical-worker | impl-lite | impl-medium | impl-hard | impl-ui |
+   родительская сессия (only a unit whose «Файлы» are all under `.claude/`, and every such unit);
    «Вложенный»: — | mechanical-worker. A unit whose «Документы» cite a screen
    spec and a Figma nodeId is impl-ui with «Вложенный» —. Any other unit on impl-ui is a finding.
    Not the catalog's full Name column: a
@@ -175,7 +176,9 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     LEGAL EXECUTOR NAMES; no model slug anywhere in the plan; «Вложенный»
     filled only where «Что делает вложенный» describes separable mechanics.
     A unit whose «Документы» cite a screen spec and a Figma nodeId is impl-ui
-    with «Вложенный» —; impl-ui anywhere else is a finding.
+    with «Вложенный» —; impl-ui anywhere else is a finding. Files under
+    `.claude/` on any executor but «родительская сессия», or in one unit with
+    other files, is P1: the host refuses the write and the run stands.
   Existing work — a unit that recreates what the REPO FILE TREE shows already
     exists, and every «Образец» path exists in the REPO FILE TREE — or is
     written `path (U<n>)` and created by that earlier unit reachable via
@@ -220,7 +223,8 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     filled fields («Файлы» count and ring spread, whether «Подход» still
     contains an open decision, whether «Тестовые сценарии» has error and
     integration rows, whether «Документы» fully determine the outcome) and compare to the stated grade.
-    Check both floors. Check the anti-deflation gate: a unit whose «Образец» is
+    Check both floors; a unit that fixes a row of security-audit.md is at least Mid.
+    Check the anti-deflation gate: a unit whose «Образец» is
     `— first of its kind` is at least Mid unless the mechanical gate graded
     it 0, so Low, or 0 outside that gate, is a finding.
     Check the compound gate was reachable: when every High

@@ -29,6 +29,10 @@ Refused:
 - Edit of a progress file whose new text carries a bar (twenty or more █/░ cells) — the bar is set by
   progress_set.py; a hand-copied bar came out 104 cells long with no percent (pipeline → progress-keeping.md → How).
 
+- Bash `docker run` / `docker create` that leaves a container behind (no `--rm`, or `-d`, and no removal in the command) without the labels of its project and
+  stage: nobody could tell later whose it was — 61 such runs in Дашборд руководителя, a hand-started test database ran
+  six hours beside the user's stand (pipeline → references/handover-check.md → The stage's leftovers).
+
 Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/ (as session-start.sh). Never fails the tool call on its own error. Each
 refusal is also logged outside the project (~/.claude/dev-pipeline-feedback/.guard/<project>.jsonl), and reflect
 reports them (reflect/scripts/guard_report.py).
@@ -380,8 +384,27 @@ def destructive(bare: str) -> bool:
     return False
 
 
+DOCKER_RUN = re.compile(r"(?:^|[;&|(]|\bthen|\bdo)\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?docker\s+(?:container\s+)?(run|create)\b(.*)")
+
+
+def unlabelled_container(bare: str) -> bool:
+    """A `docker run` / `create` whose container outlives the command and does not say whose it is; one the same command
+    removes later, or by a trap, does not outlive it."""
+    stays = False
+    if re.search(r"\btrap\b[^\n]*\bdocker\s+(?:rm|stop|kill)\b", bare):
+        return False
+    for seg in CHAIN.split(paths_kept(re.sub(r"\\\n\s*", " ", bare))):
+        m = DOCKER_RUN.search(seg.strip())
+        if m and (m.group(1) == "create" or "--rm" not in m.group(2).split()
+                  or re.search(r"\s(?:-[a-zA-Z]*d[a-zA-Z]*|--detach)(?=\s)", m.group(2))):
+            stays = True
+        elif re.search(r"\bdocker\s+(?:container\s+)?(?:rm|stop|kill)\b", seg):
+            stays = False
+    return stays
+
+
 def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: str | None = None,
-           worktree_root: str | None = None, main_root: str | None = None) -> str | None:
+           worktree_root: str | None = None, main_root: str | None = None, project: str = "") -> str | None:
     """A refusal text, or None to let the call through."""
     if tool == "Bash":
         cmd = str(inp.get("command", ""))
@@ -398,6 +421,13 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
                         "only after Edit/Write or by the progress scripts. Change rows with Edit, the bar and count "
                         "with progress_set.py, a new section's bar with its --create "
                         "(pipeline → references/progress-keeping.md → How).")
+        if "dev-pipeline.project" not in bare and unlabelled_container(bare):
+            return deny("this container stays after the command, and nothing says whose it is, so no stage would remove it. A "
+                        "one-off command: add --rm and drop -d. One that has to stay: add --name <stand>-<what> "
+                        f"--label dev-pipeline.project=\"{project or main_root or cwd}\" --label "
+                        f"dev-pipeline.stage=<{open_iteration or 'version'}/stage> (stage=user for a stand the user asked for), "
+                        "and write it into resume.md → «Запущено» (pipeline → references/handover-check.md → The stage's "
+                        "leftovers).")
         if not worktree_root and destructive(bare) and "/.claude/worktrees/" not in bare:
             return deny("git stash (of everything) / reset --hard / clean -f / checkout -- . in the main working "
                         "tree wipe uncommitted work of other agents and of the user. Restore only the files you "
@@ -445,7 +475,7 @@ def sweep_refusal(files: list[str]) -> str:
 RULES = [("commit-sweeps-index", "names no paths"), ("commit-chained", "chained to a test"), ("commit-on-main", "would land on"), ("merge-before-close", "is not closed (no tag"),
          ("plan-unit-trailer", "Plan-Unit"), ("sed-i", "sed -i"), ("progress-from-shell", "progress file from the shell"),
          ("wipe-shared-tree", "git stash (of everything)"), ("edit-outside-worktree", "you work in the worktree"),
-         ("bar-by-hand", "progress bar by hand")]
+         ("bar-by-hand", "progress bar by hand"), ("container-unlabelled", "nothing says whose it is")]
 
 
 def host_home() -> Path:
@@ -550,7 +580,7 @@ def main() -> None:
                 if swept:
                     sweep = sweep_refusal(swept)
     why = decide(tool, inp, cwd, branch=branch, open_iteration=open_iteration(project) if branch else None,
-                 worktree_root=top if is_worktree else None, main_root=main_root) or sweep
+                 worktree_root=top if is_worktree else None, main_root=main_root, project=project) or sweep
     if why:
         try:
             log_refusal(project, tool, inp, why)

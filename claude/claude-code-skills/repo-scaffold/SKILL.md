@@ -311,7 +311,7 @@ sources:
 - процесс: <команда из §5 / манифеста>
 - проверки: `GET /health/live` → 200; `GET /health/ready` → 200 (503, пока нет базы); метрики — `GET /metrics`
 - остановка: SIGTERM, не дольше `SHUTDOWN_TIMEOUT_SEC` (25 с)
-- compose: <файл или «нет»>
+- compose: <файлы или «нет»>; контейнеры: <`frontend`, `backend`, разовый `migrate`, `postgres` — каждый сервис из compose-файлов>
 - переменные: каждая описана один раз — в схеме `<path>`; env:doc собирает из неё `.env.example` (что может лежать в `.local`, без значений)
 
 ## Где код
@@ -392,8 +392,9 @@ The one final check. Items 1–3 skip on a map-only run.
    config (`references/quality-gates.md`, the Coverage gate); the scaffold's own
    run is not measured against it.
 5. No stack was chosen or changed here.
-6. `documentation/project-map/project-map.md` exists. Every path in it is a real
-   file or the explicit «нет» / «нет UI» / «пусто». The body does not
+6. `documentation/project-map/project-map.md` exists, and
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/map_check.py" .` exits 0: every path in it is a real
+   file or the explicit «нет» / «нет UI» / «пусто», every container is named. The body does not
    paste foundation §5 or §2 (section 6).
 
 If the app cannot be started in this environment (no runtime), say what

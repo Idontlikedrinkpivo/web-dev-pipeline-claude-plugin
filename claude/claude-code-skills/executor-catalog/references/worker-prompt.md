@@ -24,6 +24,7 @@ DETAILS FILE    <WORKTREE none: absolute path, $(git rev-parse --path-format=abs
 WORKTREE        <yes — a parallel unit: you start in a worktree the harness
                  made; the folder you start in (`pwd`) is your work root and
                  every path below is relative to it | none — the main tree>
+START COMMIT    <WORKTREE yes: the full sha the unit builds on | —>
 
 FILES YOU MAY TOUCH
   <the unit's «Файлы», including the test file — repo-relative, never an
@@ -223,6 +224,11 @@ RULES
   a barrel file) is not edited — put your lines in the report. Run the test
   suite on the test database only, never on the stand's
   (`work/references/run-hygiene.md`).
+- In a worktree (WORKTREE yes), first of all, before reading any code:
+  `git rev-parse HEAD`. It is not START COMMIT — the harness cut the worktree
+  from another branch and the code here is old: do nothing, return
+  `STATUS BLOCKED` with «worktree at <sha>, needed <START COMMIT>»; the
+  session moves the worktree and resumes you.
 - In a worktree (WORKTREE yes): your work root is the folder you start in. Read,
   Edit and Write project files only at paths inside it — never at the main
   tree's path of the same file. In the main tree read only what the packet

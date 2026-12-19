@@ -31,6 +31,11 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   starts each stage's session in its turn, and waits. It answers «где я», «что дальше» itself, from the script and the
   sessions' states. A request for work outside the chain — «поправь поле», «нарисуй экран настроек» — gets a session
   of its own, opened in that user turn and titled for that job.
+  **One exception: files under `.claude/`.** The host lets no nested session write there, so on «ЗАДАЧА U<n> · пишет
+  родительская сессия · …» (`work` → `references/parallel-waves.md`) or «СКИЛЛ verify · пишет родительская сессия · …»
+  (`deploy-topology` → `references/verify-skill.md`) the parent reads the named unit or draft, writes exactly those files,
+  commits nothing, and answers «… НАПИСАНА · файлы: …»; the checks, the review and the commit stay with the session that
+  asked. The app may ask the user to allow the write; a refusal there is the user's answer, not a thing to work around.
 - **Its own id first.** Every prompt names the parent by its session id, the one address a nested session can write
   to (`mcp__ccd_session_mgmt__get_session` with `self` gives it). A name such as «parent» reaches nobody.
 - **Its own title: «iteration <version>».** The version comes from the project: an open iteration

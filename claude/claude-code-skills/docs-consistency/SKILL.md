@@ -135,6 +135,12 @@ closed by now) is a P1 finding owned by that stage, axis «Вопросы»: «�
 looks back. Rows for план, разработка, релиз, эксплуатация and `Отложено` are listed in the report, not findings;
 `Блокирует старт` still open is a P1 owned by the stage of its file.
 
+**Then the project map**: run `python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` — every path
+the map names exists, every container of the compose files is in it and no other. Each ✗ line is a P1 finding, axis
+«Карта», owned by `repo-scaffold` (a map-only run), or by `deploy-topology` when the stands are its work. Every later
+session starts from the map: one that named a single container of four and a deleted file was found on the iteration's
+last day (Дашборд руководителя 1.3.0). It is not in the `checked:` block: a map edited later does not age this check.
+
 **Then the test cases' trace**, when the set has user test cases: run
 `python3 "${CLAUDE_SKILL_DIR}/../ui-test-cases/scripts/check_trace.py" --docs documentation --quiet`
 and fix what it finds before the dispatch, without asking: dispatch

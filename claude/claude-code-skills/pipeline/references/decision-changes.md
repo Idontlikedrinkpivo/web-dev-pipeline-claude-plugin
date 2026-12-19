@@ -38,6 +38,7 @@ still writing is that stage's own work.
 
 | What changed | Owner document | Writer that edits it |
 |---|---|---|
+| a goal, a boundary of the product, what is in or out of scope | business requirements, when the project has them — and the SRS, where the change also moves a requirement | the session, in place, as `brainstorm` keeps them: no version, no changelog, `grilled:` removed, `updated:` today |
 | product behaviour, a business rule, a limit, an actor's right, an acceptance criterion | SRS — `srs.md` and the area file | `srs-author`, `MODE grill-reversal`, the decision in `REVERSALS` |
 | a table, a column, an index | DB schema, plus a new migration file — in the folder `schema.md`'s `migrations:` names when the schema was written as it is; the plan's first unit makes it applicable, so `migrate` is not run on the branch before it | `doc-typist`, `MODE revise` |
 | an operation, a field, a status or error code | OpenAPI | `doc-typist`, `MODE revise` |
@@ -46,8 +47,10 @@ still writing is that stage's own work.
 | a step of a flow, a transaction boundary | the scenarios of the area | `doc-typist`, `MODE revise` |
 | an element, a text or a state of a screen | the screen spec, and the frame when the look changes (`ui-design`, `figma-sonnet`) | `screen-writer`, as an increment of that screen (`screen-spec` → its packet) |
 | an expected result of a case | the test cases (unversioned) | `ui-test-writer`, as an increment of that section |
+| a path, a command, a container of the project | the project map (unversioned) | the session, in place, then `repo-scaffold/scripts/map_check.py` exits 0 |
 
-The session does not edit a contract document by hand: the writer keeps
+The session does not edit a contract document by hand (the business
+requirements and the map are not contracts): the writer keeps
 the template's shape and the ids that other documents cite.
 
 **One exception — a wording of the SRS** (the user's choice, 2026-11-20). A

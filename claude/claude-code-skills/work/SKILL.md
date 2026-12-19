@@ -138,7 +138,8 @@ Read `executor-catalog` and build a small in-run table: for each distinct
 `subagent_type` is `dev-pipeline:<name>`, since every row is its own agent; you
 may append the model and effort read from that agent's file. Resolve once,
 reuse for the run. Print that table in this turn before the first `Agent`
-call. Every dispatch in this run — workers, reviewers, follow-ups — goes out
+call. `родительская сессия` is no agent: such a unit is never dispatched
+(`references/parallel-waves.md` → A unit of the parent session). Every dispatch in this run — workers, reviewers, follow-ups — goes out
 under the catalog's Dispatch contract: no `model` (only a model the user names
 for one call, on their own), no permission-mode override, no question about
 models. Read that section with the rows.

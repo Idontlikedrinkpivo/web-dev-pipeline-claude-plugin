@@ -126,7 +126,11 @@ the project's use cases name first; a run that needs another adds it.
    package scripts, the test runner's config and helpers, the auth
    fixtures, the readiness code, the last run reports in
    `documentation/plans/` (their notes on what went wrong are traps).
-2. **Write the files.** Every command from the repository.
+2. **Write the files.** Every command from the repository. In a nested
+   session the host refuses a write to `.claude/`: put the files into
+   `documentation/plans/<version>/verify-skill/`, send the parent «СКИЛЛ
+   verify · пишет родительская сессия · черновик: <folder> · жду», and go on
+   with the proof after its answer; remove the draft at the commit.
 3. **Prove it — required.** Run it as written: record the stand's state,
    launch, doctor until `READY`, a token for one role and one API call,
    one case of one mapped feature in the browser with its output kept

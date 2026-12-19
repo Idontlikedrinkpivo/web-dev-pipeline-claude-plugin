@@ -25,7 +25,8 @@ One line per step, ✅ done or ✗ what is missing, in order:
               (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone)
   5 reflect   ~/.claude (or ~/.codex)/dev-pipeline-feedback/<project>.md has a section of <version> whose «Окно»
               ends at or after the iteration's last commit (the tag's, else HEAD's) — a part of it does not count
-  6 servers   no progress or documentation-site server of this project still running
+  6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
+              stand nor a container a stage left (leftovers.py --close; the user's own dev / live stand stays)
 
 The first ✗ is the next thing to do; a later step that is ✅ while an earlier one is ✗ is reported as out of order.
 Exit 0 — every step done; 2 — something left (the first ✗ says what). The version: --version, else the iteration branch.
@@ -41,6 +42,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import leftovers  # noqa: E402
 import where_am_i as w  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
 import doc_state  # noqa: E402
@@ -163,8 +165,12 @@ def main() -> None:
     steps.append(("5 reflect", reflected, why))
     running = [m for m in (folder / ".progress-server", root / "documentation" / "_web-docs" / ".site-server")
                if m.exists() and alive(m)]
-    steps.append(("6 серверы", not running, "работают: " + ", ".join(str(m.parent.relative_to(root)) for m in running)
-                  if running else ""))
+    mine, _ = leftovers.containers(root)
+    stand = leftovers.left_containers(mine or [], True)
+    why = [f"работают: {', '.join(str(m.parent.relative_to(root)) for m in running)}"] if running else []
+    why += ["осталось в docker: " + "; ".join(stand[:4]) + (f" и ещё {len(stand) - 4}" if len(stand) > 4 else "")] if stand else []
+    why += ["docker не отвечает — контейнеры не проверены"] if mine is None else []
+    steps.append(("6 серверы и стенд", not running and not stand, "; ".join(why)))
 
     first = next((i for i, (_, ok, _) in enumerate(steps) if not ok), None)
     for i, (name, ok, why) in enumerate(steps):

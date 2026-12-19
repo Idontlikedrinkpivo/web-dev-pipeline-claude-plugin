@@ -137,7 +137,8 @@ tool like this. Consumers point here instead of restating it.
   `<skill>/references/…` path in a packet or in a skill the agent reads
   resolve under it; a repo-relative path to a plugin file is not found.
 - **Parallel dispatches** (a `work` wave) each pass `isolation: "worktree"` so
-  workers never share a working directory. A worker never commits, so its
+  workers never share a working directory, and carry `START COMMIT`: the worker
+  checks its worktree stands on it before it starts. A worker never commits, so its
   worktree branch carries nothing: each worktree's changes come home as a
   patch, applied and committed one unit at a time (`work` →
   `references/parallel-waves.md` → Bring the wave home).

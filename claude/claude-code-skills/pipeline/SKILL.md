@@ -218,7 +218,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
    moving `main`/`master` or deleting the iteration branch while the iteration has no tag (ai-initiatives 2.2.0: a
    merge on «Да, сливаем» came before the audit and the release).
 7. **The working files** — `references/closing-cleanup.md`: one question, below the closing lines; it
-   ends the message with its own last line (`references/question-format.md`) and stops the servers.
+   ends the message with its own last line (`references/question-format.md`) and stops the servers and the main test
+   stand (its data stays; `references/closing-cleanup.md` → First) — before the question, whatever its answer.
    With nothing to remove there is no question, and the closing lines end the message.
 
 ### The summary

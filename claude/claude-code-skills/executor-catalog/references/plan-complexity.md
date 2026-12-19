@@ -98,5 +98,6 @@ documents or the report (a wrong text, a missing check the design names,
 a status the contract fixes) → **Low**; a row that touches auth, access,
 money or stored data, or whose cause spans several units → **Mid**; a row
 that needs a fix shape the design does not give (a race, a missing
-transaction boundary) → **High**. The risk floor (rule 2) applies as
-above.
+transaction boundary) → **High**. Rows of `security-audit.md` make the plan
+**at least Mid**, and every unit that fixes one too, however local the defect
+looks. The risk floor (rule 2) applies as above.

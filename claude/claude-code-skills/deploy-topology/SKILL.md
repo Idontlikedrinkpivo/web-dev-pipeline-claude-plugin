@@ -185,8 +185,9 @@ an application-level check catches both.
 
 If `repo-scaffold` left a single `docker-compose.yml`, first
 `git mv docker-compose.yml docker-compose.dev.yml` and extend it in place
-(history follows the file), then update the `compose:` line in
-`documentation/project-map/project-map.md` to name both files. No bare
+(history follows the file). Whenever this stage changed the stands, update the `compose:` line of
+`documentation/project-map/project-map.md` — both files and every container — and run
+`python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` until it exits 0. No bare
 `docker-compose.yml` remains — `docker compose up` without `-f` should
 fail rather than guess an environment.
 

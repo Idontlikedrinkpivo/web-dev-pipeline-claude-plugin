@@ -104,7 +104,8 @@ RULES
   DIAGRAM PATH and any `open-questions.md` row the settlement named,
   nothing else.
 - `Исполнитель` is only a name from
-  `<SKILLS ROOT>/executor-catalog/references/assignable-implementers.md`.
+  `<SKILLS ROOT>/executor-catalog/references/assignable-implementers.md`; a unit
+  with files under `.claude/` holds only them and takes `родительская сессия`.
   `Вложенный` is `—` or `mechanical-worker`. Never write a model slug, a
   `plan-*` name, a `design-*` name, or a review name into the plan.
 - Do not dispatch `code-explorer`. The inventory is in the packet; an

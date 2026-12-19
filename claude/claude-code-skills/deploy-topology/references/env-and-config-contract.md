@@ -240,7 +240,7 @@ Every document that speaks of variables says the same: «каждая перем
 - README (`repo-scaffold`, the «Сборка образов» and stands sections);
 - architecture.md: the config section, and the file tree — `scripts/env-doc.ts` (or `env_doc.py`), `.env.example`
   «собирает env:doc; compose его не читает», `deploy/prod.env.example` «собирает env:doc, руками не править»;
-- project-map.md: the `compose:` line and the variables line;
+- project-map.md: the `compose:` line (files and containers — `repo-scaffold/scripts/map_check.py`) and the variables line;
 - the operations document (`operations-doc`);
 - deploy.md (`deploy-doc.md`);
 - the project's verify skill: it brings up the test stand only (`verify-skill.md`).

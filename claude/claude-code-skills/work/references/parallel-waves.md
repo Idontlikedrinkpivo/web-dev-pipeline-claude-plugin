@@ -8,7 +8,9 @@ one commit — and most plans never need this file.
   - their `Файлы` are genuinely disjoint in the current tree;
   - the harness gives each worker an isolated workspace — in Claude Code,
     pass `isolation: "worktree"` on each parallel `Agent` call, its packet's
-    `WORKTREE yes` and every path in it, and in files it reads, relative;
+    `WORKTREE yes` and every path in it, and in files it reads, relative, and its `START COMMIT` — the main tree's
+    `git rev-parse HEAD` at the dispatch: the harness may cut the worktree from `main`, not from the iteration's
+    branch (one came 231 commits behind — Дашборд руководителя, 2026-12-17);
   - their focused tests share no runtime resource — or each gets its own. Files isolated in worktrees are not
     a database isolated: two streams on one compose database corrupt each other. A plan's `yes (своя БД)` /
     `yes (свой стенд)` means that is the only contention, so give it away — Streams below.
@@ -23,7 +25,7 @@ one commit — and most plans never need this file.
 - **Streams.** A plan's §4 may group independent chains of units into streams: a stream runs its units in order
   in one worktree, beside the others. Each stream gets, without a question to the user:
   - its own postgres container, started from the project's postgres image with the data in memory —
-    `docker run -d --name <project>-s<k>-pg --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust
+    `docker run -d --name <stand>-s<k>-pg --label dev-pipeline.project="$PWD" --label dev-pipeline.stage=<version>/work --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust
     -e POSTGRES_DB=<project>_test -p <free port>:5432 <image> -c fsync=off -c synchronous_commit=off -c full_page_writes=off`, the migrations
     applied, its `TEST_DATABASE_URL` in the packet;
   - its own bucket and env when the tests need object storage, its own ports when they need a stand;
@@ -35,6 +37,9 @@ one commit — and most plans never need this file.
   at most three — a full run takes every core, and two more beside it turn into timeouts. After a unit of a stream
   is committed, the stream's worktree moves onto that commit (`git -C <worktree> reset -q --hard <sha>`): its
   changes are in it, and the next unit starts from the main line with every stream's work so far.
+- **A worktree that started elsewhere.** The executor compares its HEAD with `START COMMIT` before anything else and
+  returns `BLOCKED · worktree at <sha>` when they differ. Nothing is written there yet: move it —
+  `git -C <worktree> reset -q --hard <START COMMIT>` — and resume the same executor; not a new dispatch, not an escalation.
 - **Bring the wave home, one unit at a time.** A worker never commits or stages (`executor-catalog` →
   `references/worker-prompt.md` → RULES), so its worktree branch carries nothing: what comes home is the
   worktree's changes, as a patch. When the wave's workers have returned, for each unit in plan order:
@@ -68,3 +73,17 @@ one commit — and most plans never need this file.
 Re-verify the plan's parallel claim against the tree before dispatching, then
 decline parallelism under any remaining doubt. Speed is optional; a clean
 history is not.
+
+## A unit of the parent session
+
+`Исполнитель` `родительская сессия` — the unit's files are under `.claude/`, where the host lets neither a nested session
+nor its agents write (`plan` → `references/writer.md` → Step 6). It is never dispatched and never parallel:
+
+1. **In a nested session**: send the parent «ЗАДАЧА U<n> · пишет родительская сессия · план: <path> · файлы: <Файлы> ·
+   жду», mark the row `⏳ ждёт` in the progress file, and go on with the other ready units. The parent writes the files,
+   leaves them uncommitted and answers «ЗАДАЧА U<n> НАПИСАНА · файлы: …».
+   **With no parent** (a terminal): this session writes them itself; the host asks the user for the write.
+2. It is then a returned unit like any other — Step 5: the checks, the review of its grade, the commit with its trailer,
+   made here. A review fix goes back the same way.
+3. A write the host refuses in the parent too is the user's to settle: say which file and why, and wait. Never look for
+   another way to write it — a shell redirect, a copied file, a changed setting.

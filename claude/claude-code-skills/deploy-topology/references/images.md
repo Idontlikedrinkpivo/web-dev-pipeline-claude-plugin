@@ -605,7 +605,8 @@ checks at least:
    stop on `docker stop` with exit code 0 within the grace period; every log line is JSON.
 
 The core of part 2, in a POSIX shell (the full sample — dashboard's `scripts/image-smoke.sh` — adds the client-address
-checks):
+checks). The script removes every container it started by a `trap … EXIT`, a failed run's too, and each `docker run -d`
+carries the labels `dev-pipeline.project` and `dev-pipeline.stage` (`pipeline` → `references/handover-check.md`):
 
 ```sh
 # A DNS server that knows one name: <name> -> the echo server (A, TTL 5 s); any other — NXDOMAIN. Runs in the backend
