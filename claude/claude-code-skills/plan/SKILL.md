@@ -89,7 +89,7 @@ Orchestrator step <n>; the writer's own Steps 1–7 are another sequence
 (`references/writer.md`).
 
 This skill does not call `doc-versioning`, does not stamp a document, and
-does not commit documentation. Pin `sources:` to the version already
+commits no document but its own plan. Pin `sources:` to the version already
 written in each source file.
 
 1. Stop when a greenfield or increment plan has no architecture
@@ -163,7 +163,7 @@ written in each source file.
    while each makes progress (`pipeline` → `references/convergence.md`).
 7. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/plan_lint.py" <plan>`: each error goes back to the writer
    (`revise`, those lines) until it exits 0; so does a ⚠ line «S-<n>: в сценариях нет строк …» —
-   a scenario for each named row, or the row written into the scenarios with the reason it is not tested. Report the plan path and the writer's counts. Then run `plan-review` at
+   a scenario for each named row, or the row written into the scenarios with the reason it is not tested. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Report the plan path and the writer's counts. Then run `plan-review` at
    once, without asking — on `fix` and on an open plan, over the added and changed units (the report's
    NEW UNITS): every product decision is already settled in the documents, so what the review finds is the pipeline's own work to fix (`pipeline` → `references/gates.md`).
    It returns without asking the next stage. Branch on its verdict:

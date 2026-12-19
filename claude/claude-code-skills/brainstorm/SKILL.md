@@ -315,7 +315,7 @@ Write to `documentation/requirements/business-requirements/business-requirements
 
 #### Grill gate — after the business requirements document, before the closing summary
 
-The document is written first, then interrogated. A written Product Contract is something the user can falsify; a dialogue still in flight is not. Ask before the gate, per `pipeline` → "Asking before a transition". Skip: do not run `grill-me`, do not set `grilled:`, say so in the closing summary, and go on to it. Stop: commit the document (below), then end the turn. Run:
+The document is written first, then interrogated. A written Product Contract is something the user can falsify; a dialogue still in flight is not. Commit the document at once, before any gate (`pipeline` → Commit each document). Ask before the gate, per `pipeline` → "Asking before a transition". Skip: do not run `grill-me`, do not set `grilled:`, say so in the closing summary, and go on to it. Stop: commit the gate's result (below), then end the turn. Run:
 
 1. **Run `grill-me` on the written document.** Load that skill (Skill tool, or read `grill-me/SKILL.md`) and follow it. Do not summarize it and do not invent a shorter interview.
 2. **The frontier decides the length, not a quota.** This phase already ran the pressure test and the blindspot pass, so a run that settled everything cleanly has an empty frontier and the gate closes in one turn. That is a pass, not a skipped gate.
@@ -324,7 +324,7 @@ The document is written first, then interrogated. A written Product Contract is 
 
 A paused run that never reached a document skips this gate: there is nothing settled to interrogate. Say so in the pause summary.
 
-**Commit the document** on the iteration's branch once the gate closed, was skipped, or the user stopped at its question: the document, its `open-questions.md`, and on a new project `documentation/.dev-pipeline.json` — `docs: бизнес-требования · допрос: прошёл | пропущен | не запускался` (`не запускался` — the user stopped before answering the gate's question). The site is built by the plugin's hook from the first document, so on a new project it exists by now too: wait for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage `documentation/_web-docs` with the document — `git status` shows it. Nothing of this stage stays uncommitted when the next one is offered.
+**Commit the gate's result** on the iteration's branch once the gate closed, was skipped, or the user stopped at its question: the document and its `open-questions.md` as the gate left them, with the subject `docs: бизнес-требования · допрос: прошёл | пропущен | не запускался` (`не запускался` — the user stopped before answering the gate's question). A gate that changed nothing is committed all the same, with `--allow-empty --only`: «где я» reads its result from the subject. The site is built by the plugin's hook from the first document, so on a new project it exists by now too: wait for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage `documentation/_web-docs` with the document — `git status` shows it. Nothing of this stage stays uncommitted when the next one is offered.
 
 ### Phase 4: Closing Summary
 

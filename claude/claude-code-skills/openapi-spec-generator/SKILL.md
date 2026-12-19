@@ -39,8 +39,8 @@ dispatches the typist only for a print defect or a check's lines (step 4).
    root, and moves the files in only when the two bundles match, since the
    split must change no operation, schema, version or changelog row. Exit
    0: commit the move on its own («docs: OpenAPI разложен по файлам»); it is
-   a move, not a version event, and the change that follows is committed by
-   the stamp when the stage closes. Exit 1: the bundles differ — show the
+   a move, not a version event, and the change that follows has its own
+   commit (step 5). Exit 1: the bundles differ — show the
    lines it printed and stop. Exit 3 (no Node or network): split by hand
    into the same layout — each path item and each component moved into its
    file and replaced in the root by its `$ref`, nothing else touched — say
@@ -71,7 +71,7 @@ dispatches the typist only for a print defect or a check's lines (step 4).
    `HARDER_THAN_EXPECTED` escalates one design row (`executor-catalog` →
    Escalation); every round goes on while it makes progress (`pipeline` →
    `references/convergence.md`).
-5. Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
+5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
    names them). Close the stage by asking, per `pipeline` → "Asking before a
    transition". First ask about `doc-review`. Run: run it; it returns
    without asking the next stage. Skip: name it in the report. Stop:

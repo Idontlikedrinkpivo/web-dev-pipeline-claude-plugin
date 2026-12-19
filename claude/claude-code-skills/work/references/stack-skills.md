@@ -31,7 +31,8 @@ two-phase one (`executor-catalog` → Dispatch contract → Paths, not pasted do
 | any — its `Подход` starts with «Причина не установлена», or it is a defect asked in chat whose cause is not obvious | also `references/diagnose.md` of `work` itself, read whole: reproduce, the cause, three attempts |
 
 A unit that touches several kinds gets every skill that applies. A stack the table does not name gets no invented
-pack: `none — no stack skill for <stack>`.
+pack: `none — no stack skill for <stack>`. The worker repeats it in its report, so that a reader of the run knows this
+code was written and reviewed without the plugin's rules for its stack.
 
 The reviewer of the unit (`code-review-unit`) receives the «The reviewer checks» section of each of these skills
 that has one — every language and library skill above does — so the review looks at what the linter cannot.

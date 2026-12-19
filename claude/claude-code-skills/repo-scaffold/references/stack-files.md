@@ -52,7 +52,7 @@ Create:
   migrate script, test globs),
   so the dead-code report starts clean
 - `docker-compose.yml` with the database `schema.md` «Решения по базе»
-  names (PostgreSQL or MySQL, at its major) whenever the system stores data (SKILL.md §4)
+  names, at its major, whenever the system stores data (SKILL.md §4)
 - the config schema `src/shared/providers/env-schema.ts`, `config.ts` parsing from it and re-exporting it, and
   `scripts/env-doc.ts` with `env:doc` / `env:check` in the scripts, its test, and the root `.env.example` it
   renders: `deploy-topology/references/env-doc-typescript.md` (SKILL.md §4); eslint's files, knip's entries and the

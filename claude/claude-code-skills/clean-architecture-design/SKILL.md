@@ -91,13 +91,13 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    `references/increment.md` → "Which modes run", "What the writer reads"). Write down which
    documents are untouched and why; that line goes into the report.
 3. **Stack.** If the stack is not already a fact, run Step 2b **in this
-   chat** before the foundation dispatch: propose cards per
-   `references/stack-proposal.md`, wait for the pick. Do not dispatch a
-   writer to guess a framework. A named stack is a fact only for the parts
-   it names: when the SRS has a human-facing interface and the user named
-   only a backend, propose the Frontend card alone. The DBMS and its major
-   are never on a card: `db-schema-design` decided them, and the first line
-   of `schema.md` «Решения по базе» is the fact. On an increment the
+   chat** before the foundation dispatch: ask the stack question of
+   `references/stack-proposal.md`, wait for the pick. It stands in for the
+   transition question of a new project (a stack already named, under a parent: `pipeline` → `references/transition-texts.md` → Design); a named stack outside the plugin's
+   list gets that file's one-line warning and no question. A named stack is
+   a fact only for the parts it names: with only a backend named and a
+   human-facing interface in the SRS, ask about the interface. The DBMS is
+   never asked here: the first line of `schema.md` «Решения по базе» is the fact. On an increment the
    stack is the «Стек» row of foundation §1.
 4. **Level.** Decide the level (Step 2) far enough to grade. The
    foundation writer records it as the «Уровень» row of §1 «Ключевые
@@ -126,7 +126,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    a greenfield with more than six areas goes in two dispatches,
    `foundation, domain` and then every `scenarios:<area>`; the second
    reads the first from disk.
-6. **Inspect each document** as it lands: the file; for `foundation`,
+6. **Inspect each document** as it lands, after either dispatch of step 5: the file; for `foundation`,
    each `.d2` in `diagrams/` it requires and its embed in the section;
    for `scenarios`, a `.puml` in the area's `diagrams/` for every
    scenario its «Последовательность» row links. A missing file is an
@@ -141,6 +141,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    report lists under `ALSO CHANGED` (the writer added a name to it, see
    Writer) joins the documents of this sitting: it is reported as
    changed and goes to the same `doc-review` question.
+   Commit what the writer returned at once, before any gate (`pipeline` → Commit each document).
 7. **Close.** Report which documents were written or changed, which
    were untouched and why, the level, and the questions settled (each row marked `Решено: <где>`). Then ask,
    per `pipeline` → "Asking before a transition": first about `doc-review` on each
@@ -286,14 +287,14 @@ so a diff-only version leaves them reading half a design.
 Read `references/architecture-level.md`: the levels (Framework-first,
 Modest, Full), the triggers for each, and how the level is recorded.
 
-### Step 2b (orchestrator, in chat). Propose the stack — then write only what the user picked
+### Step 2b (orchestrator, in chat). Ask the stack — then write only what the user picked
 
 The tree, wiring and linter are stack-shaped, so the stack is never a
 silent default. A fact (a manifest, or named by the user / SRS) or the
 pick from ANSWERS goes into §1 Стек with majors and the «Стек» row; the
 DBMS row copies `schema.md` «Решения по базе»; the tree and the lint table
 match it. A missing part (backend or client) →
-`STATUS BLOCKED`: the orchestrator proposes cards (`references/stack-proposal.md`).
+`STATUS BLOCKED`: the orchestrator asks (`references/stack-proposal.md`).
 
 ## Mode `foundation`
 
@@ -486,7 +487,7 @@ Read each file at the step named; skip the rest.
 - `references/increment.md` — which modes run, what the writer reads, what changes when the documents exist (orchestrator steps 1–2, Step 1b).
 - `references/nfr-decisions.md` — the security sub-items; «Решения по NFR» (foundation §1).
 - `references/writing.md` — how every document reads: short cells, lists, one home per fact; `doc-versioning/scripts/facts_check.py` proves a rewrite kept its facts; why this shape.
-- `references/stack-proposal.md` — constraints, cards, chat prompt, after the pick (Step 2b).
+- `references/stack-proposal.md` — what is offered and by which signs, the question, a stack outside the list, after the pick (Step 2b).
 - `references/rich-entities.md` — entity vs ORM model, invariants, value objects, when anemic is fine (mode `domain`).
 - `references/use-cases-and-boundaries.md` — why use cases orchestrate, queries, side effects, typed boundaries, layer roster (mode `scenarios`; foundation §3).
 - `references/layers-and-dependency-rule.md` — four layers, placement, composition-root wiring per framework (foundation §4 Сборка).

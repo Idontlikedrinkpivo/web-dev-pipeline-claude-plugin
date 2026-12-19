@@ -177,7 +177,7 @@ themselves are in git (`pipeline/references/service-version.md` → The iteratio
 
 `docker-compose.yml` whenever the system stores data (a schema exists): a
 database service of the DBMS and major `schema.md` «Решения по базе» names
-— PostgreSQL or MySQL, the image at that major — and nothing else unless
+— the image at that major — and nothing else unless
 §1 Стек / §5 «Локальный запуск» named it,
 documented port, its non-secret values in `environment:`; secrets and per-machine values in a gitignored
 `.env.dev.local`, read via `env_file` (the file `deploy-topology` keeps when

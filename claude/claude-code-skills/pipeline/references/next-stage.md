@@ -30,9 +30,14 @@ in a redesign); a register holding only the Figma link means nothing is
 drawn, and the mockups are offered — once they fell out of the offer after
 the SRS that way, and the user saw only the schema (live run 2026-11-19). A
 nested session opened ahead and waiting for «начинай» is still offered,
-with its title, so the answer starts that session rather than a new one. The script does not know which stages
+with its title, so the answer starts that session rather than a new one. The script does not know every stage
 the product has: drop a stage the project skips — no storage, no schema; no
-HTTP, no API; no screens, no design branch — and say which and why.
+HTTP, no API; no screens, no design branch — and say which and why. Of the
+screens it knows what the project recorded: the SRS's browsers row «Не
+применимо — нет веб-интерфейса» takes the design branch out, and browsers named there keep it; with no trace
+either way the line of the mockups says to look into the SRS, so look there
+before offering them — once a system whose SRS said it had no screens was
+asked «архитектуру или макеты?» (eval run 2026-12-19).
 
 The block also holds stages back by the order the user chose
 (`references/branch-order.md`): with «сначала экраны» the backend's stages

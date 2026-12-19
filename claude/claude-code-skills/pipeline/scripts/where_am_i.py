@@ -414,7 +414,19 @@ def transitions_line(doc: Path, version: str | None, nested: bool = False) -> st
                                "ревью (pipeline → references/gates.md → What is always asked)"
                                if way == WAYS["forks"] else "") if way in WAYS.values() else
         "как спрашивать, не выбрано — выбор предложить в первом же таком вопросе (pipeline → references/transition-texts.md → "
-        "How transitions are asked)")
+        "How transitions are asked)") + stack_line(doc, nested)
+
+
+def stack_line(doc: Path, nested: bool) -> str:
+    """A new project's architecture begins with the stack question in place of the transition, whichever way transitions are
+    asked (clean-architecture-design → references/stack-proposal.md); said only while there is an SRS and no architecture."""
+    if not (doc / "requirements/srs/srs.md").is_file() or (doc / "architecture/architecture.md").is_file():
+        return ""
+    return (". Архитектура нового проекта: " +
+            ("о переходе к ней спрашивает её собственная сессия — вопросом о стеке или, когда стек уже назван, обычным; "
+             "закрывающая сессия говорит только строку" if nested else
+             "пока стек никто не назвал, вместо вопроса «Проектируем архитектуру?» — вопрос о стеке") +
+            " (pipeline → references/transition-texts.md → Design)")
 
 
 def declined(doc: Path, version: str | None) -> dict:
@@ -587,6 +599,20 @@ def session_rows(folder: Path | None, states: tuple = ("идёт", "переда
     return out
 
 
+BROWSERS = re.compile(r"^\s*\|.*Поддерживаемые браузеры.*", re.I | re.M)   # the SRS row every product gets since 1.2.289
+NO_WEB = re.compile(r"Не применимо.*нет веб-интерфейса", re.I)
+
+
+def screens(doc: Path, have: set, asked: str, design: str, rows: dict) -> bool | None:
+    """Whether the product has screens, from what the project already records: True — a trace of the design branch (a
+    register, a spec, a case, a session, the answer about the order or the design) or browsers named in the SRS; False — the SRS's browsers row says
+    «Не применимо — нет веб-интерфейса» (srs-writer → references/srs-template.md, §4); None — nothing says, the reader looks."""
+    if have & {7, 8, 9} or asked or design or rows.keys() & {7, 8, 9} or any(doc.glob("ui/**/frames-register.md")):
+        return True
+    said = [r for p in sorted((doc / "requirements/srs").rglob("*.md")) for r in BROWSERS.findall(read(p))]
+    return not all(NO_WEB.search(r) for r in said) if said else None
+
+
 def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
     """Stages 3–10 by readiness — the input of pipeline → What to offer at a close: a stage is done when its document
     is on the branch and its stage is closed («этап не закрыт» is not done); it can start when every input it needs
@@ -635,6 +661,12 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     if asked and 7 in done and not checked_ok:
         hold[8].append("сверка экранов со спецификацией")
 
+    shown = screens(doc, have, asked, design, {**busy, **opened})
+    if shown is False:
+        done |= {7, 8, 9}
+    look = {7: " — только если у системы есть экраны: это сказано в SRS, проверить там; экранов нет — этапа нет, не предлагать его, "
+               "и развилки с этапами дизайна тогда нет", 8: " — только если есть экраны", 9: " — только если есть экраны"
+            } if shown is None else {}
     can, wait = [], []
     for n in range(3, 11):
         if n in done or n in busy or n in open_stages:
@@ -642,14 +674,19 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         word, skill = STAGE_NAMES[n]
         missing = [m for m in NEEDS[n] if m not in done]
         if missing or hold[n]:
-            wait.append(f"{word} ({skill}) — нет: " + ", ".join([name(m) for m in missing] + hold[n]))
+            wait.append(f"{word} ({skill}) — нет: " + ", ".join(
+                [name(m) + (" (если есть экраны)" if n == 10 and m in look else "") for m in missing] + hold[n]) + look.get(n, ""))
         else:
             can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(STAGE_NAMES[m][0] for m in NEEDS[n])
-                       + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else ""))
+                       + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else "") + look.get(n, ""))
     lines = ["Готовность этапов (сделан = документ на ветке и этап закрыт; этап, которого у продукта нет — без "
              "хранилища, без HTTP, без экранов, — пропускается):"]
     lines += [f"  можно начать сейчас: {c}" for c in can] or ["  можно начать сейчас: ничего"]
     lines += [f"  ждёт входов: {w}" for w in wait]
+    if shown is False:
+        lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
+                     "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
+                     "добавляет экран — тогда исправить строку о браузерах)")
     lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" for n, (t, st) in sorted(busy.items())]
     lines += [f"  не закрыт здесь: {STAGE_NAMES[n][0]} — дописать и закрыть этап" for n in sorted(open_stages)
               if n in STAGE_NAMES and n not in busy]

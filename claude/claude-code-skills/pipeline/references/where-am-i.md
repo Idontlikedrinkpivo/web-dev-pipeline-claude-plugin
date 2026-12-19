@@ -99,7 +99,8 @@ project's root and answer from its output. It prints, in this order:
    on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
    they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
-   the product does not have (no storage, no HTTP, no screens) is dropped by the reader, the script cannot tell.
+   the product does not have (no storage, no HTTP) is dropped by the reader, the script cannot tell; of the screens it tells what the SRS's
+   browsers row or a trace of the design branch records, else its line sends the reader to the SRS (`references/next-stage.md`).
 9. **Open points in order** — the list the answer is built from.
 
 ## The answer

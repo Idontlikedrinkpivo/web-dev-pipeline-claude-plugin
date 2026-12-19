@@ -47,7 +47,7 @@ noise:
 
 React + Vite and Next.js are the pipeline's two frontend stacks: together they cover client apps behind a login and
 public, SEO-facing sites, and the Figma frames are drawn in the shadcn/ui style both profiles build with. A new project
-picks one of them; another framework appears only when an existing repo already uses it, and then this file alone
+picks one of them; another framework appears only when an existing repo already uses it or the user or the SRS named it, and then this file alone
 applies.
 
 A profile's library choices are marked «по умолчанию, можно поменять»: a library already in `package.json` or named in

@@ -259,7 +259,8 @@ session not to repeat it; what it asked in its own window, the parent does not r
 - **The iteration's close** (`SKILL.md` → End of the pipeline: the last stamp, the site, the summary, the tag,
   `reflect`, the closing lines, the cleanup question) is the last row, «<version> · закрытие». After it, archive the
   rows left unused, report the iteration closed, and open the next iteration when the user asks — the parent's
-  context is small enough to carry several. Before the user leaves the work to run alone, collect the standing answers
+  context is small enough to carry several. A chain running without the user ends here too, with the line «Итерация …
+  закрыта. Чтобы начать …, напишите «продолжим»…» (`references/unattended.md` → Parent and nested sessions). Before the user leaves the work to run alone, collect the standing answers
   (`references/unattended.md`).
 - **Before saying anything about a nested session's state**, check it (its status, the progress file, `resume.md`,
   git, `subsessions.py show`) — never from memory.

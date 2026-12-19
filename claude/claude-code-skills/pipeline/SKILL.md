@@ -338,6 +338,9 @@ asked**: a full one has about ten questions with nothing to choose. Read it at e
 - **Не выбрано** — the first question with nothing to choose carries the choice (`references/transition-texts.md` → How
   transitions are asked; a change of mind is there too).
 
+With either answer, a new project's architecture starts with the stack question in place of the transition
+(`references/transition-texts.md` → Design).
+
 One transition per question, its text taken from
 `references/transition-texts.md` as it stands: the question in bold,
 options that read as the person's own reply, `Плюсы:` / `Минусы:` only

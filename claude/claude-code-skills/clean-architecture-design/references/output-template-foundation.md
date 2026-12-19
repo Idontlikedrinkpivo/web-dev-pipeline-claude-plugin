@@ -153,7 +153,7 @@ scenarios/<area>/<group>.md`. Один артефакт на файл.
 
 The last §1 table: Решение · Выбрано · Вместо · Почему. Row 1 is always
 `Уровень` (name the Full trigger when one fired); row 2 is `Стек`,
-«Вместо» naming the cards not picked, «Почему» saying who picked it and
+«Вместо» naming the options not picked, «Почему» saying who picked it and
 citing §1 «Стек» — the reasons live in its «Почему эта» column only.
 Add a row only for a choice with a named alternative — DTO vs entity (its proof stays a «Проверки границ»
 row in the domain model), outbox vs in-request (the transaction model),

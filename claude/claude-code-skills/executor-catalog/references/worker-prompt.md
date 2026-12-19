@@ -92,7 +92,7 @@ STACK SKILLS    before you write any code, read each SKILL.md's
    plus any skill the user attached; for a frontend unit, also the
    `frontend` SKILL.md, its one stack profile and the
    `web-design-guidelines` SKILL.md;
-   or: none — no stack skill for <stack>>
+   or: none — no stack skill for <stack>; say so in the report>
 
 CURRENT LIB DOCS
   <Context7 excerpts for the library APIs this unit calls, with library

@@ -121,8 +121,10 @@ READ FROM DISK  <repo-relative paths, every part of each document — read them
 
 ANSWERS         <pasted — the only text here: each answer the user gave in
                 this session that the stage asks for before dispatch, one
-                line with its question. db-schema-design: the DBMS and its
-                major version, a field's classification (§6), how an
+                line with its question. db-schema-design: the major version
+                of PostgreSQL, or the other DBMS with who named it and
+                «правил плагина для неё нет» (both go into the first line
+                of «Решения по базе»), a field's classification (§6), how an
                 existing database is documented. openapi-spec-generator:
                 the auth scheme, the status of an exception the SRS left
                 open, whether anyone outside the project calls the API.

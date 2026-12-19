@@ -35,7 +35,7 @@ Use a text as it stands; fill only the facts in `<…>` and the counts.
    question per message, no question card, no answer is not an answer, the
    user's own text is an answer.
 
-The section «A small change, a new product, no work under way» is the exception to this shape: it starts work rather than
+The stack question has its own form (Design, below). The section «A small change, a new product, no work under way» is the exception to this shape: it starts work rather than
 passes from one stage to the next, so its questions keep the title and the closing line of `question-format.md`, and say
 in a short paragraph what was found — the person has not seen it yet.
 
@@ -318,6 +318,24 @@ When only the architecture can start (no screens, or they are not ready):
   A. Да.
   B. Остановиться.
 ```
+
+**A new project whose stack nobody named yet** gets the stack question instead, whichever way transitions are asked: the
+stage begins with it, and its answer is the yes (`clean-architecture-design` → `references/stack-proposal.md` → Asking, the
+text too). Asked one after the other, the first of the two would find out nothing. The review of the stage that closes still
+comes first; after «Что делаем дальше: архитектуру или ТЗ на экраны?» the stack question is simply the architecture's
+first.
+
+Under a parent session the architecture's session asks, because only it knows whether the stack is settled: the user may
+have named it in a chat the closing session never saw. So for a new project:
+
+- **the session that closes** asks nothing about the transition and says one line, with either choice, promising no more
+  than it knows: «API готов. Дальше — архитектура, в сессии «1.0.0 · 05 архитектура»: если стек ещё не назван, там спрошу,
+  на чём писать систему. Остановить можно в любой момент: напишите «стоп» в той сессии.» A stack the user named in its own
+  chat it leaves in a file, as any decision before a close: a row «Решить при: архитектура» in its `open-questions.md`
+  with their words;
+- **the architecture's session**, on «начинай»: the stack is open — the stack question; it is a fact — nobody has said yes to
+  this stage yet, so with «на каждом этапе» it asks «Проектируем архитектуру?» itself, and with «только на развилках и
+  остановках» it starts.
 
 ```text
 **Отдать архитектуру на ревью?**

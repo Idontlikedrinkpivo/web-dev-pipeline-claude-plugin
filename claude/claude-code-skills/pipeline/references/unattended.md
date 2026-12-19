@@ -37,7 +37,8 @@ one sanctioned exception, a list the user answers once.
   the user, and before saying anything about the chain, it checks the child's state —
   its task status, or `documentation/plans/<version>/summary.md` (the close) and
   `resume.md` (a stop) — and starts the next iteration as soon as the previous one is
-  closed, without waiting to be asked. «Ещё идёт» is said only after that check.
+  closed, without waiting to be asked. «Ещё идёт» is said only after that check. A parent session is the exception:
+  it cannot open the next iteration's sessions without the user's word (the next section).
 
 ## Parent and nested sessions
 

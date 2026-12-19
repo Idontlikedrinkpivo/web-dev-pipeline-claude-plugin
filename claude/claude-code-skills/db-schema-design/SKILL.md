@@ -1,8 +1,8 @@
 ---
 name: db-schema-design
 description: >-
-  Designs the relational schema from the SRS: DBMS, tables, keys, indexes, migrations, ER diagram. Use for «схема БД»,
-  «спроектируй базу», «какие таблицы нужны», «Postgres или MySQL». Not API or entities.
+  Designs the PostgreSQL schema from the SRS: tables, keys, indexes, migrations, ER diagram. Use for «схема БД»,
+  «спроектируй базу», «какие таблицы нужны». Not API or entities.
 ---
 
 # Database Schema Design
@@ -30,11 +30,12 @@ defect or a check's lines (step 4).
    missing SRS (`upgrade-docs/references/as-is.md`).
 2. When a schema document already exists, read `doc-versioning`.
    The writer runs as a subagent and cannot ask the user. Before dispatch,
-   settle what only the user can: the DBMS and its major version when no
-   file states them (a manifest or compose in the repo, the SRS, an
-   existing `schema.md`) — this stage owns that decision, and the
-   architecture takes it from here — and the classification of a field
-   that looks sensitive when the SRS does not say (§6). One question per
+   settle what only the user can: the major version of PostgreSQL when no
+   file states it (a manifest or compose in the repo, the SRS, an existing
+   `schema.md`), and the classification of a field that looks sensitive when
+   the SRS does not say (§6). Which DBMS is not asked: it is PostgreSQL, unless the repo already runs another or the
+   user or the SRS named one — a newly named one gets one line of warning
+   here, and «Решения по базе» says so (`clean-architecture-design/references/stack-proposal.md` → A stack outside the list). One question per
    message (`pipeline/references/question-format.md`); each answer goes
    into the packet's ANSWERS. On an increment, fill POPULATED for every
    existing table the slice changes: `rows: yes` when the migration that
@@ -75,7 +76,7 @@ defect or a check's lines (step 4).
    same row; any other `BLOCKED` / `HARDER_THAN_EXPECTED` escalates one
    design row (`executor-catalog` → Escalation); every round goes on while
    it makes progress (`pipeline` → `references/convergence.md`).
-5. Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
+5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
    names them). Close the stage by asking, per `pipeline` → "Asking before a
    transition". First ask about `doc-review`. Run: run it; it returns
    without asking the next stage. Skip: name it in the report. Stop:
@@ -96,9 +97,7 @@ one correction dispatch, then the report; do not type the correction, and
 do not paste the finished schema into its prompt.
 
 Translate the SRS into a concrete relational schema, one slice at a
-time (Context Required). ORM-agnostic, PostgreSQL-flavored SQL (principles apply to
-MySQL/MariaDB). Table and column `Note` / `COMMENT ON` text is Russian.
-Do not translate identifiers.
+time (Context Required). ORM-agnostic PostgreSQL SQL (the dialect of another DBMS only when ANSWERS or a file names it). Table and column `Note` / `COMMENT ON` text is Russian. Do not translate identifiers.
 
 If the SRS you were handed has no actors, use cases, or rules for this
 slice, write nothing: return `STATUS BLOCKED` with the blocker "SRS
@@ -120,7 +119,7 @@ rows, not a day-one decision); diagnosing slow queries on a live database
 | Entities, stored state, and the rules that must survive a restart | SRS actors, use cases, business rules |
 | What a use case accepts and returns, and whether a value may be absent, when that data is stored | SRS, that use case |
 | Which reads the use cases name | SRS |
-| DBMS and its major version (PostgreSQL 18, MySQL 8.4) | A file the packet names, or the answer in ANSWERS. Recorded once, in «Решения по базе» (Output) |
+| The major version of PostgreSQL (or the DBMS a file or ANSWERS names, with its major) | A file the packet names, or the answer in ANSWERS. Recorded once, in «Решения по базе» (Output) |
 | PII / credential / secret classification, if any (§6) | SRS Security NFR rows, or the answer in ANSWERS |
 | Whether an existing table already holds rows | POPULATED — it picks the safe migration sequence |
 

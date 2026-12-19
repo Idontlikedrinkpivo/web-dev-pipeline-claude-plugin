@@ -266,7 +266,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
 - Tests run from the host (`make test`, CI) use the migrate account's URL —
   they create and truncate data; only the `backend` container uses the
   rows-only one.
-- MySQL: the same two accounts — `GRANT ALL ON <db>.*` for the migrate one,
+- A project that already runs on MySQL: the same two accounts — `GRANT ALL ON <db>.*` for the migrate one,
   `GRANT SELECT, INSERT, UPDATE, DELETE ON <db>.*` for the backend one.
 
 ## `docker-compose.dev.yml`
