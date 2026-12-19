@@ -9,30 +9,14 @@ run moving, is for every long run, with the user away or not.
 
 ## Before the first iteration: the standing answers
 
-One message, before anything starts, with every question the chain will meet and a
-default for each, so the user answers once:
+One message, before anything starts, with every question the chain will meet and a default for each, so the user answers
+once. The questions are the last column of the table in `references/gates.md` → What is always asked: one item for each row
+that can come up in these iterations. There is no second list here — a question that only one of the two named was once
+either asked of nobody or stopped a chain at night.
 
-- **Behaviour questions from reviews** (a `STOP` on a design gap, a finding against a
-  settled decision): stop that iteration and go on with the next one / take the
-  recommended option and record it as a changed decision / stop the whole chain.
-- **Technical details no document settles** (invisible in the product): take the
-  recommended option and list them at the close / ask, the branch waits. The first
-  is recorded with `subsessions.py … technical self "<слова>"`.
-- **The gates** each iteration offers: which run without asking (`doc-review`,
-  `plan-review`, `docs-consistency` are recommended), which are skipped.
-- **The security audit** and **the UI-test run** at each iteration's end: run / skip /
-  only at the last iteration. The audit's live check (Shannon, `security-audit` →
-  `references/live-pentest.md`): skip / run when it is set up — skip when not asked, it spends
-  the user's own model budget.
-- **Small defects the UI run finds**: as hotfixes / through the fix plan — the plan when not asked (`work` →
-  `references/chat-change.md` → Rows of an acceptance report).
-- **The e2e scope**: the whole suite / the areas the iteration touched.
-- **Where the next iteration starts**: on top of the closed one's branch (`open_iteration.py <version> --base
-  iteration/<closed version>`), so the chain goes on / wait until the user merges it into `main`. The merge and the
-  tag's push stay the user's, who reviews first; the branch itself the plugin sends (`SKILL.md` → Commit each document).
-- **Dependency updates** a stage proposes: take patch and minor / ask later.
-- **Stop conditions**: what stops the whole chain — a P0 security finding, data loss
-  on a stand, a red suite after its fix rounds, a cost or time limit the user names.
+The transitions with nothing to choose are not asked of them: say in the message «Где выбирать не из чего, этапы пойдут друг за
+другом без вопросов», and record `subsessions.py <project> <version> transitions forks` for each iteration of the chain as it
+opens — a stage left on «на каждом этапе» would wait for a «да» until morning.
 
 Record the answers in the project's memory (the project's `CLAUDE.md` section or
 the session's notes the project uses) and paste them into the packet or the first
@@ -60,6 +44,14 @@ one sanctioned exception, a list the user answers once.
 The chain runs through a parent session that opens each stage in a nested session —
 `references/parent-session.md`. Without the user, a nested session's question goes to the parent as «ВОПРОС · …»:
 the standing answers settle it, or that branch waits and the rest goes on.
+
+**The next iteration's sessions wait for the user.** The app opens a session only in a turn the user began, and an answer given
+in advance is no such turn: it settles the list of stages, for this iteration and the next ones, not the opening. So the
+sessions of the first iteration are opened before the user leaves. When the next one is due and they have not written since,
+the parent opens nothing and looks for no way around: it reports the closed iteration and ends with «Итерация <version>
+закрыта. Чтобы начать <next version>, напишите «продолжим»: открыть сессии без вашего сообщения приложение не даёт.» On that word
+it opens them by the list already agreed, with no new question. Tell the user this before they leave, in the message with the
+answers: a chain led by a parent session goes by itself only to the close of one iteration.
 
 ## Keeping the run moving
 

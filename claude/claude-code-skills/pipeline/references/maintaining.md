@@ -26,6 +26,8 @@ first time the order changes.
 - **A new gate is a cost decision.** Say what it costs per run in the same
   sentence you add it, the way the `doc-review` note in "Asking before a
   transition" does.
+- **A new question at a close** says whether there is something to choose: a text with only «Да» and «Остановиться» is not
+  asked of a user who chose questions at forks and stops only, any other gets a row in `gates.md` → What is always asked.
 - **Retiring a stage** — remove its row and re-point the neighbours' `Then
   offer` cells in the same edit, otherwise the chain has a hole that reads
   as a dead end.

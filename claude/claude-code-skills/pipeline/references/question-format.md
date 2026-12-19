@@ -88,10 +88,11 @@ The question).
   every answer; a question that depends on an unanswered one waits. A
   stage's set of questions — the ones addressed to it, a writer's BLOCKED,
   findings the user must rule on — is still one per message, with no
-  «принимаю всё» shortcut. The
-  one exception: before work the user leaves to run without them (several
+  «принимаю всё» shortcut. Two
+  exceptions, both at a start: before work the user leaves to run without them (several
   iterations in a row), the standing answers come as one list
-  (`references/unattended.md`).
+  (`references/unattended.md`); and the question about an iteration's sessions also carries how transitions are
+  asked (`references/transition-texts.md` → How transitions are asked), so that a choice made to have fewer questions does not add one.
 - No question card: `AskUserQuestion`, `AskQuestion`, `request_user_input`,
   `ask_question`, `ask_user` and any other picker are not used. A turn
   that opens one is a failed question, even with the chat block in the

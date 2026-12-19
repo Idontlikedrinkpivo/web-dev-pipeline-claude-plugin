@@ -43,7 +43,8 @@ product pass different parts of this chain. The table, and the one question that
 
 ## Two kinds of transition
 
-The distinction is load-bearing. Outside `work`, both kinds are questions.
+The distinction is load-bearing. Outside `work`, both kinds are questions — in an iteration whose user asked for questions
+only at forks and stops, one with nothing to choose goes on without it ("Asking before a transition").
 Inside `work`, the reviews in the Gates cell stay automatic.
 
 | Kind | Meaning |
@@ -89,7 +90,7 @@ once (`references/branch-order.md`). They meet before the plan.
 | 4 | API contract | `openapi-spec-generator` | `doc-review` | `clean-architecture-design` |
 | 5 | Architecture — foundation, domain model, scenarios by area | `clean-architecture-design` | `doc-review` on each document written | `repo-scaffold` |
 | 6 | Repository skeleton | `repo-scaffold` | none — also writes `documentation/project-map/project-map.md` | the meeting point — see "Two branches" |
-| 7 | Mockups | `ui-design` | the user's look at the frames, then the screens checked against the SRS (`docs-consistency`, early mode) — both asked; neither is `grill-me` or `doc-review` | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed — in the screens-first order it starts here —, nothing while the other session runs it); after a restyle of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the changed screens' specs and cases, then back to where the iteration stood |
+| 7 | Mockups | `ui-design` | the user's look at the frames, then the screens checked against the SRS (`docs-consistency`, early mode) — the look is always asked, the check as the iteration's transitions are ("Asking before a transition"); neither is `grill-me` or `doc-review` | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed — in the screens-first order it starts here —, nothing while the other session runs it); after a restyle of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the changed screens' specs and cases, then back to where the iteration stood |
 | 8 | Screen specs (ТЗ на экран) | `screen-spec` | `doc-review` | `ui-test-cases` (write) |
 | 9 | UI test cases | `ui-test-cases` — mode write | two scripts at its close (`check_trace.py`, `check_coverage.py`), then `doc-review` | the meeting point — see "Two branches" |
 | 10 | Document set check | `docs-consistency` | none — it is the check | `plan` |
@@ -202,7 +203,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
      document that differs from its last stamped state (`doc-versioning` → `references/version-birth.md`,
      the iteration's close) — nothing differs, nothing is committed.
 2. **The site.** Rebuild the documentation site (`docs-site`) and commit it when it changed.
-3. **The summary** — `references/summary.md`, committed like the iteration's other reports.
+3. **The summary** — `references/summary.md`: its shape, where each number comes from, the two tables the user fills;
+   committed like the iteration's other reports.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
    took a scope: **the full set once** on the final code — the cases outside the last run (`ui-test-cases` →
    Mode run → Scope, `--rest`), the same runner, its own section «Полный набор перед меткой» in `test-run.md`.
@@ -239,11 +241,6 @@ stage that ran last hands over to this section; it does not end the sitting itse
    stand (its data stays; `references/closing-cleanup.md` → First) — before the question, whatever its answer.
    With nothing to remove there is no question, and the closing lines end the message.
 
-### The summary
-
-Its shape, where each number comes from, and the two tables the user fills:
-`references/summary.md`.
-
 ## Where am I
 
 When asked «где я», «что дальше» or «на чём остановились» with no stage just
@@ -269,7 +266,9 @@ Stage 1 (`brainstorm`) has no `version`; a rewritten business-requirements
 draft is not a cascade — offer `srs-writer` when the user wants the
 contract updated.
 
-Read that verdict and offer only the stages it named:
+Read that verdict and offer only the stages it named. Under a parent session the sessions follow it too: an increment opens
+with its requirements alone, and the rest of the list is asked once the SRS has named what it touches
+(`references/parent-session.md` → An increment).
 
 | Changed | Names |
 |---|---|
@@ -328,8 +327,18 @@ the site, the summary, the tag, `reflect`. The summary's «Малая итера
 
 ## Asking before a transition
 
-This is the only way a stage outside `work` starts its gate or the next
-stage. One transition per question, its text taken from
+This is how a stage outside `work` starts its gate or the next stage. **The user chooses once per iteration how they are
+asked**: a full one has about ten questions with nothing to choose. Read it at every close, as it can change:
+`python3 "${CLAUDE_SKILL_DIR}/scripts/subsessions.py" . <version> transitions` (`scripts/where_am_i.py` prints it too).
+
+- **На каждом этапе** — every gate and offer is a question.
+- **Только на развилках и остановках** — a transition whose text has only «Да» and «Остановиться» is not asked: write the user
+  the line that command prints for it, then start the stage. Every other question is asked as ever, a document's review
+  among them (`references/gates.md` → What is always asked).
+- **Не выбрано** — the first question with nothing to choose carries the choice (`references/transition-texts.md` → How
+  transitions are asked; a change of mind is there too).
+
+One transition per question, its text taken from
 `references/transition-texts.md` as it stands: the question in bold,
 options that read as the person's own reply, `Плюсы:` / `Минусы:` only
 where there is one, «Остановиться» last, stages named in words — no stage
@@ -348,13 +357,9 @@ text needs one more line).
 
 ### What to offer at a close
 
-The table's "Then offer" cell is the default order; the offer comes from
-readiness — `references/next-stage.md`: `scripts/where_am_i.py` prints
-«Готовность этапов», and the close offers every stage that can start now
-(its inputs on the branch and closed), together when several are — after
-the API the architecture and the screen specs; names, never offers, a stage
-a nested session holds; names what a waiting stage waits for; and, when
-nothing can start here, says so and ends the sitting.
+The table's "Then offer" cell is the default order; what is offered comes from readiness: the block «Готовность этапов» of
+`scripts/where_am_i.py`, read by `references/next-stage.md` — every stage that can start now, together when several can;
+what another session holds or what still waits is named, not offered.
 
 ### Commit each document
 
@@ -421,31 +426,16 @@ for it themselves, run it and remove its line. The close copies the reasons into
 The words of each option are in
 `references/transition-texts.md`; the letters never move.
 
-The first option runs that skill now and follows it. When it returns, ask
+The first option runs that skill now and follows it. When it returns, go to
 the next unrun transition in the row: the next gate, then the offer. A
-skip on a gate records it (see "Two kinds of transition") and asks the
-next transition in the same way. «Остановиться» stops the sitting. A
+skip on a gate records it (see "Two kinds of transition") and goes to the
+next transition the same way. «Остановиться» stops the sitting. A
 message that answers neither is not a choice
-(`references/question-format.md` → Answers). Do not start a skill the user
-did not pick. Do not ask the following transition in the same turn as the
-one just answered, except after a skip, where the next question is the
-answer.
+(`references/question-format.md` → Answers). Start no skill the user
+did not pick, here or by the iteration's choice. Do not ask the following transition in the
+turn of the one just answered, except after a skip.
 
 No menu of every remaining stage; "ok" on a summary is not a yes.
-
-Example — the SRS was just written and its grill closed; the next unrun
-transition in row 2 is `doc-review`:
-
-```text
-**Отдать спецификацию на ревью?**
-
-  A. Да. Пусть ИИ-проверяющие найдут противоречия и неясные места.
-     Плюсы: ошибки найдутся до того, как по спецификации начнётся работа.
-     Минусы: займёт время и потратит часть лимита.
-  B. Нет, идём дальше.
-     Минусы: ошибки перейдут в экраны и код.
-  C. Остановиться.
-```
 
 When a gate produced findings the user chose not to apply, say which gate
 and what is outstanding in the next question's chat block. User-deferred

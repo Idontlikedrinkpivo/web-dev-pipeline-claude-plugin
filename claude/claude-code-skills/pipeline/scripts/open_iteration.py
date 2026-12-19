@@ -15,7 +15,8 @@ What it does, in order (pipeline → references/service-version.md):
 3. Creates documentation/plans/<version>/; keeps in .gitignore the lines for this machine's files there (session
    ids, progress pages, screenshots — the folder itself is in git: pipeline → references/service-version.md → The
    iteration's files in git); a project that ignored the folder whole gets the old line replaced and the folder's
-   files committed. That commit is made alone on the iteration branch when nothing else is staged.
+   files committed. That commit is made alone on the iteration branch when nothing else is staged. How the user
+   wants the transitions asked, recorded before the branch existed, is committed here too (subsessions.py transitions).
 4. Prints what the opening stage says next: who runs the design (products with screens, asked once —
    pipeline → references/design-owner.md) and the plugin's code changes still pending (upgrade-code).
 
@@ -274,6 +275,10 @@ def main() -> None:
 
     folder.mkdir(parents=True, exist_ok=True)
     commit_gitignore(root, gitignore(root), notes)
+    import subsessions   # beside this script
+    said = subsessions.commit_transitions(root, version)
+    if said:
+        notes.append(said)
 
     print(f"Iteration {version}: branch {branch}, folder documentation/plans/{version}/"
           + (" (another open iteration: " + ", ".join(others) + ")" if others else ""))

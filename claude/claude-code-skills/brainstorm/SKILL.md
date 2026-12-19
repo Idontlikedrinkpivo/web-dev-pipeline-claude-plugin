@@ -330,7 +330,7 @@ A paused run that never reached a document skips this gate: there is nothing set
 
 Once the business requirements document is written and its grill question has been answered (or the run ends without a document — brief alignment only), display a closing summary.
 
-After the grill ran, the summary includes what it changed; after a skip, it says the grill did not run. Then read `pipeline` and ask about the stage its table names after this one, per "Asking before a transition". A run with no document to grill asks about that stage the same way. Do not list every remaining stage, do not skip past it (Core Principles 4), and do not start the next stage without a yes.
+After the grill ran, the summary includes what it changed; after a skip, it says the grill did not run. Then read `pipeline` and ask about the stage its table names after this one, per "Asking before a transition". A run with no document to grill asks about that stage the same way. Do not list every remaining stage, do not skip past it (Core Principles 4), and start it only on a yes — to this question, or to questions only at forks and stops for the whole iteration, which that section reads.
 
 Use absolute paths for chat-output file references — relative paths are not auto-linked as clickable in most terminals.
 

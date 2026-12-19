@@ -189,8 +189,8 @@ def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
                 units.add(int(k[1:]))
         if not good and not fixed:
             files = git(cwd, "show", "--name-only", "--format=", sha).splitlines()
-            if files and all(f.startswith("documentation/plans/") for f in files):
-                continue   # the iteration's reports commit («chore: отчёты итерации») — no unit of the run
+            if files and all(f.startswith("documentation/plans/") or f == "documentation/.dev-pipeline.json" for f in files):
+                continue   # the iteration's reports, or the user's answers kept for it (how transitions are asked) — no unit of the run
             if not files and sha in merges:
                 brought = git(cwd, "log", "--no-merges", "--format=%B%x1e", f"{sha}^1..{sha}").split("\x1e")
                 if all(re.search(r"^Plan-Unit:\s*fix/\S+\s*$", b, re.M) for b in brought if b.strip()):

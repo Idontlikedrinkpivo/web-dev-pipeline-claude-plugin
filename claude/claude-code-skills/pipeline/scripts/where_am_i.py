@@ -6,7 +6,8 @@ Prints, in Russian: the branch; the open iteration(s) — two open ones end in a
 a resume note left by a stopped run (read it first); progress files with unfinished rows; each pipeline document
 with its version, gates and pins (stale when a «ломает» row came after the pin); the plan's review, the
 document-set check, the UI run and the audit with their verdicts; the order chosen after the SRS and the screens'
-check against the requirements (references/branch-order.md, docs-consistency → Early mode); the open questions of every document by addressee
+check against the requirements (references/branch-order.md, docs-consistency → Early mode); how the user wants the
+transitions between the stages asked (SKILL.md → Asking before a transition); the open questions of every document by addressee
 (doc-versioning/scripts/open_questions.py --pending), each addressee stage still ahead an open point next to that
 stage's own; the readiness of stages 3–10 — which can start now (their inputs on the branch and closed), which wait
 for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
@@ -379,17 +380,41 @@ def plan_state(folder: Path) -> list:
     return out, opens
 
 
-def order(doc: Path, version: str | None) -> str:
-    """The answer to the order question for this iteration (pipeline → references/branch-order.md): the text after
-    «<version> · » of "order" in documentation/.dev-pipeline.json, "" when the line is absent or of another version —
-    an iteration opened before the rule, or one with no screens to draw, is held back by nothing."""
+def answer(doc: Path, key: str, version: str | None) -> str:
+    """An answer the user gave for this iteration only: the text after «<version> · » of that key in
+    documentation/.dev-pipeline.json, "" when the line is absent, broken or of another version."""
     try:
         import json as _json
-        value = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get("order", ""))
-    except ValueError:
+        value = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get(key, ""))
+    except (ValueError, AttributeError):
         return ""
     head, _, tail = value.partition("·")
     return tail.strip().lower() if version and head.strip() == version else ""
+
+
+def order(doc: Path, version: str | None) -> str:
+    """The answer to the order question (pipeline → references/branch-order.md); with none — an iteration opened before
+    the rule, or one with no screens to draw — nothing is held back."""
+    return answer(doc, "order", version)
+
+
+WAYS = {"each": "на каждом этапе", "forks": "только на развилках и остановках"}
+
+
+def transitions_line(doc: Path, version: str | None, nested: bool = False) -> str:
+    """How the transitions are asked in this iteration, and what that means at a close (pipeline → SKILL.md → Asking
+    before a transition). Never chosen is a state of its own: neither way is assumed for the user. The line to write
+    instead of a question is printed here because a session reads this output at every close, the texts' file not always."""
+    way = answer(doc, "transitions", version)
+    line = ("«<Что готово>. Дальше — <этап>, в сессии «<название>». Остановить можно в любой момент: напишите «стоп» в той сессии.»"
+            if nested else "«<Что готово>, перехожу к <этап>. Остановить можно в любой момент: напишите «стоп».» — и начать его (в подсессии — строка из whoami, следующий этап здесь не начинать)")
+    return "Переходы между этапами: " + (
+        f"спрашивать {way}" + (f" — вопрос, где ответы только «Да» и «Остановиться», не задавать: написать пользователю {line}. "
+                               "Остальное спрашивать всегда, ревью документа тоже: отказ от ревью — только слова пользователя о самом "
+                               "ревью (pipeline → references/gates.md → What is always asked)"
+                               if way == WAYS["forks"] else "") if way in WAYS.values() else
+        "как спрашивать, не выбрано — выбор предложить в первом же таком вопросе (pipeline → references/transition-texts.md → "
+        "How transitions are asked)")
 
 
 def declined(doc: Path, version: str | None) -> dict:
@@ -871,6 +896,7 @@ def main() -> None:
               "этапы видны выше по документам; родительская сессия "
               "составит его сама (subsessions.py … plan <оставшиеся>; правка закрытого этапа — add <этап>)")
     if it_version:
+        print(transitions_line(doc, it_version))
         for line in readiness(root, docs, folder, open_stages, it_version):
             print(line)
 

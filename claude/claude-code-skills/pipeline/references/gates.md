@@ -1,7 +1,8 @@
 # Where each gate comes from, and why it is there
 
 Read before asking a gate question: why each gate sits on its stage and what
-the question says about its cost.
+the question says about its cost. The last section, What is always asked, is read at a close in an iteration whose user
+chose questions only at forks and stops, and before work that goes on without the user.
 
 **`grill-me` is an exit gate, and only on stages 1 and 2.** The document is
 written first. A written use case with flows and acceptance criteria is far
@@ -57,3 +58,34 @@ whether a grade is calibrated, whether every invariant and acceptance
 criterion is covered by some unit. `doc-review` has no persona for any of
 that, and its classifier has no type for a plan.
 
+## What is always asked
+
+The user may choose to be asked about transitions only at forks and stops (`SKILL.md` → Asking before a transition). What
+that leaves out is narrow: a transition whose text has only «Да» and «Остановиться». There is one way on, so the question finds
+out nothing, and «стоп» works at any moment. **Any other answer makes it a question**, because then a path, a price or a
+risk is being chosen, and that is the user's. A question this table does not name is judged by the same test.
+
+**A document's review is refused only by the user's words about the review itself.** Anything else they say of the document or
+of the stage is not a refusal, so the question is still due: the review looks for what reading does not show.
+
+The same table serves work that goes on without the user (`references/unattended.md`): its last column is what they are asked
+before the start instead of at each moment. It is the one list for both, so what is the user's in one is never passed over in
+the other; a row is added or changed here.
+
+| Always asked | Why it is a choice | Without the user: asked before the start |
+|---|---|---|
+| **The order of the stages**: the screens first or everything at once after the SRS; any close where two or more stages can start | each order has its price in rework | the screens first — the design branch then waits for the user's look / everything at once |
+| **The gates of a document**: the interview and the review of each document, one more round of a review | time and part of the limit against mistakes found late | which run without asking (`doc-review`, `docs-consistency` are recommended; `plan-review` always runs), which are skipped |
+| **The user's look at the mockups** | only they know what they wanted to see | nothing: the design branch waits for them |
+| **A stage that can be refused**: the check of the documents against each other, the UI run, the audit, the release kit, the operations document, CI | the product can go out without it, with a risk the user takes | each: run / skip, with the reason; the UI run and the audit also «only at the last iteration». The audit's live check (Shannon, `security-audit` → `references/live-pentest.md`): run when it is set up / skip — skip when not asked, it spends the user's own model budget |
+| **What to fix**: a review's findings, the discrepancies of a check, failed tests, the audit's rows; and how — as hotfixes or through the plan | leaving one as it is accepts the defect | all / only what blocks, the rest listed at the close. Small defects of the UI run: hotfixes / the fix plan — the plan when not asked (`work` → `references/chat-change.md` → Rows of an acceptance report) |
+| **A gap in the documents**: a question no document answers, a finding against a settled decision, a stage sent back to rewrite its document | the answer is what the product does | stop that iteration and go on with the next / take the recommended option and record it as a changed decision / stop the whole chain |
+| **A technical detail no document settles**, invisible in the product — until the user hands them over | some users want to know how it is built | take the recommended option and list them at the close (`subsessions.py … technical self "<слова>"`) / ask, the branch waits |
+| **Rounds without progress** (`references/convergence.md`) | go on, take it over or stop: money against a result nobody can promise | nothing: it stops the iteration |
+| **The release**: the version's number, the tag when the branch cannot be sent, a merge before the close, others' commits that conflict | it names what other people receive | each version's number, and where it starts: on top of the closed one's branch (`open_iteration.py <version> --base iteration/<closed version>`), so the chain goes on / wait until the user merges it into `main`. The merge and the tag's push stay theirs; the rest waits |
+| **Which sessions to open** (`references/parent-session.md`) | a stage left out does not start by itself; the app opens sessions only in the user's turn | the list of each iteration's stages. The answer settles the list only: the sessions themselves open in a turn the user began (`references/unattended.md` → Parent and nested sessions) |
+| **Coming back**: «где я», «что дальше», «продолжим» after a stop | the work stood still, and what the user wants may have changed | nothing |
+| **Only before work without the user** | nobody is there to ask on the way | the e2e scope: the whole suite / the areas touched; dependency updates a stage proposes: patch and minor / ask later; what stops the whole chain: a P0 security finding, data loss on a stand, a red suite after its fix rounds, a limit of cost or time they name |
+
+The other questions are not transitions and no choice about transitions touches them: the stages' own questions, who runs
+the design, the route of a request (`references/entry.md`), the files to remove at the close, the app's permissions.

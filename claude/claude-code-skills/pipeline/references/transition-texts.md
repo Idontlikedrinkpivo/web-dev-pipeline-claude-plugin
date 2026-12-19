@@ -42,6 +42,125 @@ in a short paragraph what was found — the person has not seen it yet.
 A question this file has no text for (a project-specific fork, a fix plan
 after a check) is written in the same shape.
 
+## How transitions are asked
+
+Chosen once per iteration, with the first question that can carry it (`SKILL.md` → Asking before a transition says what each
+answer means). Record it at once, so that every later session and another computer read the same answer:
+`python3 "<pipeline skill folder>/scripts/subsessions.py" <project> <version> transitions <each | forks>`.
+
+**Under a parent session** it goes with the question about the sessions (`parent-session.md` → The iteration's sessions, An
+increment says when):
+
+```text
+**Подсессии итерации 1.0.0**
+
+Сейчас: начинаем с бизнес-требований. Уже сделано: ничего.
+Осталось:
+1. 1.0.0 · 01 бизнес-требования
+2. 1.0.0 · 02 SRS
+3. 1.0.0 · 03 схема БД — если данные нужно хранить
+…
+
+**Какие открыть?** Ответьте «все» или номера нужных этапов. Рекомендую «все»: этап, который вы не выберете, сам не
+начнётся — только по вашему сообщению.
+
+**Как спрашивать о переходах между этапами?**
+
+  A. На каждом этапе. Перед следующим этапом всегда спрошу, начинать ли его.
+     Плюсы: между этапами есть пауза, чтобы посмотреть результат.
+     Минусы: около десяти вопросов, где выбирать не из чего.
+  B. Только на развилках и остановках. Где выбирать не из чего, следующий этап начнётся сам, а я назову его одной
+     строкой. О порядке этапов, проверках документов, исправлениях, пробелах в документах, комплекте поставки и
+     версии спрошу в любом случае.
+     Плюсы: меньше вопросов.
+     Минусы: чтобы остановиться между этапами, нужно написать «стоп».
+
+Ответьте одним сообщением: например, «все B» или «1, 2, 5 A». Не назовёте букву — буду спрашивать на каждом этапе.
+Поменять это можно в любой момент.
+```
+
+- The choice is recorded already → the second question and its options are left out, and the last lines are «Ответьте
+  сообщением: «все» или номера.»
+- No letter in the answer → record `each` and say so under the next line of yours: «О переходах буду спрашивать на каждом
+  этапе. Передумаете — напишите «спрашивай только на развилках».»
+
+**An increment under a parent session.** At its start, one line and no question:
+
+«Открываю «1.3.0 · 02 SRS»: начинаем с требований. Остальные этапы назову, когда спецификация покажет, что меняется.»
+
+When its SRS is closed, the same question with what the SRS named in place of the first lines:
+
+```text
+**Подсессии итерации 1.3.0**
+
+Спецификация готова. Из-за неё меняются: база данных — новая таблица напоминаний; API — две операции; экран «Бронь».
+Не меняется: архитектура — новых частей у системы нет.
+Осталось:
+1. 1.3.0 · 03 схема БД
+2. 1.3.0 · 04 API
+…
+
+**Какие открыть?** Ответьте «все», номера нужных этапов или «остановиться». Рекомендую «все»: этап, который вы не
+выберете, сам не начнётся — только по вашему сообщению.
+
+**Как спрашивать о переходах между этапами?**
+
+  <варианты A и B — как в вопросе выше>
+
+Ответьте одним сообщением: например, «все B» или «1, 2 A». Не назовёте букву — буду спрашивать на каждом этапе.
+Поменять это можно в любой момент.
+```
+
+In an increment this is the parent's first question with a place for the choice, so it is here unless it is recorded already;
+then the second question goes, and the last lines are those of a recorded choice (above).
+
+**One session, no parent**, or a choice not made before the first question with nothing to choose: that question, with
+the choice in its options. «Остановиться» records nothing, and the next such question carries the choice again:
+
+```text
+**Переходим к спецификации (SRS)?**
+
+  A. Да. И дальше спрашивай на каждом этапе.
+  B. Да. И дальше спрашивай только на развилках и остановках, а где выбирать не из чего — начинай следующий этап сам.
+     Плюсы: меньше вопросов. Порядок этапов, проверки документов, исправления, пробелы в документах, комплект
+     поставки и версия всё равно остаются за мной.
+     Минусы: чтобы остановиться между этапами, нужно написать «стоп».
+  C. Остановиться.
+```
+
+- A yes with no letter starts the stage, and the choice is settled as under a parent: record `each` and say «О переходах буду
+  спрашивать на каждом этапе. Передумаете — напишите «спрашивай только на развилках».»
+- The first transition met is a fork (the review of a document, the order of the stages) → it is asked as it stands, without
+  the choice: two choices in one question could not be answered by one letter. The choice waits for the first question with
+  nothing to choose; until then every transition is a question, so nothing passes unasked.
+
+**The line instead of a question**, in an iteration with «только на развилках и остановках». The stage starts in the same turn,
+so the line does not ask for a pause: it names what is ready and what starts, and tells how to stop. «Стоп» works at any
+moment, and what is done by then stays (`references/pause-and-resume.md`). `scripts/where_am_i.py` and `subsessions.py …
+transitions` print the first form, `whoami` the nested one:
+
+- the next stage starts here — «Архитектура готова, перехожу к заготовке проекта. Остановить можно в любой момент: напишите
+  «стоп».»
+- the code — «План готов, в нём <N> задач. Пишу код. Остановить можно в любой момент: напишите «стоп».»
+- the check of the screens — «Правок по экранам нет, сверяю их со спецификацией. Остановить можно в любой момент: напишите
+  «стоп».»
+- in a nested session — «ТЗ на экраны готовы. Дальше — тесты, в сессии «1.0.0 · 09 тест-кейсы». Остановить можно в любой
+  момент: напишите «стоп» в той сессии.»
+- nothing can start yet — «Экраны готовы. ТЗ на экраны ждут API — его делает сессия «1.0.0 · 04 API». Здесь работа
+  закончена.»
+
+**«Стоп» written in a nested session whose stage is closed** goes to the parent (`parent-session.md` → The nested session), and
+the user gets one line, by what `subsessions.py … show` says is running:
+
+- a stage is running — «Передал: работа остановится в сессии «1.0.0 · 09 тест-кейсы». Сделанное останется.» Two are — both
+  are named;
+- nothing is — «Сейчас ничего не выполняется, следующий этап не начнётся. Захотите продолжить — напишите «продолжим» в
+  сессии «iteration 1.0.0».»
+
+**A change of mind**, in any session and in any words («спрашивай каждый раз», «не спрашивай, если всё понятно»): record it and
+confirm in one line — «Дальше спрашиваю только на развилках и остановках.» or «Дальше спрашиваю на каждом этапе.» It holds
+from the next close; a question already asked still waits for its answer.
+
 ## Requirements
 
 After the business requirements are written:

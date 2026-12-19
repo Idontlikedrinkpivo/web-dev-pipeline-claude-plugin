@@ -94,7 +94,8 @@ project's root and answer from its output. It prints, in this order:
    «Блокирует старт» one before every staged point: the answer names the stage with the questions it settles, and
    a blocking question is answered before the next stage starts. A question for a stage already closed is not an
    open point here — `docs-consistency` returns it to that stage.
-8. **«Готовность этапов»** — stages 3–10 by readiness (`references/next-stage.md`): which can start now (inputs
+8. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
+   that nobody chose yet. **«Готовность этапов»** — stages 3–10 by readiness (`references/next-stage.md`): which can start now (inputs
    on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
    they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
@@ -135,7 +136,8 @@ checked, or a check gone stale, is an open point: the look and the check
 «Готовность этапов» shows waiting for them. An iteration with no order
 line gets none of this.
 
-Ask it as one transition, per `pipeline` → "Asking before a transition"
+Ask it as one transition — in an iteration with questions only at forks and stops too: the work stood still, and what the
+user wants may have changed since — per `pipeline` → "Asking before a transition"
 (the text from `references/transition-texts.md`; what the files show —
 a stale document, a run stopped mid-way — is one plain line before the
 question). Do not list every remaining stage.

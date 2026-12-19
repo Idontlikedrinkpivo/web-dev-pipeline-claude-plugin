@@ -63,8 +63,8 @@ was opened before this rule or has no screens to draw: nothing is held
 back and nothing is asked of it afterwards.
 
 The answer sets the order for the iteration. Each stage still runs its
-gates and asks its transition; the user may change the order at any of
-those questions, and the line in the file changes with it.
+gates and goes on as the user chose to be asked (`SKILL.md` → Asking before a transition; this question is asked either way);
+the user may change the order at any message, and the line in the file changes with it.
 
 ## Both branches in one session
 

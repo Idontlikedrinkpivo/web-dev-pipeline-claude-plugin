@@ -19,8 +19,11 @@ The «every-stage» section is printed after the stage's own.
 
 ## pipeline
 
-- Before every next stage, ask (`SKILL.md` → Asking before a transition), the text taken from
-  `references/transition-texts.md` as it stands; the questions go in the chat, never in a choice card
+- At a close read how this iteration's transitions are asked — the line «Переходы между этапами» of
+  `scripts/where_am_i.py`: at every stage, or only at forks and stops; then a transition with nothing but «Да» and
+  «Остановиться» is one line and the start of the stage, and everything in `references/gates.md` → What is always asked is
+  still a question (`SKILL.md` → Asking before a transition).
+- A question's text is taken from `references/transition-texts.md` as it stands; it goes in the chat, never in a choice card
   (`references/question-format.md`).
 - A decision made in the chat goes into its document before the stage closes (`references/decision-changes.md`).
 - At a stage's input, the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for

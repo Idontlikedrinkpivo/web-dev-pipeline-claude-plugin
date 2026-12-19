@@ -91,21 +91,14 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      kit and no question) and, for an
      iteration already under way, `scripts/where_am_i.py` — its open points name the first stage left; stages before
      it are done. `plan` itself opens nothing for a document stage whose documents all carry this version's stamp.
-  3. Ask once, as a chat question (`references/question-format.md`), from the current point — the same wherever the
+  3. Ask once, as a chat question, from the current point — the same wherever the
      work starts: a new project, a stage the user asked for directly («сделай схему БД»), a continued iteration, a
-     clone another person picked up. Only the stages left are listed, numbered, so no session opens for work already
-     done or not wanted:
-     ```
-     **Подсессии итерации <version>**
-     Сейчас: <the first open point, from where_am_i>. Уже сделано: <the done stages, one line; «ничего» on a start>.
-     Осталось:
-     1. <title>
-     2. <title> — если <condition>
-     …
-     Какие открыть? Ответьте «все» или номера нужных этапов. Рекомендую «все»: этап, который вы не выберете, сам не
-     начнётся — только по вашему сообщению.
-     ```
-     A stage the user asked for directly is in the list and marked «— вы просили». When the parent's window is not
+     clone another person picked up; only an increment whose SRS is not closed starts without it (below). Only the stages
+     left are listed, numbered, so no session opens for work already done or not wanted. The text is
+     `references/transition-texts.md` → How transitions are asked, «Подсессии итерации»; the same message asks how the
+     transitions are asked, unless the script's line says it is chosen. Record the answer right after it, before step 4:
+     the sessions that open read it. A stage the user asked for directly is in the list and marked «— вы просили».
+     When the parent's window is not
      lowered to `context_limit` yet, the same message ends with the window question (`references/context.md` →
      Compaction → The window), and a yes is written before step 4, so the sessions open with it. Nothing is opened
      before the answer. Then `plan` with the chosen stages; a stage left out starts only when the user asks for it — say so again when the
@@ -127,9 +120,23 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      `resume.md` — and tell the user in one line where to work: «Работаем в «<title>» — она в боковом списке».
   If the host refuses or limits the number of sessions, open what it allows in the list's order and the rest later,
   one batch per user turn; say so once.
+- **An increment** — a new function, screen or role in a product that has its documents (`references/entry.md`) — opens its
+  requirements first: which documents and screens it changes is known only when its SRS is written, and a list asked before
+  that made the user choose sessions by guess. The turn is the user's answer about the version («… Начинаем?»).
+  1. No list question. `plan srs`, or `plan brd srs` when the wish is still unclear and starts with the business
+     requirements (`work` → `references/chat-change.md` → The increment); the line from the texts, then steps 4–5.
+  2. The SRS session closes with the stages it named, and `mark … закрыт` reminds you: ask the question of step 3 now. The
+     stages come from this version's rows in the SRS's change log, `Кого затрагивает`, then the check of the
+     documents, the plan, the run and what follows in the chain. A row that names nobody — ask the SRS session, do not guess.
+     This question stands in for the offer after the SRS. An increment that touches screens as well has one more before it: the
+     order question, asked in the SRS session.
+  3. On the answer `plan <stages>`, then steps 4–5, beginning with the stages the SRS session's report says go first.
+  On another computer the same test decides: the SRS of this version not closed → 1, closed and the stages after it not in
+  the list → 2.
 - **Starting the next stage** — on a report from a nested session (below): `mark` the sender, send the next row
   «начинай» (`SendMessage`, which works in any turn; `mark … идёт`), and the user a line: «Дальше — «<title>» в
-  боковом списке». Two branches after the SRS (`references/branch-order.md`): by the answer to the order
+  боковом списке». A stage named next that the user left out of the list is not opened, whichever way transitions are asked:
+  say once that it waits for their word. Two branches after the SRS (`references/branch-order.md`): by the answer to the order
   question — «всё одновременно» starts both; «сначала экраны» starts the mockups, and the backend's first row gets
   `subsessions.py … after design`, so its «начинай» waits for the mockups' close (the look and the screens check
   run inside the mockups' session). A row whose «Когда» says «после API» (the screen specs — `plan` sets it; `subsessions.py … after` for
@@ -152,6 +159,9 @@ One line each from a nested session (`SendMessage` to the parent):
   («стоп», «на сегодня всё») — the parent runs `reflect` over the window since its last section, a part «… · часть
   <n>, до <что остановило>» (`reflect` → The section → Its heading; not on a short «подожди»): it alone sees every nested session's end, and a stopped live test otherwise leaves its
   evidence only in transcripts nobody reads later;
+- «СТОП · пользователь: «<слова>»» — the user wrote it in a session whose stage is already closed, where nothing runs: send
+  «стоп» to every row «идёт» (two branches can run at once, and the word does not say which); each pauses and answers
+  «ОСТАНОВЛЕНА · …». None is running → start nothing, as on «· остановиться»;
 - «ВОПРОС · …» — only when a nested session runs without the user (a chain left for the night,
   `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
@@ -279,10 +289,12 @@ SRS · схема БД · API · архитектура · каркас · ма�
 documentation/plans/<version>/resume.md и git.
 Перед закрытием этапа убери всё, что он поднял (копии стенда, контейнеры потоков, worktree, временные базы), и
 проведи проверку передачи (pipeline → references/handover-check.md).
-Когда этап закрыт и пользователь ответил на вопрос о следующем этапе, сама его здесь не начинай: сообщение
-родительской сессии печатает python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> closing <ключ
+Спрашивать ли о следующем этапе, пользователь выбрал на всю итерацию: строка «Переходы между этапами» у whoami, читай её
+при каждом закрытии (pipeline → Asking before a transition). Когда этап закрыт и следующий известен, сама его здесь не
+начинай: сообщение родительской сессии печатает python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> closing <ключ
 этапа> <следующие этапы | остановиться> — отправь его строку как есть и закончи; отказ скрипта — сначала то, что он
-назвал. Решение, которое
+назвал. Пользователь написал «стоп» здесь, когда этап уже закрыт, — отправь родительской «СТОП · пользователь: «<его слова>»» и
+скажи ему, в какой сессии остановится работа. «Стоп» от родительской — то же, что от пользователя. Решение, которое
 меняет документ другого этапа (SRS, схему, API, архитектуру, ТЗ на экран), здесь не правь и его писателя не
 запускай: напиши родительской «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <этап> · жду» и жди
 «продолжай» (решил — «пользователь: «<его слова>»», «документ <путь>» или «макет <номер>»; чего нет ни в документах, ни
@@ -311,14 +323,19 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   its job, the skill to run, the version, the parent's id. After a compaction, on «продолжай», or when unsure which
   stage it is, it takes its own id (`mcp__ccd_session_mgmt__get_session` with `self`) to `scripts/subsessions.py
   <project> <version> whoami <id>` and goes on with that row's stage from `resume.md` and the progress file.
-- **At the stage's close** it asks the transition question as usual (`SKILL.md` → Asking before a transition), runs
-  the handover check — a read-only agent compares this chat with the files and names a decision no file holds
+- **At the stage's close** it asks the transition question, or says its line, as the iteration's choice has it
+  (`SKILL.md` → Asking before a transition). The SRS is the exception while the list holds only the requirements
+  (`subsessions.py … show` — an increment): after its gates, and the order question when both branches have work, it asks
+  nothing more — the parent asks about all the remaining sessions at once. Say «Спецификация готова. Какие этапы дальше,
+  спросит сессия «iteration <version>».» Then it runs the handover check — a read-only agent compares this chat with the files and names a decision no file holds
   (`references/handover-check.md`); each one is written down and committed — removes what the stage started
   (`references/handover-check.md` → The stage's leftovers) — then sends the parent the line `scripts/subsessions.py
-  … closing` printed (it refuses without the check or with leftovers): «ЭТАП <stage> ЗАКРЫТ · дальше: <the answer's stages — those ready now, `references/next-stage.md`>» (two, for the branches after the SRS; «· ждёт: <stage> после <stage>» when none can start; «·
+  … closing` printed (it refuses without the check or with leftovers): «ЭТАП <stage> ЗАКРЫТ · дальше: <the stages that follow — those ready now, `references/next-stage.md`>» (two, for the branches after the SRS; «· ждёт: <stage> после <stage>» when none can start; «·
   остановиться» when the user stops) and ends with one line to the user: «Дальше — «<version> · <stage>» в
   боковом списке». It opens no session, offers no card for one (a card clicked later opened a second session of one
-  stage — live run 2026-10-31), and does not run the next stage here.
+  stage — live run 2026-10-31), and does not run the next stage here. «Стоп» written here after that stops nothing by itself —
+  the work is in another session: it sends the parent «СТОП · пользователь: «<слова>»» and tells the user where the work stops
+  (the line is in the texts).
 - **What the next session must know is on disk before the close**: every decision made in this chat is in its
   document (`references/decision-changes.md`) or in the stage's report — the next session starts from the files and
   git, not from this chat.

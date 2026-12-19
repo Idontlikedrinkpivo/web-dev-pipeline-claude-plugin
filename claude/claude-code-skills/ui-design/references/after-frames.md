@@ -50,7 +50,8 @@ step: the user has just edited the frames themself.
 
 ## Step 2 — the screens check
 
-Ask «Сверить экраны со спецификацией?». On yes, read `docs-consistency` →
+Ask «Сверить экраны со спецификацией?» — in an iteration with questions only at forks and stops there is nothing to choose
+here, so one line instead (`pipeline` → Asking before a transition). Then read `docs-consistency` →
 Early mode and follow it: one read-only checker compares the business
 requirements, the SRS and the frames register, and writes
 `documentation/plans/<version>/screens-check.md`.

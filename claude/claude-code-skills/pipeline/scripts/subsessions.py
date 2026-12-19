@@ -11,6 +11,7 @@
     python3 subsessions.py <project dir> <version> fix <who sends back: ui | audit | check | work>
     python3 subsessions.py <project dir> <version> decision <owner stage key> "<было> → <стало>" --by="<кто>" --from=<stage key> [--hotfix=chat-<n>]
     python3 subsessions.py <project dir> <version> technical <self "<слова пользователя>" | ask>
+    python3 subsessions.py <project dir> <version> transitions [each | forks]
     python3 subsessions.py <project dir> <version> show
     python3 subsessions.py <project dir> <version> whoami <session id>
     python3 subsessions.py <project dir> <version> closing <stage key> <дальше…> [--nothing-asked | --no-transcript] [--keep=<why>]
@@ -52,6 +53,11 @@ decision  the message «РЕШЕНИЕ ИЗМЕНЕНО · …» and the session
         --hotfix adds the line each document's commit must carry, so where_am_i.py knows it for a hotfix's edit.
 technical  who settles a technical detail no document holds: «ask» — the user, the default; «self» — the session, with the
         user's words that said so. Kept in the file, printed by show and whoami.
+transitions  how the user wants the transitions between the stages asked in this iteration: «each» — at every stage,
+        «forks» — only where there is something to choose (pipeline → SKILL.md → Asking before a transition). Kept with the
+        branches' order in documentation/.dev-pipeline.json, so every session and another machine read it; works with no
+        list of sessions too. Committed here by its own path when the iteration's branch is checked out; before the branch
+        exists open_iteration.py commits it. With no word — prints what is recorded. show and whoami print it too.
 show    the table, then: the stage in work, the next one to start, the rows not opened yet — the input of «продолжим».
         A row in work also gets the age of its last write — its progress file, else the newest of the version's folder,
         the run's files and the last commit — counted from its start at the earliest; over 30 minutes — «⚠»: look before
@@ -70,6 +76,7 @@ check plan work ui audit deploy ops ci close. Standard library only.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -158,6 +165,56 @@ def technical(path: Path) -> str:
 
 def technical_line(words: str) -> str:
     return TECHNICAL + (f"решает сессия — {words}" if words else "спрашивать пользователя")
+
+
+def git_out(root: Path, *args: str) -> tuple[int, str]:
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def commit_transitions(root: Path, version: str) -> str:
+    """Commit the recorded way of asking, by its own path, on the iteration's branch; the line to say, or "" when there is
+    nothing to do. open_iteration.py calls it too: the parent records the answer before the branch exists."""
+    name = "documentation/.dev-pipeline.json"
+    way = w.answer(root / "documentation", "transitions", version) if w else ""
+    if not way:
+        return ""
+    if git_out(root, "symbolic-ref", "-q", "--short", "HEAD")[1] != f"iteration/{version}":
+        return f"в git ещё не записано: ветки iteration/{version} нет, запись закоммитит open_iteration.py, когда откроет её"
+    if not git_out(root, "status", "--porcelain", "--", name)[1]:
+        return ""
+    git_out(root, "add", "--", name)
+    code, out = git_out(root, "commit", "-q", "-m", f"chore: переходы между этапами — спрашивать {way}", "--", name)
+    return (f"закоммичено: {name}" if not code else
+            f"НЕ закоммичено ({out.splitlines()[-1] if out else 'ошибка git'}) — закоммитьте {name} по его пути")
+
+
+def set_transitions(root: Path, version: str, way: str) -> str:
+    """Write the way of asking beside the project's other answers, their keys kept."""
+    branch = f"iteration/{version}"
+    if git_out(root, "symbolic-ref", "-q", "--short", "HEAD")[1] != branch and any(
+            git_out(root, "rev-parse", "-q", "--verify", f"refs/{where}/{branch}")[0] == 0 for where in ("heads", "remotes/origin")):
+        # the branch carries its own copy of the file: an edit made outside it would block the switch
+        sys.exit(f"sessions: не записано — ветка {branch} есть, а открыта другая: сначала open_iteration.py {version}")
+    path = root / "documentation" / ".dev-pipeline.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        data["transitions"] = f"{version} · {w.WAYS[way]}"
+    except (ValueError, TypeError):
+        sys.exit(f"sessions: не записано — {path.relative_to(root)} испорчен, поправьте его")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return commit_transitions(root, version)
+
+
+def rest_not_asked(rows: list[dict]) -> str:
+    """An increment opens with its requirements sessions alone; once the SRS closes, the rest of the list is asked."""
+    chain = [r for r in rows if r["when"] != FIX and r.get("state") != "убран"]
+    if not chain or any(r["stage"] not in ("brd", "srs") for r in chain) or not any(
+            r["stage"] == "srs" and r.get("state") == "закрыт" for r in chain):
+        return ""
+    return ("SRS закрыт, а в списке только требования: если об остальных этапах ещё не спрашивали — спросить сейчас, по тому, "
+            "что назвал SRS (pipeline → references/parent-session.md → An increment)")
 
 
 def age(path: Path) -> float:
@@ -291,6 +348,8 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
                          "ничего — план дописывает задачи, за ним продолжит разработка" if adding else
                          "план дописан — продолжает разработка, строка ниже" if waits else
                          "ничего до повторной проверки — идут исправления" if held else "очередных нет"))
+    if rest_not_asked(rows):
+        print(rest_not_asked(rows))
     for r in waiting:
         word = "ИСПРАВЛЕНИЯ · задачи: <номера> · продолжай" if r["when"] == NEW_UNITS else "начинай"
         print(f"сейчас отправить: «{r['title']}» ({r['id']}) — «{word}»" if r["when"] == NEW_UNITS and not adding else
@@ -368,6 +427,8 @@ def main() -> None:
                         if r["stage"] in CHECKS else FIXES)
                 print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «{send}»"
                       + (" (чего нет, того не писать)" if send == FIXES else ""))
+            if hit[0]["stage"] == "srs" and rest_not_asked(rows):
+                print(f"sessions: {rest_not_asked(rows)}")
     elif cmd == "after" and len(rest) == 2 and (rest[1] in STAGES or rest[1] == "none"):
         hit = [r for i, r in enumerate(rows, 1) if rest[0] in (str(i), r.get("id"))]
         if not hit:
@@ -461,6 +522,11 @@ def main() -> None:
         words = "" if rest[0] == "ask" else "«" + " ".join(rest[1].split()).strip("«»") + "»"
         write(path, version, parent, rows, words)
         print("sessions: " + technical_line(words))
+    elif cmd == "transitions" and w and (not rest or (len(rest) == 1 and rest[0] in w.WAYS)):
+        note = set_transitions(root, version, rest[0]) if rest else ""
+        print(w.transitions_line(root / "documentation", version))
+        if note:
+            print(f"sessions: {note}")
     elif cmd == "parent" and len(rest) == 1:
         write(path, version, rest[0], rows)
         print(f"sessions: родительская сессия — {rest[0]}")
@@ -471,6 +537,8 @@ def main() -> None:
                      "правка документа закрытого этапа — add <этап>")
         print(f"Родительская сессия: {parent or '—'}")
         print(technical_line(technical(path)))
+        if w:
+            print(w.transitions_line(root / "documentation", version))
         show(rows, root, path.parent)
     elif cmd == "whoami" and len(rest) == 1:
         bare = lambda s: (s or "").strip().strip("`").removeprefix("local_").lower()
@@ -485,6 +553,8 @@ def main() -> None:
         print(f"ты — «{hit['title']}»: этап {hit['stage']}, навык {hit['skill']}, {hit['when']}, состояние "
               f"{hit['state']}; родительская сессия — {parent or '—'}")
         print(technical_line(technical(path)))
+        if w:
+            print(w.transitions_line(root / "documentation", version, nested=True))
     elif cmd == "closing" and rest and rest[0] in STAGES:
         closing(root, rest[0], " ".join(rest[1:]) or "—", flags)
     else:

@@ -43,6 +43,10 @@ order the screen specs wait for that check. A stage shown waiting for
 
 ## The offer
 
+How it is asked is the iteration's choice (`SKILL.md` → Asking before a transition). «Только на развилках и остановках»: one
+stage can start — its line and the start, no question; several — the question of point 1, since the order is a choice;
+none — the line of point 4 and the end of the sitting.
+
 1. **Offer every stage that can start now**, the table's order first. Two or
    more ready at once — after the API the architecture and the screen specs
    — are offered together: under a parent session each in its own nested
