@@ -28,6 +28,7 @@ two-phase one (`executor-catalog` → Dispatch contract → Paths, not pasted do
 | SQLAlchemy models, repositories, sessions, the unit of work; Alembic revisions and `env.py` | `fastapi-sqlalchemy` |
 | `tests/`, `conftest.py` | `pytest-patterns`; a new or rewritten `tests/conftest.py` also its `references/conftest-template.py` |
 | Playwright specs and config | `playwright-cli`, but not its `SKILL.md` (the browser-driving loop): list `references/test-config.md` and `references/playwright-tests.md`; add `references/test-generation.md` when the unit records specs from the running app or heals failing ones — of it only its «Inside dev-pipeline» block, §0 and §3.1–3.3 apply, and the packet says so |
+| any — its `Подход` starts with «Причина не установлена», or it is a defect asked in chat whose cause is not obvious | also `references/diagnose.md` of `work` itself, read whole: reproduce, the cause, three attempts |
 
 A unit that touches several kinds gets every skill that applies. A stack the table does not name gets no invented
 pack: `none — no stack skill for <stack>`.

@@ -80,6 +80,10 @@ REPORT ROWS     <fix only: the row ids the user chose to fix — TC-n of
                  test-run.md, F<n> of security-audit.md, A<n> of
                  code-audit-<date>.md — one per line.
                  Otherwise: none>
+CHANGED DECISION <an increment into an open plan only: было → стало, the
+                 documents' commit, the units already committed
+                 (plan → references/modes.md → An open plan takes new
+                 units). Otherwise: none>
 FINDINGS        <revise only: the blocking row numbers of plan-review.md
                  to settle. Otherwise: none>
 DEFERRED        <the plugin's code changes the user put into this plan,
@@ -141,7 +145,7 @@ REPORT (last message, exactly these fields)
 STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 FILE WRITTEN      the output path, or none
 COUNTS            units, grade spread, wave count, blocking questions
-NEW UNITS         fix and revise: the U-ids added or changed; otherwise all
+NEW UNITS         fix, revise, an open plan: the U-ids added or changed; otherwise all
 QUESTIONS         each row of QUESTIONS TO SETTLE: settled — where (U<n>, §),
                   or deferred — the reason and the stage it waits for; or none
 CONCERNS          only for DONE_WITH_CONCERNS

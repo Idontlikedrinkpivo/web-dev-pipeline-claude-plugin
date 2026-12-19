@@ -29,9 +29,16 @@ itself, as before, and the host compacts it in place (`references/context.md` �
 
 - **It runs no stage.** It reads where the project stands (`scripts/where_am_i.py`, `references/where-am-i.md`),
   starts each stage's session in its turn, and waits. It answers «где я», «что дальше» itself, from the script and the
-  sessions' states. A request for work outside the chain — «поправь поле», «нарисуй экран настроек» — gets a session
-  of its own, opened in that user turn and titled for that job.
-  **One exception: files under `.claude/`.** The host lets no nested session write there, so on «ЗАДАЧА U<n> · пишет
+  sessions' states.
+- **A request that is not a stage** («поправь поле», «добавь экран настроек») goes by what the iteration is doing
+  (`work` → `references/chat-change.md`):
+  - the run («разработка») is under way, a small change → its session: «ПРАВКА ИЗ ЧАТА · «<слова пользователя>»». It
+    joins the run's queue and is done after the unit in flight. A session of its own here would edit the same files beside
+    the run. Tell the user in one line: «Передал в «<title>»: сделает после текущей задачи»;
+  - a new screen or operation → an increment: the stage that writes it first is the SRS, so it goes to that stage's
+    session (`subsessions.py … add srs` when it is closed), not to a session that draws or codes;
+  - anything else, no run under way → a session of its own, opened in that user turn and titled for that job.
+- **It writes one kind of file: those under `.claude/`.** The host lets no nested session write there, so on «ЗАДАЧА U<n> · пишет
   родительская сессия · …» (`work` → `references/parallel-waves.md`) or «СКИЛЛ verify · пишет родительская сессия · …»
   (`deploy-topology` → `references/verify-skill.md`) the parent reads the named unit or draft, writes exactly those files,
   commits nothing, and answers «… НАПИСАНА · файлы: …»; the checks, the review and the commit stay with the session that
@@ -62,14 +69,20 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      when it was made, and the answer to «что дальше» (`continue` asks it) only picks which session gets
      «начинай». Opening that one alone left the rest for a later turn and a card each (Дашборд руководителя 1.1.0).
      A part the script lists apart («откроются только при передаче работы») stays unopened. No list (a new
-     iteration, a fresh clone, another person's machine — the ids of other machines reach nobody) → step 2.
+     iteration, a fresh clone, another person's machine — the ids of other machines reach nobody) → step 2. On a clone
+     the script restores what git proves: a document stage by its stamp, the check, the plan, the UI tests and the
+     audit by their passed verdict become rows «закрыт» with no session. The run, and the checks after it, only when every
+     unit of the plan is committed: with units left it names them and leaves those rows out, and step 2 adds them. The scaffold, the mockups and the test cases
+     carry no such mark — `where_am_i.py` names them among what is done. No session is opened for a closed stage ahead — most are never needed. The first change of its document opens one:
+     `subsessions.py … add <stage>`, in a user turn. It is still that stage's session that edits it, not the parent and
+     not a neighbour: on this machine too, only the stage's skill knows its document's rules and its review.
   2. Build the stages **still to run**: from the chain (`SKILL.md` → the chain table, `references/branch-order.md`),
      what the project has (screens or not, a database, an HTTP API, containers, CI already there — but containers
      already there do not drop «релиз»: it stays in the list as «релиз — комплект поставки, по вопросу», and its session
      asks first, `deploy-topology` → A repeat release; ai-initiatives 2.3.0 went from the audit to the close with no
      kit and no question) and, for an
      iteration already under way, `scripts/where_am_i.py` — its open points name the first stage left; stages before
-     it are done. `plan` itself skips a document stage whose documents all carry this version's stamp.
+     it are done. `plan` itself opens nothing for a document stage whose documents all carry this version's stamp.
   3. Ask once, as a chat question (`references/question-format.md`), from the current point — the same wherever the
      work starts: a new project, a stage the user asked for directly («сделай схему БД»), a continued iteration, a
      clone another person picked up. Only the stages left are listed, numbered, so no session opens for work already
@@ -135,6 +148,8 @@ One line each from a nested session (`SendMessage` to the parent):
   `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
   work back»;
+- «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду» — a decision needs a unit the plan
+  does not have: below, «A decision that needs a new unit»;
 - «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» — a decision that changes another
   stage's document (`references/decision-changes.md` → Under a parent session): `subsessions.py … decision` prints
   «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>» and the session it goes to — send it there and
@@ -208,6 +223,14 @@ session not to repeat it; what it asked in its own window, the parent does not r
   the sidebar, not archived, until the last check passes. One that is gone all the same: archived → unarchive it
   (`mcp__ccd_session_mgmt__unarchive_session`); deleted, or a fresh clone → `fix` adds a «правки» row for it, opened
   in a user turn.
+- **A decision that needs a new unit** — the run's session reports «ИСПРАВИТЬ · разработка · решение: … · жду»
+  (`work` → `references/fixes-and-decisions.md`). The same path, with the run itself waiting instead of a check:
+  `subsessions.py <project> <version> fix work` sets the plan's row «идёт» and the run's «после план — новые задачи», and
+  prints both messages; with no live session of the plan it adds «план: правки», and `show` repeats the same first
+  message for it. The plan's session gets «ИСПРАВЛЕНИЯ · разработка · решение: … · документы: <commit> · начинай:
+  /dev-pipeline:plan MODE increment — в открытый план», reviews only the units it added or changed, and closes; `mark …
+  закрыт` prints «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай» for the run. Nobody asks the user «что дальше»: they made
+  the decision already.
 - A stage dropped on the way: `mark` it «убран» and archive its session
   (`mcp__ccd_session_mgmt__archive_session`).
 - **The iteration's close** (`SKILL.md` → End of the pipeline: the last stamp, the site, the summary, the tag,
@@ -255,7 +278,8 @@ documentation/plans/<version>/resume.md и git.
 Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
 исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ
 ВНЕСЕНЫ». Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
-же, вопрос «что дальше» не задавай и закрой этап ещё раз.
+же, вопрос «что дальше» не задавай и закрой этап ещё раз. Разработка на «ПРАВКА ИЗ ЧАТА · …» записывает просьбу в очередь
+прогона и делает её после текущей задачи (work → references/chat-change.md).
 В этой папке работают и другие сессии, индекс git общий: коммить только свои файлы — git add -- <путь> <путь>, затем
 git commit -m "…" -- <путь> <путь>, каждый путь отдельным словом.
 Файл для другой сессии клади в documentation/plans/<version>/ — не в заметки сессии и не во временную папку: другая

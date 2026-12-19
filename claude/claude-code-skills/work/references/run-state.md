@@ -23,7 +23,9 @@ unit listed there is still running: wait for its result, or confirm its task
 ended, and never send it to a second executor. Its «Low-партии» line — which
 Low units a batch review already covered — is read with «В работе» after a
 compaction: the next batch takes exactly the committed Low
-units not listed there, none skipped, none reviewed twice.
+units not listed there, none skipped, none reviewed twice. Its «Очередь из чата» line holds the small requests the user
+made during the run (`references/chat-change.md` → While a run is in progress): read it with the other two, and take the
+next one after the unit in flight. A line whose `chat-<n>` is already under `other` of `plan_state.py`, or whose «→ в U9» names a committed unit, is done — clear it.
 
 **The resume note.** On start read `documentation/plans/<version>/resume.md`
 when a run left one (`pipeline` → `references/pause-and-resume.md` → Picking

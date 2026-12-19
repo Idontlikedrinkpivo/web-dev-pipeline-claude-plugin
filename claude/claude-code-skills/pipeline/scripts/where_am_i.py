@@ -831,6 +831,11 @@ def main() -> None:
         after_close = bool(closed or git(root, "tag", "--list", "v*"))
         question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages)
 
+    # the list of nested sessions stays on the machine that opened them (pipeline → references/parent-session.md)
+    if folder and folder.is_dir() and not (folder / "sessions.md").is_file():
+        print("Подсессии: списка здесь нет — их не открывали или открывали на другом компьютере, в git его нет; закрытые "
+              "этапы видны выше по документам; родительская сессия "
+              "составит его сама (subsessions.py … plan <оставшиеся>; правка закрытого этапа — add <этап>)")
     if it_version:
         for line in readiness(root, docs, folder, open_stages, it_version):
             print(line)

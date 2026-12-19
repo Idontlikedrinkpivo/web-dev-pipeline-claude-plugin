@@ -125,8 +125,10 @@ commit, once the site was not rebuilt (ai-initiatives).
 - **The plan.** `work` never edits the plan. A unit whose text contradicts
   the changed decision gets, in its packet, the decision as
   `CHANGED DECISIONS` — the document is already fixed and wins over the
-  unit's text. A change that makes a unit pointless or needs a new one is a
-  plan change: stop and ask.
+  unit's text. A change that makes a unit pointless or needs a new one goes into
+  the open plan through `plan` `MODE increment`, reviewed for those units only; the run waits and goes on
+  (`work` → `references/fixes-and-decisions.md` → A decision that needs a new unit). The decision is the user's
+  already, so it is not asked again.
 - **Frames.** A change that alters what a screen shows goes to `ui-design`
   for the frame and to `screen-spec` for the spec, in that order.
 

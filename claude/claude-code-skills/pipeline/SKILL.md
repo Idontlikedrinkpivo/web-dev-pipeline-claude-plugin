@@ -295,7 +295,8 @@ chat) goes straight into the documents that state it, committed at once with
 no version change, unasked: `references/decision-changes.md`. **A code
 change asked in the chat between stages** is not typed by the session: it
 goes through `work` → "A change asked in chat outside a run" (an executor,
-a review, the affected tests on the branch).
+a review, the affected tests on the branch); in the middle of a run it joins that run's queue. A new screen
+or operation asked in the chat is an increment: it starts here, at the SRS.
 
 The plan is the exception `doc-versioning` already names: every iteration
 gets a **new** `plans/<version>/` folder with its own plan and U-ids,

@@ -8,7 +8,7 @@
     python3 subsessions.py <project dir> <version> after <row | session id> <stage key>
     python3 subsessions.py <project dir> <version> parent <session id>
     python3 subsessions.py <project dir> <version> add <stage key>
-    python3 subsessions.py <project dir> <version> fix <check key: ui | audit | check>
+    python3 subsessions.py <project dir> <version> fix <who sends back: ui | audit | check | work>
     python3 subsessions.py <project dir> <version> decision <owner stage key> "<было> → <стало>" --by="<кто>" --from=<stage key>
     python3 subsessions.py <project dir> <version> technical <self "<слова пользователя>" | ask>
     python3 subsessions.py <project dir> <version> show
@@ -22,8 +22,10 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
         host. A stage already in the list under an older title («прогон») is not added again.
         The fixes a check sends back (UI tests, the audit) go to the rows «план» and «разработка» (fix). Rows already in
         the file keep their ids and states, so a later plan — a continued iteration, a stage added — only adds rows.
-        A document stage whose documents all carry this version's stamp is closed and skipped, with a note: on a
-        fresh clone (sessions.md is out of git: its ids are this machine's) the list holds only the stages left.
+        A document stage whose documents all carry this version's stamp is closed and not opened, with a note.
+        sessions.md is out of git (its ids are this machine's), so on a fresh clone the first `plan` or `add` restores
+        what git knows: each stage closed in this version — by its stamp, or by a passed verdict in the version's folder; the
+        run only when every unit of the plan is committed too — becomes a row «закрыт» with no session. Nothing is opened for it; a change of its document takes `add`.
         Prints the rows still to open, in order: the parent opens them in this user turn with these titles. The
         screen specs get «после API» in their «Когда» column when the API stage is in the list and not closed: the
         row is opened with the rest, but «начинай» waits for «ЭТАП API ЗАКРЫТ» (pipeline → What to offer at a close).
@@ -42,7 +44,8 @@ add     a row «<version> · NN <word>: правки» for a stage whose documen
 fix     a check found what to fix («ИСПРАВИТЬ · …»): the plan's row goes back to «идёт», the run's waits «после план», the
         check's «после разработка» — so `mark … закрыт` of each prints the next one. The sessions are the ones already
         open; a stage with no id in the list gets a «правки» row to open in a user turn (pipeline →
-        references/parent-session.md → Checks, the close, the state).
+        references/parent-session.md → Checks, the close, the state). «fix work»: a decision needs a unit the plan does not
+        have (work → references/fixes-and-decisions.md) — the plan goes to «идёт», the run itself waits for it.
 decision  the message «РЕШЕНИЕ ИЗМЕНЕНО · …» and the session it goes to: the owner stage's own, or how to open one. <кто> is
         a source — «пользователь: «<слова>»», «документ <путь>», «макет <nodeId>», «по поручению: «<слова>»» (only under
         «technical self»); anything else refuses: a decision nobody made must not reach a document as the user's.
@@ -102,6 +105,10 @@ STAGES = {
 FIX = "по решению"   # «Когда» of a «правки» row: opened for a changed decision, not by the chain
 CHECKS = ("check", "ui", "audit")   # the stages that send work back
 AFTER_RUN = f"после {STAGES['work'][0]}"
+NEW_UNITS = f"после {STAGES['plan'][0]} — новые задачи"   # the run waits for units a decision added to its plan
+ADDS = "сейчас — новые задачи"   # the plan's «правки» row opened to add them: its first message is ADD_UNITS
+ADD_UNITS = ("«ИСПРАВЛЕНИЯ · разработка · решение: <было> → <стало> · документы: <коммит> · начинай: /dev-pipeline:plan MODE "
+             "increment — в открытый план»")
 STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "остановлена", "убран")
 PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md"], "specs": ["progress-screen-specs.md"],
             "cases": ["progress-test-cases.md"], "work": ["progress.md", "progress-mutation.md"], "ui": ["test-run.md"],
@@ -195,9 +202,51 @@ def stamped(root: Path, version: str) -> set[str]:
     by_stage: dict[int, list] = {}
     for d in w.registry(root):
         if d.path.is_file():
-            by_stage.setdefault(d.stage, []).append(d.meta.get("version") == version)
+            # a first release is written at its version already: open until its stage's close commit
+            by_stage.setdefault(d.stage, []).append(
+                d.meta.get("version") == version and not (d.gate in ("review", "srs") and w.unstamped(root, d, version)))
     number = {1: "brd", 2: "srs", 3: "db", 4: "api", 5: "arch", 8: "specs"}
     return {number[n] for n, marks in by_stage.items() if n in number and marks and all(marks)}
+
+
+def undone(root: Path, folder: Path) -> str:
+    """Why the run cannot be called closed, from its plan and git: units not done yet, or nothing to count them by."""
+    script = Path(__file__).resolve().parents[2] / "work" / "scripts" / "plan_state.py"
+    try:
+        out = subprocess.run([sys.executable, str(script), str(folder / "plan.md")], cwd=root, capture_output=True,
+                             text=True, timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        out = ""
+    m = re.search(r"^todo\s+(\d+) — (.*)$", out, re.M)
+    return "задачи плана не прочитаны" if not m else "" if m.group(1) == "0" else f"не сделаны задачи {m.group(2)}"
+
+
+def restore(root: Path, version: str, rows: list[dict]) -> None:
+    """No list on this machine (a fresh clone, another computer): rows «закрыт» without a session for what git says is
+    closed in this version. A closed row too many hides work not done, a missing one only costs a command: what is not
+    certain gets no row and a line saying so. The same rows whichever command came first; `plan` reopens what it names."""
+    if rows:
+        return
+    folder = root / "documentation" / "plans" / version
+    passed = {k for k, name in (("ui", "test-run.md"), ("audit", "security-audit.md"))
+              if re.search(r"^Verdict:\s*PASS\b", w.read(folder / name) if w else "", re.M)}
+    left = undone(root, folder) if (folder / "plan.md").is_file() else ""
+    if left:
+        passed = set()   # units came after these checks (fixes, a new decision): neither the run nor they are over
+    elif passed and (folder / "plan.md").is_file():
+        passed.add("work")   # every unit is committed, and a check of the finished code passed
+    if w and (folder / "plan.md").is_file() and not w.plan_state(folder)[1]:
+        passed.add("plan")
+    if w and (folder / "docs-consistency.md").is_file() and w.consistency(root, folder)[1] is None:
+        passed.add("check")
+    for key in sorted(stamped(root, version) | passed, key=list(STAGES).index):
+        rows.extend(dict(r, id="", state="закрыт") for r in rows_for(version, key))
+    if rows:
+        print("sessions: списка на этом компьютере не было; закрыты по git, подсессий для них нет: "
+              + ", ".join(STAGES[r["stage"]][0] for r in rows))
+    if (folder / "plan.md").is_file() and "work" not in passed:
+        print(f"sessions: разработка закрытой не отмечена — {left or 'проверки после неё не пройдены'}; строки для неё и для проверок "
+              "после неё нет, добавить: subsessions.py … plan work <проверки>")
 
 
 def order_key(stage: str) -> int:
@@ -210,11 +259,14 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
         print(f"{i:>2}. {r['title']} — {r.get('state') or 'не открыта'}" + (f" · {r['id']}" if r.get("id") else "")
               + ("" if r["when"] == "по очереди" else f" ({r['when']})"))
     busy = [r for r in rows if r.get("state") == "идёт"]
-    held = any(r["stage"] in CHECKS and r["when"] == AFTER_RUN and r.get("state") == "ждёт" for r in rows)
+    planning = next((r.get("state") != "закрыт" for r in reversed(rows) if r["stage"] == "plan"), False)
+    waits = any(r["when"] == NEW_UNITS and r.get("state") == "ждёт" for r in rows)
+    adding = waits and planning
+    held = waits or any(r["stage"] in CHECKS and r["when"] == AFTER_RUN and r.get("state") == "ждёт" for r in rows)
     nxt = None if held else next((r for r in rows if r.get("state") == "ждёт" and r["when"] == "по очереди"), None)
     queued = lambda r: r["when"] == "по очереди" or r["when"].startswith("после ")
     unopened = [r for r in rows if r.get("state") in ("не открыта", "", None) and queued(r)]
-    later = [r for r in rows if r.get("state") in ("не открыта", "", None) and not queued(r) and r["when"] != FIX]
+    later = [r for r in rows if r.get("state") in ("не открыта", "", None) and not queued(r) and r["when"] not in (FIX, ADDS)]
     fixes = [r for r in rows if r.get("state") in ("не открыта", "", None) and r["when"] == FIX]
     waiting = [r for r in rows if r.get("state") == "ждёт" and r["when"].startswith("после ")]
     print()
@@ -234,9 +286,17 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     print("дальше: " + (f"«{nxt['title']}» ({nxt['id']}) — отправить «начинай»"
                         + (" по «ЭТАП … ЗАКРЫТ» идущего этапа; сейчас — только вторая ветка: экраны рядом с проектированием"
                            if busy else "") if nxt else
+                         "ничего — план дописывает задачи, за ним продолжит разработка" if adding else
+                         "план дописан — продолжает разработка, строка ниже" if waits else
                          "ничего до повторной проверки — идут исправления" if held else "очередных нет"))
     for r in waiting:
-        print(f"ждёт входа: «{r['title']}» ({r['id']}) — «начинай» {r['when']} (по «ЭТАП … ЗАКРЫТ» того этапа)")
+        word = "ИСПРАВЛЕНИЯ · задачи: <номера> · продолжай" if r["when"] == NEW_UNITS else "начинай"
+        print(f"сейчас отправить: «{r['title']}» ({r['id']}) — «{word}»" if r["when"] == NEW_UNITS and not adding else
+              f"ждёт входа: «{r['title']}» ({r['id']}) — «{word}» {r['when']} (по «ЭТАП … ЗАКРЫТ» того этапа)")
+    for r in rows:
+        if r["when"] == ADDS and r.get("state") in ("не открыта", "", None, "ждёт"):
+            print(f"{rows.index(r) + 1}. «{r['title']}» — " + (f"({r['id']}) отправить" if r.get("id") else "открыть в ход "
+                  "пользователя, set <строка> <id>, затем отправить") + f" {ADD_UNITS}")
     if unopened:
         print("не открыты — открыть ВСЕ в этот ход пользователя, с этими названиями, без нового вопроса: " + "; ".join(
             f"{rows.index(r) + 1}. «{r['title']}»" for r in unopened))
@@ -261,11 +321,16 @@ def main() -> None:
         bad = [k for k in rest if k not in STAGES]
         if bad or not rest:
             sys.exit(f"sessions: неизвестные этапы {bad} — ключи: {' '.join(STAGES)}")
+        restore(root, version, rows)
         have = {r["title"] for r in rows}
-        done = stamped(root, version) - {r["stage"] for r in rows}
+        done = stamped(root, version) - {r["stage"] for r in rows if r.get("state") != "закрыт"}
         for key in sorted(done & set(rest), key=list(STAGES).index):
             print(f"sessions: «{STAGES[key][0]}» уже закрыт в {version} (документы со штампом) — подсессия не нужна")
         for key in sorted(set(rest) - done, key=list(STAGES).index):
+            own = [r for r in rows if r["stage"] == key]
+            if own and all(r.get("state") == "закрыт" and not r.get("id") for r in own):   # restored from git
+                own[0]["state"] = "не открыта"
+                print(f"sessions: «{STAGES[key][0]}» по git закрыт — открывается снова, раз он назван")
             staged = {r["stage"] for r in rows if " · часть " not in r["title"]}   # an older title of the stage counts
             for r in rows_for(version, key):
                 if r["title"] not in have and key not in staged:
@@ -292,10 +357,12 @@ def main() -> None:
             print("sessions: остановка — запустите reflect (навык dev-pipeline:reflect) за время с прошлого разбора; не нужно "
                   "только на короткое «подожди»")
         if rest[1] == "закрыт" and hit[0]["stage"] in STAGES:
-            freed = [r for r in rows if r["when"] == f"после {STAGES[hit[0]['stage']][0]}" and r.get("state") == "ждёт"]
+            word = f"после {STAGES[hit[0]['stage']][0]}"
+            freed = [r for r in rows if r["when"] in (word, f"{word} — новые задачи") and r.get("state") == "ждёт"]
             for r in freed:
                 fixing = any(c["stage"] in CHECKS and c["when"] == AFTER_RUN and c.get("state") == "ждёт" for c in rows)
-                send = ("начинай" if not fixing else "ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <от>..<до> · перепроверь"
+                send = ("ИСПРАВЛЕНИЯ · задачи: <номера> · продолжай" if r["when"] == NEW_UNITS else
+                        "начинай" if not fixing else "ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <от>..<до> · перепроверь"
                         if r["stage"] in CHECKS else "ИСПРАВЛЕНИЯ · задачи: <номера> · начинай")
                 print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «{send}»")
     elif cmd == "after" and len(rest) == 2 and (rest[1] in STAGES or rest[1] == "none"):
@@ -306,6 +373,7 @@ def main() -> None:
         write(path, version, parent, rows)
         print(f"sessions: «{hit[0]['title']}» — {hit[0]['when']}")
     elif cmd == "add" and len(rest) == 1 and rest[0] in STAGES:
+        restore(root, version, rows)
         base = rows_for(version, rest[0])[0]
         title = f"{base['title']}: правки"
         hit = next((r for r in rows if r["title"] == title and r.get("state") not in ("закрыт", "убран")), None)
@@ -316,6 +384,29 @@ def main() -> None:
             write(path, version, parent, rows)
         print(f"sessions: {rows.index(hit) + 1}. «{title}» — {hit['state']}"
               + (f" · {hit['id']}" if hit.get("id") else " — открыть в ход пользователя, затем set <строка> <id>"))
+    elif cmd == "fix" and rest == ["work"]:
+        live = lambda key: next((r for r in reversed(rows) if r["stage"] == key and r.get("id")
+                                 and r.get("state") != "убран"), None)
+        run, plan = live("work"), live("plan")
+        if not run:
+            sys.exit(f"sessions: сессии этапа «{STAGES['work'][0]}» в списке нет — subsessions.py … show")
+        if not plan:
+            title = rows_for(version, "plan")[0]["title"] + ": правки"
+            plan = next((r for r in rows if r["title"] == title and r.get("state") != "убран"), None)
+            if not plan:
+                plan = dict(rows_for(version, "plan")[0], title=title, id="")
+                rows.append(plan)
+            plan["state"], plan["when"] = "не открыта", ADDS
+        else:
+            plan["state"] = "идёт"
+            plan.pop("since", None)
+        run["state"], run["when"] = "ждёт", NEW_UNITS
+        rows.sort(key=lambda r: order_key(r["stage"]))
+        write(path, version, parent, rows)
+        print(f"sessions: {rows.index(plan) + 1}. «{plan['title']}» " + (f"({plan['id']}) — сейчас отправить {ADD_UNITS}" if plan["id"]
+              else f"— сессии нет: открыть в ход пользователя, set <строка> <id>, затем {ADD_UNITS}"))
+        print(f"sessions: «{run['title']}» ({run['id']}) ждёт; после закрытия плана — «ИСПРАВЛЕНИЯ · задачи: <номера> · "
+              "продолжай»")
     elif cmd == "fix" and len(rest) == 1 and rest[0] in CHECKS:
         live = lambda key: next((r for r in reversed(rows) if r["stage"] == key and r.get("id")
                                  and r.get("state") != "убран"), None)
@@ -368,7 +459,9 @@ def main() -> None:
         print(f"sessions: родительская сессия — {rest[0]}")
     elif cmd == "show":
         if not rows:
-            sys.exit(f"sessions: списка нет ({path.relative_to(root)}) — составьте: subsessions.py … plan <этапы>")
+            restore(root, version, rows)
+            sys.exit(f"sessions: списка нет ({path.relative_to(root)}) — составьте: subsessions.py … plan <оставшиеся этапы>; "
+                     "правка документа закрытого этапа — add <этап>")
         print(f"Родительская сессия: {parent or '—'}")
         print(technical_line(technical(path)))
         show(rows, root, path.parent)

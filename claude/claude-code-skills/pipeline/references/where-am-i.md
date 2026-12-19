@@ -94,7 +94,8 @@ project's root and answer from its output. It prints, in this order:
    open point here — `docs-consistency` returns it to that stage.
 8. **«Готовность этапов»** — stages 3–10 by readiness (`references/next-stage.md`): which can start now (inputs
    on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
-   session holds (`sessions.md`), which are written but not closed. The offer at a close is built from it; a stage
+   session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
+   they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
    the product does not have (no storage, no HTTP, no screens) is dropped by the reader, the script cannot tell.
 9. **Open points in order** — the list the answer is built from.
 

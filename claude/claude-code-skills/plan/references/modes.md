@@ -7,7 +7,7 @@ in every mode; this file says what each mode changes.
 ## Contents
 
 - greenfield
-- increment — what is in scope, the inventory, gaps the operations stage left, a path this version retired, brownfield without documents
+- increment — what is in scope, the inventory, an open plan takes new units, gaps the operations stage left, a path this version retired, brownfield without documents
 - fix — after `DEFECTS` or `FIX`
 - revise — after `plan-review`
 
@@ -44,6 +44,28 @@ most common rework in real runs.
 
 The last unit bumps the manifest's `version` to VERSION when MANIFEST in
 the packet differs from it.
+
+### An open plan takes new units
+
+A decision made while the plan runs may need work no unit does: the user wants a cancel button, the document has it now, and
+nothing in the plan builds it. The version is the same, so the plan is the same file. The packet's CHANGED DECISION
+says what changed and which commit put it into the documents.
+
+- **In scope: that decision and nothing else.** The rest of the version was sliced and reviewed already; slicing it again
+  would change units under a run in progress.
+- **Append.** New units take the next unused U-ids, cite the changed document, and may depend on committed ones. §2 gets
+  their rows, §4 their wave, §1 one line — «Добавлено по решению: <было> → <стало> — U12, U13».
+- **A unit with a commit is history.** Never edit it: what the decision changes in built code is a new unit, or a
+  follow-up the run makes itself (`work/references/fixes-and-decisions.md`).
+- **A unit not started yet** may be edited when the decision changes it; one the decision makes pointless is removed and
+  named in that line of §1 with its number, which is not used again.
+- **The bump unit** stays last while it has no commit; already committed, no second one is added. A decision that raises
+  the version's level changes the number itself: the session asks first (`plan/SKILL.md`, step 2).
+
+The session's side: `code-explorer` looks only at the code this decision reaches; the question about plugin changes
+(step 3) and the gaps §1 already answers are not raised again; the grade is the decision's, not the plan's. `plan-review`
+reviews the units in NEW UNITS against that decision, and its `checked:` line takes the hash of the whole file, so the run's
+gate opens again.
 
 ### Gaps the operations stage left
 
@@ -153,6 +175,11 @@ it anew by the documents, and removes the old code in its last unit.
   `plan_lint.py` refuses less. An address leaking into the log and a blind
   secrets scan once came graded Low, for an executor that mirrors a pattern and
   a batch review; the plan's review sent them back (Project manager assistant 0.1.0).
+
+A row whose cause the report does not show is planned by its symptom, and the unit's `Подход` starts with
+«Причина не установлена: сначала найти её» — `work` gives such a unit the diagnosis order
+(`work/references/stack-skills.md`); a cause guessed here would send the executor to the wrong file. Its `Файлы` are the
+likely ones, named as such; the executor asks for another through its report.
 
 `plan-review` then reviews the appended units only, and its coverage
 ledger is the report rows.

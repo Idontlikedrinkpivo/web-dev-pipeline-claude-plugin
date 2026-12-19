@@ -1,7 +1,9 @@
 # A fix after a commit, a decision changed during the run
 
 Read by `work` when either happens, before the next dispatch: a Low-batch or final-review verdict asks for a fix
-on a committed unit, or the user answers a stop, changes their mind, or a fact overrules a document.
+on a committed unit, or the user answers a stop, changes their mind, or a fact overrules a document. A small request
+that changes no decision («поправь текст на кнопке») is neither: it waits in the run's queue
+(`references/chat-change.md` → While a run is in progress).
 
 ## A fix after a commit
 
@@ -26,5 +28,26 @@ decision fixed through its writer, one commit with no version change and the
 trailer `Plan-Unit: <version>/decision-<n>`, so `code-review-full` maps it.
 Later packets carry it as `CHANGED DECISIONS`; a committed unit built on
 the old decision gets a follow-up commit, as in **A fix after a commit**;
-a change that needs a new unit is a plan change — stop and ask. A run
+a change that needs a new unit goes by the section below. A run
 that leaves a changed decision only in code has failed this step.
+
+## A decision that needs a new unit
+
+The decision is made and in its documents, but no unit of the plan builds it. `work` never writes the plan, and a unit
+invented here would reach an executor with no grade and no review, so the open plan takes it through `plan`. It is the
+user's decision already: nobody asks again whether to do it.
+
+1. **Finish what is out.** The dispatches in flight return and are committed; no new one goes out — `plan.md` is about to
+   change, and the readiness gate would refuse the next unit anyway.
+2. **Write the stop point** in `resume.md`: «следующий шаг — план: новая задача по решению «<было> → <стало>», документы
+   <commit>», commit it with the reports (`pipeline` → `references/service-version.md` → The iteration's files in
+   git) and send the branch (`pipeline/scripts/push_branch.py`; no network — it says so, go on). Until the plan has the
+   unit nothing else on disk says it is missing, and a run picked up here, or on another machine, would finish without it.
+3. **The plan takes it.**
+   - One session runs the iteration: run `plan` `MODE increment` here (`plan/references/modes.md` → An open plan takes new
+     units); it runs `plan-review` over the new and changed units.
+   - Under a parent session: send it «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду» and
+     end the turn. The parent returns the plan's session to work and answers «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай»
+     — the same path a check's findings take (`pipeline` → `references/parent-session.md` → Checks, the close, the state).
+4. **Go on.** `plan_state.py` shows the new units in `todo`; add their rows to the progress file and its count, refresh
+   `resume.md`, tell the user in one line what joined («План дополнен: U12 — отмена брони, всего 14»), and dispatch.

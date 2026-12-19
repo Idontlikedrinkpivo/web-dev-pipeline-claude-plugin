@@ -18,6 +18,8 @@ dispatched again.
 **Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
 written right after the batch's verdicts land; «нет» until the first batch. The next batch takes every committed
 Low unit not listed here (Step 3).
+**Очередь из чата** — each small request made during the run and not done yet, `chat-2 — «подпись кнопки — Сохранить»`
+(`references/chat-change.md` → While a run is in progress; its step 4 says when a line goes); «нет» when empty.
 
 | U | Статус | Исполнитель | Эскалация | Коммит |
 |---|---|---|---|---|
@@ -53,6 +55,7 @@ A filled excerpt, for calibration — match its density, not its domain:
 **Прогресс** — `3 из 12`
 **В работе** — U7 → impl-medium (задача a3f9)
 **Low-партии** — U4 → `pipeline-work/2.1.4/low-batch-1-review.md`
+**Очередь из чата** — chat-2 — «подпись кнопки — Сохранить»
 
 | U | Статус | Исполнитель | Эскалация | Коммит |
 |---|---|---|---|---|

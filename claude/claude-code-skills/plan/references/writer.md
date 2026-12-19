@@ -325,7 +325,8 @@ When the file already exists **for this same version** — a plan you are
 revising, or an open version a new change joins — edit it in place: keep the
 existing U-ids, append new units with unused numbers, keep a bump unit last
 (a fix appends after it: the version is already set),
-and update grades only with a reason in `Почему`. The plan carries no progress
+and update grades only with a reason in `Почему`; what a change may touch in a plan already running: `references/modes.md`
+→ An open plan takes new units. The plan carries no progress
 state — no checkboxes, no `status:` field. Progress lives in git, and the
 `work` skill reads it there.
 

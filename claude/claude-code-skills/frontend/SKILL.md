@@ -1,8 +1,8 @@
 ---
 name: frontend
 description: >-
-  Builds screens from a screen spec and OpenAPI (React + Vite or Next.js); usually run by work. Directly: «сверстай
-  экран S-3» once its ТЗ exists. No mockup: ui-design; a chat fix: work.
+  Internal: how to build screens from a screen spec and OpenAPI (React + Vite or Next.js); read by work's executors
+  before screen code. «Сверстай экран S-3», a chat fix: work. No mockup: ui-design.
 ---
 
 # Frontend
@@ -151,8 +151,9 @@ goes back to `screen-spec`; a request to change the screen («переделай
 silently forks the design. Inside `work`: report `BLOCKED` with the gap. Outside `work`: name the gap and the stage,
 write no code for it.
 
-**Called directly, outside `work`.** In a project the pipeline built (it has `documentation/`), a change asked in the
-chat goes through `work` → A change asked in chat outside a run (`work/references/chat-change.md`). Outside a pipeline
+**Called directly, outside `work`.** In a project the pipeline built (it has `documentation/`), a whole screen
+(«сверстай экран S-3») and a change asked in the chat both go through `work`, which gives them an executor, a review and
+tests; which route each takes: `work/references/chat-change.md` → Size it first. Outside a pipeline
 project (no `documentation/`), the change still gets what a plan unit gets: a review of the diff (`/code-review`) and
 the tests it touches run on the branch — the component tests and its screen's user test cases (`ui-test-cases`) when the
 suite exists — and the report ends with one line «Ревью: … · тесты: …», a skipped one named with why.

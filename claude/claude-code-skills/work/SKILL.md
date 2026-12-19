@@ -2,7 +2,8 @@
 name: work
 description: >-
   Executes a finished plan, unit by unit, each reviewed and committed; also a code change or tests asked in chat. Use
-  for «выполни план», «поправь…», «напиши тесты к модулю». After a break: pipeline; a defects report: plan.
+  for «выполни план», «поправь…», «сверстай экран S-3», «напиши тесты к модулю». After a break: pipeline; a defects
+  report: plan.
 ---
 
 # Execute an Implementation Plan
@@ -192,7 +193,7 @@ go read the architecture, list the exact files, carry the unit's `Подход`,
 `Тестовые сценарии` and `Проверка` verbatim — «Меняет символы» and «Не
 затрагивается» too, into `SYMBOLS CHANGED` and `NOT TOUCHED` — list in `STACK SKILLS` the absolute
 paths chosen by `references/stack-skills.md`, each with `— sections: …` from
-its Sections by subject table (the `frontend` skill, its one
+its Sections by subject table (a unit whose cause is not known also gets `references/diagnose.md`; the `frontend` skill, its one
 profile and `web-design-guidelines` for a frontend unit too — see Inputs),
 paste `CURRENT LIB DOCS` from Step 2b, fill `FROM DEPENDENCIES` from the run
 report's `Decisions` of every `Зависит от` unit, and include the `DELEGATION`
@@ -392,6 +393,9 @@ push and prod are the owner's steps» is no substitute: it ended a run with the 
 (ai-initiatives 2.2.0). The reviews inside the run stayed automatic; this handoff is a question.
 
 ## A change asked in chat outside a run
+
+**In the middle of a run** a small request joins the run's queue and is done after the unit in flight; no new session
+opens and the run does not stop — `references/chat-change.md` → While a run is in progress.
 
 When no run is in progress and the user asks in the chat for a change to the
 built code — «сделай поле необязательным», «убери предупреждение» — it is not

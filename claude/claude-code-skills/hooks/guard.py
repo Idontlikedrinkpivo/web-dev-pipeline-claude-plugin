@@ -124,7 +124,7 @@ def commit_issue(cmd: str, bare: str, bodies: list[str], branch: str, open_itera
     if message and trailer_lost(message):
         return deny("git would not read this commit's `Plan-Unit:` line as a trailer (a blank line or another -m "
                     "splits it from the last paragraph), so the unit reads as unmapped. Put `Plan-Unit: "
-                    "<version>/<id>` and `Co-Authored-By:` together in the message's last paragraph, no blank line "
+                    "<version>/<id>` (on a fix branch: `fix/<name>`) and `Co-Authored-By:` together in the message's last paragraph, no blank line "
                     "between them (work → references/run-hygiene.md → Commits).")
     return None
 

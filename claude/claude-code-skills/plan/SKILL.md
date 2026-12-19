@@ -44,7 +44,7 @@ against the fixed text (`pipeline` → `references/decision-changes.md`).
 | MODE | When | The writer |
 |---|---|---|
 | `greenfield` | the product's first plan: the code is what `repo-scaffold` made | slices everything the documents hold |
-| `increment` | a version over code that runs — its documents changed; also a brownfield repo whose code is the design (no documents) | slices only what this version added or changed, against the inventory of the code it reaches |
+| `increment` | a version over code that runs — its documents changed; also a brownfield repo whose code is the design (no documents); also a decision made during the run that needs a unit the open plan does not have | slices only what this version added or changed, against the inventory of the code it reaches; into an open plan — only that decision's units (`references/modes.md` → An open plan takes new units) |
 | `fix` | a UI acceptance run returned `DEFECTS`, a security audit `FIX`, or a code audit's rows: the report rows the user chose to fix | appends fix units to this version's `plan.md`, no bump unit; a code audit's fix plan is born in its own iteration, with one |
 | `revise` | `plan-review` returned `FIX_THEN_PROCEED` or `RETURN_TO_PLAN` | settles the blocking findings only |
 
@@ -94,6 +94,8 @@ written in each source file.
 
 1. Stop when a greenfield or increment plan has no architecture
    foundation, domain model, or scenarios document for an area in scope.
+   Name what would write it: a screen or an operation the user just asked for starts at the SRS (`pipeline` →
+   Increments), an older project without documents at `upgrade-docs`.
    Brownfield with no docs is allowed. Pick MODE (Modes). Read the inputs
    far enough to run the grade below: level, risk, and the counts in the
    cascade. Do not slice. The questions addressed to this stage —
@@ -157,7 +159,7 @@ written in each source file.
 7. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/plan_lint.py" <plan>`: each error goes back to the writer
    (`revise`, those lines) until it exits 0; so does a ⚠ line «S-<n>: в сценариях нет строк …» —
    a scenario for each named row, or the row written into the scenarios with the reason it is not tested. Report the plan path and the writer's counts. Then run `plan-review` at
-   once, without asking — on `fix`, over the appended units (the report's
+   once, without asking — on `fix` and on an open plan, over the added and changed units (the report's
    NEW UNITS): every product decision is already settled in the documents, so what the review finds is the pipeline's own work to fix (`pipeline` → `references/gates.md`).
    It returns without asking the next stage. Branch on its verdict:
    - `FIX_THEN_PROCEED` or `RETURN_TO_PLAN` — grade the revise on its

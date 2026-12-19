@@ -82,6 +82,7 @@ report lists:
 | `verify-skill` | the project's verify skill, written for the run's browser suite (`deploy-topology` → `references/verify-skill.md`) |
 | `stand` | the test stand made copyable (`ui-test-cases` → `references/parallel-stands.md`) |
 | `chat-<n>` | a change asked in chat (`work/references/chat-change.md`) |
+| `fix/<name>` (the whole value, no version) | a fix made on its own branch and merged while the iteration ran. `chat-change.md` asks for its review and tests there, but this run holds no proof of them: read its diff where it meets the run's files |
 
 A commit on the `unmapped` line is unmapped: name it, its subject and what it
 touches, and read its diff with the rest — it is not by itself a sign that

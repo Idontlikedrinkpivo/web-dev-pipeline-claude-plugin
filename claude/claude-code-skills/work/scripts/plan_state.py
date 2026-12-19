@@ -1,6 +1,8 @@
 """Where a plan's execution stands, from git — what `work` reads before its first dispatch and after a compaction.
 
     python3 plan_state.py <documentation/plans/<version>/plan.md> [--base <branch>] [--range <BASE>]
+    python3 plan_state.py <project folder>          no plan: on a branch fix/<name> — what is done there; on any other
+                                                    branch — where a fix outside an iteration starts
 
 Prints one line per fact:
 
@@ -26,14 +28,26 @@ every commit of BASE..HEAD to its «Plan-Unit: <version>/<kind>» trailer, read 
     units     the plan's units with a U<n> trailer in the range — compare with the units the run report marks
               committed: one missing here, or one here the report lacks, means the report is stale
     unmapped  one line per commit with no trailer of this version, or with a kind outside that list or a U<n> the
-              plan lacks: short sha, subject, files touched — read its diff with the rest
+              plan lacks: short sha, subject, files touched — read its diff with the rest. «fix/<name>» counts as mapped
+              only when the commit came in by a merge: written straight on this branch it is not a fix made elsewhere.
+              A squashed or fast-forwarded fix cannot be told from that and stays here too.
+              The merge of a fix branch itself is left out when it changed no file; any other merge is listed
+
+On a branch `fix/<name>` there is no plan and no version being built (work → references/chat-change.md): with the project
+folder, or a plan path that does not exist, the lines are `fix` (the branch and where it starts: main, or the tag of a
+closed version not merged yet), `done` (its commits with «Plan-Unit: fix/<name>»), `unmapped` (its commits without one)
+and `tree` (files not committed — a fix interrupted in the middle).
+
+On any other branch the project folder alone gives one line, `start`: is the last tagged version in the main branch?
+`merged` — cut from the main branch; `not merged` — cut from the tag; `unknown` — the main branch changed the same files
+since, so git cannot tell a squash merge with later edits from a version that never came in: ask the user.
 
 Done is read from the whole iteration branch, not from the run's start: a second run in the same iteration (units
 appended to the plan after the first run, a fix plan) sees the first run's units as done and dispatches only the
 new ones. A unit with a trailer is never dispatched again.
 
 Exit 0: the gate passes and the branch is the iteration's. Exit 2: something to do first (the lines say what).
-Exit 1: the plan cannot be read. Standard library only.
+Exit 1: the plan cannot be read. For a project folder: 0. Standard library only.
 """
 from __future__ import annotations
 
@@ -98,27 +112,89 @@ def review_gate(plan: Path) -> tuple:
     return True, f"review    PASS · checked {now[:12]} = plan.md"
 
 
+def fix_lines(cwd: Path, branch: str, base: str) -> list:
+    """The state of a branch fix/<name>: there is no plan to compare with, so git alone answers."""
+    base = base or next((b for b in ("main", "master", "origin/main", "origin/master") if has_ref(cwd, b)), "")
+    start = git(cwd, "merge-base", base, "HEAD") if base else ""
+    tag = git(cwd, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD")
+    # cut from the tag of a version main does not have yet: counted from main, that version's own commits read as the fix's
+    if tag and (not start or git(cwd, "merge-base", start, tag) == start != git(cwd, "rev-parse", tag + "^{commit}")):
+        start, base = git(cwd, "rev-parse", tag + "^{commit}"), tag
+    log = git(cwd, "log", "--reverse", "--format=%h%x1f%s%x1f%B%x1e", *([f"{start}..HEAD"] if start else ["-n", "50"]))
+    done, stray = [], []
+    for c in [c.strip("\n").split("\x1f", 2) for c in log.split("\x1e") if c.strip()]:
+        mine = re.search(rf"^Plan-Unit:\s*{re.escape(branch)}\s*$", c[2], re.M)
+        (done if mine else stray).append(f"{c[0]} {c[1]}")
+    dirty = git(cwd, "status", "--porcelain").splitlines()
+    return [f"fix       {branch} · from {base or '?'} · no plan on a fix branch: work → references/chat-change.md",
+            f"done      {len(done)}" + (" — " + "; ".join(done) if done else ""),
+            "unmapped  " + ("; ".join(stray) + f" — no «Plan-Unit: {branch}»" if stray else "—"),
+            "tree      " + (f"{len(dirty)} files not committed — finish or restore them first" if dirty else "clean")]
+
+
+def main_refs(cwd: Path) -> list:
+    """The main branch as it stands here: on the remote first (a merge lands there before a pull), then the local one."""
+    head = git(cwd, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD")
+    names = ["main", "master"] + ([head[len("origin/"):]] if head.startswith("origin/") else [])
+    name = next((n for n in names if has_ref(cwd, f"refs/remotes/origin/{n}") or has_ref(cwd, f"refs/heads/{n}")), "")
+    return [r for r in (f"origin/{name}", name) if name and has_ref(cwd, r)]
+
+
+def start_line(cwd: Path) -> str:
+    """Where a fix outside an iteration is cut from. A wrong «not merged» cuts it without the fixes made since, a wrong
+    «merged» without the version itself — so anything git does not settle is a question."""
+    refs = main_refs(cwd)
+    if not refs:
+        return "start     unknown — no main branch found here: ask the user which branch holds the released code"
+    tags = [t for t in git(cwd, "tag", "--list", "v*").split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+    if not tags:
+        return f"start     {refs[0]} — no version is tagged here"
+    tag = max(tags, key=lambda t: tuple(int(x) for x in t[1:].split(".")))
+    for ref in refs:
+        same = git(cwd, "merge-tree", "--write-tree", ref, tag).split("\n")[0] == git(cwd, "rev-parse", f"{ref}^{{tree}}")
+        if same or git(cwd, "merge-base", tag, ref) == git(cwd, "rev-parse", tag + "^{commit}"):
+            return f"start     {ref} — {tag} is merged there"
+    for ref in refs:   # a squash or a rebase of the version would have touched its files on the main branch
+        fork = git(cwd, "merge-base", ref, tag)
+        own = set(git(cwd, "diff", "--name-only", fork, tag).splitlines()) if fork else set()
+        since = set(git(cwd, "log", "--no-merges", "--name-only", "--format=", f"{fork}..{ref}").splitlines()) if fork else set()
+        if not own or own & since:
+            return (f"start     unknown — {ref} changed the files of {tag} after their common commit: a squash merge with later "
+                    f"edits, or {tag} never came in. Ask the user: «Версия {tag[1:]} уже слита в {ref.split('/')[-1]}?»")
+    return f"start     {tag} — not merged into {refs[0]}: a fix from there would lack this version"
+
+
 def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
     """The --range lines: every commit of base..HEAD mapped to its trailer kind, or named as unmapped."""
     if not has_ref(cwd, base):
         return [f"range     {base} is not a commit here — pass the BASE the run report records"]
     log = git(cwd, "log", f"{base}..HEAD", "--format=%h%x1f%s%x1f%B%x1e")
+    straight = set(git(cwd, "log", "--first-parent", f"{base}..HEAD", "--format=%h").split())
+    merges = set(git(cwd, "log", "--merges", f"{base}..HEAD", "--format=%h").split())
     commits = [c.strip("\n").split("\x1f", 2) for c in log.split("\x1e") if c.strip()]
     kinds: dict = {}
     units = set()
     unmapped = []
     for sha, subject, body in commits:
         found = re.findall(rf"^Plan-Unit:\s*{re.escape(version)}/(\S+)\s*$", body, re.M)
+        # a fix made on its own branch and merged while the iteration ran: it is not on this branch's own line
+        fixed = [] if sha in straight else re.findall(r"^Plan-Unit:\s*(fix/\S+)\s*$", body, re.M)
+        for k in fixed:
+            kinds[k] = kinds.get(k, 0) + 1
         good = [k for k in found if KINDS.fullmatch(k) and not (k[0] == "U" and int(k[1:]) not in plan_ids)]
         for k in good:
             kind = "U<n>" if k.startswith("U") else re.sub(r"-\d+$", "-<n>", k)
             kinds[kind] = kinds.get(kind, 0) + 1
             if k.startswith("U"):
                 units.add(int(k[1:]))
-        if not good:
+        if not good and not fixed:
             files = git(cwd, "show", "--name-only", "--format=", sha).splitlines()
             if files and all(f.startswith("documentation/plans/") for f in files):
                 continue   # the iteration's reports commit («chore: отчёты итерации») — no unit of the run
+            if not files and sha in merges:
+                brought = git(cwd, "log", "--no-merges", "--format=%B%x1e", f"{sha}^1..{sha}").split("\x1e")
+                if all(re.search(r"^Plan-Unit:\s*fix/\S+\s*$", b, re.M) for b in brought if b.strip()):
+                    continue   # the merge of a fix branch: its commits are mapped above, it changed nothing itself
             why = f" · trailer {', '.join(found)} is not a kind of this run" if found else ""
             unmapped.append(f"unmapped  {sha} {subject} — {len(files)} files{why}")
     out = [f"range     {base}..HEAD · {len(commits)} commits",
@@ -136,7 +212,7 @@ def main() -> int:
     base = args[args.index("--base") + 1] if "--base" in args and args.index("--base") + 1 < len(args) else ""
     rbase = args[args.index("--range") + 1] if "--range" in args and args.index("--range") + 1 < len(args) else ""
     version = plan.parent.name
-    cwd = plan.parent
+    cwd = plan if plan.is_dir() else plan.parent
     while cwd.is_symlink():  # git runs in the tree that holds the link, not in the tree it points to
         cwd = cwd.parent
     if not cwd.exists():
@@ -153,7 +229,18 @@ def main() -> int:
         wl = git(cwd, "worktree", "list", "--porcelain").splitlines()
         main_tree = wl[0][len("worktree "):] if wl and wl[0].startswith("worktree ") else str(Path(common).parent)
 
-    if not plan.exists():
+    if not plan.is_file():
+        here = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
+        if here == "HEAD":   # detached: the fix branch whose tip this is
+            tips = git(cwd, "for-each-ref", "--points-at", "HEAD", "--format=%(refname)", "refs/heads/fix/",
+                       "refs/remotes/origin/fix/").splitlines()
+            here = re.sub(r"^refs/(heads|remotes/origin)/", "", tips[0]) if tips else here
+        if here.startswith("fix/"):
+            print("\n".join(fix_lines(cwd, here, base)))
+            return 0
+        if plan.is_dir() and has_ref(cwd, "HEAD"):
+            print(start_line(cwd))
+            return 0
         print(f"plan      not found: {plan}")
         if linked:
             print(f"where     this session runs in a linked worktree ({Path.cwd()}); the plan is not committed on this "
