@@ -24,7 +24,17 @@ project's root and answer from its output. It prints, in this order:
    (below); still none there → unknown, say so rather than guessing. **An iteration branch the script names** («Итерация …
    открыта по ветке») is the open iteration — a fresh clone, or work
    another person pushed: entering it with the printed `open_iteration.py`
-   command comes first, and no version number is asked.
+   command comes first, and no version number is asked. **«Закрытие итерации … не доведено»** — its
+   close stopped on this machine before the tag, so the next iteration has nothing to compare itself with. Run the
+   command of the line once, before anything else: it works from any branch and leaves this folder as it is. A conflict
+   or a broken document it reports is settled as at the close (`SKILL.md` → Commit each document). Still not sent — say
+   so in one line and go on to the next point, offering the two ways out, each on the user's yes: the tag on this
+   machine alone (the same command with `--local`), or no tag for this version at all (`--forget` — the reminder goes,
+   nothing else changes). Two refusals of the command are guesses that can be wrong, and then a hand does it. «Закрывали
+   не на этой машине» is read from the branch's reflog, which a new clone or 90 days erase: when the user says they
+   closed it themselves and have no tag elsewhere, place it with `git tag v<version> <the commit of the close>`. «Ставит
+   другой запуск» is read from a process number, which may by now belong to another program: when no such run exists,
+   `git worktree remove --force` the `dev-pipeline-tag-…` folder that `git worktree list` shows.
 3. **A resume note** — `resume.md` in the open folder means a long run
    (`work`, the UI test run, the security audit) stopped mid-way. Read it
    before anything else and check its claims against git, the tree and
@@ -73,7 +83,8 @@ project's root and answer from its output. It prints, in this order:
    a fix plan, `plan` MODE fix; under a parent session `subsessions.py … fix`,
    `references/parent-session.md`). No `plan.md` but a `Plan-Unit: <version>/chat-<n>` commit on the branch (or the
    summary's «Малая итерация» row) is a small iteration (`SKILL.md` → A small iteration): its open point is the
-   close, not stage 10 or `plan` — the plan was skipped on purpose.
+   close, not stage 10 or `plan` — the plan was skipped on purpose. «отказ от этапа <n>» is a stage the user refused in
+   this iteration (`SKILL.md` → Asking before a transition): pass over it to the next one in the chain.
 7. **«Открытые вопросы по адресатам»** — every document's `open-questions.md` counted by its class, the addressee
    (`doc-versioning` → Открытые вопросы; `open_questions.py --pending`), because no stage reads another
    document's question file by itself. Each addressee stage still ahead of the chain's position, or open now, adds

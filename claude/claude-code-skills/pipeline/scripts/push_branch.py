@@ -1,4 +1,4 @@
-"""Send the iteration branch once a document is final — after its reviews and their fixes, never a draft.
+"""Send the iteration branch, everything committed on it — at every stage's close and at every stop.
 
     python3 push_branch.py [<project dir>]
 

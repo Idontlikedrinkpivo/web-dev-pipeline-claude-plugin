@@ -29,7 +29,11 @@ The «every-stage» section is printed after the stage's own.
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
 - The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, summary, tag, reflect to the
-  end, servers and the main test stand (`down` without `-v`). Never merge into main or delete `iteration/<version>` before the tag.
+  end, servers and the main test stand (`down` without `-v`). `scripts/tag_iteration.py` sends the
+  branch and tags it, never `git tag` by hand: sending may rewrite commits, and the tag must stand on one that is on the
+  branch. Not sent (exit 1) — no tag, and the closing lines say so instead of giving the command that pushes it.
+- A refused check stage goes into `"declined"` of `documentation/.dev-pipeline.json` at once and is not offered again
+  (`SKILL.md` → Asking before a transition). Never merge into main or delete `iteration/<version>` before the tag.
 - At every stop by the user («стоп», «на сегодня всё», «ОСТАНОВЛЕНА» from a nested session) run `reflect` for the
   window since its last section — a part (`references/pause-and-resume.md` → Pausing, step 6); with a parent, the
   parent runs it. A short «подожди» after which the work goes on is not a stop.
@@ -139,8 +143,9 @@ The «every-stage» section is printed after the stage's own.
   `Co-Authored-By:` in the last paragraph — never chained to a check.
 - A parallel unit works in its worktree with repo-relative paths.
 - No `sleep` — `run_in_background` or Monitor; every watcher stopped when its work ends.
-- The close: `code-review-full`, the run report, `resume.md` deleted, then the question about the next stage the
-  chain names — the UI run, else the security audit.
+- The close: `code-review-full`, the run report, `resume.md` deleted, the iteration's reports committed by their paths
+  and the branch sent (`pipeline/scripts/push_branch.py`; a conflict, exit 2, is asked first), then the question about
+  the next stage the chain names — the UI run, else the security audit.
 
 ## security-audit
 

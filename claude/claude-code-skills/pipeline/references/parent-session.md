@@ -225,7 +225,7 @@ chain order by name and by creation; by activity the last active comes first, an
 user's sort. A title keeps the row's words; a topic may follow after a colon («1.0.0 · 02 SRS: письма через
 Postbox»), never before the number. The words, in order: бизнес-требования ·
 SRS · схема БД · API · архитектура · каркас · макеты · ТЗ на экраны · тест-кейсы · сверка документов · план · разработка
-(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · CI · эксплуатация · закрытие. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
+(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · эксплуатация · CI · закрытие. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
 («ТЗ на экраны»).
 
 **The waiting prompt of a session** (Russian, as the user reads it):

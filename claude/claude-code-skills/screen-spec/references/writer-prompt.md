@@ -80,7 +80,7 @@ RULES
 - Never in words: colours, sizes, icons, borders, positions, hover, cursor,
   focus ring, progress on a running request, backend services or SQL, a
   column name, the text of a business rule (cite its SRS id).
-- Run the eight sync checks; each miss is one Разрывы row with one owner.
+- Run every check of "The sync check"; each miss is one Разрывы row with one owner.
   Grep every operationId, field path, error code and status in
   documentation/api/openapi.yaml before writing it. Every placeholder in a
   text needs a source. Before writing «нет кадра / нет текста», search the
@@ -112,7 +112,7 @@ REPORT (last message, exactly these fields)
 STATUS          DONE | DONE_WITH_CONCERNS | BLOCKED
 FILES WRITTEN   one line per screen:
   S-1  documentation/ui/screen-specs/S-1-<slug>.md · 9 элементов · 5 состояний · 12 строк ошибок · Разрывы: design 2, API 1, SRS 0
-SYNC CHECK      per screen: the eight checks — ok | the count of misses
+SYNC CHECK      per screen: all its checks — ok | the count of misses
 FIGMA READS     per screen: get_metadata N · get_screenshot N · get_design_context on <nodeIds>
 GENERAL HANDLER the общий обработчик rows as written (only when derived here) | copied
 CONCERNS        one line each, or none

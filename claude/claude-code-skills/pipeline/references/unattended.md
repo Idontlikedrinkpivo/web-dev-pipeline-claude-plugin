@@ -25,8 +25,9 @@ default for each, so the user answers once:
   `references/live-pentest.md`): skip / run when it is set up — skip when not asked, it spends
   the user's own model budget.
 - **The e2e scope**: the whole suite / the areas the iteration touched.
-- **Merge, tag and push**: the plugin never pushes; merge to `main` and tag each
-  iteration as it closes / leave the branches for the user.
+- **Where the next iteration starts**: on top of the closed one's branch (`open_iteration.py <version> --base
+  iteration/<closed version>`), so the chain goes on / wait until the user merges it into `main`. The merge and the
+  tag's push stay the user's, who reviews first; the branch itself the plugin sends (`SKILL.md` → Commit each document).
 - **Dependency updates** a stage proposes: take patch and minor / ask later.
 - **Stop conditions**: what stops the whole chain — a P0 security finding, data loss
   on a stand, a red suite after its fix rounds, a cost or time limit the user names.
@@ -42,7 +43,9 @@ one sanctioned exception, a list the user answers once.
 
 - **The child says when it is done.** The session that runs an iteration sends one
   direct message to the waiting session when it closes — «ИТЕРАЦИЯ <version>
-  ЗАКРЫТА · main <sha> · тег v<version>» — or when it stops — «ИТЕРАЦИЯ <version>
+  ЗАКРЫТА · ветка iteration/<version> · <sha> · тег v<version>», with
+  «без метки: ветка не отправлена — <причина>» in the tag's place when the branch could not be sent (the chain goes
+  on, and the missing tag goes into the report to the user) — or when it stops — «ИТЕРАЦИЯ <version>
   ОСТАНОВЛЕНА · <причина>». Put that duty in the child's first message.
 - **The waiting session checks, never answers from memory.** On each message from
   the user, and before saying anything about the chain, it checks the child's state —

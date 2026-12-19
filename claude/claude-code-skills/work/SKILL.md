@@ -376,13 +376,20 @@ round's fix commits until `PASS`, while each round makes progress.
 **Close.** Write the verdict path into the «Состояние:» line's «финальное ревью»
 (`RETURN_TO_UNIT → исправлено → PASS`, or plain `PASS`), write the run
 report (`references/run-report.md` — read it now) with the addressed questions settled (each row marked
-`Решено: <где>`), stop every watcher the run started, and delete `resume.md`. The run's last message is the progress line,
-then the question about the next stage: read `pipeline` → "Asking before a
-transition" now and ask it as that section says — the stage the chain table names after `work` (the UI run, else
-the security audit), never «merge, push and prod are the owner's steps»: that line ended a run with the audit not
-offered at all (ai-initiatives 2.2.0). The reviews inside the run stayed automatic; this handoff
-is a question. No PR, no push, no CI watching: the branch stays local, and
-push and PR are the user's step after the whole pipeline.
+`Решено: <где>`), stop every watcher the run started, and delete `resume.md`. Then **send the branch**, so the code and
+its reports do not live on this machine alone: commit the iteration's reports by their paths («chore: отчёты итерации
+<version>») and run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"`. A stop of the run
+sends it too (`pipeline` → `references/pause-and-resume.md` → Pausing). What its exits mean: `pipeline` → "Commit
+each document as soon as it is written"; on a conflict with others' commits (exit 2) nothing was sent, so that question
+comes before the one about the next stage. The PR, the merge and the tag's push wait for the user, who looks at the
+finished iteration first.
+
+**The run ends with the question about the next stage**, below the progress line. The stage is the one the chain table
+names after `work` (the UI run, else the security audit). Read `pipeline` → "Asking before a transition" now and copy
+the question from `pipeline/references/transition-texts.md`: its lettered options tell the user what each answer
+costs and that the stage can be refused, and a question in your own words loses both. A closing line such as «merge,
+push and prod are the owner's steps» is no substitute: it ended a run with the audit not offered at all
+(ai-initiatives 2.2.0). The reviews inside the run stayed automatic; this handoff is a question.
 
 ## A change asked in chat outside a run
 

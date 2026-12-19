@@ -31,7 +31,7 @@ shrink to zero with the plan.
 | Whether the design decision was right | the design documents — and the user |
 | Applying a fix | the named unit's executor, or `mechanical-worker` for the mechanical part |
 | Re-grading a unit, re-picking its executor | `plan` · `executor-catalog` |
-| Shipping — PR, push, CI | the user's shipping flow |
+| Shipping — PR, merge, CI | the user's shipping flow; the branch is sent at `work`'s close |
 
 ## Inputs
 

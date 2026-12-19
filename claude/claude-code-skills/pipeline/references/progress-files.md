@@ -111,8 +111,9 @@ documents at once, so their rows moved in lockstep and told the user nothing.
 - **One set of statuses** in every progress file (below), so the user reads
   every file the same way.
 - **A new run** of the same stage in the same iteration rewrites the file.
-  It is never committed and never cited by a document. The one exception
-  is `security-audit.md`: it is the audit's result as well as its progress,
+  It is committed with the iteration's reports (`references/service-version.md` → The iteration's files in git)
+  and never cited by a document. One file is updated in place instead,
+  `security-audit.md`: it is the audit's result as well as its progress,
   so a re-audit updates it in place (`security-audit` →
   `references/report.md`).
 

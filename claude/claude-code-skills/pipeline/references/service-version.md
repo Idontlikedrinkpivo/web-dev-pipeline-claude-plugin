@@ -62,8 +62,8 @@ and 3 below are skipped when the branch already has documents.
    `python3 "<pipeline skill folder>/scripts/open_iteration.py" <version>`
    from the project's root. It updates `main` from `origin` when there is a
    remote, creates or switches to `iteration/<version>`, creates
-   `documentation/plans/<version>/`, puts `documentation/plans/` into
-   `.gitignore` (untracking it in its own commit), and prints what to say
+   `documentation/plans/<version>/`, keeps this machine's own files of that folder in
+   `.gitignore` (the rest is in git — The iteration's files in git below), and prints what to say
    next. Exit 2 is a question for the user, never something to work
    around: the message names the options — an earlier iteration branch
    not merged into `main` (merge it first, start from `main` anyway with
@@ -84,9 +84,9 @@ Every stamp of the iteration writes that number.
 
 Every stage of the iteration, by everyone who works on it
 (`references/team.md`), commits on `iteration/<version>`; nothing is
-committed to `main` during the iteration. Only that branch is pushed — by
-the plugin itself once the documents of a stage before `work` are final
-(`SKILL.md` → Commit each document), by the user for the rest — and `main` receives the
+committed to `main` during the iteration. Only that branch is pushed — whole, `work`'s code included, by
+the plugin itself at every stage's close and every stop (`SKILL.md` → Commit each document). The push of the tag
+`v<version>` and the merge are the user's: `main` receives the
 iteration once, at the end, when the user merges it on GitHub. A stage
 that finds itself on another branch with an open iteration runs
 `open_iteration.py` with that version: it only switches.

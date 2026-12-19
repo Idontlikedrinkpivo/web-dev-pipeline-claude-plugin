@@ -43,7 +43,7 @@ Inside `work`, the reviews in the Gates cell stay automatic.
 | Kind | Meaning |
 |---|---|
 | **gate** | the check listed for this stage (`grill-me`, `doc-review`). Ask before starting it; every question inside it — each grill question, each review finding — is the user's to answer. `plan-review` and the code reviews are not asked: they run on their own, because every product decision is already settled in the documents, so what the review finds is the pipeline's own work to fix. A recommendation, not a lock — skipping is below. |
-| **offer** | the one next stage in the table. Ask before starting it. A declined offer stops the sitting. |
+| **offer** | the one next stage in the table. Ask before starting it. «Остановиться» stops the sitting; a refusal, in the words the stage's text has for it, goes on to the next stage ("Asking before a transition"). |
 
 Two exceptions, both reviews of the pipeline's own work: stage 11, where `plan-review` runs on the plan without
 asking, its findings fixed round by round; and stage 12, where `work` invokes `code-review-unit` per unit and
@@ -196,22 +196,33 @@ stage that ran last hands over to this section; it does not end the sitting itse
      document that differs from its last stamped state (`doc-versioning` → `references/version-birth.md`,
      the iteration's close) — nothing differs, nothing is committed.
 2. **The site.** Rebuild the documentation site (`docs-site`) and commit it when it changed.
-3. **The summary** — `references/summary.md`; on disk only, like the rest of `plans/`.
+3. **The summary** — `references/summary.md`, committed like the iteration's other reports.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
    took a scope: **the full set once** on the final code — the cases outside the last run (`ui-test-cases` →
    Mode run → Scope, `--rest`), the same runner, its own section «Полный набор перед меткой» in `test-run.md`.
    The scoped runs left the untouched screens unchecked; this is where a regression there shows. A failure is a
    defect like any other — a fix plan, its run, then this step again — never a reason to skip the tag silently
    (`close_iteration.py` step 4 wants the section finished, or its «Пропущен — <причина>» line).
-   Then the tag, only when `python3 "${CLAUDE_SKILL_DIR}/scripts/close_iteration.py" .` shows steps 0–3 ✅ (0: the
-   audit and the release kit, or the summary's «пропущен»/«не собирался» line); run it again after step 7: exit 0
+   Then, with the reports committed, **send the branch and tag it** in one command:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/tag_iteration.py" .` — it wants steps 0–3 of `scripts/close_iteration.py` ✅
+   (0: the audit and the release kit, or the summary's «пропущен»/«не собирался» line), runs `push_branch.py` and tags
+   what was sent: sending may move this branch's commits on top of others', and a tag placed before stays on a commit
+   the branch no longer has. Exits 2 and 3 are settled here ("Commit each document as soon as it is written"), and the
+   command runs again. Exit 1 — no access, no network: go on with steps 5–7 without the tag. Until the tag stands,
+   whatever stopped it, every next session on this machine hears how to finish.
+   Run `python3 "${CLAUDE_SKILL_DIR}/scripts/close_iteration.py" .` again after step 7: exit 0
    is the iteration closed, a ✗ names the step left. The tag is the baseline the next iteration's pins and
    diffs read against. Steps 1–4 also run when the user asks «итог», «как отработал пайплайн» or
    «сводка» after `work`. They close the version: a folder with `summary.md` is done.
 5. **`reflect`**, unasked.
-6. **The closing lines**, in Russian: the work is done and committed on `iteration/<version>`; the
-   command that pushes the branch and its tag (`git push origin iteration/<version> v<version>`); the
-   merge into `main` is the user's, on GitHub. Offer no other stage.
+6. **The closing lines**, in Russian, after `scripts/push_branch.py` ran once more for what was committed since the
+   tag: the work is done and is on
+   `iteration/<version>`, with the script's line; the command that pushes the tag (`git push origin v<version>`);
+   the tag's push and the merge into `main` are the user's. Offer no other stage. With no tag run
+   `tag_iteration.py` once more instead of the push; still exit 1 — there is no tag to push, so in place of the command:
+   «Метка v<version> не поставлена: ветку не удалось отправить — <причина>. Когда отправка заработает, напишите „закрой
+   итерацию“ — я отправлю ветку и поставлю метку. Если отправлять её не будете, напишите „поставь метку без отправки“».
+   The second phrase is the user's yes to `tag_iteration.py . <version> --local`.
    **A request to merge before the close** («сливаем», «влей в main») while the iteration is open: run
    `scripts/close_iteration.py`, name the steps it marks ✗ (the audit, the summary, the tag…) and ask «Слить как есть
    или сначала закрыть итерацию?». Never delete `iteration/<version>` before its tag. The plugin's guard refuses
@@ -320,9 +331,8 @@ number, no skill name, no lead-in paragraph, no «Рекомендую». The re
 `references/question-format.md` holds (one question per message, no card,
 no answer is not an answer). `references/gates.md` says why each gate sits
 where it does. In a nested session the answer goes to the parent, which opens the next stage
-(`references/parent-session.md`); otherwise, before a transition, check the context
-(`references/context.md`): a session over the limit hands the next stage to a fresh one instead of
-starting it here. When the user wants the next iterations to run without them, the
+(`references/parent-session.md`); otherwise the next stage starts here: the context never stops a session
+(`references/context.md` → Compaction). When the user wants the next iterations to run without them, the
 questions are asked once, before the first (`references/unattended.md`).
 
 The next stage is the writer named in this table's offer cell, including
@@ -381,9 +391,9 @@ every verdict, also with nothing to fix. Every later stage — the plan, its run
 the audit, the release — runs it at its close too, and so does every stop (`references/pause-and-resume.md`):
 before the push the session commits this iteration's reports by path — the script commits nothing: it sends what is committed and lists what stayed out, its own and other sessions' (`references/service-version.md` → The iteration's files in git). Drafts stay committed on
 this machine until then, so people on the branch see each other's documents
-once they are final. Only the stages before `work` push this way; the code of
-`work`, the tag and the iteration's close are pushed by the user, who reviews
-the whole result first, and the user merges the branch into `main` on GitHub
+once they are final. The whole branch goes, `work`'s code included, so a stage
+closed or stopped here goes on from any machine; `main` stays untouched until the user, who reviews
+the result first, merges the branch on GitHub and pushes the tag `v<version>`
 — no skill opens a PR or merges. The
 script pushes `iteration/<version>` to `origin` when the project has one,
 after taking the others' commits (`git pull --rebase`); never `main`, never a
@@ -394,7 +404,15 @@ anything else; exit 3 (a document the push carries fails `doc_check.py`;
 nothing was pushed) — fix the lines it prints, commit, and run it again.
 
 For a **gate**, three options, always in this order: run it, skip it and
-go on, stop. For an **offer**, two: yes, stop. The words of each are in
+go on, stop. For an **offer**, two: yes, stop. Where the project can do without the offered stage — the document
+set check, the UI run, the audit, the release kit, the operations document, CI — a no stands between them
+(each text has its own words for it): go on to the next stage of the chain and **record the refusal at once**. Until
+the close it lives nowhere else, and the next session would offer the stage again: add `"<version> · <stage number> ·
+<reason>"` to the list `"declined"` of `documentation/.dev-pipeline.json` (Edit, the file's other keys kept; the reason
+in the user's words, «пользователь отказался» when they gave none — do not ask for one) and commit the file by its path.
+`scripts/where_am_i.py` prints these lines: such a stage is not offered again in this iteration, and when the user asks
+for it themselves, run it and remove its line. The close copies the reasons into the summary (`references/summary.md`).
+The words of each option are in
 `references/transition-texts.md`; the letters never move.
 
 The first option runs that skill now and follows it. When it returns, ask

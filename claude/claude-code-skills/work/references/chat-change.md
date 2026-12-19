@@ -53,4 +53,5 @@ One line in the chat, always with both checks named:
 ```
 
 A check that did not run is named in that line with the reason — «тесты: e2e не запускались — стенд не поднят» —
-never left out. The push stays the user's step, after the line.
+never left out. The change needs no push of its own: the iteration's branch carries it at the next stage close or
+stop (`pipeline` → Commit each document). A `fix/` branch is outside the iteration, so the user pushes it.

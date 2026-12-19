@@ -301,7 +301,7 @@ command per toolchain).
 ### Step 8. Commit the workflow
 
 Commit it on the iteration branch before anything is said about it: the
-iteration's tag and push at the pipeline's end carry only what is
+iteration's tag and every push of the branch carry only what is
 committed, and a workflow left in the tree never runs. One commit,
 `ci: проверки на каждый push и PR`, staged by name — the workflow file and
 the audit target when this stage added it to the Makefile or `package.json`
@@ -376,7 +376,7 @@ open.
 - `security` job present (or declined), advisory, thresholds and flags checked against the pinned tool versions, no secrets — Step 7.
 - The workflow is committed on the iteration branch — Step 8.
 - The user was told the check names, to mark them required, that the skill did not enable branch protection, and that CI blocks nothing until they do — Step 9.
-- The iteration was closed: `pipeline` → "End of the pipeline" ran — the message ends with its push command (and the cleanup question below it, when there is one), not with this stage's report.
+- The iteration was closed: `pipeline` → "End of the pipeline" ran — the message ends with its command for the tag (and the cleanup question below it, when there is one), not with this stage's report.
 
 ## References
 

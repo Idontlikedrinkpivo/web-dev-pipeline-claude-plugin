@@ -83,10 +83,11 @@ says the row is missing.
 
 ## Per screen or component
 
-1. **API layer first.** Screens are built one at a time (`work`). The first screen unit of a run generates the
+1. **API layer first.** The first screen unit of a run goes alone, because the later ones build on it: it generates the
    client/types from `documentation/api/openapi.yaml` with the project's generator and adds a `package.json` script so
-   the next person regenerates the same way; a later screen reuses them and regenerates only when the spec changed since
-   — then the generated files are in its `Файлы`. Generated files are never hand-edited. One data function or hook per
+   the next person regenerates the same way. The screens after it may be built side by side (`work` →
+   `references/parallel-waves.md`), so a later screen reuses the client and regenerates it only when the spec changed
+   since — then the generated files are in its `Файлы`. Generated files are never hand-edited. One data function or hook per
    `operationId`, named after it, in `features/<feature>/`.
 2. **Map every row.** Walk the screen spec's «Элементы» table row by row — a unit for part of a screen (`S-<n> эл.
    <from>–<to>`) walks its own rows and builds on what the earlier parts set up, reading the rest of the spec only where

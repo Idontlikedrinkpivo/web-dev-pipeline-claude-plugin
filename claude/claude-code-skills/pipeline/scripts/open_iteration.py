@@ -283,8 +283,11 @@ def main() -> None:
     line = code_changes(root)
     if line:
         print(line)
+    import where_am_i   # beside this script; asked here too, since a new iteration may open with no «где я» before it
+    for late in where_am_i.untagged(root):
+        print(f"!! {late}")
     if not has_origin:
-        print("No remote (origin): everything stays local; the push command at the end needs one.")
+        print("No remote (origin): everything stays local; the push at each stage's close needs one.")
 
 
 if __name__ == "__main__":

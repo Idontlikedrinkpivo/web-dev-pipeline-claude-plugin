@@ -401,7 +401,7 @@ Then run `python3 "${CLAUDE_SKILL_DIR}/scripts/deploy_check.py" .` and fix every
 ### Step 9. Commit
 
 Commit what this stage wrote on the iteration branch before the close: the
-version tag and the push at the end of the iteration carry only what is
+version tag and every push of the branch carry only what is
 committed, and the next stage (`operations-doc`) and CI build on these
 files. `deploy.md` is a document under `documentation/`, so first wait for
 the site rebuild it started —

@@ -18,8 +18,8 @@
 plan    the stages kept for this iteration (keys below, any order) become rows in chain order, each with its title —
         «<version> · <its place in the chain, two digits> <word>», «1.0.0 · 02 SRS», so a sidebar sorted by name or
         by creation reads as the chain:
-        one row per stage, and no parts: a stage over the context limit goes on in its own session, which the parent
-        clears and starts again. A stage already in the list under an older title («прогон») is not added again.
+        one row per stage, and no parts: a stage over the context limit goes on in its own session, compacted by the
+        host. A stage already in the list under an older title («прогон») is not added again.
         The fixes a check sends back (UI tests, the audit) go to the rows «план» and «разработка» (fix). Rows already in
         the file keep their ids and states, so a later plan — a continued iteration, a stage added — only adds rows.
         A document stage whose documents all carry this version's stamp is closed and skipped, with a note: on a
@@ -28,7 +28,7 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
         screen specs get «после API» in their «Когда» column when the API stage is in the list and not closed: the
         row is opened with the rest, but «начинай» waits for «ЭТАП API ЗАКРЫТ» (pipeline → What to offer at a close).
 set     a row's session id, once opened (state → ждёт).
-mark    a row's state: ждёт · идёт · закрыт · передан (handed over, to be cleared and started again) · остановлена · убран.
+mark    a row's state: ждёт · идёт · закрыт · передан (a plugin before 1.2.293) · остановлена · убран.
         «остановлена» reminds of reflect. «закрыт»
         also prints the rows that waited for this stage («после <этап>»): send them «начинай» now.
 after   a row waits for a stage: its «Когда» becomes «после <этап>» — the parent sets it when a stage's report says
@@ -78,7 +78,7 @@ try:
 except Exception:  # a broken neighbour must not break the list
     w = None
 
-# key -> (title word, skill to run, a long stage — one that may hand over to a next part)
+# key -> (title word, skill to run, a long stage)
 STAGES = {
     "brd": ("бизнес-требования", "brainstorm", False),
     "srs": ("SRS", "srs-writer", False),

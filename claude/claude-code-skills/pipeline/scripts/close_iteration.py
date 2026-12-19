@@ -24,7 +24,8 @@ One line per step, ✅ done or ✗ what is missing, in order:
               line «Пропущен — <причина>» — the close's full set ran, or was declined on the record, never left out
               (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone)
   5 reflect   ~/.claude (or ~/.codex)/dev-pipeline-feedback/<project>.md has a section of <version> whose «Окно»
-              ends at or after the iteration's last commit (the tag's, else HEAD's) — a part of it does not count
+              ends at or after the iteration's last commit (the tag's, else the one a waiting tag belongs on, else
+              HEAD's; by its author date) — a part of it does not count
   6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
               stand nor a container a stage left (leftovers.py --close; the user's own dev / live stand stays)
 
@@ -141,14 +142,19 @@ def main() -> None:
         elif "завершён" not in m.group(0) and not re.search(r"^\W*Пропущен\W* —", body, re.M | re.I):
             full = "раздел «Полный набор перед меткой» в test-run.md не завершён"
     steps.append(("4 метка", tagged and not late and not full,
-                  full or late or (f"нет метки v{version}" if not tagged else "")))
+                  full or late or (f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку"
+                                   if not tagged else "")))
     feedback = [d / "dev-pipeline-feedback" / f"{root.name}.md" for d in
                 {Path.home() / ".claude", Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))}]
     # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
     # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
     # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)
     head = re.compile(rf"^## .*(?<![\d.]){re.escape(version)}(?![\d.]).*$", re.M)
-    _, last = git(root, "log", "-1", "--format=%ct", f"v{version}" if tagged else "HEAD")
+    # the author date, not the committer's: sending the branch later may rewrite the tagged commit and would move the
+    # committer date past a finished reflect; with the tag still waiting for the branch, the commit it belongs on
+    mark = f"refs/pipeline/untagged/{version}/commit"
+    waits = git(root, "rev-parse", "-q", "--verify", mark)[0] == 0
+    _, last = git(root, "log", "-1", "--format=%at", f"v{version}" if tagged else mark if waits else "HEAD")
     last_utc = datetime.fromtimestamp(int(last), timezone.utc).strftime("%Y-%m-%d %H:%M") if last else ""
     ends = []
     for f in feedback:
@@ -179,6 +185,8 @@ def main() -> None:
         if ok and first is not None and i > first and name.startswith("4"):   # a reflect part may come early
             note = " — сделано раньше шага, который ещё не закрыт (порядок нарушен)"
         print(f"{mark} {name}{note}")
+    for n, why in sorted(w.declined(root / "documentation", version).items()):
+        print(f"отказ от этапа {n}: {why} — причина нужна в итоге (pipeline → references/summary.md)")
     if first is None:
         print(f"close: итерация {version} закрыта")
         sys.exit(0)

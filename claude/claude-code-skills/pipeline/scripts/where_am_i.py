@@ -242,6 +242,23 @@ def iterations(plans: Path) -> tuple:
     return [p.name for p in vs if not (p / "summary.md").exists()], [p.name for p in vs if (p / "summary.md").exists()]
 
 
+def untagged(root: Path) -> list:
+    """A line per iteration whose close stopped on this machine before its tag: the mark tag_iteration.py left
+    (refs/pipeline/untagged/<version>/<kind>), not the mere absence of a tag — a project may tag by its own scheme, and a
+    colleague's clone lacks a tag its owner has not pushed yet."""
+    out = []
+    for ref in git(root, "for-each-ref", "--format=%(refname)", "refs/pipeline/untagged/").split():
+        v, kind = ref.split("/")[-2:]
+        if not git_ok(root, "rev-parse", "-q", "--verify", f"refs/tags/v{v}"):
+            why = (f"ветка iteration/{v} при закрытии не отправилась" if kind == "commit" else
+                   "закрытие остановилось перед меткой — на чужих коммитах, на ошибке в документе или на прерванном запуске")
+            out.append(f"закрытие итерации {v} не доведено, метки v{v} нет: {why}. "
+                       f"Запустить python3 \"{HERE / 'tag_iteration.py'}\" \"{root}\" {v} — отправит ветку и поставит метку, "
+                       "открытую здесь ветку и незакоммиченное не тронет. Отправлять никогда не будут или метка не нужна — "
+                       "pipeline → references/where-am-i.md, п. 2")
+    return out
+
+
 def main_ref(root: Path) -> str | None:
     return next((b for b in ("origin/main", "main", "origin/master", "master")
                  if git_ok(root, "rev-parse", "-q", "--verify", b)), None)
@@ -373,6 +390,22 @@ def order(doc: Path, version: str | None) -> str:
         return ""
     head, _, tail = value.partition("·")
     return tail.strip().lower() if version and head.strip() == version else ""
+
+
+def declined(doc: Path, version: str | None) -> dict:
+    """Check stages the user refused in this iteration, {stage: reason}: the lines «<version> · <stage> · <reason>» of
+    "declined" in documentation/.dev-pipeline.json (pipeline → SKILL.md → Asking before a transition)."""
+    try:
+        import json as _json
+        lines = _json.loads(read(doc / ".dev-pipeline.json") or "{}").get("declined", [])
+    except (ValueError, AttributeError):
+        return {}
+    out = {}
+    for line in lines if isinstance(lines, list) else []:
+        part = [x.strip() for x in str(line).split("·", 2)]
+        if version and len(part) >= 2 and part[0] == version and part[1].isdigit():
+            out[int(part[1])] = part[2] if len(part) == 3 and part[2] else "пользователь отказался"
+    return out
 
 
 def screens_check(root: Path, folder: Path | None) -> tuple:
@@ -516,7 +549,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         have.add(6)
     if any(doc.glob("ui/test-cases/README.md")) or any(doc.glob("ui/*/test-cases/README.md")):
         have.add(9)
-    if folder and (folder / "docs-consistency.md").is_file():
+    if (folder and (folder / "docs-consistency.md").is_file()) or 10 in declined(doc, version):
         have.add(10)
     done = {n for n in have if n not in open_stages}
     if 2 not in done or 10 in done:   # before the SRS everything waits for it; after the meeting point the chain is one
@@ -598,6 +631,9 @@ def main() -> None:
     opens: list = []
 
     open_, closed = iterations(plans)
+    for late in untagged(root):
+        print(f"!! {late}")
+        opens.append(late)
     by_branch = [] if open_ else branch_iterations(root, branch, closed)
     if open_:
         print(f"Итерации: открыта {', '.join(open_)}" + (f"; закрыты {', '.join(closed)}" if closed else ""))
@@ -781,6 +817,8 @@ def main() -> None:
                 print(f"  {n}. {label}: {v.group(1)}")
                 if v.group(1) in ("DEFECTS", "FIX"):
                     opens.append(f"{label}: {v.group(1)} — план исправлений (plan, MODE fix)")
+        for n, why in sorted(declined(doc, it_version).items()):
+            print(f"  отказ от этапа {n}: {why} — снова не предлагать, при закрытии перенести в итог")
 
     try:
         rows = oq.collect(root) if oq is not None else []

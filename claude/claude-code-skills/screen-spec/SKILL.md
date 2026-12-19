@@ -418,7 +418,7 @@ the packet. Do not commit, and do not run `doc-review` or `pipeline`.
    returns is recomputed.
 7. No look in words, no backend internals, no global `ux-patterns` behaviour,
    no column names, no restated rule text.
-8. The eight sync checks ran; each miss is a Разрывы row with one owner, and
+8. Every sync check ran; each miss is a Разрывы row with one owner, and
    no «нет кадра / нет текста» row is disproved by the annotation.
 9. Frontmatter has `version`, `updated`, `sources` (SRS and API pinned as
    `path@<version>`, the register by path) and `figma: <fileKey> / <nodeId>`.
@@ -445,8 +445,7 @@ Then read `pipeline` and ask per "Asking before a transition": first the
 gate `doc-review` on the files just written (one review over the set — its
 verdict goes on the progress file's «Ревью ТЗ» line), then
 the next stage its table names — `ui-test-cases` in mode write. A skipped
-gate is named in the report and blocks nothing; a declined offer stops the
-sitting.
+gate is named in the report and blocks nothing.
 
 ## References
 
