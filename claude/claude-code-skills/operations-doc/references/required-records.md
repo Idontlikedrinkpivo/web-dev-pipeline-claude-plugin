@@ -48,5 +48,8 @@ First, before every other line of the stage's report:
 - a required record anyone can read, or one only SQL shows when the SRS
   gives a role the right to see it.
 
-Each is a gap for the next plan, not something this stage fixes: the
-document describes the system as it is.
+Each is a gap for the next version, not something this stage fixes: the
+document describes the system as it is. The report is read once; the next
+version's stages read files — so each also becomes a row of
+`documentation/operations/open-questions.md`, addressed to the stage that
+can close it (`SKILL.md` → What the stage found missing).

@@ -48,13 +48,14 @@ READ FROM DISK
 
 COVERAGE LEDGER   (structural packet only)
   <only the ids in scope (plan-review → Step 1): on an increment, those this
-   version added or changed; on greenfield, all; on a fix plan, the report
-   rows; on brownfield, the request's items.>
+   version added or changed, and the operations gaps an earlier version
+   found; on greenfield, all; on a fix plan, the report rows; on brownfield, the request's items.>
   Covered by a test:
   <invariant row and AC ids, one per line>
   Covered by a unit:
   <use cases, operationIds, screens, foundation §1 «Решения по NFR» rows,
-   §4 configuration variables; report rows — one per line>
+   §4 configuration variables; report rows; rows of
+   operations/open-questions.md — one per line>
 
 LEGAL EXECUTOR NAMES
   <executor-catalog/references/assignable-implementers.md, verbatim —
@@ -153,12 +154,15 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
   Citation integrity — every «Документы» entry resolves to a real section, id,
     operationId, table, or screen in the documents read; a report row
     (test-run.md TC-n, security-audit.md F<n>, code-audit-<date>.md A<n>) to
-    that row of the report;
+    that row of the report; operations/open-questions.md to the row it
+    quotes;
     code:<path> (brownfield) to a file in the repository; plugin change <id>
     to that id in <SKILLS ROOT>/upgrade-docs/changes.json.
   Coverage — every "covered by a test" line appears in some unit's
     «Тестовые сценарии»; every "covered by a unit" line belongs to some
-    unit's «Документы» or «Файлы» (it needs no test line of its own). Name anything with no unit, and
+    unit's «Документы» or «Файлы» (it needs no test line of its own); an
+    operations gap may instead be deferred in §1 with a reason — in neither
+    place is P1, the gap is lost for another version. Name anything with no unit, and
     anything two units both claim. The ledger is already scoped: an id
     outside it — built by an earlier version — is not a finding.
     A screen split into part units (`S-<n> эл. <from>–<to>`): the ranges

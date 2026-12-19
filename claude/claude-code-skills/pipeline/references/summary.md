@@ -23,6 +23,7 @@ into the stage's row («UI-тесты», «Безопасность», «Рел�
 | UI-тесты | кейсов · прошли с первого прогона · дефектов пережило ревью; или «пропущены — <причина>», когда пользователь отказался от прогона | 22 · 19 · 2 | test-run.md |
 | Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
 | Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
+| Эксплуатация | пробелов записано следующей версии, главный первым; или «новых нет», «пропущена — <причина>» | 2: журнал просмотров ПДн не ведётся; кто закрыл переговорную — только SQL | operations/open-questions.md |
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»> | chat-change |
 | Гейты | пропущены: проверки этапов, сверка документов, инструкция для поддержки, CI — каждая с причиной | grill-me (S-13, маленькая правка); CI — пользователь отказался | отчёты этапов |
 | Цена | токены / деньги / время, если сессия их показывает | — | статистика сессии |
@@ -46,6 +47,10 @@ The «Релиз» row is written whenever the project has `scripts/build-images
 question is not. `release/` is out of git, so on
 another machine this row is the only trace of the kit: `scripts/close_iteration.py` step 0 wants
 `release/<version>/` with its tar, or this row filled (ai-initiatives 2.3.0–2.3.3 closed with no kit and nothing said).
+
+The «Эксплуатация» row counts the rows this version's operations stage added to
+`documentation/operations/open-questions.md` («эксплуатация <version>» in the row's brackets): the stage ran after the plan,
+so this line is where the user sees what the release went out without.
 
 Below the table, one line naming the weakest stage of this iteration (the
 most returns, defects, or interventions), or «слабых мест не видно». The

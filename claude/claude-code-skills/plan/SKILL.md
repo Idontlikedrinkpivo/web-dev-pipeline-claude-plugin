@@ -99,7 +99,15 @@ written in each source file.
    cascade. Do not slice. The questions addressed to this stage —
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "план"` — go into
    the packet's `QUESTIONS TO SETTLE`; a `Блокирует старт` row the plan cannot settle is asked before dispatch
-   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). Rows of
+   `operations/open-questions.md` are work an earlier version left undone, not questions of wording: the writer takes
+   each into the plan or defers it with a reason (`references/modes.md` → Gaps the operations stage left). Three kinds
+   stay out of the packet:
+   - a row this version's own operations stage found («эксплуатация <this version>») — it is the next version's;
+   - a row noted «взято в план <v>, U<n>» whose unit landed (`git log --oneline --grep "Plan-Unit: <v>/U<n>$"` finds it) — mark
+     it `Решено: <commit>`; no commit — the unit was dropped, and the row goes in like any other;
+   - all of them on `fix`, which answers for its report's rows, and on `revise`, where §1 of the plan already answers
+     for each; a gap §1 misses comes back as a finding of `plan-review` that quotes the row.
 2. **Read the iteration's version** from the open
    `documentation/plans/<version>/` (no `summary.md`), or from the
    iteration branch `where_am_i.py` names when the folder is not here (a
@@ -165,7 +173,10 @@ written in each source file.
      decision: it lands in its document (`pipeline` →
      `references/decision-changes.md`) before the revise round that follows.
    - `PASS` — mark each question the writer settled `Решено: <где>` in its `open-questions.md`, staged with
-     the plan, and name them in the report. Only then ask, per `pipeline` → "Asking before a
+     the plan, and name them in the report. The operations gaps are two lists there, «взято в план» with the units
+     and «отложено» with the reason of each, read from §1's line «Пробелы эксплуатации» — after a `revise` the writer's
+     report no longer has them. Their rows are noted, not marked `Решено`: `references/modes.md` → Gaps the operations
+     stage left. Only then ask, per `pipeline` → "Asking before a
      transition", about the stage the table names after this one. Do not
      name a next step from memory. A row of `open-questions.md` classed
      `Блокирует старт` goes into that question, each with the units it

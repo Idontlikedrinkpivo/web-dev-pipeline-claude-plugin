@@ -179,6 +179,9 @@ decision made by nobody, and every stage reads only its own documents.
   with no writer does the same: settles what it can, asks the rest one at a
   time. A `Блокирует старт` row the stage cannot settle is a stop: ask the
   user, as the stage's other stops.
+- **When an increment picks its stages**, an open row is a reason to offer the stage it names, beside those the
+  downstream verdict named (`open_questions.py --pending` counts them): a stage the version skips never reads its rows,
+  and a row nobody reads waits for one more version.
 - **At the stage's close**, the session edits each settled row's «Класс» to
   `Решено: <где>` (Edit; the file stays in its source document's folder). It
   belongs to the other document: stage it in the close commit as a changed-
@@ -196,6 +199,11 @@ writer. The API session once ran `srs-author` on the SRS itself (live run
 2026-11-05): the SRS session holds that document's context (the grill, the
 decisions, the wording), two sessions editing one document collide, and
 only the parent sees the other branch the change may touch.
+
+One line is not a decision and goes by no message: the operations stage adds its own file, `OPERATIONS.md`, to the
+«Комплект» line of `documentation/deploy/deploy.md` (`operations-doc` → step 6). The deploy stage ran earlier and could
+not name a file that did not exist yet; left for it, the line keeps the project's sync test red until someone
+guesses why.
 
 1. **The session where it changed** writes the line under «Изменённые
    решения» (step 1), edits its own document when the decision touches it,

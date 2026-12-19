@@ -83,7 +83,10 @@ result goes into the chat in a line.
    (the verify skill's doctor first), make one record of each kind through
    the API or the UI, run every query and every command of the document,
    and check each returns what its row says. A query that fails or returns
-   the wrong thing is fixed in the document, then rerun.
+   the wrong thing is fixed in the document, then rerun. The rows of
+   «Тревоги» and «Разбор проблем» claim things too («код 400 виден в
+   журнале»): each carries its mark in «Проверка» (`references/proof.md` →
+   The claims).
 5. **Keep it true with a test** — `references/proof.md` → The query test: a
    test in the project's suite that prepares every SQL block of the
    document against the test database, so a renamed column fails the build,
@@ -92,22 +95,68 @@ result goes into the chat in a line.
 6. **Hand it over.** When `release/<version>/` exists, copy the document
    there as `OPERATIONS.md`; `scripts/build-images.sh` copies it on every
    rebuild (`deploy-topology` → Step 8). When the folder does not exist
-   yet, say that the next build carries it.
+   yet, say that the next build carries it. The first time, the deploy document was written before this file
+   existed, so the «Комплект» line at its top does not name it and the project's sync test fails
+   (`deploy-topology` → `references/deploy-doc.md` → The sync test, 7): add `OPERATIONS.md` to that line in
+   `documentation/deploy/deploy.md` and in the kit's `DEPLOY.md`, then run the sync test. That one line is this
+   stage's to edit, under a parent session too (`pipeline` → `references/decision-changes.md` → Under a parent
+   session): it lists this stage's file; `deploy.md` goes into step 7's commit, the images are not
+   rebuilt.
 7. **Commit** the document and the test on the iteration's branch
    (`docs: эксплуатация`); when the project has a documentation site, wait
    for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage
-   `documentation/_web-docs` too, and each addressed question settled, its row marked `Решено: <где>`. Then close
+   `documentation/_web-docs` too, and each addressed question settled, its row marked `Решено: <где>`. In the same
+   commit go the gaps, written down for the next version (What the stage found missing, below). Then close
    per `pipeline` → "Asking before a transition": the report first —
    the document as a link, a required record the system does not keep or
    keeps shorter than its basis first, how many records, jobs, events and alarms it
    covers, the queries proven, every gap from step 2 and every difference
-   from step 1, the questions settled — then the next stage the `pipeline` table names. Report the
+   from step 1, which of them are now rows for the next version and for which stage, the questions settled — then the next stage the `pipeline` table names. Report the
    differences in three groups, because each is fixed differently: **the code
    contradicts a document** (a defect — a fix in code; prove it on the stand
-   when you can), **a document is behind the code** (the document's owner
+   when you can, and it is a row below whether you could or not), **a document is behind the code** (the document's owner
    stage fixes the text), **the documents are silent** (nobody decided — a
    question for the user before any code). An item that looks like a
    difference but a document states it on purpose is not one.
+
+## What the stage found missing
+
+This stage describes the system as it is and repairs nothing, and it runs near the iteration's end — so a gap named only
+in the chat reaches nobody: the next version is designed in other sessions, weeks later, from files. Each gap therefore
+becomes a row of `documentation/operations/open-questions.md`, addressed to the stage that can close it (the file's form
+and classes: `doc-versioning` → Открытые вопросы):
+
+```markdown
+# Открытые вопросы
+
+Не источник поведения. Контракт — соседний файл.
+
+| Вопрос | Класс |
+|---|---|
+| Журнал «кто смотрел персональные данные» не ведётся, а требования его требуют (NFR-12, 152-ФЗ); таблицы для него в схеме нет (эксплуатация 1.2.0) | Решить при: схема БД |
+| Письма хранятся 24 месяца, а требование и архитектура говорят 12 (NFR-7; эксплуатация 1.2.0) | Решить при: план |
+```
+
+- **What becomes a row:** a required record not kept, or kept shorter or longer than its basis; a record only SQL shows
+  to a role that should see it; a routine fix that needs a write by hand; code that contradicts a document and was not
+  fixed here. Seen only in the code and not on the stand, it is still a row — the row says «по коду, на стенде не
+  проверено». A question the documents are silent on becomes one when the user leaves it for later.
+- **Whom it is addressed to** decides whether the next version can close it, because each stage reads its own rows at
+  its input and the plan comes after all the design stages:
+  - the documents already say how it should be, only the code departs → `план`;
+  - a document has to say it first → the stage that writes that document: a table or a column — `схема БД`, an
+    operation — `API`, a job, a setting or a log event — `архитектура`, a screen — `макеты`. Several missing → the
+    earliest of them in this order: its change names the later ones itself;
+  - no requirement asks for it (a button the operator would like) → `план`, with «требования нет» in the row: the SRS
+    is no addressee, so the report asks the user whether to add it through `srs-writer`.
+- **What the row says:** what is missing, the requirement it comes from, what the system has instead, and in brackets
+  the version that found it, as above — the reader has only this line. Ids are welcome here: the rule against them is
+  `operations.md`'s, whose readers run the system.
+- **One gap, one row.** Read the file first. An open row of the same gap is not added again; one whose gap the code has
+  closed gets `Решено: <где>`; a row marked `Решено` while the system still has the gap is followed by a new one.
+- **Then check the form:** `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/doc_check.py" .` — a misspelled
+  class routes to no stage, and nobody would see the row until the next version's document check.
+- Nothing found — no row, and no file made for it.
 
 ## On an increment
 
@@ -115,7 +164,11 @@ The document exists: edit it in place. Read the iteration's changes
 (`git diff v<previous>..HEAD` over the schema, architecture and code), add
 or change only the rows they reach, and rerun the proof for those rows; the
 query test reruns all of them anyway. A record removed from the system
-leaves the document in the same commit.
+leaves the document in the same commit. The gaps of the last version are re-read too (What the stage found missing).
+
+Any later edit of the document — the next version's, or one line corrected after the stage closed — ends the same way:
+what it touched is checked on the stand and the query test is run. A line corrected after the close, with no test
+after it, once stayed wrong for one code of the two it named (Дашборд руководителя 1.3.0).
 
 ## Guardrails
 

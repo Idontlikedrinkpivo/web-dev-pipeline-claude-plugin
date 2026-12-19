@@ -163,7 +163,10 @@ The «every-stage» section is printed after the stage's own.
 
 ## operations-doc
 
-- Every query and journal command in the document is proven on the test stand before it is written down.
+- Every query and journal command in the document is proven on the test stand before it is written down; each row of
+  «Тревоги» and «Разбор проблем» says in «Проверка» whether it was.
+- Every gap found is a row of `documentation/operations/open-questions.md`, in the stage's commit, addressed to the
+  stage that can close it: `план` when only the code departs, the design stage when its document lacks something.
 
 ## ci-pipeline
 

@@ -96,7 +96,11 @@ Extract from the design documents, once, a coverage ledger in two parts:
 «Решения по NFR» rows, and §4 configuration variables. Only the ids **in
 scope** go in: on an increment, the ones this version added or changed —
 named in the changelog rows whose «Версия» is this version, or in the
-unstamped diff since the last tag; a document whose only row of this
+unstamped diff since the last tag — and the rows of `operations/open-questions.md`
+addressed to the plan (`open_questions.py --for "план"`, `doc-versioning/scripts/`) that an **earlier** version found,
+each covered by a unit or deferred in §1 with its reason (`plan` → `references/modes.md`). A row says in brackets who
+found it; one from this version's own operations stage («эксплуатация <this version>») is the next version's, and a
+review repeated late must not ask this plan for it; a document whose only row of this
 version is «первый выпуск» brings all its ids (greenfield). An id an
 earlier version built is not this plan's to cover — demanding it buries
 every second iteration under P0s for work that shipped long ago. A fix
@@ -298,8 +302,8 @@ The session checks:
 - Exactly one verdict, no P0/P1 left unclassified; a design defect is `STOP`,
   not a finding — Steps 4–5.
 - The plan file is byte-identical to how the review found it — Step 5.
-- The ledger held only the ids in scope — this version's, the report's,
-  or the request's — Step 1.
+- The ledger held only the ids in scope — this version's with the operations
+  gaps, the report's, or the request's — Step 1.
 - `plan-review.md` exists beside the plan with `Verdict: <verdict>` on its
   first line and `checked: <sha256>` of the reviewed `plan.md` on its
   second; two halves merged into one table and one verdict — Report.

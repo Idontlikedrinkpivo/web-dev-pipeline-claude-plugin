@@ -27,11 +27,30 @@ document is committed, and a test keeps the queries true afterwards.
    find is there, the columns are the ones its row describes, a personal
    field appears only where the row says. A wrong answer is a wrong
    document: fix it and rerun.
-5. **Leave the stand as it was** — the verify skill's cleanup; the records
+5. **Check the claims** — below.
+6. **Leave the stand as it was** — the verify skill's cleanup; the records
    made here are test data on the test stand only.
-6. Write the date into the document's header line («Запросы проверены на
+7. Write the date into the document's header line («Запросы проверены на
    тестовом стенде: …») and the counts into the report: queries run,
-   filters run, rows proven only by the query test.
+   filters run, rows proven only by the query test, rows of «Тревоги» and
+   «Разбор проблем» not checked.
+
+## The claims
+
+A row of «Тревоги» or «Разбор проблем» is not a query, so nothing above
+runs it — yet the person on duty follows it at night. Make its symptom on
+the stand (stop the database, send the bad request, point the mail service
+at a closed port), look where the row sends the reader, and write into
+«Проверка»:
+
+- `на стенде` — every claim of the row was seen. A row that names two
+  codes needs both: one was measured, the other assumed, and the row was
+  wrong until after the stage closed (Дашборд руководителя 1.3.0);
+- `не проверено: <почему>` — the symptom cannot be made here («нет
+  заглушки почтового сервиса»). An honest mark tells the reader how far to
+  trust the row; a missing one reads as proven.
+
+A row whose claim turned out false is rewritten, not marked.
 
 ## The query test
 

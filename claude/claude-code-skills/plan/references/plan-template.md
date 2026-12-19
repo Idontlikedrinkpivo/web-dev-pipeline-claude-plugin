@@ -45,7 +45,8 @@ routing: executor-catalog
 ## 1. Кратко
 Version · level · reason (Step 1) · the changes, when several · architecture
 level and budget · stack · the unit spine this produced · what the scaffold
-already provides.
+already provides · on an increment with gaps the operations stage left, the line
+«Пробелы эксплуатации: взято — …; отложено — …: <причина>» (`modes.md`).
 
 ### Общие правила
 Only when a rule spans units (`writer.md` → Step 2 → Rules that span units); otherwise no subsection.

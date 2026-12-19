@@ -209,7 +209,7 @@ counts the open rows per addressee (`where_am_i.py`, `docs-consistency`).
 Create the file when the first question appears, never empty, in the
 document's folder — not one shared `documentation/open-questions.md`:
 `requirements/srs/`, `db/`, `api/`, `architecture/` (foundation, domain
-model and scenarios), `ui/`, and `plans/<version>/`. One shared file would
+model and scenarios), `ui/`, `operations/`, and `plans/<version>/`. One shared file would
 conflict when two people work on two documents at once, and a question file
 is committed and checked with its own document; the script, not the file,
 gathers them.

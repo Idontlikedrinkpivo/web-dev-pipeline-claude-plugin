@@ -93,7 +93,10 @@ QUESTIONS TO SETTLE <the rows `open_questions.py --for "план"` printed,
                  references/decision-changes.md → Questions addressed to a
                  stage). Settle each in the plan, or return it as an
                  assumption `(ДП-n)`, or BLOCKED when only the user can
-                 decide; name each in your report. Otherwise: none>
+                 decide; name each in your report. A row of
+                 operations/open-questions.md is taken into a unit or
+                 deferred with a reason (plan/references/modes.md →
+                 Gaps the operations stage left). Otherwise: none>
 
 LANGUAGE        Russian prose. Do not translate U-ids, paths, or
                 executor names. Template headings stay as the skill
@@ -139,6 +142,8 @@ STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 FILE WRITTEN      the output path, or none
 COUNTS            units, grade spread, wave count, blocking questions
 NEW UNITS         fix and revise: the U-ids added or changed; otherwise all
+QUESTIONS         each row of QUESTIONS TO SETTLE: settled — where (U<n>, §),
+                  or deferred — the reason and the stage it waits for; or none
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED
 DELEGATED         doc-typist (PRINT doc-typist), or none

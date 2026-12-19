@@ -133,7 +133,9 @@ stamp, as in Step 4) — never patched here in passing.
 addressee it names. A row still addressed to a stage of 3–9 whose document is in the set (that stage ran, so it is
 closed by now) is a P1 finding owned by that stage, axis «Вопросы»: «вопрос адресован закрытому этапу: <вопрос> —
 <file>», routed like a stale pin: that stage settles it (`Решено: <где>`) or re-addresses it, since no later stage
-looks back. Rows for план, разработка, релиз, эксплуатация and `Отложено` are listed in the report, not findings;
+looks back. One exception: a row of `operations/open-questions.md` this very version wrote or put off — «эксплуатация <this
+version>» or «отложено планом <this version>» in its text — is listed, not a finding: it is addressed to that stage of
+the next iteration, and there it counts like any other. Rows for план, разработка, релиз, эксплуатация and `Отложено` are listed in the report, not findings;
 `Блокирует старт` still open is a P1 owned by the stage of its file.
 
 **Then the project map**: run `python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` — every path

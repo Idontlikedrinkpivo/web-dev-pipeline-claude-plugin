@@ -370,7 +370,7 @@ stubs:
 
 | Section | Source |
 |---|---|
-| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports and `summary.txt`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists; then the `BACKEND_SERVICE` paragraph, when there is a frontend |
+| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports and `summary.txt`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
 | Карточка сервиса | the sections below, one line each; «Архитектура» — `PLATFORM` in the build script; «Образ» — the project's answer (`images.md` → Shell or no shell); «Пользователь» — each image's numeric `USER` |
 | Контейнеры | the test stand's kit containers, the Dockerfiles' `CMD`, the migrate command |
 | Порядок запуска | the `depends_on` conditions among the test stand's kit containers |

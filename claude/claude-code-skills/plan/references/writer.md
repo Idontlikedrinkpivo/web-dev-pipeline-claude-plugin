@@ -71,6 +71,7 @@ Slice along the architecture's own seams:
 | Theme (after a `ui-design` restyle or System) | one unit: the project's theme file — colours light and dark (every `Semantic` role, states and statuses included), radius, shadows, density, the type scale from the text styles, fonts with their Cyrillic subset — from the Figma variables and styles, and the values screens hardcode moved into it; `Документы` cite the register's «Визуальное направление» line and the `🎨 Tokens` `nodeId`; `impl-ui`; screen units that fix the look depend on it |
 | Mechanical batch | one unit for a repo-wide rename, codemod, or config sweep |
 | Plugin code change (DEFERRED in the packet) | one unit per change, first in the plan: its `fix` is the approach, `Документы` cite `plugin change <id>`; graded by the cascade |
+| Gap the operations stage left (QUESTIONS TO SETTLE, `operations/open-questions.md`) | one unit per gap the documents already decide, or a scenario of a unit that touches the same code; the rest deferred in §1 — `references/modes.md` → Gaps the operations stage left |
 | Live external service | the product calls a service its tests replace with a stub — a language model, a search or glossary API, payments: one unit right after the first unit that runs a whole flow end to end, titled «Проверка на настоящем <сервис>»: it runs that flow's key scenarios against the real service (address and key from the environment, never committed) and writes into the run report what differs from the stub; the units of that flow's behaviour depend on it. Green on the stub, 3 of 6 cases failed on the live model at the end, and 17 decisions came after acceptance (ai-initiatives 2.2.0) |
 | Upgrade over the last release | the iteration adds a migration and an earlier release exists (a tag `v<prev>`): one unit, last before the version bump, titled «Обновление поверх v<prev>»: install `v<prev>` on the test stand with data, upgrade it to this build, prove the data kept and the app up — the stand's own launch (the project's `verify` skill). `plan_lint.py` refuses a plan without it. The owner asked for it twice (ai-initiatives 2.2.0) |
 | Version bump | only when MANIFEST differs from VERSION (a new repo's scaffold already wrote it; a `fix` appended to a plan that ran never adds one): the last unit, sets the manifest's `version` to VERSION; grade 0, `mechanical-worker`, `Зависит от` every other unit |
@@ -367,8 +368,8 @@ with the D2 graph at DIAGRAM PATH, §3 Юниты (Step 4 blocks), §4 Волн�
    that applies it (a body limit set, a pool sized from its variable,
    workers started from theirs) — a decision that only lives in the
    document is not built. In scope: everything on greenfield; on an
-   increment, the ids this version added or changed; on fix, the report
-   rows (`references/modes.md`).
+   increment, the ids this version added or changed and the operations gaps
+   taken; on fix, the report rows (`references/modes.md`).
 4. Every unit has `Сложность`, a one-signal `Почему`, and an assignable
    `Исполнитель` — Steps 5–6.
 5. Risk floor and spec floor hold — Step 5.

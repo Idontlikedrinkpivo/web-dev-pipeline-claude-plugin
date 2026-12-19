@@ -7,7 +7,7 @@ in every mode; this file says what each mode changes.
 ## Contents
 
 - greenfield
-- increment — what is in scope, the inventory, a path this version retired, brownfield without documents
+- increment — what is in scope, the inventory, gaps the operations stage left, a path this version retired, brownfield without documents
 - fix — after `DEFECTS` or `FIX`
 - revise — after `plan-review`
 
@@ -44,6 +44,34 @@ most common rework in real runs.
 
 The last unit bumps the manifest's `version` to VERSION when MANIFEST in
 the packet differs from it.
+
+### Gaps the operations stage left
+
+The operations stage runs near an iteration's end and repairs nothing. What it found missing waits in
+`documentation/operations/open-questions.md`, each row addressed to the stage that can close it. A row that needs a
+table, an operation or a screen waits for that stage: when this version ran it, the row reaches the plan as a change of
+its document; when it did not, the row stays open there and is not the plan's to take. What arrives here in QUESTIONS TO SETTLE is addressed to the plan: the documents already say how it
+should be and the code departs from them. These rows are in scope although no changelog row names them — nobody else
+reads them, so one passed over in silence is lost for another version. Each ends one of two ways:
+
+- **Taken** — a unit, or part of one this plan already has: its `Документы` cite `operations/open-questions.md` with the
+  row's first words, and the design id the row names; its first scenario shows the gap as a test that fails now.
+- **Deferred, with the reason** — the row came here by mistake or too early: closing it needs something no document
+  decides, and a unit would invent it. The reason names what is missing and the stage that writes it.
+
+§1 gets one line — «Пробелы эксплуатации: взято — срок хранения писем (U7); отложено — снять блокировку с экрана:
+операции нет в API» — where `plan-review` reads it, and the writer's report repeats it in QUESTIONS.
+
+After `PASS` the session edits the rows by that line of §1. A row carries **one note** at its end, replaced each time, so a
+row put off twice does not grow:
+
+- taken — «— взято в план <version>, U<n>»; the class stays. A plan is a promise, not the code: the row becomes `Решено`
+  when the code is there — marked by the operations stage, which looks at the system, or, when that stage was skipped,
+  by the next plan's session (`plan/SKILL.md`, step 1);
+- deferred — «— отложено планом <version>: <what is missing>», and the class names the stage that writes it
+  (`Решить при: API`), which reads it at its own input in the next iteration, before the next plan;
+- deferred because no requirement asks for it — the same note, the class stays `Решить при: план` (the SRS is no
+  addressee), and the report asks the user whether to add the requirement through `srs-writer`.
 
 ### A path this version retired
 
