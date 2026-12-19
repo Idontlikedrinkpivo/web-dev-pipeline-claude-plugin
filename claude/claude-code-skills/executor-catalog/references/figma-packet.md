@@ -45,7 +45,10 @@ SKILL           The Figma skills (figma-use, figma-generate-design) exist
                 (`…/figma-generate-design/…`), never call it again. Not listed:
                 work through the Figma MCP tools directly
                 (`mcp__plugin_dev-pipeline_figma__*`, or `mcp__figma__*`)
-                with the Plugin API rules under RULES; neither available:
+                with the Plugin API rules under RULES — also when you have no
+                Skill tool and no resource reader at all: RULES are enough.
+                `create_session` takes `fileKey` and `description`, both
+                required. No Figma tool either:
                 return BLOCKED. Load `ux-patterns`
                 too: Sections 1–6 and 9 for every frame, Section 7 when
                 PRODUCT TYPE is B2C, and «Полнота макета» for what every

@@ -64,7 +64,7 @@ see.
 8. Property tests with `fast-check` (shared rule 3).
 9. A guard against a double action gets the race test of shared rule 2: `Promise.all` of two calls, each with its
    own connection from the pool.
-10. A surviving mutant gets the assertion that kills it (shared rule 5).
+10. A surviving mutant that breaks a written requirement gets a test for that requirement (shared rule 5).
 11. **The test database is named, never defaulted**: the database helper reads `TEST_DATABASE_URL` and throws
    when it is unset, when its database name has no «test», or, outside CI (`CI` unset), when it equals `DATABASE_URL`
    — locally it is a database of its own, not the one a running stand serves; a fallback address

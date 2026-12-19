@@ -159,6 +159,10 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     A screen split into part units (`S-<n> эл. <from>–<to>`): the ranges
     cover every element of its spec exactly once, the first part sets the
     screen up and the last one checks it whole — a gap or an overlap is P1.
+  Мутации — the row marks the units that parse outside data, do an important
+    calculation, decide access rights or status transitions, and no other:
+    a unit of these kinds with «—» is P2, so is a mark on anything else. No
+    such row in the whole plan: one P2 line, not one per unit.
   Executor validity — every «Исполнитель» and «Вложенный» name is one of
     LEGAL EXECUTOR NAMES; no model slug anywhere in the plan; «Вложенный»
     filled only where «Что делает вложенный» describes separable mechanics.

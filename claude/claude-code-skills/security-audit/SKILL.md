@@ -184,7 +184,11 @@ the question's text, the setup help, the config, the merge: `references/live-pen
   the iteration closes and the next audit reads accepted risks there — and
   «C. Отложить» (stays open). Then
   offer a fix plan: `plan` over the findings marked A, one unit per fix or
-  per shared cause, then `work`. After that run, re-audit only what it
+  per shared cause, then `work` — under a parent session by telling the
+  parent «ИСПРАВИТЬ · аудит безопасности · отчёт: <path> · строки: <F ids> ·
+  жду» and waiting for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ» (`pipeline` →
+  `references/parent-session.md` → Checks, the close, the state): the open plan
+  and run sessions make the fixes. After that run, re-audit only what it
   touched: the fixed findings plus the scanners (`pipeline` →
   `references/convergence.md`). The recommendation comes from the evidence:
   «Принять риск» when the finding goes against a settled decision and shows

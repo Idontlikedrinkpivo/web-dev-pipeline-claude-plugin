@@ -12,11 +12,11 @@ Over the run's diff `BASE...HEAD`, with the tools of `repo-scaffold/references/q
 |---|---|
 | duplicates — the share and the blocks the run added | `jscpd` on the changed files against the base |
 | functions over the complexity and length thresholds, files over the size thresholds — added or grown | the linter's rules over the changed files |
-| surviving mutants — in the lines of units that enforce an invariant row or are graded High | Stryker incremental / `mutmut` on those lines only — **Mutation runs** below |
+| mutants — how many, killed, survived, tests added, how long; only where a mistake is silent | Stryker / `mutmut` on the changed lines of the units the plan marks — **Mutation runs** below |
 | dead code — exports, files and dependencies nothing uses | `knip` for TypeScript, `vulture` for Python, another stack's usual unused-code tool; the repo's config when it has one, otherwise defaults (say so in the run report); check the tool's current flags against the installed version |
 
 Save the table under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` and into the run report as «Здоровье кода»:
-each figure at BASE and at HEAD. The dead-code output is also saved whole as its own file: `code-review-full`
+each figure at BASE and at HEAD (the mutants — this run's numbers only: they have no BASE). The dead-code output is also saved whole as its own file: `code-review-full`
 takes it by path as the dead-code report, and a detector that could not run is that file's one line with the
 reason — noted, never skipped silently.
 
@@ -30,23 +30,45 @@ dependency or a config file to the project for this step: that is a change no un
 ## Mutation runs
 
 Mutation testing changes the code on purpose — a `>` into `>=`, a condition into `true` — and runs the tests
-against each change, the **mutant**. A mutant the tests catch is **killed**; one they do not is a **survivor**: an
-assertion is missing. An **equivalent** mutant changes nothing anyone can observe (`i < n` and `i != n` in a loop
-that only counts up): no test can kill it. It is slow — the whole focused suite per mutant — so it stays narrow.
+against each change, the **mutant**. A mutant the tests catch is **killed**; one they do not is a **survivor**.
+Every executor already breaks each rule it writes and sees a test fail (`executor-catalog` → worker-prompt → BREAK
+CHECK), and the unit's reviewer checks that proof. A mutation run is a second, machine check on top of it, and it earns
+its hours only where a mistake is **silent**: nothing crashes, nobody sees it, the wrong data just stays. Measured over
+six iterations: ~13,000 mutants, 89% killed at once, one product defect found; in code that parses another system's
+payload 16% survived, in report rules 1%.
 
-**Tell the user once, before the first mutation run of the iteration**, in one chat line: what runs and how long
-it will take (the mutant count, the streams and the time estimate below), with the three words explained in a
-short parenthesis the first time. No question: the user's answer was «не нужно спрашивать, пусть делает то, что
-надо», and a question about a mutant only the session can judge is a question the user cannot answer. Equivalent
-mutants are always kept with the reason in the run report — the code is not simplified for them and not marked
-with a disable comment, because either would be a change no unit planned.
+**Where.** Only these four kinds of code:
 
-**Scope: lines, not files.** The scope is the lines of the rules and guards the units enforce — an entity's
-method, a guard, a mapping — named as ranges: Stryker `--mutate "src/a.ts:40-72,src/b.ts:10-31"` (one argument,
+- **parsing data from outside** — another system's answer or webhook, a file import;
+- **important calculations** — money, dates and deadlines, forecasts, the numbers people decide by;
+- **access rights** — who may see or change what;
+- **status transitions** — which move is allowed and what it changes.
+
+The plan marks such units in «Мутации» (`plan/references/writer.md` → Step 4); a plan without that row — an older one —
+is read here by the same four kinds. Not for anything else, whatever its grade: screens, styles, texts, logs, settings
+and wiring, database queries and ordinary passing of data from layer to layer, tests.
+
+**Only the lines this run changed** inside the marked units' files — `mutation_config.py` takes them from
+`git diff BASE...HEAD` itself, so unchanged code never enters.
+
+**No marked unit — no mutation run.** Write «Мутации: не нужны — нет разбора внешних данных, важных расчётов, прав и
+переходов статусов» into the run report and go on. Nothing is asked in either case: the user's answer was «не нужно
+спрашивать, пусть делает то, что надо». Before a run, one chat line says what runs and the estimate, with «мутант»
+explained in a short parenthesis the first time.
+
+**One run per iteration, no limits.** The scope above is the limit: there is no cap on the mutants or the hours, and no
+part is dropped for being long. The run is not repeated — not after the tests it led to, not after the final review,
+not after the fixes a check sent back; those are proved by their own break check. Only a share that broke (an
+overloaded machine, an interrupted process) is run again, that share alone.
+
+Ranges go to the tool as lines, not files: Stryker `--mutate "src/a.ts:40-72,src/b.ts:10-31"` (one argument,
 comma-separated: **a repeated `--mutate` keeps only the last one**); mutmut — the paths in `[tool.mutmut]` of
 `pyproject.toml` for this run, or the mutant names `mutmut run` accepts (check the installed version's `--help`).
-A whole file is mutated only when all of it is rule code. A survivor outside the scope goes to the run report's
-«Задачи на потом», never into this run.
+
+**Python: use mutmut, not a home-made runner,** and keep caches from answering for the code: a mutant that keeps the
+file's size and second leaves a stale `.pyc`, and the old code passes. Each share gets its own empty
+`PYTHONPYCACHEPREFIX` (or `PYTHONDONTWRITEBYTECODE=1` with no `__pycache__` in the copy); a typecheck in the loop runs
+with `--no-incremental`.
 
 **In parallel, each stream with its own data.** A mutation run takes the machine for itself — never beside
 another test run, a stand build or an e2e suite from the same sources — and then uses all of it: hours of one
@@ -78,11 +100,12 @@ stream are the default to avoid, not the safe choice.
 
 Each backend share takes a temporary test-runner config holding only the tests of its mutated code.
 
-**The configs are generated, not written by hand.** Put the streams into a spec and run
+**The configs are generated, not written by hand.** Put the streams into a spec — the BASE of the run and each share's files — and run
 `python3 "${CLAUDE_SKILL_DIR}/scripts/mutation_config.py" <spec.json>` (its docstring shows the spec): it writes
-each share's Stryker config — the project's own imported, then one `mutate` list, `inPlace: false`, its own
-`tempDirName`, `incrementalFile` and reports — and `parts.json` for the progress page, refuses two shares on one
-database or a database without «test» in its name, and prints the commands to start. mutmut has no such generator:
+each share's Stryker config — the project's own imported, then one `mutate` list of the lines changed since BASE,
+`inPlace: false`, its own `tempDirName`, `incrementalFile` and reports — and `parts.json` for the progress page, refuses
+tests, screens and styles, two shares on one database or a database without «test» in its name, and prints the commands
+to start. mutmut has no such generator:
 its shares run in worktrees as said above. `run_check.py` refuses a second run on a test database already in use, so
 shares on their own databases run side by side and nothing else can join them.
 
@@ -105,18 +128,16 @@ shares on their own databases run side by side and nothing else can join them.
    `🔍 разбор: таймауты` line is the overload of step 5 above. Read each part's
    numbers against the tool's own final summary once: a mismatch means the log format changed — say so and fix
    that row by hand.
-5. The section «Выжившие и эквивалентные» below the table is the session's, kept with Edit: one row per survivor
-   as it is read — the mutant (file:line, mutator), the part, the decision (тест дописать, or an equivalent one:
-   оставлен с причиной), where it went (the final review's finding, «Задачи на потом»), its status.
+5. The section «Тесты по мутантам» below the table is the session's, kept with Edit: one row per survivor that breaks
+   a written requirement — the mutant (file:line, mutator), the requirement, the test, its status. The other survivors
+   get no rows: they are in the count.
 
 The run's `progress.md` carries one line while it runs: «Мутации: см. progress-mutation» with the link.
 
-**Estimate first, plan to fit, never ask.** The run prints the mutant count before it starts («Found N mutants»;
+**Estimate for the user, not as a limit.** The run prints the mutant count before it starts («Found N mutants»;
 a dry run only, when the version has one). Time ≈ initial test run × mutants ÷ the part's workers (its shares
 together). Plan the streams first, then estimate, and run as planned; the progress line and the run report carry
-the estimate and the actual time. A part that cannot fit the machine at all (the estimate above several hours
-with every core) is narrowed to the High units' lines and the rest is noted «не измерено: долго» — the session
-decides it, because the user has no better ground for the choice than the numbers the session already has.
+the estimate and the actual time. A part the tool cannot run at all is «не измерено: <причина>».
 
 **Never in place, never interrupted.** Stryker's default sandbox copies the project; keep it — `inPlace: true`
 rewrites the working tree, and an interrupted run leaves instrumented files in `src`. A project config with
@@ -124,9 +145,21 @@ rewrites the working tree, and an interrupted run leaves instrumented files in `
 was interrupted anyway: `git status`, then `git checkout -- <the mutated files only>` — never `git checkout -- src`
 over files someone else changed — and say so in the run report.
 
-**Read the result.** The report lists every file of the scope as mutated (a file missing means the scope did not
-reach it), the counts killed / survived / timed out / no coverage, and each survivor with its line and mutator.
-Survivors go to `code-review-full` as findings on the tests; equivalent ones are kept with the reason.
+**Read the result.** Check that every file of the scope is in the report as mutated (a file missing means the scope did
+not reach it). Then go through the survivors **once**, with one question: does this change break a requirement somebody
+wrote — a BR, an FR, an acceptance criterion, a row of the domain model or of the rights matrix?
+
+- **Yes** → a test for that requirement. All of them are one `impl-medium` unit «Тесты по мутантам»: each test carries
+  the requirement's id, the executor makes the mutant's change by hand, sees the new test fail, and restores the line. It
+  passes `code-review-unit` and lands before `code-review-full` as `Plan-Unit: <version>/health-<n>`.
+- **No** → nothing: it is counted in «выжило», not explained one by one, not a finding and not a later task.
+
+**The product's code is never changed for a mutant** — not simplified, not marked with a disable comment: that would be
+a change no unit planned. When a new test shows the code itself breaks the requirement, that is a defect: fix it like any
+finding of this run (`references/fixes-and-decisions.md`) and say so in the run report.
+
+The run report gets one line: «Мутации: <сколько> мутантов в <каких местах>, поймано <n>, выжило <n>, тестов добавлено
+<n>, дефектов <n>, шло <время>».
 
 ## Simplify
 
@@ -134,11 +167,10 @@ When the run added duplicates or grew a function or file past a threshold, dispa
 «Упрощение»: remove the copies (take them from the one home the architecture names), split what grew, keep
 behaviour — no test assertion changes, the full suite green before and after, `lint` and `typecheck` green. It
 passes `code-review-unit` like a Mid unit and lands as its own commit before `code-review-full`, with the trailer
-`Plan-Unit: <version>/health-<n>` (`n` counts the run's simplifier commits from 1). The run report lists it under
-«Здоровье кода», so `code-review-full` counts it as mapped. Surviving mutants are not fixed here: they go to the review as
-findings on the tests.
+`Plan-Unit: <version>/health-<n>` (`n` counts the run's health commits from 1: this one and «Тесты по мутантам»). The
+run report lists both under «Здоровье кода», so `code-review-full` counts them as mapped.
 
 ## Hand over
 
 `code-review-full` receives the health table and checks that HEAD is not worse than BASE on any row; a row that got
-worse without a reason in the run report is a finding.
+worse without a reason in the run report is a finding. The mutants' row is information: a survivor is not a finding.

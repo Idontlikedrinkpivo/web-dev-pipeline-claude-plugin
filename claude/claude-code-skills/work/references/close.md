@@ -19,7 +19,7 @@ When every unit in scope is committed, run these yourself and save each output u
       not yet copyable is a question there, not a silent single stand; making it copyable is its own commit with
       `Plan-Unit: <version>/stand`.
 3. **Health, mutants and dead code** — `references/health.md` → Measure: duplicates, complexity and sizes against
-   BASE, mutants over the run's diff, and the dead-code report. A simplifier pass lands what grew before the
+   BASE, mutants — only in the units the plan marks «Мутации», once, or none at all — and the dead-code report. A simplifier pass lands what grew before the
    review, as its own commit with the trailer `Plan-Unit: <version>/health-<n>` (`references/health.md` →
    Simplify).
 4. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:

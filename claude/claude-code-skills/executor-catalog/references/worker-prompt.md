@@ -17,8 +17,10 @@ PLAN            <repo-relative plan path> — a large file: find your unit
 UNIT            U<n> — <goal sentence>
 COMPLEXITY      <grade>  (<why>)
 PHASE           full | tests-only | implementation
-DETAILS FILE    <absolute path: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/
-                 U<n>-details.md — your full evidence goes there, not into the report>
+DETAILS FILE    <WORKTREE none: absolute path, $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/
+                 U<n>-details.md; WORKTREE yes: .pipeline-work/U<n>-details.md in your work root — the harness
+                 refuses a worktree agent any write outside it, the main `.git` included>
+                 your full evidence goes there, not into the report; a refused write — put it into the report
 WORKTREE        <yes — a parallel unit: you start in a worktree the harness
                  made; the folder you start in (`pwd`) is your work root and
                  every path below is relative to it | none — the main tree>

@@ -246,6 +246,15 @@ def check_questions(root: Path, out: list) -> None:
         if not t.strip():
             out.append(f"{rel}: пустой — файл создаётся с первым вопросом")
             continue
+        blocks = re.findall(r"<!--\s*ce-question:\s*([^;>]+?)\s*(?:;([^>]*))?-->", t)
+        if blocks:   # the business audience's form: a heading and a full text per question, the class in its marker
+            for q, attrs in blocks:    # (brainstorm → references/business-audience.md); the title is the customer's
+                m = re.search(r"\bclass:\s*([^;]+)", attrs or "")
+                if not m or not class_ok(m.group(1).strip()):
+                    out.append(f"{rel}: {q} — в метке ce-question " + (f"класс «{m.group(1).strip()[:40]}»" if m else
+                               "нет класса") + f" — Блокирует старт, Решить при: <этап> ({', '.join(oq.STAGE_NO)}), "
+                               "Отложено или Решено: <где>")
+            continue
         if not re.search(r"^# Открытые вопросы(?: и допущения)?(?:\s+—.*)?\s*$", t, re.M):   # architecture: «и допущения»
             out.append(f"{rel}: заголовок не «# Открытые вопросы»")
         lines = t.splitlines()

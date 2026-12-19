@@ -117,7 +117,9 @@ result, not a failure.
   `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e/stand-<n>.log` — working
   output nobody opens, removed after the run; the stands never touch the
   report. The runner (the session, for `work`) is its only writer, woken by
-  the journals (the Monitor tool on them, or a background `sleep 30`) and
+  the journals (the Monitor tool on them, or a background
+  `until grep -qE "passed|failed" <journal>; do sleep 2; done`, which ends when there is something to read — a bare
+  `sleep` is refused by the harness) and
   never replaced by a script that rewrites the report on a timer — the
   plugin's hook rebuilds the page the user watches only after an Edit or
   Write call, so a script's write leaves it stale (`pipeline` →

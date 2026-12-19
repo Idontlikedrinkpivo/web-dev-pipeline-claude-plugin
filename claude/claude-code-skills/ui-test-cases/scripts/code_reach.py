@@ -13,6 +13,9 @@ change: nothing of a type runs on the screen, and the typecheck owns it. From a 
   - it stops at a page — a file in a `pages/` folder, a Next.js `page.*`, or a `*Page.*` file — naming `S-<n>` — the first id
     (or run of ids, «S-3, S-4») on its first line of 40 that names one, its first comment by `frontend`'s rule;
     an id later on that line («shared with S-8») is a note, not the page's screen: that screen is reached;
+  - and at a window — a `*Dialog.*`, `*Modal.*`, `*Window.*`, `*Drawer.*`, `*Panel.*` or `*Sheet.*` file whose comment
+    opens with its screen («// S-6 «Управление доступом» …»): it is opened from the shell, over any page, so the walk up
+    from it would name every screen but its own. One that names screens in passing («the card of S-3 and S-4») is shared code;
   - it reaches the app shell when it gets to a file nothing imports that is not a page — main.tsx, the router, the root
     layout: everything under it, every screen, can break. The run takes the cross-cutting cases for that.
 Test files (`*.test.*`, `*.spec.*`, `*.stories.*`, `*TestKit.*`, `test/`, `tests/`, `__tests__/`, `__mocks__/`, `e2e/`) are
@@ -43,6 +46,8 @@ TEST = re.compile(r"(?:^|/)(?:e2e|tests?|__tests__|__mocks__)/|\.(?:test|spec|st
                   r"|(?:^|/)test_[^/]*\.py$|(?:^|/)conftest\.py$")
 ENTRY = re.compile(r"(?:^|/)(?:main|index|_app|_document|layout|App|app|router|routes)\.[^/]+$")
 PAGE = re.compile(r"(?:^|/)pages/|(?:^|/)page\.[jt]sx?$|Page\.(?:[jt]sx?|vue|svelte)$")
+WINDOW = re.compile(r"(?:dialog|modal|window|drawer|panel|sheet)\.(?:[jt]sx|vue|svelte)$", re.I)
+OPENS = re.compile(r"^\s*(?://+|/\*+|\*|<!--|\{/\*)\s*(?:ТЗ\s+)?S-\d+")   # the comment starts with the screen's id
 
 
 def tracked(root: Path) -> list[str]:
@@ -86,9 +91,9 @@ class Graph:
         self.pages: dict[str, list[str]] = {}
         for f in self.src:
             text = (root / f).read_text(errors="replace")
-            if PAGE.search(f):
+            if PAGE.search(f) or WINDOW.search(f):
                 first = next((ln for ln in text.splitlines()[:40] if SID.search(ln)), "")
-                if first:   # the screen the page opens with, not the ones its note mentions («shared with S-8»)
+                if first and (PAGE.search(f) or OPENS.match(first)):   # the screen the page opens with, not the ones its note mentions («shared with S-8»)
                     self.pages[f] = SID.findall(LEAD.search(first).group(0))
             for m in IMPORT.finditer(text):
                 if re.match(r"[;\s]*(?:import|export)\s+type\s", m.group(0)):

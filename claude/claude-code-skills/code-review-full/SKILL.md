@@ -44,7 +44,7 @@ shrink to zero with the plan.
 | Declared security requirements | **yes** when either exists | the SRS's Security NFR sub-checklist rows and the architecture's security decisions table — the baseline the security lens checks against |
 | Run report `documentation/plans/<version>/run-report.md` (`work` → `references/run-state.md`) | **yes** | per-unit statuses, evidence strategies, grade corrections, out-of-scope notes, the **Изменённые решения** of the run, and the **Cross-unit watch** list of `OPEN` suspicions carried up from unit reviews |
 | Definition-of-done output | **yes** | the plan's §5 commands as `work` Step 7 ran them, with exit codes, as a file path — the reviewer reads it and does not re-run them |
-| Code health | **yes** | the «Здоровье кода» table from `work` Step 7 (`work/references/health.md`): duplicates, functions and files over the thresholds, surviving mutants — each at BASE and HEAD; a row worse at HEAD without a reason in the run report is a finding |
+| Code health | **yes** | the «Здоровье кода» table from `work` Step 7 (`work/references/health.md`): duplicates, functions and files over the thresholds — each at BASE and HEAD — and this run's mutants, or why there were none; a row worse at HEAD without a reason in the run report is a finding |
 | Dead-code report | **yes** | the stack's detector output (`knip` / `vulture`) from `work` Step 7, as a file path; "could not run" with the reason is a valid input, a missing one is not |
 | Prior full-plan findings | on a re-review | the open findings with what each fix tried, and the closed ones, so a closed finding is not re-opened — the re-review packet (Step 5) |
 
@@ -115,8 +115,10 @@ and again when you judge the findings (Step 4).
   did not land in its documents; code that departs from a contract document
   with no such line behind it.
 - **Code health** — every row of the «Здоровье кода» table at HEAD against
-  BASE; a row worse at HEAD with no reason in the run report is a finding,
-  a surviving mutant one on the test that should have killed it.
+  BASE; a row worse at HEAD with no reason in the run report is a finding.
+  The mutants' row is information: a survivor is not a finding, a unit that
+  parses outside data, calculates, or decides rights or statuses with no
+  test for a written requirement is — on the requirement.
 - **Критерии готовности** — the plan's §5 checked against the tree, not assumed
   from the per-unit sums.
 - **Declared NFR and configuration** — each «Решения по NFR» row and each
@@ -247,7 +249,7 @@ A filled report, for calibration — match its density, not its domain:
 **Security baseline** — D-4 владелец ресурса: не enforced (#1). NFR-Sec-2 хэш токенов: enforced в `src/adapters/token-repo.ts:hashToken`.
 **Undeclared surface** — none.
 **Критерии готовности** — по выводу команд из `work` Step 7: lint-контракты met (`npm run lint:deps`, код 0). E2E UC-2 met (`npm run test:e2e -- pay-order`, код 0). Покрытие BR-1…BR-5: met.
-**Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; выживших мутантов 0 → 0 (коммит упрощения `4c2d8e1`).
+**Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; мутации: 214 мутантов в разборе ответа Jaga, поймано 196, выжило 18, тестов добавлено 3, 40 минут (коммит упрощения `4c2d8e1`).
 **Dead code** — отчёт knip: `src/app/health-stub.ts` не используется (#2); остальное — до этого прогона.
 **Dismissed** — «даты в двух форматах в U4 и U7»: foundation §1 задаёт ISO для API и epoch для событий (правило 2).
 **Not blocking** — none.

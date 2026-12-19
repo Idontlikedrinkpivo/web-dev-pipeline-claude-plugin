@@ -28,8 +28,15 @@ SHAPES = [  # (kind, the variable name it usually lives in, pattern)
     # («пароль не короче 8 символов») has no such value and does not match
     ("ключ или пароль", "<ИМЯ>_SECRET",
      r"(?i)(?:key|token|secret|password|passwd|ключ|токен|секрет|пароль)[^\n]{0,20}?[:=\s]"
-     r"(?=[A-Za-z0-9+/_=-]{24,})(?=[^\s]*\d)(?=[^\s]*[A-Za-z])[A-Za-z0-9+/_=-]{24,}"),
+     r"([A-Za-z0-9+/_=-]{24,})"),
 ]
+
+
+def random_looking(value: str) -> bool:
+    """A part of eight or more with letters and digits mixed — a path, a branch or a file name («docs/token-rules/v2»)
+    has words and numbers apart, or a short number after a word."""
+    parts = [p for p in re.split(r"[/_+=-]+", value) if re.search(r"\d", p) and re.search(r"[A-Za-z]", p)]
+    return any(len(p) >= 8 and not re.fullmatch(r"[A-Za-z]+\d{1,3}", p) for p in parts)
 
 
 def kinds(text: str) -> list:
@@ -38,7 +45,7 @@ def kinds(text: str) -> list:
         if re.search(rx, text) and (kind, var) not in found:
             found.append((kind, var))
     kind, var, rx = SHAPES[-1]  # the generic shape only when no named one explains the message
-    return found or ([(kind, var)] if re.search(rx, text) else [])
+    return found or ([(kind, var)] if any(random_looking(m.group(1)) for m in re.finditer(rx, text)) else [])
 
 
 def main() -> None:

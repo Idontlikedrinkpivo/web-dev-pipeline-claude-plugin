@@ -43,12 +43,12 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   user named the session themselves the app asks them to approve the new title; a declined rename stays declined.
 - **The list of sessions — `scripts/subsessions.py`.** Every session has its job and its title before it opens; there
   are no spares. The list lives in `documentation/plans/<version>/sessions.md` (out of git: its session ids are this machine's) and only
-  the script writes it: `plan` (the rows), `set` (an id), `mark` (a state), `parent`, `show`, `whoami`, `add` (a «правки» row for a
-  closed stage).
+  the script writes it: `plan` (the rows), `set` (an id), `mark` (a state), `parent`, `show`,
+  `whoami`, `fix` (a check's findings go back to the plan and the run), `add` (a «правки» row for a closed stage).
   One row per stage, and no parts: a stage over the context limit goes on in its own session, compacted by the host
   (`references/context.md` → Compaction). Pre-opened parts mostly stayed unused (Дашборд руководителя 1.1.0), and a part opened on the way
   needed the user's click each time, which broke an autonomous run (the user, 2026-11-02). No session for fixes
-  either: what a check sends back runs inside that check's own session (below).
+  either: what a check sends back goes to the sessions that already hold the plan and the code (below).
 - **The iteration's sessions, all at once.** In the turn the user starts or continues the iteration («продолжим»,
   «продолжай», a new parent on a fresh clone):
   1. `python3 scripts/subsessions.py <project> <version> show`. A list with ids from this machine → the iteration
@@ -125,6 +125,8 @@ One line each from a nested session (`SendMessage` to the parent):
   evidence only in transcripts nobody reads later;
 - «ВОПРОС · …» — only when a nested session runs without the user (a chain left for the night,
   `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
+- «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
+  work back»;
 - «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» — a decision that changes another
   stage's document (`references/decision-changes.md` → Under a parent session): `mark` the owner stage's row
   «идёт» and send it «РЕШЕНИЕ ИЗМЕНЕНО · <было> → <стало> · решил <кто> · от <stage>»; no live session for that
@@ -135,11 +137,27 @@ One line each from a nested session (`SendMessage` to the parent):
 
 ### Checks, the close, the state
 
-- **A check that sends work back** (`DEFECTS`, `FIX`) keeps it in its own session: the fix plan (`plan` `MODE fix`,
-  its writer agent and `plan-review`), its run (`work`'s executors and reviews) and the check's re-run go on there,
-  by agents, and the session reports «ЭТАП … ЗАКРЫТ» only after the re-run passes; over the context limit it hands
-  over as any stage. Six sessions for one check's fixes crowded the sidebar for nothing (Дашборд руководителя
-  1.1.0). A stage dropped on the way: `mark` it «убран» and archive its session
+- **A check that sends work back** — the UI tests with `DEFECTS`, the audit with `FIX` — sends it to the sessions that
+  already hold the plan and the code: «план» and «разработка». They know the units, the decisions and the traps; the
+  check's session would plan and build from scratch what it only looked at from outside. No new session is opened.
+  1. The check's session reports «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — after the user chose the
+     rows (the audit's «A. Исправить»; the UI run's fix question) — and waits: its stage is not closed.
+  2. The parent runs `subsessions.py <project> <version> fix <ui | audit>`: the plan's row goes back to «идёт», the
+     run's row waits «после план», the check's own «после разработка». Then it sends the plan's session what the script
+     printed: «ИСПРАВЛЕНИЯ · <check> · отчёт: <path> · строки: <ids> · начинай: /dev-pipeline:plan MODE fix».
+  3. The plan's session appends the fix units, `plan-review` passes, it closes as usual; the parent's `mark … закрыт`
+     prints who is freed, and the run's session gets «ИСПРАВЛЕНИЯ · задачи: <U-ids> · начинай». Its run ends with
+     `code-review-full` over those commits, and it closes.
+  4. The check's session gets «ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <from>..<to> · перепроверь», re-runs what the fixes touched
+     (its own skill says how) and closes when it passes — or reports «ИСПРАВИТЬ · …» again: the next round, by the same
+     path, while it makes progress (`references/convergence.md`).
+
+  In this loop nobody asks the user «что дальше»: the choice was made at step 1. What stays in the check's session: an
+  error of its own test or tool, a wrong line in its own cases, the report. «План» and «разработка» therefore stay in
+  the sidebar, not archived, until the last check passes. One that is gone all the same: archived → unarchive it
+  (`mcp__ccd_session_mgmt__unarchive_session`); deleted, or a fresh clone → `fix` adds a «правки» row for it, opened
+  in a user turn.
+- A stage dropped on the way: `mark` it «убран» and archive its session
   (`mcp__ccd_session_mgmt__archive_session`).
 - **The iteration's close** (`SKILL.md` → End of the pipeline: the last stamp, the site, the summary, the tag,
   `reflect`, the closing lines, the cleanup question) is the last row, «<version> · закрытие». After it, archive the
@@ -182,6 +200,10 @@ documentation/plans/<version>/resume.md и git.
 запускай: напиши родительской «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <этап> · жду» и жди
 «продолжай»; а на «РЕШЕНИЕ ИЗМЕНЕНО · …» от родительской внеси решение в свой документ своим писателем,
 закоммить, отправь и ответь «РЕШЕНИЕ ЗАПИСАНО · <документ> · коммит <sha> · задеты: <документы или «нет»>».
+Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
+исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ
+ВНЕСЕНЫ». Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
+же, вопрос «что дальше» не задавай и закрой этап ещё раз.
 В этой папке работают и другие сессии, индекс git общий: коммить только свои файлы — git add -- <путь> <путь>, затем
 git commit -m "…" -- <путь> <путь>, каждый путь отдельным словом.
 Файл для другой сессии клади в documentation/plans/<version>/ — не в заметки сессии и не во временную папку: другая
@@ -216,9 +238,12 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   жду», and this session waits for «продолжай» (`references/decision-changes.md` → Under a parent session). A
   closed session that gets «РЕШЕНИЕ ИЗМЕНЕНО · …» from the parent edits its document through its writer, commits,
   pushes and reports «РЕШЕНИЕ ЗАПИСАНО · <document> · коммит <sha> · задеты: …».
+- **A check's findings** are not planned or fixed in the check's session: «ИСПРАВИТЬ · …» to the parent, then wait
+  («Checks, the close, the state» above). The sessions of the plan and of the run answer «ИСПРАВЛЕНИЯ · …» in place,
+  with everything they remember, and close once more — the handover check over the new turns only.
 - **One tree, one index.** Its commits name their own paths (`SKILL.md` → Commit each document): `git add -- <paths>`,
   then `git commit -m "…" -- <paths>`, each path a separate word — a plain `git commit` took another session's
-  staged files twice in 2.3.0.
+  staged files twice in 2.3.0; the plugin's hook now refuses one while files this command did not add are staged.
 - **A file for another session** goes to `documentation/plans/<version>/` — never to the session's notes or a
   scratch folder, which the other session cannot read (2.3.0: a gaps list for the parent had to be copied over).
 - **A question settled without the user** — another session's, answered from the documents — is told to the user in

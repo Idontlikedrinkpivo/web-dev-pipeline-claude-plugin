@@ -41,7 +41,7 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 S_TOTAL = re.compile(r"with (\d+) mutants?\(?s?\)?")
 S_PROGRESS = re.compile(r"(\d+)/(\d+) tested \((\d+) survived, (\d+) timed out\)")
 M_PROGRESS = re.compile(r"(\d+)/(\d+)\s+🎉\s*(\d+)\s+🫥\s*(\d+)\s+⏰\s*(\d+)\s+🤔\s*(\d+)\s+🙁\s*(\d+)\s+🔇\s*(\d+)")
-SURVIVORS = "## Выжившие и эквивалентные"
+SURVIVORS = "## Тесты по мутантам"   # the session's section; «Выжившие и эквивалентные» on a page from before 1.2.310
 
 
 def num(n: int | None) -> str:
@@ -179,8 +179,8 @@ def main() -> None:
         if len(cells) == 10:
             was[cells[0]] = cells[3]
     m = re.search(r"^## ", old, re.M)
-    rest = old[m.start():] if m else (f"{SURVIVORS}\n\n| Мутант | Часть | Решение | Куда | Статус |\n"
-                                      "|---|---|---|---|---|\n")
+    rest = old[m.start():] if m else (f"{SURVIVORS}\n\n| Мутант | Требование | Тест | Статус |\n"
+                                      "|---|---|---|---|\n")
     version = md.resolve().parent.name
     md.write_text(top(version, parts, results, spec.get("budget", ""), finished) + "\n" + rest, encoding="utf-8")
     try:

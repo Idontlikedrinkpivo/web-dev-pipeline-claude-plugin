@@ -72,7 +72,9 @@ def last_stamp(root: Path, doc: "w.Doc") -> tuple[str, str]:
     return sha, subject
 
 
-def dirty(root: Path, only: list[str], show_diff: bool) -> int:
+def differing(root: Path, only: list[str]) -> tuple[list, list]:
+    """(the documents that differ from their last stamp — doc, stamp, note, changed files, new files, commits since;
+    the labels of those that do not). pipeline/scripts/close_iteration.py asks the same: one answer to «стоит ли штамп»."""
     docs = [d for d in w.registry(root) if d.path.is_file() and "business-requirements" not in d.rel]
     if only:
         docs = [d for d in docs if any(d.rel.startswith(o.rstrip("/")) or o.startswith(d.rel) for o in only)]
@@ -96,6 +98,11 @@ def dirty(root: Path, only: list[str], show_diff: bool) -> int:
         note = (f"штампа ещё не было — версию записал автор ({sha[:8]} «{subject}»): первый выпуск"
                 if WRITTEN.search(subject) else f"последний штамп {sha[:8]} «{subject}»")
         differ.append((d, sha, note, changed, new, log))
+    return differ, clean
+
+
+def dirty(root: Path, only: list[str], show_diff: bool) -> int:
+    differ, clean = differing(root, only)
     for d, sha, note, changed, new, log in differ:
         print(f"✗ {d.label} ({d.rel}) — {note}")
         names = [Path(f).name for f in changed] + [f"{Path(f).name} (новый, не в git)" for f in new]

@@ -158,15 +158,23 @@ def bars(text: str) -> list[dict]:
     return out
 
 
-UPDATED = re.compile(r"обновлено\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?")
+UPDATED = re.compile(r"обновлено\s+\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?")
 
 
-def stamp(text: str, start: int = 0) -> str:
-    """The text with the first «обновлено YYYY-MM-DD HH:MM» after `start` set to now — the state line of the file
-    (start 0) or of the section a script just changed. The scripts stamp it (progress_set.py, progress_link.py) so
-    no agent edits the time by hand and forgets it."""
+def stamp(text: str, start: int = 0, end: int | None = None) -> str:
+    """The text with the «обновлено YYYY-MM-DD HH:MM» of the last state line between `start` and `end` set to now: the
+    file's state line is the last one, the same line the page shows (lines_of) — the first may belong to an earlier,
+    finished section. A part with no state line stamps the file's. The scripts stamp it (progress_set.py,
+    progress_link.py) so no agent edits the time by hand and forgets it."""
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    m = UPDATED.search(text, start)
+
+    def last(a: int, b: int) -> "re.Match | None":
+        found = None
+        for m in UPDATED.finditer(text, a, b):
+            if not text[text.rfind("\n", 0, m.start()) + 1:].lstrip().startswith("|"):
+                found = m
+        return found
+    m = last(start, len(text) if end is None else end) or last(0, len(text))
     return text if not m else text[: m.start()] + f"обновлено {now}" + text[m.end():]
 
 

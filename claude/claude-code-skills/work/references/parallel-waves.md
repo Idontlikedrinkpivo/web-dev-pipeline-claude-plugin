@@ -42,12 +42,15 @@ one commit — and most plans never need this file.
      `references/pause-and-resume.md` → Pausing, step 2:
 
      ```bash
-     git ls-files --others --exclude-standard -z | xargs -0 git add --intent-to-add --
-     git diff --binary > "$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>.patch"
+     w="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"
+     cp .pipeline-work/U<n>-details.md "$w/"     # the worker's details: it cannot write outside its worktree
+     git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
+     git diff --binary > "$w/U<n>.patch"
      git reset -q                       # undo the intent-to-add; the files stay
      ```
 
-  2. in the main tree, `git apply` that patch and run Step 5 — 5.1 to 5.6 — for this unit alone, to its commit;
+  2. in the main tree, `git apply` that patch (with `--3way` it stages what it applied: `git restore --staged .` of
+     those files follows, or another session's commit takes them) and run Step 5 — 5.1 to 5.6 — for this unit alone, to its commit;
   3. only then apply the next unit's patch.
 
   The wave's `Файлы` are disjoint by its conditions, so each patch applies cleanly on the commits before it; one

@@ -28,7 +28,7 @@ read with this one; how a long run keeps going while the user is away is
 | `security-audit` | `security-audit.md` (the report itself) | «Аудит безопасности», label the same | scanner, area, the verify pass | the session — `security-audit` → `references/report.md` |
 | `repo-scaffold` | `progress-scaffold.md` | «Прогресс каркаса проекта», label «Каркас» | step | the session |
 | `work` | `progress.md` | «Прогресс выполнения плана», label «План» | unit, then fix | the session — `work` → `references/progress-file.md` |
-| `work` — mutation runs at the close | `progress-mutation.md` | «Прогресс мутационной проверки», label «Мутации» | part or share of the run, plus each part not measured | `scripts/progress_mutation.py` from the logs; the survivors section — the session (`work` → `references/health.md` → Progress) |
+| `work` — mutation runs at the close | `progress-mutation.md` | «Прогресс мутационной проверки», label «Мутации» | part or share of the run, plus each part not measured | `scripts/progress_mutation.py` from the logs; the section «Тесты по мутантам» — the session (`work` → `references/health.md` → Progress) |
 | `deploy-topology` | `progress-deploy.md` | «Прогресс развёртывания», label «Релиз» | step | the session |
 
 The title is the file's first line, as the column says — a stage does not
@@ -280,22 +280,23 @@ topology («Состояние: шаг 8, сборка образов · compose
 
 | Часть | Что мутируется | Потоки | Статус | Мутантов | Проверено | Убито | Выжило | Таймаут | Без покрытия |
 |---|---|---|---|---|---|---|---|---|---|
-| Доменные правила | src/domain/booking.ts:40-72 | 4 потока | 🔄 в работе | 412 | 206 | 196 | 9 | 1 | — |
-| Защиты на базе · доля 1 | src/guards/a.ts:1-80 | 1 поток · база app_test_mut_1 | 🔍 разбор: таймауты 8% — перегрузка? | 300 | 300 | 255 | 20 | 25 | — |
-| Защиты на базе · доля 2 | src/guards/b.ts:1-90 | 1 поток · база app_test_mut_2 | ✅ готово | 310 | 310 | 291 | 12 | 3 | 4 |
+| Переходы статусов | src/domain/booking.ts:40-72 | 4 потока | 🔄 в работе | 412 | 206 | 196 | 9 | 1 | — |
+| Права · доля 1 | src/access/rights.ts:1-80 | 1 поток · база app_test_mut_1 | 🔍 разбор: таймауты 8% — перегрузка? | 300 | 300 | 255 | 20 | 25 | — |
+| Права · доля 2 | src/access/owners.ts:1-90 | 1 поток · база app_test_mut_2 | ✅ готово | 310 | 310 | 291 | 12 | 3 | 4 |
 | Извлечение текста | — | — | ⏭ пропущено: не измерено — отдельный процесс | — | — | — | — | — | — |
 
-Состояние: идут: Доменные правила · бюджет: 8 потоков из 10 ядер · обновлено 2026-10-30 19:03
+Состояние: идут: Переходы статусов · бюджет: 8 потоков из 10 ядер · обновлено 2026-10-30 19:03
 
-## Выжившие и эквивалентные
+## Тесты по мутантам
 
-| Мутант | Часть | Решение | Куда | Статус |
-|---|---|---|---|---|
-| guard.ts:12 `>` → `>=` | Защиты · доля 2 | тест дописать | финальное ревью, F-3 | ⏳ ждёт |
+| Мутант | Требование | Тест | Статус |
+|---|---|---|---|
+| owners.ts:12 `>` → `>=` | BR-14 | «владелец с истёкшим сроком не правит» | ⏳ ждёт |
 ````
 
-Everything above «Выжившие и эквивалентные» is the script's, rewritten from
-the logs on each call; the section below is the session's, kept with Edit.
+Everything above «Тесты по мутантам» is the script's, rewritten from
+the logs on each call; the section below is the session's, kept with Edit —
+only the survivors that break a written requirement, the rest are the count.
 The bar counts the mutants tested. Statuses: `⏳ ждёт`, `🔄 в работе`,
 `🔍 разбор: таймауты N%` (the machine was overloaded — `work` →
 `references/health.md`), `✅ готово`, `⛔ остановлено: <причина>` (no log,

@@ -20,8 +20,9 @@ its own tool. One text, because the same rules worded differently in three skill
 4. **Group by behaviour.** Group tests (files, classes, `describe` blocks) by behaviour, never by plan unit (`U17:`);
    setup a second file needs goes to the shared fixtures or test helpers (`conftest.py`, the shared helpers folder),
    never copied.
-5. **Mutants.** A surviving mutant named in a review finding points to the missing assertion: add one that fails on
-   that mutant; never change the mutated code or weaken a test to kill it. Mutation runs are `work`'s, at the run's
+5. **Mutants.** A surviving mutant that breaks a written requirement points to a missing assertion: add a test for that
+   requirement and see it fail on the mutant; never change the mutated code or weaken a test to kill it. A mutant no
+   requirement speaks of gets no test. Mutation runs are `work`'s, at the run's
    close (`work/references/health.md` → Mutation runs), never a unit's.
 6. **No database reachable here** (a sandbox without Docker): write the database tests — repository, race and HTTP —
    as they would run, run the rest, and report the database run as owed — in a `work` packet a line in `CONCERNS`

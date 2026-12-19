@@ -32,8 +32,9 @@ orchestrator, the executors and the reviewers, and nothing else keeps them apart
 
 ## Commits
 
-The plugin's hook (`hooks/guard.py`) refuses the three commit mistakes below before they land — a commit chained
-to a check, a `Plan-Unit:` line git cannot read, a commit on `main` while an iteration is open — and says why.
+The plugin's hook (`hooks/guard.py`) refuses the commit mistakes below before they land — a commit chained
+to a check, a `Plan-Unit:` line git cannot read, a commit on `main` while an iteration is open, a commit without paths
+while files this command did not add are staged — and says why.
 A refusal is not an error to work around: fix the command as it says.
 
 - **Commit only after reading the checks.** `git commit` is its own call, after
@@ -77,7 +78,8 @@ in a measured run its context grew by ~100,000 tokens per unit, a third of it ag
 
 - **Agents' reports are short; their details are files.** An executor's report and a reviewer's report come
   back in about 2,000 characters; the long part sits in `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`
-  (`U<n>-details.md`, `U<n>-review-<pass>.md`), outside git — the packet names each path; the run report is
+  (`U<n>-details.md`, `U<n>-review-<pass>.md`), outside git — the packet names each path; a worker in a worktree writes
+  its file there, in `.pipeline-work/`, and the orchestrator copies it with the patch (`references/parallel-waves.md`); the run report is
   not there but in `plans/<version>/run-report.md`, in git (`references/run-state.md`), so what the next unit
   needs from a report (its `DECISIONS`) goes into the run report. Paste the short report into the reviewer's
   packet with the path; the reviewer reads the file.
@@ -164,8 +166,8 @@ orchestrator checks it when the unit returns:
   (the hook refuses `git stash` of everything, `reset --hard`, `clean -f`, `checkout -- .`, and an edit from a
   worktree into the main tree; `git checkout -- <file>` by name passes)
   or `git clean`. In its own worktree — after `cd` into it or with `git -C` on it (`.claude/worktrees/…`,
-  `.git/pipeline-work/…`, `wt-*`) — these pass, and so does a write to `.git/pipeline-work/` (the DETAILS FILE,
-  review packets);
+  `.git/pipeline-work/…`, `wt-*`) — these pass, and so does a write to `.git/pipeline-work/` from the main tree (the
+  DETAILS FILE, review packets) — from a worktree the harness refuses it;
 - a link to installed dependencies (`ln -s …/node_modules`) is made only inside the
   executor's own worktree, and only where no folder of that name exists;
 - a worktree is removed only after its unit is committed — before that the executor

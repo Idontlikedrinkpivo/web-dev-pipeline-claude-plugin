@@ -70,7 +70,7 @@ exists comes first, as in the normal chain; a missing one above it is read from 
     and a fix a gate makes is a later commit under the same version on that branch — no iteration, no new
     journal row, no separate stamp. The SRS's stamp names its gates, because «где я» reads them from it:
     `docs: SRS <version> — как есть · grill: не запускался · review: не запускался` first, and when its gates
-    close one more commit with their states (`прошёл` / `пропущен`) — `--allow-empty` when they changed nothing.
+    close one more commit with their states (`прошёл` / `пропущен`) — `--allow-empty --only` when they changed nothing.
     When the project has `documentation/_web-docs/`, each such commit carries the rebuilt site (`docs-site` →
     `rebuild.py . --wait`), as a stamp does.
 

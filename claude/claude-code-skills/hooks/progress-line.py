@@ -11,8 +11,10 @@ progress.md, dispatched, reviewed, and the user had to ask «где файл п�
 How: the session's own transcript says what this turn did. Since the last message that started the turn (the user's,
 a task notification, another session's message), was a progress file written — an Edit/Write/MultiEdit of
 documentation/plans/<version>/progress*.md, test-run.md or security-audit.md; a progress_set.py / progress_e2e.py /
-progress_link.py call; or a shell command that names such a file which changed on disk during the turn (a heredoc
-wrote progress-container-split.md with open(…,'w') and the turn ended with no line — 2026-11-07)? Then the turn's assistant text must carry a link to the page (`[progress….html](…)`). And whatever the turn did,
+progress_link.py call on one; or a shell command that writes such a file or hands it to a script, when it changed on disk
+during the turn (a heredoc wrote progress-container-split.md with open(…,'w') and the turn ended with no line —
+2026-11-07)? Reading one, or naming it in a text, is neither: another session may have changed it meanwhile. An iteration
+already tagged needs no line. Then the turn's assistant text must carry a link to the page (`[progress….html](…)`). And whatever the turn did,
 its text may not link the .md itself. Either miss blocks the stop once, with what to do; a second stop in a row
 (stop_hook_active) always passes, so the hook can never trap the session.
 
@@ -34,6 +36,47 @@ PAGE_LINK = re.compile(r"\[(?:progress[\w-]*|test-run|security-audit)\.html\]\("
 MD_LINK = re.compile(r"\[" + FILE + r"\]\(")
 SCRIPTS = re.compile(r"progress_(?:set|e2e|link)\.py")
 NAMED = re.compile(r"documentation/plans/([^/\s'\"]+)/(" + FILE + r")")
+ARGUMENT = re.compile(r"(?:^|[\s'\"])(?:[^\n'\"]*?documentation/plans/[^/\s'\"]+/)?(" + FILE + r")(?=['\"\s]|$)")
+READERS = {"cat", "head", "tail", "sed", "grep", "rg", "egrep", "awk", "ls", "wc", "git", "open", "stat", "diff", "less", "cut",
+           "sort", "uniq", "cd", "echo", "printf", "test", "[", "find", "cp", "cmp", "md5", "shasum", "for", "if", "while"}
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import guard   # its reading of a shell command: heredocs, variables, what a Python body opens for writing
+except Exception:   # the hook must live without it
+    guard = None
+
+
+def shell_files(cmd: str) -> tuple[set[str], set[tuple[str, str]]]:
+    """(the progress files the plugin's scripts were called on, the (version, file) pairs the command writes or hands to
+    a program that may write them)."""
+    if guard is None:
+        return set(), set()
+    bare, bodies = guard.heredocs(cmd)
+    opened = guard.shell_vars(bare)
+    called: set[str] = set()
+    named: set[tuple[str, str]] = set()
+    for seg in guard.CHAIN.split(opened(bare)):
+        m = SCRIPTS.search(seg)
+        if m:
+            called.update(ARGUMENT.findall(seg[m.end():]))
+            continue
+        words = [x for x in seg.split() if not re.match(r"\w+=", x)]
+        if words and os.path.basename(words[0].strip("'\"(")) not in READERS and "<<HEREDOC" not in seg:
+            named.update(NAMED.findall(seg))
+    if guard.writes_progress(bare, bodies):
+        named.update(NAMED.findall(opened(cmd)))
+    return called, named
+
+
+def tagged(project: str, version: str) -> bool:
+    import subprocess
+    try:
+        return subprocess.run(["git", "-C", project, "rev-parse", "-q", "--verify", f"refs/tags/v{version}"],
+                              capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def turn(transcript: Path) -> list[dict]:
@@ -80,19 +123,23 @@ def judge(entries: list[dict], project: str = "", since: float = 0.0) -> tuple[s
                 inp = c.get("input") or {}
                 if c.get("name") in ("Edit", "Write", "MultiEdit"):
                     path = str(inp.get("file_path") or "").replace(os.sep, "/")
-                    if PROGRESS_PATH.search(path):
+                    m = NAMED.search(path)
+                    if PROGRESS_PATH.search(path) and not (project and tagged(project, m.group(1))):
                         wrote.add(os.path.basename(path))
                 elif c.get("name") == "Bash":
                     cmd = str(inp.get("command") or "")
-                    if SCRIPTS.search(cmd):
-                        for m in re.finditer(FILE, cmd):
-                            wrote.add(m.group(0))
+                    if not re.search(FILE, cmd):
+                        continue
+                    called, named = shell_files(cmd)
+                    done = {v for v, _ in NAMED.findall(cmd) if project and tagged(project, v)}
+                    if not done:
+                        wrote |= called
                     # any other writer — python, a heredoc, a script: the file it names changed during the turn
-                    for m in NAMED.finditer(cmd) if project and since else ():
-                        f = os.path.join(project, "documentation", "plans", m.group(1), m.group(2))
+                    for version, name in named if project and since else ():
+                        f = os.path.join(project, "documentation", "plans", version, name)
                         try:
-                            if os.path.getmtime(f) >= since:
-                                wrote.add(m.group(2))
+                            if version not in done and os.path.getmtime(f) >= since:
+                                wrote.add(name)
                         except OSError:
                             pass
             elif c.get("type") == "text":

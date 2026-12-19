@@ -124,7 +124,8 @@ error-path tests above, not by a percentage.
 
 ## Properties and mutants
 
-Shared rules 3 and 5: a property test with `hypothesis`; a surviving mutant gets the assertion that kills it.
+Shared rules 3 and 5: a property test with `hypothesis`; a surviving mutant that breaks a written
+requirement gets a test for that requirement.
 
 ## The reviewer checks
 

@@ -64,7 +64,8 @@ The numbers are the defaults; foundation §6 may tighten them, never loosen them
   assertion) for the tests; a `tsconfig` for tests (or
   tests in the main one) so `typecheck` covers them; `dependency-cruiser` per part (its rules from the
   architecture's sketch; `application/` and `domain/` import no framework, ORM or validation package — `zod`
-  included, `zod-skill`); `knip` per part; `jscpd` with
+  included, `zod-skill`; the boundary rules leave out the tests beside the code, `pathNot: "\\.(test|spec)\\.ts$"` — a domain
+  test imports the test runner, and the first domain unit once failed `lint` on it); `knip` per part; `jscpd` with
   `--threshold` (3 for production code, 8 for tests). The TypeScript major is a decision, not `latest`: pin the
   newest one `typescript-eslint` supports in its peer range (TypeScript 7 is not yet in it as of 2026-10), and
   record it in foundation §1 «Стек».
@@ -87,9 +88,9 @@ The numbers are the defaults; foundation §6 may tighten them, never loosen them
 - **Property tests** — `fast-check` (TypeScript) or `hypothesis` (Python) installed from the start; the plan gives an
   invariant over many values a property scenario.
 - **Mutation testing** — Stryker (TypeScript, incremental mode, the default sandbox — never `inPlace`) or `mutmut`
-  (Python) installed; `work` runs it once, at the run's close, only on the lines of units that enforce an invariant
-  row or are graded High (`work/references/health.md` → Mutation runs). A surviving mutant is a review finding, not a
-  hard threshold — mutation runs are slow, so they stay narrow.
+  (Python) installed; `work` runs it once, at the run's close, only where a mistake is silent — parsing outside data,
+  important calculations, access rights, status transitions — and only on the lines the run changed
+  (`work/references/health.md` → Mutation runs). Never a threshold in CI.
 
 ## A project that already has code — the ratchet
 

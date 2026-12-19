@@ -101,7 +101,8 @@ scenarios. Rules of thumb:
 | Mid touching more than ~6 files or more than ~800 lines of existing code | by file group, each group landing green alone |
 | High over the limit | only along a seam the design names; with none, the unit stays whole and §1 says why |
 
-`plan_lint.py` warns on a unit listing more than 8 existing files or more than ~1,500 existing lines. Splitting
+`plan_lint.py` names the plan's three largest units when they list more than 8 existing files over 4,000 lines: the size
+alone predicts little (Дашборд 1.3.0: the heaviest executors had 5–9 files), so look at those three, not at every unit. Splitting
 keeps the invariant: each part is one commit that lands green alone.
 
 Never produce: a 5-minute micro-step, a unit spanning unrelated concerns, a
@@ -191,6 +192,7 @@ unused number. Deletion leaves a gap; gaps are fine.
 | **Параллельно** | yes / yes (своя БД) / yes (свой стенд) / no — and with what it contends when no |
 | **Сложность** | 0 / Low / Mid / High |
 | **Почему** | the one signal that set the grade (see `references/complexity.md`) |
+| **Мутации** | `—`, or the kind and the file when the unit writes code where a mistake is silent: `разбор внешних данных` · `важный расчёт` · `права доступа` · `переходы статусов` — «разбор внешних данных — `src/jaga/parse-task.ts`» |
 | **Исполнитель** | executor name from `executor-catalog` |
 | **Вложенный** | executor name, or `—` |
 | **Что делает вложенный** | the mechanics to delegate, or `—` |
@@ -208,8 +210,12 @@ must agree on) gets a property scenario («для любых … верно …�
 outcome. Cover every invariant row this unit enforces (`covers BR-3`), the
 AC of each flow it serves, its error paths, and its boundary crossings.
 A unit with no behavior writes `none — <reason>` instead. A unit that splits, moves or renames code «без
-изменения поведения» first pins what the code does now — a characterization scenario that stays green. Mutation runs are `work`'s close, not units; a
-unit that raises mutation coverage on purpose names its line ranges and a time budget (`work/references/health.md`).
+изменения поведения» first pins what the code does now — a characterization scenario that stays green.
+
+**Мутации** is the only place that decides what `work`'s close puts through the mutation run
+(`work/references/health.md` → Mutation runs): the four kinds above and nothing else — not a screen, a style, a text, a
+log, a setting, a query or a plain mapping, however high its grade. Most plans mark a few units or none; a plan with no
+mark has no mutation run. No unit of its own is planned for it.
 
 **Проверка** — the observable outcome that proves the unit done, as an
 outcome, not a shell recipe.

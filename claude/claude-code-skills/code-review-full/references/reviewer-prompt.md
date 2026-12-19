@@ -49,8 +49,8 @@ DEAD-CODE REPORT
 
 CODE HEALTH  (BASE vs HEAD)
   <the «Здоровье кода» table pasted from the run report: duplicates, functions
-   and files over the thresholds, surviving mutants — each at BASE and at
-   HEAD — plus the simplifier's commit, or "no simplifier commit">
+   and files over the thresholds — each at BASE and at HEAD — and the line on
+   this run's mutants — plus the simplifier's commit, or "no simplifier commit">
 
 DESIGN DOCUMENTS CITED BY ANY UNIT (de-duplicated)
   <every section any unit's «Документы» field named, pasted once each>
@@ -180,8 +180,7 @@ LENSES TO APPLY
   Code health — compare every row of CODE HEALTH at HEAD with BASE. A row
     worse at HEAD with no reason in the RUN REPORT is a finding: P1 for
     duplicates or a function or file past a threshold this run added or
-    grew, P1 for a surviving mutant in a file that enforces an invariant row
-    (a finding on the test that should have killed it), P2 otherwise.
+    grew, P2 otherwise. A surviving mutant is not a finding by itself.
   Критерии готовности — read the DEFINITION-OF-DONE OUTPUT (do not re-run the
     commands): lint/dependency contracts, the end-to-end path, and from the
     diff the invariant and AC coverage. A non-zero exit is P1.

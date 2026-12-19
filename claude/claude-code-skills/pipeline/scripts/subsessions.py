@@ -8,6 +8,7 @@
     python3 subsessions.py <project dir> <version> after <row | session id> <stage key>
     python3 subsessions.py <project dir> <version> parent <session id>
     python3 subsessions.py <project dir> <version> add <stage key>
+    python3 subsessions.py <project dir> <version> fix <check key: ui | audit | check>
     python3 subsessions.py <project dir> <version> show
     python3 subsessions.py <project dir> <version> whoami <session id>
     python3 subsessions.py <project dir> <version> closing <stage key> <дальше…> [--nothing-asked | --no-transcript] [--keep=<why>]
@@ -17,7 +18,7 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
         by creation reads as the chain:
         one row per stage, and no parts: a stage over the context limit goes on in its own session, which the parent
         clears and starts again. A stage already in the list under an older title («прогон») is not added again.
-        The fixes a check sends back (UI tests, the audit) run inside that check's own session, by agents. Rows already in
+        The fixes a check sends back (UI tests, the audit) go to the rows «план» and «разработка» (fix). Rows already in
         the file keep their ids and states, so a later plan — a continued iteration, a stage added — only adds rows.
         A document stage whose documents all carry this version's stamp is closed and skipped, with a note: on a
         fresh clone (sessions.md is out of git: its ids are this machine's) the list holds only the stages left.
@@ -35,6 +36,10 @@ add     a row «<version> · NN <word>: правки» for a stage whose documen
         stage's own row keeps its state. The parent opens it in a user turn and sends it «РЕШЕНИЕ ИЗМЕНЕНО» —
         never runs that document's writer itself (pipeline → references/decision-changes.md → Under a parent
         session). A «правки» row of the stage not yet closed is reused, not added twice.
+fix     a check found what to fix («ИСПРАВИТЬ · …»): the plan's row goes back to «идёт», the run's waits «после план», the
+        check's «после разработка» — so `mark … закрыт` of each prints the next one. The sessions are the ones already
+        open; a stage with no id in the list gets a «правки» row to open in a user turn (pipeline →
+        references/parent-session.md → Checks, the close, the state).
 show    the table, then: the stage in work, the next one to start, the rows not opened yet — the input of «продолжим».
 whoami  the row of a nested session by its own id: its stage and its skill — for a session after a compaction or a clear.
 closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nested session sends its parent — printed only when the
@@ -83,6 +88,8 @@ STAGES = {
     "close": ("закрытие", "pipeline — End of the pipeline", False),
 }
 FIX = "по решению"   # «Когда» of a «правки» row: opened for a changed decision, not by the chain
+CHECKS = ("check", "ui", "audit")   # the stages that send work back
+AFTER_RUN = f"после {STAGES['work'][0]}"
 STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "убран")
 HEAD = "| # | Подсессия | Этап | Навык | Когда | Id | Состояние |"
 ROW = re.compile(r"^\|\s*(\d+)\s*\|(.*)\|(.*)\|(.*)\|(.*)\|(.*)\|(.*)\|\s*$")
@@ -146,7 +153,8 @@ def show(rows: list[dict]) -> None:
         print(f"{i:>2}. {r['title']} — {r.get('state') or 'не открыта'}" + (f" · {r['id']}" if r.get("id") else "")
               + ("" if r["when"] == "по очереди" else f" ({r['when']})"))
     busy = [r for r in rows if r.get("state") == "идёт"]
-    nxt = next((r for r in rows if r.get("state") == "ждёт" and r["when"] == "по очереди"), None)
+    held = any(r["stage"] in CHECKS and r["when"] == AFTER_RUN and r.get("state") == "ждёт" for r in rows)
+    nxt = None if held else next((r for r in rows if r.get("state") == "ждёт" and r["when"] == "по очереди"), None)
     queued = lambda r: r["when"] == "по очереди" or r["when"].startswith("после ")
     unopened = [r for r in rows if r.get("state") in ("не открыта", "", None) and queued(r)]
     later = [r for r in rows if r.get("state") in ("не открыта", "", None) and not queued(r) and r["when"] != FIX]
@@ -154,7 +162,8 @@ def show(rows: list[dict]) -> None:
     waiting = [r for r in rows if r.get("state") == "ждёт" and r["when"].startswith("после ")]
     print()
     print("в работе: " + (", ".join(f"«{r['title']}» ({r['id']})" for r in busy) or "ничего"))
-    print("дальше: " + (f"«{nxt['title']}» ({nxt['id']}) — отправить «начинай»" if nxt else "очередных нет"))
+    print("дальше: " + (f"«{nxt['title']}» ({nxt['id']}) — отправить «начинай»" if nxt else
+                         "ничего до повторной проверки — идут исправления" if held else "очередных нет"))
     for r in waiting:
         print(f"ждёт входа: «{r['title']}» ({r['id']}) — «начинай» {r['when']} (по «ЭТАП … ЗАКРЫТ» того этапа)")
     if unopened:
@@ -210,7 +219,10 @@ def main() -> None:
         if rest[1] == "закрыт" and hit[0]["stage"] in STAGES:
             freed = [r for r in rows if r["when"] == f"после {STAGES[hit[0]['stage']][0]}" and r.get("state") == "ждёт"]
             for r in freed:
-                print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «начинай»")
+                fixing = any(c["stage"] in CHECKS and c["when"] == AFTER_RUN and c.get("state") == "ждёт" for c in rows)
+                send = ("начинай" if not fixing else "ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <от>..<до> · перепроверь"
+                        if r["stage"] in CHECKS else "ИСПРАВЛЕНИЯ · задачи: <номера> · начинай")
+                print(f"sessions: теперь можно: «{r['title']}» ({r['id']}) — отправить «{send}»")
     elif cmd == "after" and len(rest) == 2 and (rest[1] in STAGES or rest[1] == "none"):
         hit = [r for i, r in enumerate(rows, 1) if rest[0] in (str(i), r.get("id"))]
         if not hit:
@@ -229,6 +241,33 @@ def main() -> None:
             write(path, version, parent, rows)
         print(f"sessions: {rows.index(hit) + 1}. «{title}» — {hit['state']}"
               + (f" · {hit['id']}" if hit.get("id") else " — открыть в ход пользователя, затем set <строка> <id>"))
+    elif cmd == "fix" and len(rest) == 1 and rest[0] in CHECKS:
+        live = lambda key: next((r for r in reversed(rows) if r["stage"] == key and r.get("id")
+                                 and r.get("state") != "убран"), None)
+        check = live(rest[0])
+        if not check:
+            sys.exit(f"sessions: сессии этапа «{STAGES[rest[0]][0]}» в списке нет — subsessions.py … show")
+        turn = {}
+        for key, state, when in (("plan", "идёт", "по очереди"), ("work", "ждёт", f"после {STAGES['plan'][0]}")):
+            r = live(key)
+            if r:
+                r["state"], r["when"] = state, when
+            else:
+                r = dict(rows_for(version, key)[0], when=when, id="", state="не открыта")
+                r["title"] += ": правки"
+                rows.append(r)
+            turn[key] = r
+        check["state"], check["when"] = "ждёт", AFTER_RUN
+        rows.sort(key=lambda r: order_key(r["stage"]))
+        write(path, version, parent, rows)
+        for key, what in (("plan", "сейчас отправить «ИСПРАВЛЕНИЯ · <проверка> · отчёт: <путь> · строки: <номера> · начинай: "
+                                   "/dev-pipeline:plan MODE fix»"),
+                          ("work", "после закрытия плана — «ИСПРАВЛЕНИЯ · задачи: <номера> · начинай»")):
+            r = turn[key]
+            print(f"sessions: {rows.index(r) + 1}. «{r['title']}» " + (f"({r['id']}) — {what}" if r.get("id") else
+                  f"— сессии нет: открыть в ход пользователя, set <строка> <id>, затем {what}"))
+        print(f"sessions: «{check['title']}» ({check['id']}) ждёт; после закрытия разработки — «ИСПРАВЛЕНИЯ ВНЕСЕНЫ · "
+              "коммиты: <от>..<до> · перепроверь»")
     elif cmd == "parent" and len(rest) == 1:
         write(path, version, rest[0], rows)
         print(f"sessions: родительская сессия — {rest[0]}")
@@ -273,16 +312,16 @@ def closing(root: Path, key: str, nxt: str, flags: set[str]) -> None:
                  "handover-checker туда (pipeline → references/handover-check.md, шаги 2–3)")
     else:
         text = report.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"STATUS\s+MISSING", text):
+        if re.search(r"STATUS\W+MISSING", text):   # «STATUS: MISSING», «**STATUS** MISSING» say the same
             last = int(git("log", "-1", "--format=%ct") or 0)
             if last < int(report.stat().st_mtime):
                 sys.exit(f"sessions: не закрываю «{word}» — проверка передачи нашла незаписанное, а коммита после неё "
                          "нет: запишите решения в документы, закоммитьте и запустите снова")
             check = "проверка передачи: недостающее записано"
-        elif re.search(r"STATUS\s+ALL ON DISK", text):
+        elif re.search(r"STATUS\W+ALL ON DISK", text):
             check = "проверка передачи: всё на диске"
         else:
-            sys.exit(f"sessions: не закрываю «{word}» — в {report} нет строки STATUS проверки передачи")
+            sys.exit(f"sessions: не закрываю «{word}» — в {report} нет строки «STATUS ALL ON DISK» или «STATUS MISSING»")
     left = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "leftovers.py"), str(root)],
                           capture_output=True, text=True)
     lines = [l for l in left.stdout.splitlines() if l.strip()]

@@ -120,11 +120,13 @@ already run (the user, 2026-11-03).
 - **Out of git — this machine's files only,** by the lines `scripts/open_iteration.py` keeps in `.gitignore`:
   `sessions.md` (session ids of this machine), the progress pages' markers and HTML (rebuilt from the `.md`),
   screenshots. Logs, diffs and agents' details files (`U<n>-details.md`, reviews) are in the git folder
-  (`pipeline-work/`), never in the tree.
+  (`pipeline-work/`), never in the tree — a parallel unit's waits in its worktree's `.pipeline-work/` until the
+  orchestrator takes it.
 - **Committed by the session** before each push — «chore: отчёты итерации <version>», by their paths, the `.md`
   files of `documentation/plans/<version>/` only — at every stage's close and every stop
-  (`references/pause-and-resume.md`). `scripts/push_branch.py` commits nothing: it sends only what is committed,
-  and with anything under `documentation/` not committed it stops (exit 4), lists it and prints that command — in
+  (`references/pause-and-resume.md`). `scripts/push_branch.py` commits nothing: it sends what is committed,
+  then lists what under `documentation/` stayed out and prints that command for this iteration's reports — another
+  session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again. In
   2.3.0 it once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other
   commit stages them: a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
 - **In a linked worktree** the folder is read and written in the main tree (`hooks/guard.py` lets that edit

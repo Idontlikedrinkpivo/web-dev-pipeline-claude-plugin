@@ -20,7 +20,8 @@ A Playwright suite (`playwright test`, not `--list`) in a project with an open i
 «e2e» section by itself: the suite's size from `--list`, `--reporter=list` added when no reporter is given, and
 pipeline/scripts/progress_e2e.py run every minute over the streamed log and once at the end. A Playwright suite
 without `-g` / `--grep` is flagged «⚠»: a unit's check runs only its own cases (work → Step 5.3), the whole suite
-once at the end of a stream or the run.
+once at the end of a stream or the run. A Playwright run in which no test passed is a failure whatever its own exit
+code says (exit 1): `-g TC-441` that matched nothing once came back as 0 and read as a pass.
 Recognised: Vitest / Jest, pytest, Playwright, tsc, ESLint, Ruff; anything else gets the exit code and the tail.
 Standard library only.
 """
@@ -228,6 +229,12 @@ def main() -> None:
     if (proc.returncode and not fails) or (not c and proc.returncode):
         print("— последние строки —")
         print("\n".join(text.rstrip().splitlines()[-60:]))
+    ran = re.search(r"playwright\s+test\b", line) and "--list" not in line
+    if ran and not proc.returncode and not c.get("passed") and not c.get("flaky") and \
+            (c or re.search(r"No tests found|Running 0 tests", text) or not text.strip()):
+        print(f"{name}: не пройдено — ни один тест не прошёл ({shown}); проверьте фильтр -g: названия берутся из "
+              "спека (`playwright test --list`)")
+        sys.exit(1)
     sys.exit(proc.returncode)
 
 

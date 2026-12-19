@@ -12,7 +12,8 @@ One line per step, ✅ done or ✗ what is missing, in order:
   0 release   with scripts/build-images.sh in the project, release/<version>/ holds its tar and scan/ its trivy
               reports, or the summary's «Релиз» row is filled (the kit's folder and tags, or «не собирался —
               <причина>», the user's no): every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done)
-  1 stamp     no contract document changed on the iteration branch since its last stamp (where_am_i.unstamped)
+  1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
+              the stamp itself makes; the commits' subjects alone missed ten changed documents)
   2 site      documentation/ (the site included) has nothing uncommitted
   3 summary   documentation/plans/<version>/summary.md exists; with no plan.md beside it, it has a «| Малая итерация |»
               row with a filled value — a small iteration says what it skipped, or the plan is missing (ai-initiatives
@@ -41,6 +42,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import where_am_i as w  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
+import doc_state  # noqa: E402
 
 
 def git(root: Path, *args: str) -> tuple[int, str]:
@@ -94,9 +97,9 @@ def main() -> None:
                       f"нет комплекта release/{version}/ с отчётами сканера в scan/ — соберите его (deploy-topology → A repeat release), а если "
                       "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
 
-    open_docs = [d.label for d in w.registry(root)   # business requirements carry no version: never stamped
-                 if d.path.is_file() and "business-requirements" not in d.rel and w.unstamped(root, d, version)]
-    steps.append(("1 штамп", not open_docs, "без штампа: " + ", ".join(open_docs) if open_docs else ""))
+    open_docs = [d[0].label for d in doc_state.differing(root, [])[0]]
+    steps.append(("1 штамп", not open_docs, "отличаются от последнего штампа: " + ", ".join(open_docs) +
+                  " (doc_state.py dirty)" if open_docs else ""))
     _, dirty = git(root, "status", "--porcelain", "--", "documentation", ":!documentation/plans")
     steps.append(("2 сайт", not dirty, f"не закоммичено в documentation/: {len(dirty.splitlines())} файл(ов) — "
                   "пересоберите сайт и закоммитьте" if dirty else ""))

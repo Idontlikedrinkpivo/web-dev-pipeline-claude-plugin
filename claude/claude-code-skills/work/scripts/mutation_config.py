@@ -7,15 +7,20 @@ so the details that broke real runs are decided here, not remembered (work → r
 
 spec.json (the session writes it after planning the streams):
 
-    {"version": "2.3.0", "budget": "8 потоков из 10 ядер",
+    {"version": "2.3.0", "since": "<BASE of the run>", "budget": "8 потоков из 10 ядер",
      "parts": [
-       {"name": "Доменные правила", "dir": "backend", "base": "backend/stryker.config.mjs",
-        "mutate": ["src/domain/booking.ts:40-72", "src/domain/slot.ts:10-31"], "concurrency": 4,
+       {"name": "Разбор ответа Jaga", "dir": "backend", "base": "backend/stryker.config.mjs",
+        "mutate": ["src/jaga/parse-task.ts", "src/domain/slot.ts:10-31"], "concurrency": 4,
         "mutants": 412},
-       {"name": "Защиты на базе · доля 1", "dir": "backend", "base": "backend/stryker.config.mjs",
-        "mutate": ["src/guards/a.ts:1-80"], "concurrency": 1,
+       {"name": "Права · доля 1", "dir": "backend", "base": "backend/stryker.config.mjs",
+        "mutate": ["src/access/rights.ts"], "concurrency": 1,
         "env": {"TEST_DATABASE_URL": "postgresql://…/app_test_mut_1", "S3_BUCKET": "app-test-mut-1"}},
        {"name": "Извлечение текста", "skip": "отдельный процесс — Stryker его не запускает"}]}
+
+`mutate` names files of the units the plan marks «Мутации», relative to `dir`; a range after the name narrows one. From
+each only the lines added or changed since `since` are mutated — git says which — so old code never enters the run; a
+file with no changed line is dropped, with a line saying so. A test, a screen (.tsx, .jsx, .vue, .svelte) or a style is
+refused: mutants there find nothing (work → references/health.md → Where).
 
 For each share it writes, under <git dir>/pipeline-work/<version>/mutation/:
   <slug>.stryker.mjs  the project's own config (`base`, imported) with: one `mutate` list (a repeated --mutate keeps
@@ -39,6 +44,43 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
+NOT_HERE = re.compile(r"(?:^|/)(?:tests?|__tests__|e2e)/|\.(?:test|spec)\.[^/]+$|(?:^|/)test_[^/]*\.py$|\.(?:tsx|jsx|vue|svelte|s?css|less)$")
+
+
+def changed_lines(root: Path, since: str, path: Path) -> list[tuple[int, int]]:
+    """The line ranges of the file as it is now that were added or changed since the commit."""
+    r = subprocess.run(["git", "-C", str(root), "diff", "-U0", "--no-color", f"{since}...HEAD", "--", str(path)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"mutation_config: git diff {since}...HEAD — {r.stderr.strip()}")
+    out = []
+    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", r.stdout, re.M):
+        n = int(m.group(2) or 1)
+        if n:
+            out.append((int(m.group(1)), int(m.group(1)) + n - 1))
+    return out
+
+
+def scope(root: Path, work: Path, since: str, asked: list[str]) -> tuple[list[str], list[str]]:
+    """(the ranges to mutate, the files that changed nothing) — what was asked, cut to the changed lines."""
+    ranges, empty = [], []
+    for item in asked:
+        name, lo, hi = item, 1, 10 ** 9
+        m = re.match(r"(.+?):(\d+)-(\d+)$", item)
+        if m:
+            name, lo, hi = m.group(1), int(m.group(2)), int(m.group(3))
+        if NOT_HERE.search(name):
+            sys.exit(f"mutation_config: {name} — тест, экран или стиль: мутации только там, где ошибка тихая "
+                     "(health.md → Mutation runs → Where)")
+        if not (work / name).is_file():
+            sys.exit(f"mutation_config: файла {name} нет в {work}")
+        cut = [(max(a, lo), min(b, hi)) for a, b in changed_lines(root, since, work / name) if max(a, lo) <= min(b, hi)]
+        ranges += [f"{name}:{a}-{b}" for a, b in cut]
+        if not cut:
+            empty.append(name)
+    return ranges, empty
+
+
 def slug(name: str, i: int) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", name.lower().encode("ascii", "ignore").decode()).strip("-")
     return f"{i:02d}-{s}" if s else f"{i:02d}-part"
@@ -51,6 +93,10 @@ def main() -> None:
     root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or ".")
     gitdir = Path(subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True).stdout.strip() or ".git")
     version = spec["version"]
+    since = spec.get("since", "")
+    if not since:
+        sys.exit("mutation_config: в spec нет «since» — коммита, с которого начат прогон (BASE): мутируются только "
+                 "строки, изменённые после него")
     out = gitdir / "pipeline-work" / version / "mutation"
     out.mkdir(parents=True, exist_ok=True)
     dbs: dict[str, str] = {}
@@ -69,9 +115,15 @@ def main() -> None:
                          "(health.md → In parallel, each stream with its own data)")
             dbs[url] = p["name"]
         if not p.get("mutate"):
-            sys.exit(f"mutation_config: у «{p['name']}» нет диапазонов mutate")
+            sys.exit(f"mutation_config: у «{p['name']}» нет файлов mutate")
         s = slug(p["name"], i)
         work = root / p.get("dir", ".")
+        p["mutate"], empty = scope(root, work, since, p["mutate"])
+        for name in empty:
+            print(f"mutation_config: {name} — строки не менялись, в прогон не входит")
+        if not p["mutate"]:
+            parts.append({"name": p["name"], "skip": "строки не менялись в этом прогоне"})
+            continue
         base = (root / p["base"]).resolve() if p.get("base") else None
         cfg = out / f"{s}.stryker.mjs"
         overrides = {

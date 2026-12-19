@@ -53,7 +53,7 @@ moving.
 - **How.** Change it with the **Edit** tool the moment a row changes — one
   call per row or line, the bar and the count together with the row — and
   **Write** only to create it (a shell write to a progress file is refused by the plugin's hook,
-  `hooks/guard.py`). Never from the shell (`python`, `sed`,
+  `hooks/guard.py`; reading one, also from Python, is not). Never from the shell (`python`, `sed`,
   `cat >`), and never by a script that rewrites the file on a timer: the
   page is rebuilt by the plugin's hook on Edit and Write only, so a file
   changed any other way is fresh on disk and stale on the page the user
@@ -62,13 +62,14 @@ moving.
   The e2e section), `progress_mutation.py` (the top of
   `progress-mutation.md`, from the mutation logs),
   `progress_set.py <file> <done> <total> [--section
-  "<heading>"]`, which sets the bar, the count line and the section's
-  «обновлено» time — never copy a
+  "<heading>"] [--create]`, which sets the bar, the count line and the section's
+  «обновлено» time, and with `--create` puts a bar into a section that has none (`--label "Проверено"` names its count
+  line, «Сделано» by default) — never copy a
   hundred-cell bar into an Edit by hand: one cell off and the Edit fails,
   and an Edit that carries a bar is refused by the plugin's hook
   (`hooks/guard.py`: a hand-copied bar came out 104 cells long with no
   percent) — and `progress_link.py`, which stamps the file's «обновлено»
-  time as it prints the chat line.
+  time — the last state line of the file — as it prints the chat line.
   Rows still change with Edit, after a fresh Read of the file. After a
   compaction this rule is the first one lost: re-read it before the next
   change of the file; `progress_link.py` names a bar that disagrees with the

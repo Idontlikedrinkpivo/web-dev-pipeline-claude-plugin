@@ -133,7 +133,9 @@ def span(path: Path) -> tuple[str, str]:
     return first[:16], last[:16]
 
 
-def typed(path: Path) -> list[str]:
+def typed(path: Path) -> list[tuple]:
+    """The human messages with their times: a resumed session's new file copies both, two nested sessions that open with
+    the same prompt share neither."""
     out = []
     for line in open(path, errors="ignore"):
         if '"kind":"human"' not in line:
@@ -144,7 +146,7 @@ def typed(path: Path) -> list[str]:
             continue
         txt = text_of(d.get("message", {}).get("content")).strip()
         if txt:
-            out.append(txt[:200])
+            out.append((d.get("timestamp"), txt))
     return out
 
 

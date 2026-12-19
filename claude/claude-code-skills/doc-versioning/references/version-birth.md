@@ -57,8 +57,9 @@ under the same version: rows of this version are amended, not doubled.
 2. It exits 0 — nothing differs from its last stamped state: nothing is
    stamped; report it. At the iteration's close or on a request, commit
    nothing. **At a stage's close, still make the close commit, empty**
-   (`git commit --allow-empty -m "docs: <документ> <version> · review:
-   <state>"`): it is the one record that the stage closed and what its
+   (`git commit --allow-empty --only -m "docs: <документ> <version> ·
+   review: <state>"`; `--only` keeps it empty when another session has
+   files staged): it is the one record that the stage closed and what its
    gates did — `where_am_i.py` and `doc_state.py` read it from the whole
    log, and a skipped gate has nowhere else to be written. Measured: a new
    document's stage had no close at all, and «где я» offered closed stages
@@ -98,7 +99,7 @@ under the same version: rows of this version are amended, not doubled.
    contract); the only agent here is `doc-typist` for a body fix.
 6. One commit — at a stage's close `docs: <документ> <version> · review:
    <state>` (an SRS with its gates: `docs: SRS <version> · grill: <state> ·
-   review: <state>`), with `--allow-empty` when steps 2 and 4 left nothing
+   review: <state>`), with `--allow-empty --only` when steps 2 and 4 left nothing
    to stage, at the iteration's close `docs: документы <version> перед
    тегом`, on the user's request `docs: publish document versions`. Stage
    only the files just stamped, plus a new file in `db/migrations/` or a

@@ -53,7 +53,7 @@ saying they are leaving with the run unfinished:
 
    ```bash
    d="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"; mkdir -p "$d"
-   git ls-files --others --exclude-standard -z | xargs -0 git add --intent-to-add --
+   git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
    git diff --binary > "$d/<item>.patch"
    git reset -q                       # undo the intent-to-add; the files stay
    ```
@@ -67,7 +67,7 @@ saying they are leaving with the run unfinished:
 4. Bring the note up to date and post its link with the progress line.
 5. Commit the note, the progress, `work`'s run report (`run-report.md`) and the other reports of
    `plans/<version>/` by their paths, «chore: отчёты итерации <version>», then run `pipeline/scripts/push_branch.py`
-   — it commits nothing, prints that command when one is left, and pushes the branch, so whoever continues — on this
+   — it commits nothing, pushes the branch and names what stayed uncommitted, with that command, so whoever continues — on this
    machine or another — starts from them; the agents' details files and the patch stay in `pipeline-work/`, on
    this machine only.
 6. Run `reflect` over the window since its last section — a part, «… · часть <n>, до <что остановило>», `<n>` from

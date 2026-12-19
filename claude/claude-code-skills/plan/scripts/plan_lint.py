@@ -21,8 +21,10 @@ Warnings (exit 0 when only these):
   - an acceptance criterion of a use case the plan cites that no unit names in Документы or Тестовые сценарии;
   - two or more grade-0/Low units whose Файлы is the same single file — merge them (the orchestrator's cost per
     unit is fixed; plan → references/writer.md → Step 2);
-  - a unit whose Файлы lists more than 8 existing files or more than 1,500 existing lines — above the executor's
-    context; split it (same step).
+  - the three largest units, when their Файлы list more than 8 existing files over 4,000 lines — a look at whether each
+    is one commit (same step). One line, not one per unit: a warning on 60 units of 70 pointed at none;
+  - no unit has the row «Мутации» — a plan from before 1.2.310: `work` then picks the places itself.
+Мутации other than `—` or one of the four kinds (plan → references/writer.md → Step 4) is an error.
 
 The repository is read at its current state (--repo, default the plan's repository): run it before work starts.
 Standard library only; the plan format is plan → references/plan-template.md.
@@ -43,6 +45,7 @@ REQUIRED = ["Документы", "Файлы", "Образец", "Зависи�
 BODY_REQUIRED = ["Тестовые сценарии", "Проверка"]
 PARA = re.compile(r"^\*\*([^*\n]+)\*\*[ \t]*[—–:-]?[ \t]*", re.M)
 GRADES = {"0", "Low", "Mid", "High"}
+SILENT = r"(?:разбор внешних данных|важн\w+ расч[её]т\w*|права доступа|переход\w* статус\w*)"   # where a mutation run pays
 PATH = re.compile(r"`([\w./@+-]+/[\w./@*+-]+|[\w-]+\.[\w.]+)`")
 MODEL = re.compile(r"\b(?:opus|sonnet|haiku|fable|gpt-\d[\w.-]*)\b", re.I)
 REQ_ID = re.compile(r"\b(FR|BR|NFR|UC)-(\d+)(?:\.\d+)?\b")
@@ -191,6 +194,10 @@ def main() -> None:
         ex = f.get("Исполнитель", "").strip("` ")
         if "Исполнитель" in f and ex not in names:
             err(u, f"Исполнитель «{ex}» не из executor-catalog → assignable-implementers.md ({', '.join(sorted(names))})")
+        silent = f.get("Мутации", "").strip("` ")
+        if silent not in ("", "—", "-") and not re.match(SILENT, silent, re.I):
+            err(u, f"Мутации «{silent[:60]}» — допустимо «—» или: разбор внешних данных, важный расчёт, права доступа, "
+                   "переходы статусов — и файл")
         nested = f.get("Вложенный", "").strip("` ")
         if "Вложенный" in f and nested not in ("—", "-", "", "mechanical-worker"):
             err(u, f"Вложенный «{nested}» — допустимо «—» или mechanical-worker")
@@ -232,12 +239,18 @@ def main() -> None:
         if len(ids) > 1:
             warnings.append(f"задачи {', '.join(f'U{i}' for i in ids)} — сложности 0/Low с одним и тем же файлом "
                             f"{path}: слейте их в одну (plan → references/writer.md → Step 2)")
+    big = []
     for u in us:
         existing = [repo / p for p in files_of(u) if "*" not in p and (repo / p).is_file()]
         lines = sum(len(f.read_bytes().splitlines()) for f in existing)
-        if len(existing) > 8 or lines > 1500:
-            warnings.append(f"U{u['id']} (строка {u['line']}): задача правит {len(existing)} файлов / {lines} строк — "
-                            "больше контекста исполнителя (plan → references/writer.md → Step 2); разбейте её")
+        if len(existing) > 8 and lines > 4000:
+            big.append((lines, len(existing), u["id"]))
+    if big:
+        warnings.append("самые большие задачи: " + ", ".join(f"U{i} — {n} файлов, {x} строк" for x, n, i in
+                                                             sorted(big, reverse=True)[:3])
+                        + " — проверьте, что каждая это один коммит (plan → references/writer.md → Step 2)")
+    if us and not any("Мутации" in u["f"] for u in us):
+        warnings.append("ни у одной задачи нет строки «Мутации» (plan → references/writer.md → Step 4)")
 
     req, ops = requirement_ids(docs), operation_ids(docs)
     for u in us:

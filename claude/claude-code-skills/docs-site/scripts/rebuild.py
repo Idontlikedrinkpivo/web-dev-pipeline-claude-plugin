@@ -3,7 +3,9 @@
     python3 rebuild.py <project dir> [--api]   # queue a rebuild (--api: the contract changed, rebuild its page)
     python3 rebuild.py <project dir> --api --force   # a build the user asked for: also a first site the hook
                                                # would not start (another repository, a declined site)
-    python3 rebuild.py <project dir> --wait    # block until no rebuild runs or is queued
+    python3 rebuild.py <project dir> --wait    # block until no rebuild runs or is queued, and build a site older
+                                               # than its documents (a script, a merge or the shell changed them,
+                                               # which starts no hook)
     python3 rebuild.py <project dir> --wait --report   # then print the last build's report (pages, ids, links)
     python3 rebuild.py <project dir> --if-outdated  # open-docs: wait, then build a missing site or rebuild one
                                                # another plugin version built; one line says which (exit 1: no
@@ -101,6 +103,18 @@ def wait(root: Path, d: Path) -> None:
         worker(root, d)
 
 
+def lagging(root: Path) -> str:
+    """«page» or «api» — what to build when a document is newer than the site — or "" (also with no site yet)."""
+    doc = root / "documentation"
+    site = doc / "_web-docs" / "index.html"
+    if not site.exists():
+        return ""
+    built = site.stat().st_mtime
+    newer = [p for p in doc.rglob("*") if p.is_file() and p.stat().st_mtime > built
+             and p.relative_to(doc).parts[0] not in ("plans", "_web-docs") and not p.name.startswith(".")]
+    return "" if not newer else "api" if any(p.relative_to(doc).parts[0] == "api" for p in newer) else "page"
+
+
 def if_outdated(root: Path) -> int:
     """A missing site is built, one another plugin version built is rebuilt (a new version's site features — a back
     button, a new page — appear only after a rebuild); either way through the queue, and waited for."""
@@ -140,6 +154,11 @@ def main() -> None:
     lock, pending = d / "site-build.lock", d / "site-build.pending"
     if "--wait" in args:
         wait(root, d)
+        what = lagging(root)
+        if what:
+            d.mkdir(parents=True, exist_ok=True)
+            pending.write_text(what)
+            worker(root, d)
         if "--report" in args:
             log = d / "site-build.log"
             print(log.read_text(encoding="utf-8").rstrip() if log.exists() else "no build has run yet")

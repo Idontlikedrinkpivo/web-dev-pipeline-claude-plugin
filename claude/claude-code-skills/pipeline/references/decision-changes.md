@@ -99,7 +99,9 @@ commit, once the site was not rebuilt (ai-initiatives).
    `updated`, `info.version`, the changelog and the pins as they are: like a
    move, this commit needs no request from the user, and the next stamp
    (`doc-versioning`) types these changes, because it compares each
-   document with its last stamped state, not with `HEAD`. Edits of this
+   document with its last stamped state, not with `HEAD`. The form, also when the index looks
+   clean: `git add -- <paths>`, then `git commit -m "docs: решение изменено — …" -- <the same paths>` — the index is
+   shared with the other sessions. Edits of this
    iteration still uncommitted in the same file go into this commit too;
    the stamp types them all the same way. Before `work`, the commit is
    pushed — a changed decision is final at its commit
