@@ -27,6 +27,8 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+import tool_versions  # noqa: E402 — the tool's exact version
 import mdhtml  # noqa: E402
 
 SECTIONS = [
@@ -188,6 +190,7 @@ class Site:
         self.mentioned: dict[str, int] = {}
         self.broken: list[str] = []
         self.api_mode = "нет"
+        self.api_why = ""
         self.out_name = self.final.resolve().relative_to(docs.resolve()).parts[0] \
             if str(self.final.resolve()).startswith(str(docs.resolve()) + os.sep) else None
 
@@ -455,7 +458,7 @@ class Site:
         self._commit = r or "незакоммиченные изменения"
         return self._commit
 
-    SWAGGER = "5.17.14"  # swagger-ui-dist, pinned; fetched once into the user's cache, then copied into the site
+    SWAGGER = tool_versions.NPM["swagger-ui-dist"]  # fetched once into the user's cache, then copied into the site
 
     def swagger_assets(self) -> Path | None:
         cache = Path.home() / ".cache" / "dev-pipeline" / f"swagger-ui-dist-{self.SWAGGER}"
@@ -567,10 +570,13 @@ class Site:
             self.op_tags = json.loads((api / "operations.json").read_text()) if (api / "operations.json").exists() else {}
             self.write_swagger(api, json.loads((api / "openapi.json").read_text()))
             return
-        swagger = self.swagger_assets()
+        why = tool_versions.node_problem("@redocly/cli")
+        swagger = None if why else self.swagger_assets()
         bundled = api / ".openapi.json"
         try:
-            r = subprocess.run(["npx", "--yes", "@redocly/cli@latest", "bundle", str(spec), "--ext", "json",
+            if why:
+                raise RuntimeError(why)
+            r = subprocess.run(["npx", "--yes", tool_versions.spec("@redocly/cli"), "bundle", str(spec), "--ext", "json",
                                 "-o", str(bundled)], capture_output=True, text=True, timeout=300)
             doc = json.loads(bundled.read_text()) if r.returncode == 0 and bundled.exists() else None
         except Exception:
@@ -593,11 +599,12 @@ class Site:
         rows = "".join(f'<tr id="operation/{html.escape(o)}"><td><code>{html.escape(o)}</code></td>'
                        f"<td>{html.escape(d)}</td></tr>" for o, d in sorted(self.ops.items(), key=lambda x: x[1]))
         body = (f"<h1>Контракт API</h1><p>Полный контракт — <code>documentation/api/openapi.yaml</code>. "
-                f"Здесь — список операций: интерактивная страница не собрана (нет Node.js или сети).</p>"
+                f"Здесь — список операций: интерактивная страница не собрана ({html.escape(why or 'нет npx или сети')}).</p>"
                 f'<div class="table"><table><thead><tr><th>operationId</th><th>Операция</th></tr></thead>'
                 f"<tbody>{rows}</tbody></table></div>")
         (api / "index.html").write_text(self.page("api/index.html", "Контракт API", body, [], {}), encoding="utf-8")
         self.api_mode = "таблица операций"
+        self.api_why = f" ({why or 'нет npx или сети'})"
 
     def build(self) -> None:
         if self.out.exists():
@@ -664,7 +671,7 @@ class Site:
         kinds = ", ".join(f"{k} {sum(1 for i in self.defs if i.split('-')[0] == k)}" for k in KINDS
                           if any(i.split('-')[0] == k for i in self.defs))
         print(f"site: {self.out}/index.html")
-        print(f"pages: {len(self.pages)} · API: {self.api_mode} · ids defined: {kinds or 'none'}")
+        print(f"pages: {len(self.pages)} · API: {self.api_mode}{self.api_why} · ids defined: {kinds or 'none'}")
         if missing:
             print(f"ids mentioned but not defined ({len(missing)}): {', '.join(missing[:20])}")
         if self.broken:

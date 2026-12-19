@@ -7,7 +7,7 @@
 
 One line each, ✅ or ✗:
   docker       the Docker daemon answers (Shannon's worker is a container);
-  node         Node.js 18 or newer and npx (Shannon runs through `npx @keygraph/shannon`);
+  node         Node.js 18 or newer and npx (Shannon runs through npx);
   credentials  a key or a sign-in Shannon can use — ~/.shannon/config.toml (its setup wizard), a provider's key
                variable, or SHANNON_USE_PI_AUTH=1 with ~/.pi/agent/auth.json (a ChatGPT Plus/Pro or xAI
                subscription) — only whether one is there, never its value;
@@ -27,6 +27,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+import tool_versions  # noqa: E402 — the tool's exact version
 
 LOCAL = {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
 KEYS = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "XAI_API_KEY", "OPENROUTER_API_KEY", "AWS_BEARER_TOKEN_BEDROCK")
@@ -79,7 +82,7 @@ def main() -> None:
     if os.environ.get("SHANNON_USE_PI_AUTH") == "1" and (home / ".pi" / "agent" / "auth.json").exists():
         sources.append("вход по подписке (Pi)")
     rows.append((bool(sources), "ключ или вход: " + (", ".join(sources) if sources else
-                 "нет — `npx @keygraph/shannon@latest setup` или вход по подписке (references/live-pentest.md → 3)")))
+                 f"нет — `npx {tool_versions.spec('@keygraph/shannon')} setup` или вход по подписке (references/live-pentest.md → 3)")))
 
     up = answers(url)
     target = f"{urllib.parse.urlparse(url).scheme}://host.docker.internal:{port}"

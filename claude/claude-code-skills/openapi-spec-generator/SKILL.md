@@ -56,7 +56,7 @@ dispatches the typist only for a print defect or a check's lines (step 4).
    and the call passes no `model` (the agent file holds it) unless the
    user named one. A missing agent or a rejected alias is a stop.
 4. Inspect `documentation/api/openapi.yaml` on disk. Run
-   `npx --yes @redocly/cli lint documentation/api/openapi.yaml` (or `spectral lint` when
+   `npx --yes @redocly/cli@2.91.0 lint documentation/api/openapi.yaml` (or `spectral lint` when
    the repo already has a `.spectral.yaml`), until the lint is clean. An
    `error` whose fix you can state as a finished line (a missing
    `description`, a broken `$ref` path, a stray key) is a print defect:
@@ -443,7 +443,7 @@ documentation/api/
 - `openapi.yaml` keeps its path, so `openapi.yaml@<version>` citations,
   the linter and the client generators keep working: they follow the
   `$ref`s. A generator that cannot reads a bundle made in the build
-  (`npx --yes @redocly/cli bundle documentation/api/openapi.yaml -o
+  (`npx --yes @redocly/cli@2.91.0 bundle documentation/api/openapi.yaml -o
   <build dir>/openapi.bundled.yaml`), never a committed second copy.
 - A new path gets its own file named as `redocly split` names it (`/` →
   `_`, braces kept); a new schema, response or parameter its own file

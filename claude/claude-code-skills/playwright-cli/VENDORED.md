@@ -15,7 +15,8 @@ Adapted for this plugin:
   `references/playwright-tests.md` (`work/references/stack-skills.md`), not this SKILL.md;
 - `SKILL.md` — the working loop, the version-sensitive checklist (its points in `references/version-checks.md`, a
   file of this plugin, so `work` can check them through Context7), the interactive session limited to a person in
-  the conversation; the global install of `@playwright/cli` asks the user first; commands that exist only in some
+  the conversation; the global install of `@playwright/cli` asks the user first and, like `npm init playwright`,
+  names an exact version (`pipeline/scripts/tool_versions.py`); commands that exist only in some
   releases marked †, said once under Version-sensitive behaviour; Storage, Browser Sessions and the PR-attachment
   section cut to one command and a pointer to their reference; the Windows `&` section moved to
   `references/more-commands.md`;

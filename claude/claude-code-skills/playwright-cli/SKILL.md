@@ -275,7 +275,7 @@ npx --no-install playwright --version
 The local `npx playwright cli` may lack commands this skill uses (`drop`, `highlight`, `generate-locator`, recording, `requests`). Check `npx playwright cli --help` for the command you need: use the local one when it has it — it matches the project's Playwright version and installed browsers — otherwise the global `playwright-cli`. When neither is installed, ask the user once before installing the global command — it changes their machine outside the project, so it is their call; with a no, or in a subagent nobody answers, use the local `npx playwright cli` for what it has and name the missing command in the report:
 
 ```bash
-npm install -g @playwright/cli@latest
+npm install -g @playwright/cli@0.1.26
 ```
 
 ## Version-sensitive behaviour

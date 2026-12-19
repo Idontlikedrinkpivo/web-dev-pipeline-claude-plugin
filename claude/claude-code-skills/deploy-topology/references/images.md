@@ -191,6 +191,12 @@ The scanner runs with access to the machine's Docker, so it is pinned as a base 
 - **Never at scan time.** In March 2026 a malicious trivy image was served for days: «a newer one is out, take it»
   is `latest` again. `scan/summary.txt` names the version and, when a newer one is out, says it comes with the
   plugin's update; the scan stays on the pinned one. The vulnerability database is separate and refreshes by itself.
+- **The npm and Python tools the plugin runs** (`npx`, a global install, `npm init`, `uvx`) follow the same rule, except
+  that `npx` and `uvx` take no digest: only the exact version is pinned, never `@latest` and never a bare name. The versions' home is `pipeline` →
+  `scripts/tool_versions.py`; a command in a reference repeats the version, and the release check compares them. A tool the
+  project has as its own dependency (`npx playwright test`, `uv run pytest`) keeps the version of the project's lockfile.
+  The release check names a newer version of such a tool only when the pinned one is over 30 days old: some come out
+  daily, and their lines would bury the scanners'.
 
 ## What stops the hand-over (Step 8, item 5)
 
@@ -706,7 +712,7 @@ Images are handed over as one file, never pushed to a registry. Write
      ```bash
      api=documentation/api/openapi.yaml
      if grep -Eq '\$ref:[[:space:]]*["'\'']?[^#"'\''[:space:]]' "$api"; then
-       npx --yes @redocly/cli bundle "$api" -o "release/$APP_VERSION/openapi.yaml"
+       npx --yes @redocly/cli@2.91.0 bundle "$api" -o "release/$APP_VERSION/openapi.yaml"
      else
        cp "$api" "release/$APP_VERSION/openapi.yaml"
      fi

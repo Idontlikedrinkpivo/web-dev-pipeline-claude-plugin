@@ -1549,5 +1549,25 @@
       }
     },
     "fix": "deploy-topology → references/images.md → The scanner's version: заново скопировать deploy-topology/scripts/trivy_images.py и scan_summary.py в scripts/ проекта как есть. Проверка: deploy_check.py."
+  },
+  {
+    "id": "redocly-pinned",
+    "version": "1.2.314",
+    "title": "Сборщик описания API в скрипте сборки — точная версия",
+    "kind": "code",
+    "what": "Скрипт сборки комплекта собирал описание API инструментом @redocly/cli без версии, то есть каждый раз самой свежей, вышедшей хоть минуту назад. Теперь в команде точная версия; она меняется с обновлением плагина.",
+    "applies": {
+      "grep": {
+        "path": "scripts/build-images.sh",
+        "pattern": "@redocly/cli"
+      }
+    },
+    "behind": {
+      "grep": {
+        "path": "scripts/build-images.sh",
+        "pattern": "@redocly/cli(?!@\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 4: в scripts/build-images.sh вписать в команду @redocly/cli ту же точную версию, что в справочнике."
   }
 ]

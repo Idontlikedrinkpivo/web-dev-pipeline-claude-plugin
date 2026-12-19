@@ -21,7 +21,8 @@ takes it by path as the dead-code report, and a detector that could not run is t
 reason — noted, never skipped silently.
 
 **A tool that is not there.** Use the project's own install of each tool (its dev dependencies, its scripts); a
-one-off run through the package runner (`npx jscpd`, `uvx mutmut`) is fine when it needs no setup. A tool that
+one-off run through the package runner (`npx jscpd@5.4.3`, `uvx mutmut@3.10.0`) is fine when it needs no setup —
+always by an exact version, never `@latest`. A tool that
 cannot run — not installed and not fetchable, a mutation runner the project never configured, a stack it does
 not support — leaves its row «не измерено: <tool> — <причина>» and the rest of the table goes on. Never add a
 dependency or a config file to the project for this step: that is a change no unit planned. The review reads

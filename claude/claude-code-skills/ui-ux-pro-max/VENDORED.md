@@ -77,7 +77,8 @@
   fallback search (74 results against a maximum of 20) is gone; the output
   names the product type it picked for.
 - `data/stacks/shadcn.csv` row 33 — toasts only for success, errors stay
-  on the screen (UX-27); `data/stacks/html-tailwind.csv` rows 15, 30 —
+  on the screen (UX-27); rows 1, 2, 50, 61, 63, 64, 65 — the moving tag in the `shadcn`
+  commands → an exact version (`pipeline/scripts/tool_versions.py`); `data/stacks/html-tailwind.csv` rows 15, 30 —
   desktop first with `max-*` variants (UX-74), row 35 — a loading button
   keeps focus with a busy state instead of `disabled` (UX-15);
   `data/stacks/react.csv` row 63 — the same busy state in the

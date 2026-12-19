@@ -36,14 +36,15 @@ DIGEST = "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a3
 REPO = "aquasecurity/trivy"
 WAIT = 5   # seconds for the whole lookup of a newer version
 MIN_AGE = timedelta(days=7)   # a malicious trivy image was served for days in March 2026
+TOOL_AGE = timedelta(days=30)   # the plugin's release check only: a pinned npm or Python tool younger than this is not reminded of
 TRIVY = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
          "-v", "pipeline-trivy-cache:/root/.cache/trivy", "aquasec/trivy:%s@%s" % (VERSION, DIGEST)]
 ALL_LEVELS = "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
 
 
-def fetch_releases(repo):
+def fetch_releases(repo, timeout=WAIT):
     """The project's releases from GitHub, no key needed."""
-    with urllib.request.urlopen("https://api.github.com/repos/%s/releases?per_page=30" % repo, timeout=WAIT) as res:
+    with urllib.request.urlopen("https://api.github.com/repos/%s/releases?per_page=30" % repo, timeout=timeout) as res:
         return json.load(res)
 
 
@@ -64,21 +65,29 @@ def within(seconds, work):
     return done[0] if done else None
 
 
-def newer_release(repo=REPO, version=VERSION, fetch=fetch_releases, now=None, wait=WAIT):
-    """The newest release above `version` that is at least MIN_AGE old, or None — also when it cannot be learnt."""
+def newest_above(releases, version, now=None):
+    """The newest release above `version` that is at least MIN_AGE old, or None; raises on what is not a release list."""
     def number(tag):
         match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", tag)
         return tuple(map(int, match.groups())) if match else None
 
     limit = (now or datetime.now(timezone.utc)) - MIN_AGE
-    try:
-        found = [number(r["tag_name"]) for r in within(wait, lambda: fetch(repo)) or []
-                 if not r["prerelease"] and not r["draft"]
-                 and datetime.fromisoformat(r["published_at"].replace("Z", "+00:00")) <= limit]
-    except (ValueError, KeyError, TypeError, AttributeError):   # an answer that is not the list
-        return None
+    found = [number(r["tag_name"]) for r in releases
+             if not r["prerelease"] and not r["draft"]
+             and datetime.fromisoformat(r["published_at"].replace("Z", "+00:00")) <= limit]
     newest = max(filter(None, found), default=None)
     return ".".join(map(str, newest)) if newest and newest > number(version) else None
+
+
+NOT_A_LIST = (ValueError, KeyError, TypeError, AttributeError)   # what newest_above() raises on a refusal
+
+
+def newer_release(repo=REPO, version=VERSION, fetch=fetch_releases, now=None, wait=WAIT):
+    """newest_above() of the project's releases, or None — also when they cannot be learnt."""
+    try:
+        return newest_above(within(wait, lambda: fetch(repo)) or [], version, now)
+    except NOT_A_LIST:
+        return None
 
 
 def container_of(name):

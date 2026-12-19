@@ -59,8 +59,8 @@ docker run --rm -v "$PWD:/src" \
   scan source -r /src --format json > "$OUT/osv.json"
 ```
 
-Without Docker: `npm audit --json` / `pip-audit -f json` (or `uvx
-pip-audit`). Exit code 1 means "found something", not a failure.
+Without Docker: `npm audit --json` / `pip-audit -f json` (or
+`uvx pip-audit@2.10.1 -f json`). Exit code 1 means "found something", not a failure.
 
 Reading it: a vulnerability counts against the app only when the package
 ships to production (not a dev dependency) **and** the vulnerable function

@@ -7,13 +7,13 @@
 Over documentation/api/openapi.yaml:
 
   1. Already split (a `paths/` or `components/` folder beside it, or a `$ref` into one) — says so, exit 0.
-  2. Bundles the file as it is (`npx --yes @redocly/cli bundle … -o old.json`).
-  3. Splits it into a temporary folder (`npx --yes @redocly/cli split … --outDir …`) and bundles the new root.
+  2. Bundles the file as it is (`redocly bundle … -o old.json`, through npx, the version in pipeline/scripts/tool_versions.py).
+  3. Splits it into a temporary folder (`redocly split … --outDir …`) and bundles the new root.
   4. Compares the two bundles as parsed JSON. They differ — prints the first differing JSON pointers, touches
      nothing, exit 1. They match — moves the split files into documentation/api/ (the root replaces
      openapi.yaml), prints what it wrote, exit 0. It commits nothing: the session commits the move on its own.
 
-Exit 3 — Node, npx or the network is missing, or redocly failed: nothing touched; split by hand (Step 2 of the
+Exit 3 — Node (or a new enough one), npx or the network is missing, or redocly failed: nothing touched; split by hand (Step 2 of the
 skill) and say in the close that the bundle comparison did not run. Standard library only.
 """
 from __future__ import annotations
@@ -26,7 +26,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-REDOCLY = ["npx", "--yes", "@redocly/cli"]
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+import tool_versions  # noqa: E402 — the tool's exact version
+
+REDOCLY = ["npx", "--yes", tool_versions.spec("@redocly/cli")]
 
 
 def redocly(root: Path, *args: str) -> None:
@@ -73,6 +76,11 @@ def main() -> None:
         sys.exit(0)
     if not shutil.which("npx"):
         print("нет npx (Node) — ничего не тронуто. Разложите вручную по Step 8 и скажите в итоге, "
+              "что сравнение бандлов не запускалось.")
+        sys.exit(3)
+    why = tool_versions.node_problem("@redocly/cli")
+    if why:
+        print(f"{why} — ничего не тронуто. Разложите вручную по Step 8 и скажите в итоге, "
               "что сравнение бандлов не запускалось.")
         sys.exit(3)
     with tempfile.TemporaryDirectory(prefix="split-spec-") as tmp:
