@@ -68,6 +68,8 @@ STAGE           <the stage, e.g. «схема БД»; the version>
 FILES           <repo-relative paths the stage wrote or changed: its documents (every part of a split one), their
                 open-questions.md, the frames register, the plan, the progress file — and `git log --stat` of the
                 stage's commits, so a file it touched is not missed>
+DETAILS FILE    <absolute path beside the digest: handover-<key>-details.md — optional, for long evidence beyond the
+                report's fields>
 REPORT          exactly the fields below, nothing after them
 ```
 
@@ -79,4 +81,5 @@ MISSING         one line per decision not on disk: «<the user's words, quoted> 
                 быть: <file and section>», or none
 DIFFERENT       one line per decision on disk in another form than the chat settled: «<the words> — в файле: <what
                 the file says>», or none
+DETAILS         the DETAILS FILE path if you wrote it, or none
 ```

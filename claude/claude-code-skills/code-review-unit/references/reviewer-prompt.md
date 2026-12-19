@@ -50,9 +50,9 @@ WORKER REPORT
   <the worker's short report pasted, and its DETAILS file path — read the file; or "none";
    always "none" on the separate Risk-only pass — judge the artifact, not the claim>
 
-REVIEW DETAILS FILE
-  <absolute path: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>-review-<pass>.md —
-   your reasoning and dismissed findings go there>
+DETAILS FILE
+  <absolute path: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>-review-<pass>.md,
+   its folder made before the dispatch — optional, for reasoning and long evidence beyond the report's fields>
 
 ALREADY RECORDED THIS RUN
   <one line per prior finding, or "none">
@@ -93,7 +93,7 @@ TEST CHECK
   - a rule the unit implements (a boundary, a rounding, a number, a branch)
     missing from the worker's BREAK CHECK, or listed there with a test that
     could not fail when that line breaks;
-  - a new test the worker's details file names no break for, or one that would
+  - a new test neither BREAK CHECK nor the worker's details file names a break for, or one that would
     still pass with the named line broken — check the ones that expect
     something to be absent, gone or unchanged first;
   - High units: a rule, an order of outcomes, an edge value of a number or a
@@ -150,16 +150,15 @@ per U-id; every FINDINGS line names its U-id.
 VERDICT           COMMIT | FIX_THEN_COMMIT | RETURN_TO_EXECUTOR | STOP
 FINDINGS          one per line: <sev> | <file:line> | <lens> | <what> | <fix> |
                   <the offending line quoted from THE DIFF>
-DISMISSED         how many, and the path of your details file — the findings you
-                  ruled out and the rule for each go there, not into the report
+DISMISSED         findings ruled out, one line each, and which rule applied
 LENSES            each fired lens: clean, or the finding ids it produced
 OPEN              doubts about the design itself, or a cross-unit suspicion —
                   for the user or for `code-review-full`, not for the executor
-REVIEW DETAILS    <the path the packet named for your details file>
+DETAILS           the DETAILS FILE path if you wrote it, or none
 ```
 
 Keep the report short — the orchestrator keeps every report of the run: the P0/P1 findings in full, each P2/P3
-on one line, OPEN in full; the reasoning behind them goes to your details file.
+and each dismissal on one line, OPEN in full; the reasoning behind them, when it is worth keeping, goes to the DETAILS FILE.
 
 Verdict rules the reviewer must follow:
 

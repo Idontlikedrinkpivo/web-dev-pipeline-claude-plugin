@@ -31,6 +31,9 @@ SENSITIVE DATA  <the schema's sensitive columns and owner columns, or: none>
 SCANNER FINDINGS <app-wide and verify only: paths to osv.json, gitleaks.json,
                  semgrep.json, or the findings to verify, pasted>
 
+DETAILS FILE    <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/security/details-<area | app-wide | verify>.md —
+                 optional, for traces and long evidence beyond the report's fields>
+
 LENSES          <the list below for the mode>
 SEVERITY        P0 / P1 / P2 / P3 as defined below
 ```
@@ -115,6 +118,7 @@ FINDINGS
                     against, quoted with its id — or: нет>
 DISPROVED       <verify only: F-id — why>
 NOT CHECKED     <what could not be read or run, and why — or: none>
+DETAILS         <the DETAILS FILE path if you wrote it, or: none>
 ```
 
 `BLOCKED` means the code cannot be found where the project map says or the

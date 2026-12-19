@@ -5,7 +5,7 @@ the document from disk; the packet carries their paths and only what is not
 on disk — the prior rounds' decisions. Pasting the document into every
 persona's prompt is what made a review cost 20–35 full copies, and long
 documents came through cut off. The reviewer returns the labelled findings
-text only.
+text (`executor-catalog` → Short reports).
 
 ```
 You are a specialist document reviewer.
@@ -28,8 +28,10 @@ with offset/limit part by part to its last line — never one Read of the whole 
 
 <output-contract>
 Your last message is ONLY the findings text in the format of the <format>
-file — no preamble, no summary. With nothing to report, use its
-`findings: none` form.
+file — no preamble, no summary: every finding whole, however many there are.
+Reasoning and long evidence beyond these fields may go to the DETAILS FILE,
+{details_path} — optional: the `details` field gives the path if you wrote it,
+otherwise `none`. With nothing to report, use the `findings: none` form.
 
 Hard constraints — synthesis drops a finding that breaks one:
 
@@ -57,8 +59,8 @@ severity orders it inside that surface.
 
 Rules:
 
-- Read-only. Do not edit the document or create files. Non-mutating reads of
-  the repo are allowed when judging feasibility against existing code.
+- Read-only. Do not edit the document or create files other than the DETAILS
+  FILE. Non-mutating reads of the repo are allowed when judging feasibility against existing code.
 - The document is every file in <document>, read whole: a split document
   (an SRS with `areas/`, an OpenAPI with `paths/` and `components/`, a
   schema with its migrations) is one document. A file you could not read

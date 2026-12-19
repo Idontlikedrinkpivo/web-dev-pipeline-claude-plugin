@@ -43,6 +43,8 @@ ACCEPTED        <the rows of architecture §1 «Принятые отклоне�
                 documentation/.dev-pipeline.json, or: none> — skip these
 TOOL RESULTS    <paths of this audit's saved outputs: the project's lint, typecheck and test runs, and the
                 quality tools that are installed (knip, jscpd, dependency-cruiser, import-linter) — or: none>
+DETAILS FILE    <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/code-audit-<scope>.md —
+                optional, for long evidence beyond the report's fields>
 MAY RUN         read-only commands; the project's own lint / typecheck / test only if TOOL RESULTS lacks them
 
 REPORT (last message, exactly these fields)
@@ -62,4 +64,5 @@ DECIDED ON PURPOSE  <decisions the user made that differ from the rules — an a
 MODULE VERDICT  поправить на месте | переписать заново | оставить — <one sentence why: the share of files the
                 findings touch, whether the structure itself contradicts the rules>
 NOT CHECKED     <what you could not confirm, and why>
+DETAILS         <the DETAILS FILE path if you wrote it, or: none>
 ```

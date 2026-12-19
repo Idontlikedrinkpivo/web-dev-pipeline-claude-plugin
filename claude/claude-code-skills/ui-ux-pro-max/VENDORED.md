@@ -22,6 +22,7 @@
 | `scripts/tests/`, `scripts/validate_data.py` | maintenance of the original data, not used at run time |
 | `data/phosphor-icons-upstream.json`, `data/catalog-summary.json` | maintenance snapshots of the original's catalogue, read by no script; `data/data-provenance.json` still names them as the sources it was built from |
 | `data/ux-guidelines.csv` rows 22 Touch Target Size (native units; the web rule is row 104), 26 Pull to Refresh, 27 Haptic Feedback, 94 Gaze Hover, 95 Depth Layering, 97 Asset Weight, 101 Focus Not Obscured (Enhanced), 102 Focus Appearance | native platforms, 3D, WCAG AAA |
+| the short list of every UX rule in `references/` | a second copy of `ux-patterns`, kept in step by hand and read by nobody; `data/ux-guidelines.csv` keeps the examples |
 
 ## Changed
 
@@ -54,11 +55,6 @@
   `data/styles.csv` row 37 — gauges replaced by progress and bullet charts.
 - `data/ux-guidelines.csv` row 49 (Caching) — marked «не применяем»: the
   nginx configuration of `deploy-topology` follows the user's reference.
-- `references/quick-reference.md` — every rule ends with `→ UX-n`; rules
-  rewritten as in the CSV (also `tap-feedback-speed` within 150 ms and
-  `input-type-keyboard` without `type=number`), `mobile-first` renamed
-  `desktop-first`; native,
-  AAA and decorative-motion rules removed.
 - `scripts/core.py` — the `gsap` and `web` domains and the removed stacks
   dropped from the configuration; the `ux` output shows «UX Rule».
 - `scripts/design_system.py` — the motion dial is off (`motion_info =

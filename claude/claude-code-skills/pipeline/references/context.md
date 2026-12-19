@@ -11,9 +11,10 @@ key rule of a stage changes its section there too.
 
 ## What the session lets in
 
-- **Agents report short.** Every agent ends with its packet's report in about 2,000 characters and writes what is
-  long — lists, evidence, reasoning, a file-by-file account — to a details file it names (`executor-catalog` →
-  Dispatch contract → Short reports). The session reads that file only when the report asks for a decision, a
+- **Agents report short.** A writer's or an executor's report is about 2,000 characters; what is long — lists,
+  evidence, reasoning, a file-by-file account — goes to a details file it names. A reviewer's or an auditor's is as
+  long as its findings, each whole in the report, and `code-explorer`'s as long as the answer asked for
+  (`executor-catalog` → Dispatch contract → Short reports). The session reads that file only when the report asks for a decision, a
   status is not `DONE`, or the stage's own rule says so.
 - **Checks run through `work/scripts/run_check.py <name> -- <command>`**: the full output to a log, a summary in
   the context (`work` → `references/run-hygiene.md` → What reaches the orchestrator).

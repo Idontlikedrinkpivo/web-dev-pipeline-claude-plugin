@@ -28,7 +28,7 @@ require. Security in depth stays `security-audit`'s.
    top-level source folders (each backend module, the frontend, the shared code). A module over ~40 source files
    splits by its sub-folders. Plus one **documents** scope when the architecture, the schema or the API exist.
 3. **Dispatch** `code-auditor` (`executor-catalog`) once per scope, in parallel, with the packet in
-   `references/auditor-prompt.md`; write the row line first (`code-auditor | dev-pipeline:code-auditor`). The
+   `references/auditor-prompt.md`, the folder of their `DETAILS FILE` made first (`mkdir -p`; `executor-catalog` → Short reports); write the row line first (`code-auditor | dev-pipeline:code-auditor`). The
    accepted deviations and risks of architecture §1 go into every packet, so nothing accepted comes back. Post one
    chat line as each scope returns («Аудит: 3 из 7 модулей»).
 4. **Merge** the findings into decisions: the same rule broken in many places is one decision with every

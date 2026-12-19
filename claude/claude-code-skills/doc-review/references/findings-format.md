@@ -28,6 +28,8 @@ residual_risks:
 
 deferred_questions:
 - <a question for the author, or: none>
+
+details: <the DETAILS FILE path if you wrote it, or: none>
 ```
 
 With nothing to report, the whole message is:
@@ -39,6 +41,7 @@ residual_risks:
 - none
 deferred_questions:
 - none
+details: none
 ```
 
 Field meanings:

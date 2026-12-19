@@ -21,6 +21,10 @@ DOCUMENTS (read every one in full before the first finding)
   Screens:       documentation/ui/frames-register.md, plus every
                  documentation/ui/screen-specs/S-<n>-*.md | skipped: <reason>
 
+DETAILS FILE
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/docs-consistency-<full|early>-<time>.md,
+   <time> from `date +%Y%m%d-%H%M%S` — optional, for reasoning and long evidence beyond the reply's fields>
+
 AXES (run each one whose documents both exist; a skipped one gets one line)
   1 SRS → downstream     every FR / UC has an operation, a scenario and, when a
                          human does it, a screen element; every stored entity
@@ -115,6 +119,10 @@ DOCUMENTS (read every one in full before the first finding)
 
 SCOPE  <the use cases and screens this iteration drew or changed, or "all">
 
+DETAILS FILE
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/docs-consistency-<full|early>-<time>.md,
+   <time> from `date +%Y%m%d-%H%M%S` — optional, for reasoning and long evidence beyond the reply's fields>
+
 AXES
   E1 Requirements → SRS  every goal and boundary of the business requirements
                          is carried by the SRS; the SRS adds no capability they
@@ -172,6 +180,7 @@ clean_axes: <axis numbers with no findings, or: none>
 skipped_axes: <axis numbers and why, or: none>
 dismissed:
 - <what, and which rule: recorded decision | skipped stage — or: none>
+details: <the DETAILS FILE path if you wrote it, or: none>
 ```
 
 With no findings, `finding` blocks are omitted and `clean_axes` lists

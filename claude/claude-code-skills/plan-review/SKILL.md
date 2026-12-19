@@ -147,6 +147,7 @@ LINT is that run's warnings; when the user opened this review directly, run
 Build both from `references/reviewer-prompt.md`. Each packet names its
 inputs by path and pastes only the ledger, which exists nowhere on disk
 (`executor-catalog` → Dispatch contract → Paths, not pasted documents);
+make the folder of their `DETAILS FILE` first (`mkdir -p`; `executor-catalog` → Short reports);
 the grading standard goes only to the judgment half, which is the one that
 runs the cascade. On a fix plan or a re-review, UNITS names the units to
 review. Do not merge the halves into one

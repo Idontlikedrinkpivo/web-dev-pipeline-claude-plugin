@@ -18,7 +18,7 @@ Its parts, in order, so a slot is found without reading the whole block:
 
 - **Inputs** — PLAN, DEFINITION OF DONE, THE FULL DIFF, DEFINITION-OF-DONE OUTPUT, DEAD-CODE REPORT, CODE
   HEALTH, DESIGN DOCUMENTS, DECLARED NFR AND CONFIGURATION DECISIONS, DECLARED SECURITY REQUIREMENTS, RUN
-  REPORT, CROSS-UNIT WATCH, PRIOR FULL-PLAN FINDINGS.
+  REPORT, CROSS-UNIT WATCH, PRIOR FULL-PLAN FINDINGS, DETAILS FILE.
 - **LENSES TO APPLY** — the cross-unit ones (Drift, Aggregate coverage, Wiring, Declared NFR and
   configuration, Superseded code, Stale docs), then Security and Undeclared surface (the longest part), then
   Code health and Cross-unit watch resolution.
@@ -73,6 +73,10 @@ CROSS-UNIT WATCH  (suspicions carried up from per-unit reviews)
 PRIOR FULL-PLAN FINDINGS
   <"none" — this packet is the run's one whole-diff pass; a re-review after
    fixes gets the Re-review packet at the end of this file>
+
+DETAILS FILE
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/full-review-r<round>.md —
+   optional, for reasoning and long evidence beyond the report's fields>
 
 LENSES TO APPLY
   Drift — same concept modeled two different ways across units: a status
@@ -228,7 +232,7 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
 ```
 VERDICT           PASS | FIX_THEN_CLOSE | RETURN_TO_UNIT | STOP
 FINDINGS          one per line: <sev> | <units involved> | <lens> | <what> | <fix>
-DISMISSED         findings ruled out, and which rule applied
+DISMISSED         findings ruled out, one line each, and which rule applied
 CROSS-UNIT WATCH  each carried-up item: confirmed (finding id) or dismissed (why)
 SECURITY BASELINE each declared requirement: enforced at <file:symbol> — or not
                   enforced (finding id); or the single line "none declared upstream"
@@ -241,6 +245,7 @@ CODE HEALTH       each row: BASE → HEAD, not worse — or worse (finding id, o
 DEAD CODE         each detector entry this diff added or left unreferenced
                   (finding id); entries older than this run, as one line
 OPEN              doubts about the design itself, for the user
+DETAILS           the DETAILS FILE path if you wrote it, or none
 ```
 
 Verdict rules:
@@ -294,6 +299,10 @@ CHECKS AFTER THE FIXES
 DESIGN EXCERPTS
   <only the sections the open findings cite, pasted once>
 
+DETAILS FILE
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/full-review-r<round>.md —
+   optional, for reasoning and long evidence beyond the report's fields>
+
 LENSES TO APPLY
   Resolution — for each OPEN FINDING: the fix diff closes it, in the place
     the finding named, with a test when the finding was about behavior —
@@ -311,7 +320,7 @@ SEVERITY        as in the full packet: P0 and P1 block, P2 and P3 do not.
 
 The report keeps the full report's fields that apply — `VERDICT`,
 `FINDINGS` (new ones only, each sitting in THE FIX DIFF), `DISMISSED`,
-`OPEN` — and adds:
+`OPEN`, `DETAILS` — and adds:
 
 ```
 RESOLUTION        one line per open finding: F<n> resolved — <where> |

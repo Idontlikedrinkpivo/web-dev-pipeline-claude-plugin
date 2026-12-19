@@ -221,6 +221,7 @@ what this session computed:
 | `{document_type}` | Type from Phase 1 |
 | `{document_path}` | Path being reviewed |
 | `{origin_path}` | Path or `none` |
+| `{details_path}` | Absolute, one per dispatch: `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/doc-review/<document>-<persona>-r<round>.md`, with the part's name too when a persona runs once per part. Make the folder (`mkdir -p`) before the first dispatch (`executor-catalog` → Short reports) |
 | `{decision_primer}` | Round-1 empty block, or the prior-round decisions from the review ledger (see below) |
 | `{active_personas}` | Comma-separated ids of every persona dispatched this round |
 | `{skills_root}` | `SKILLS ROOT`: the absolute folder holding the plugin's skills, the parent of `${CLAUDE_SKILL_DIR}` (`executor-catalog` → Dispatch contract) |

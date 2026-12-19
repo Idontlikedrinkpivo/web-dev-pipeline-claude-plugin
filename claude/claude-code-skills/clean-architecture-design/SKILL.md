@@ -153,7 +153,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
 ## Writer (dispatched)
 
 You settle the documents MODE names, in order: foundation → domain →
-each area's scenarios. You do not print them. Settle all of them before
+each area's scenarios. Settle all of them before
 printing any: the scenarios tell you which port methods, named errors
 and cross-area types the foundation and the domain model must hold, so
 those two are final only after the scenarios are sketched. Then print by

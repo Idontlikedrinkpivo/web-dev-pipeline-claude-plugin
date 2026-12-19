@@ -72,6 +72,10 @@ REPO FILE TREE
   run `git ls-files` yourself, so «Файлы» paths and scaffold overlap can be
   checked
 
+DETAILS FILE
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/plan-review-<structural|judgment>-r<round>.md —
+   optional, for reasoning and long evidence beyond the report's fields>
+
 PRIOR FINDINGS  (if this is a re-review after a fix)
   <one line per already-closed finding, or "none">
 
@@ -257,8 +261,9 @@ FINDINGS          one per line: <sev> | <unit ids> | <lens> | <what> | <fix> | <
 COVERAGE LEDGER   ledger lines with no unit, or "all covered"
 GRADE TABLE       <unit> | stated <grade> | cascade says <grade> | <rule or floor>
                   — only units where the two differ; plus the tier distribution
-DISMISSED         findings ruled out, and which rule applied
+DISMISSED         findings ruled out, one line each, and which rule applied
 OPEN              doubts about the design itself, for the user
+DETAILS           the DETAILS FILE path if you wrote it, or none
 ```
 
 Verdict rules:

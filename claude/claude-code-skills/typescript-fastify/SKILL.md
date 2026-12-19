@@ -74,7 +74,7 @@ first. Fastify's placement in them:
    before validation, registered on the prefix it protects so sibling route plugins inherit it. Implementing
    registration, password login, tokens or a route guard: read [references/auth.md](./references/auth.md) —
    libraries, the timing-safe check, explicit algorithms, roles read from the database, rate limits.
-   When architecture §1 sends the session as an API cookie (`react` → 14), the cookie is `HttpOnly` (no script
+   When architecture §1 sends the session as an API cookie (`react` → «The browser keeps no secret»), the cookie is `HttpOnly` (no script
    reads it), `Secure` (never over plain HTTP), has a `Path` scoped to the API and `SameSite=Lax` or `Strict`;
    and every state-changing route (POST, PUT, PATCH, DELETE) is guarded against cross-site requests by one
    `onRequest` hook registered once in `bootstrap/` that checks `Origin` (`Referer` when it is missing) against

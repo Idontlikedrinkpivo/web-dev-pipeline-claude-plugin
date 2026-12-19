@@ -76,8 +76,8 @@ goes the Step 6 way (re-dispatch with the corrected list, or a scope question).
 The orchestrator keeps everything it reads for the rest of the session, and every later call pays for it again:
 in a measured run its context grew by ~100,000 tokens per unit, a third of it agents' reports. So:
 
-- **Agents' reports are short; their details are files.** An executor's report and a reviewer's report come
-  back in about 2,000 characters; the long part sits in `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`
+- **Agents' reports are short; their details are files.** An executor's report comes back in about 2,000
+  characters; a reviewer's holds every finding and dismissal whole, and the rest of it is short. The long part sits in `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`
   (`U<n>-details.md`, `U<n>-review-<pass>.md`), outside git — the packet names each path; a worker in a worktree writes
   its file there, in `.pipeline-work/`, and the orchestrator copies it with the patch (`references/parallel-waves.md`); the run report is
   not there but in `plans/<version>/run-report.md`, in git (`references/run-state.md`), so what the next unit

@@ -125,7 +125,7 @@ findings of both, the same `file:line` and problem kept once; the verdict is
 the stricter of the two — `STOP` over `RETURN_TO_EXECUTOR` over
 `FIX_THEN_COMMIT` over `COMMIT` — and `FIX_THEN_COMMIT` only when every
 blocking finding of both is mechanical. A finding one pass dismissed and the
-other raised stays raised, with the dismissing pass's details file named under
+other raised stays raised, with the dismissing pass's reason quoted under
 **Dismissed** for the next round to settle.
 
 Give any other grade-0 or Low unit its own `review-medium` pass when the worker
@@ -221,9 +221,9 @@ whether the executor could do the unit as specified.
 
 ## Report
 
-Compact and inline — this runs dozens of times. The one file is the
-reviewer's details file (`REVIEW DETAILS`); the review itself is not written
-to a file.
+Compact and inline — this runs dozens of times, and the review itself is not
+written to a file. The reviewer may add a details file at the packet's
+`DETAILS FILE`; nothing here depends on it.
 Write findings in Russian. Keep the heading, column names, and verdict tokens
 exactly as below (`doc-versioning` → `references/writing-rules.md` → Document language).
 
@@ -233,9 +233,8 @@ exactly as below (`doc-versioning` → `references/writing-rules.md` → Documen
 | # | Важность | Файл:строка | Аспект | Находка | Исправление | Цитата строки |
 |---|---|---|---|---|---|---|
 
-**Dismissed** — how many were ruled out, and the path of the reviewer's details
-file, which holds each with its rule (design citation, later-unit ownership,
-prior record) — the count and path its report's `DISMISSED` gives.
+**Dismissed** — findings ruled out, one line each with its rule (design citation,
+later-unit ownership, prior record), from the report's `DISMISSED`.
 **Not blocking** — P2/P3 for the run report.
 **OPEN** — cross-unit suspicions this unit cannot close (`work` copies
 them into Cross-unit watch; `code-review-full` resolves them). Omit the
@@ -256,7 +255,7 @@ A filled review, for calibration — match its density, not its domain:
 | 1 | P1 | `src/app/pay-order.ts:31` | Invariant placement | запрет повторной оплаты проверяется в use case, а domain §4 отдаёт его `Order.pay()` | убрать проверку статуса, пробрасывать `IllegalTransition` из `Order.pay()` | `if (order.status === 'Paid') throw new ConflictError()` |
 | 2 | P1 | `src/app/pay-order.test.ts` | Test adequacy | сценарий повторной оплаты без теста | написать тест по сценарию | `заказ Paid → PayOrder → IllegalTransition, 409 ORDER_ALREADY_PAID (covers BR-3)` |
 
-**Dismissed** — 1, `.git/pipeline-work/1.3.0/U6-review-medium.md`.
+**Dismissed** — нет таймаута у `PaymentGateway.charge`: адаптером владеет U9 (план §2).
 **Not blocking** — P2 `src/app/pay-order.ts:12`: `ord` → `order`.
 **OPEN** — `PaymentGateway.charge` принимает `amountCents: number`, а U2 моделирует деньги как `Money`; сверить в `code-review-full`.
 **Lenses** — Spec fidelity: clean. Test adequacy: #2 (use case несёт поведение). Invariant placement: #1 (unit исполняет BR-3). Contract: clean (маппинг ошибки в 409).

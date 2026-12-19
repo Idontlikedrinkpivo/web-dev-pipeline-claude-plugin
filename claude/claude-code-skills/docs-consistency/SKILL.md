@@ -74,7 +74,8 @@ plan.
 - **No Step 1**: no pins, no document-form run, no test-case trace — those
   belong to the whole set.
 - **The packet**: `references/checker-prompt.md` → The early packet, to the
-  same `docs-consistency-checker`, one dispatch.
+  same `docs-consistency-checker`, one dispatch, the folder of its
+  `DETAILS FILE` made first.
 - **Judging**: Step 4's levels and dismissal rules. A departure of the SRS
   from the business requirements is a finding only where the SRS is silent
   about a goal or a boundary the requirements state, or adds a capability
@@ -159,7 +160,8 @@ dispatch it under that file's Dispatch contract, without asking which
 model. One dispatch for the set. Build the packet from
 `references/checker-prompt.md`: document paths (the checker reads the
 files itself — do not paste them), the skip lines, NEW TOKENS from Step 1,
-and the prior report's findings on a re-check.
+and the prior report's findings on a re-check. Make the folder of its
+`DETAILS FILE` first (`mkdir -p`; `executor-catalog` → Short reports).
 
 Do not run the axes on the session model to save the dispatch: reading
 the whole set end to end is the volume the row exists to carry.

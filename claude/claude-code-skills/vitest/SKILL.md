@@ -77,7 +77,7 @@ see.
 A whole-application browser flow (log in, open a page, type, click, see the result) is Playwright, not Vitest:
 route it to `playwright-cli`. A component test is Vitest with Testing Library (jsdom, or Browser Mode where the
 project uses it): render through the shared `renderWithProviders`, mock the network with MSW, query by role and
-label, act with `userEvent`, wait with `findBy*` — the rules are `react` → The reviewer checks, item 15.
+label, act with `userEvent`, wait with `findBy*` — the rules are `react` → The reviewer checks, «Tests».
 
 **Version-sensitive points** — [references/version-checks.md](./references/version-checks.md). In a `work` packet
 their answers come in `CURRENT LIB DOCS`; where it says `none`, probe the installed version in the project instead

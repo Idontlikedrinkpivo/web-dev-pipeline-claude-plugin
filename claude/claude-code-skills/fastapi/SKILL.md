@@ -81,7 +81,7 @@ The container, and any run the platform stops, starts through the production ent
 
 - Token kind, lifetime, hashing and roles come from architecture §1 «Решения по безопасности»; brownfield: from the existing code or the user. Implementing registration, password login with JWT or the current-user dependencies: read [references/jwt-auth.md](references/jwt-auth.md) — libraries, the timing-safe check, `algorithms=[...]`, 401 with `WWW-Authenticate`, roles read from the database.
 - **A session cookie needs CSRF protection; a Bearer token does not.** When architecture §1 sends the session as
-  an API cookie (`react` → 14), the cookie is `HttpOnly` (no script reads it), `Secure` (never over plain HTTP), has
+  an API cookie (`react` → «The browser keeps no secret»), the cookie is `HttpOnly` (no script reads it), `Secure` (never over plain HTTP), has
   a `Path` scoped to the API, and `SameSite=Lax` or `Strict`; and every state-changing route (POST, PUT, PATCH,
   DELETE) is guarded against cross-site requests by one middleware registered once in `bootstrap/` that checks
   `Origin` (`Referer` when it is missing) against the exact allowed origins, or a CSRF token — never a check per

@@ -20,6 +20,8 @@ DIGEST          <path to the digest .md> — chronological lines:
                 Over ~400 KB: read it in parts with offsets, all of it.
 PLUGIN SKILLS   <path to the installed plugin's skills folder> — read the
                 SKILL.md and references of any skill a finding touches.
+DETAILS FILE    <absolute path beside the digest, `<digest name>-details.md` — optional, for long
+                evidence beyond the report's fields>
 PLUGIN VERSION  <x.y.z installed now> — the session may have run an older one.
 
 FIND
@@ -56,6 +58,7 @@ FINDINGS
     Предложение: <the change>
     Закрепить: текстом правила | скриптом / проверкой: <which>
 NOTHING FOUND   <only when FINDINGS is empty: why the session looks clean>
+DETAILS    <the DETAILS FILE path if you wrote it, or: none>
 ```
 
 Quote the user verbatim; never paraphrase a quote. A finding without

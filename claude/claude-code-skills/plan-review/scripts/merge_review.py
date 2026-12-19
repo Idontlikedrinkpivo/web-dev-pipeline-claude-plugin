@@ -6,7 +6,7 @@
 
 Each report is a file holding the reviewer's last message as it came back (plan-review/references/reviewer-prompt.md
 → The report): VERDICT, FINDINGS (one per line: <sev> | <units> | <lens> | <what> | <fix> | <вид правки>),
-COVERAGE LEDGER, GRADE TABLE, DISMISSED, OPEN. The script writes, beside the plan unless --out names another path:
+COVERAGE LEDGER, GRADE TABLE, DISMISSED, OPEN, DETAILS (a path, not carried over). The script writes, beside the plan unless --out names another path:
 
     Verdict: <verdict>                         — computed from the merged rows, never copied from either half
     checked: <sha256 of plan.md>               — the plan file as reviewed; work compares it with the plan on disk
@@ -30,7 +30,7 @@ import re
 import sys
 from pathlib import Path
 
-FIELDS = ["VERDICT", "FINDINGS", "COVERAGE LEDGER", "GRADE TABLE", "DISMISSED", "OPEN"]
+FIELDS = ["VERDICT", "FINDINGS", "COVERAGE LEDGER", "GRADE TABLE", "DISMISSED", "OPEN", "DETAILS"]
 FIELD = re.compile(r"^\s*(" + "|".join(FIELDS) + r")\b[ \t]*:?[ \t]*(.*)$")
 SEV = re.compile(r"^P[0-3]$")
 VERDICTS = ("PASS", "FIX_THEN_PROCEED", "RETURN_TO_PLAN", "STOP")

@@ -8,7 +8,7 @@ newer one comes with the plugin's update (`deploy-topology` →
 folder, created once before the first scanner:
 
 ```bash
-OUT="$(git rev-parse --absolute-git-dir)/pipeline-work/security"
+OUT="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/security"
 mkdir -p "$OUT"
 ```
 

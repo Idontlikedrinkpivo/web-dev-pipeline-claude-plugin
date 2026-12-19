@@ -24,8 +24,7 @@ files itself (`frontend`), since a closed network cannot reach them.
 Rules for front-end code are not here: `react` and `frontend` own them,
 `web-design-guidelines` the UI-code rules. The stack notes (`--stack`,
 `--domain react`) are a secondary index — search them only for a detail
-those skills lack. `references/quick-reference.md` is the short form of
-every rule with its `UX-n`, a search index, not a review checklist.
+those skills lack.
 
 **A choice made here is not yet the project's.** Asked straight for a
 palette, a typeface or a style («подбери палитру», «какой шрифт»), give the
@@ -35,10 +34,10 @@ becomes a style tile the user picks, the frames register's «Визуально�
 theme file is built. A palette chosen only in the chat reaches no frame
 and no code, and the next design run does not know it.
 
-The UX data here is the same rule set as `ux-patterns`. Every row of
-`data/ux-guidelines.csv` names its rule in the «UX Rule» column, and every
-line of `references/quick-reference.md` ends with `→ UX-n`; cite that id in
-annotations, specs and findings. A row marked «только по требованиям» is a
+The UX rules themselves are `ux-patterns`; a review reads them there. The
+rows of `data/ux-guidelines.csv` (`--domain ux`) are examples to them, each
+naming its rule in the «UX Rule» column; cite that id in annotations, specs
+and findings. A row marked «только по требованиям» is a
 feature, not a rule: it reaches a screen only when the SRS asks for it.
 
 ## Running the search
@@ -148,9 +147,9 @@ inverted ones — and its contrast is checked separately (UX-62).
 | Problem | Where |
 |---|---|
 | Can't choose a style or palette | `--design-system` again with other style keywords or another `--variance` |
-| Contrast in a dark theme | `references/quick-reference.md` §6: `color-dark-mode`, `color-accessible-pairs` |
-| Motion feels wrong | §7: `motion-meaning`, `easing`, `exit-faster-than-enter` (UX-61) |
-| Form problems | §8: `inline-validation`, `error-clarity`, `focus-management` |
-| Navigation is confusing | §9: `nav-hierarchy`, `adaptive-navigation`, `back-behavior` |
-| Layout breaks at a width | §5: `desktop-first`, `breakpoint-consistency` (UX-74) |
-| Performance | §3: `virtualize-lists`, `main-thread-budget`, `debounce-throttle` (UX-75) |
+| Contrast in a dark theme | `ux-patterns` → UX-62, UX-7 |
+| Motion feels wrong | `ux-patterns` → UX-61; timings and easing: `web-design-guidelines` → Motion |
+| Form problems | `ux-patterns` → UX-20, UX-21, UX-22 |
+| Navigation is confusing | `ux-patterns` → UX-30, UX-32 |
+| Layout breaks at a width | `ux-patterns` → UX-74 |
+| Performance | `ux-patterns` → UX-75 |

@@ -180,6 +180,20 @@ under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`
 whose path the report gives. What needs the session's decision is never only
 in that file (`pipeline` → `references/context.md`).
 
+**A read-only row decides nothing in a file.** Its findings, what it ruled
+out and what it could not check stay in the report whole, in the packet's
+fields: the session merges findings by those fields, and a dismissal it
+cannot see is raised again next round. `code-explorer`'s answer is the same:
+it comes back whole, and the caller saves what it needs on disk.
+
+A reviewer's or auditor's details file is an optional attachment for
+reasoning and long evidence. The caller names it in the packet's `DETAILS
+FILE`: an absolute path of this dispatch alone — parallel reviewers given
+only a folder would pick one name and overwrite each other — and makes its
+folder first (`mkdir -p`), since these rows may create nothing else. A
+report with `none` there is complete: two live runs of an executor left the
+file unwritten though the packet named it (2026-12-19).
+
 ## Nesting
 
 A dispatched row may hand work to one nested target; nested targets dispatch
