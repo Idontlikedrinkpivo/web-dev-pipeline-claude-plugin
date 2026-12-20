@@ -51,14 +51,26 @@ free-choice catalog on a live codebase.
 **Only what the plugin has code rules for is offered.** The executors write
 by those rules and the reviewers check against them; on any other stack
 both work from general knowledge, and the user would pay for an option we
-put there ourselves.
+put there ourselves. For Go those rules are not a stack skill: they are the
+tested skeleton with its linters and its reference (`repo-scaffold` →
+`references/stack-go.md`), which the executor and the reviewer read.
 
 The server part — one row is one option:
 
 | Option | Signs for it in the requirements | Good for any product | Price | Boundary linter |
 |---|---|---|---|---|
-| **Python и FastAPI** | files are built or parsed on the server (reports, tables, documents); statistics, forecasts, recognition of text or images, language models; the team writes Python, by a requirement or the user's word | готовые библиотеки почти для любой обработки данных | интерфейс и сервер на разных языках; *no interface:* для системы без экранов заметной цены нет | import-linter |
+| **Python и FastAPI** | files are built or parsed on the server (reports, tables, documents); statistics, forecasts, recognition of text or images, language models; the team writes Python, by a requirement or the user's word | готовые библиотеки почти для любой обработки данных | под большой нагрузкой медленнее Go | import-linter |
 | **TypeScript и Fastify** | the same calculation or check must give one result on the screen and on the server; the team writes TypeScript or JavaScript, by a requirement or the user's word | один язык для интерфейса и сервера, общие описания данных; *no interface:* для системы без экранов особых преимуществ нет; его берут, когда команда пишет на TypeScript | для отчётов, разбора файлов и расчётов готовых библиотек меньше | dependency-cruiser |
+| **Go** | thousands of clients connected at the same time, or thousands of requests a second; a stated ceiling on the server's memory or start time; the team writes Go, by a requirement or the user's word | быстрый запуск, мало памяти, много одновременных соединений | *no sign for Go:* такой нагрузки в требованиях нет (<id и число людей или запросов, если они названы>), а кода для <виды работы> придётся писать больше; *a sign for Go:* кода для <виды работы> придётся писать больше | go-arch-lint |
+
+Dozens or hundreds of people at their screens are not a sign for Go: every
+option here carries them.
+
+In Go's price <виды работы> are those of «отчётов, разбора файлов, расчётов»
+that this system's requirements have: a price that does not touch the system
+only misleads. With none of them the price is «такой нагрузки в требованиях
+нет (<id и число>)» without a sign for Go, and with one «готовых библиотек
+меньше, чем в Python: больше кода пишется самим».
 
 The interface — only when the system has one a person looks at:
 
@@ -103,21 +115,31 @@ requirements:
 Выбрать нужно серверную часть.
 
 A. **Python и FastAPI** (рекомендую). Чем подходит: в требованиях есть выгрузка отчётов в Excel (FR-14) и
-разбор загруженных файлов (FR-9) — в Python для этого больше готовых библиотек. Цена: интерфейс и сервер
-на разных языках.
+разбор загруженных файлов (FR-9) — в Python для этого больше готовых библиотек. Цена: под большой нагрузкой
+медленнее Go.
 
 B. **TypeScript и Fastify.** Чем подходит: один язык для интерфейса и сервера, общие описания данных. Цена:
 для отчётов и разбора файлов готовых библиотек меньше.
 
-C. **Свой вариант** — напишите, что взять. Доступно: серверная часть — Python и FastAPI · TypeScript и
-Fastify; интерфейс — React и Vite · Next.js (нужен, когда есть страницы, доступные без авторизации,
+C. **Go.** Чем подходит: быстрый запуск, мало памяти, много одновременных соединений. Цена: такой нагрузки в
+требованиях нет (NFR-2 — до 200 пользователей), а кода для отчётов придётся писать больше.
+
+D. **Свой вариант** — напишите, что взять. Доступно: серверная часть — Python и FastAPI · TypeScript и
+Fastify · Go; интерфейс — React и Vite · Next.js (нужен, когда есть страницы, доступные без авторизации,
 которые должны находиться в поиске: каталог, статьи, главная страница продукта); база данных — только
 PostgreSQL.
 
 Ответьте буквой или своим вариантом.
 ```
 
+- **Only the reasons and the prices are written anew.** The rest — the
+  headings, «Чем подходит», «Цена», the whole last option, the closing line —
+  is copied as it stands: the owner settled these words, and a retelling
+  loses a part of the list or turns it into the plugin's inner terms.
 - **The order of the options is the table's, and «Свой вариант» is last.**
+  The recommended one stays in its place too, third if it is Go: the mark
+  shows it, and a letter means the same stack in every question about the
+  server part of a new project.
   Each option says what it does for *this* system: the requirement in
   plain words with its id, then the price. The reader is not a developer,
   so a reason is told by how the system is used: «доступных страниц без
@@ -128,14 +150,15 @@ PostgreSQL.
     вариантов: подойдёт любой.» An advice with nothing behind it reads as
     a fact from the requirements.
   - They point both ways: no mark either, and the same place says what
-    speaks for which — «Требования указывают в обе стороны: <что> (FR-…) —
-    за Python, <что> (NFR-…) — за TypeScript.»
+    speaks for which, naming only the options that have a sign —
+    «Требования указывают в обе стороны: <что> (FR-…) — за Python, <что>
+    (NFR-…) — за Go.» With signs for all three: «в разные стороны».
 - **What is settled stands above the options**, in the same form; a part
   the system does not have (no storage, no interface) is left out, here
   and in the «Доступно» list of the last option. It is
   changed through the last option, so «A, но интерфейс на Next.js» is a
   full answer.
-- **No interface, nothing about two languages.** A reason or a price that
+- **No interface, nothing about two languages.** A reason that
   compares the interface's language with the server's is false for a system
   no person looks at: take the cell's *no interface* text instead, as it is
   written, and a cell without one holds for both. Where that text says there
@@ -168,6 +191,14 @@ server part or the interface. Then the work goes on as with any stack. An
 existing project on its own stack gets no warning: nobody is choosing
 there.
 
+**Go with other libraries is outside the list too** — «Go и Gin», GORM in
+place of sqlc: the plugin's rules for Go are its skeleton, and the skeleton
+is one set of libraries. The same line, with the set named («Серверная часть
+— Go и Gin, как вы сказали. …»), and the skeleton is not laid for it
+(`repo-scaffold` → `references/stack-files.md` → Go). Plain «Go» is the
+option of the list. A library the skeleton has no counterpart for, a mail
+client say, changes nothing.
+
 **The database is warned about once, by the schema stage**, which meets it
 first: `db-schema-design` says the same line opening «База данных — <СУБД>:
 …» and writes into the first line of «Решения по базе»: «СУБД: <СУБД>
@@ -182,6 +213,11 @@ major from its documentation or the registry, not from memory (the LTS
 line for Node) — `repo-scaffold` installs exactly the majors §1 Стек
 names. The linter is the one in the table, at the major its sketch in
 `machine-checkable-boundaries.md` is written against.
+
+**Go is the skeleton's set.** The option says only «Go», so §1 Стек names the
+libraries from the top of `repo-scaffold` → `references/stack-go.md`, at the
+versions of its last section, and the writer's packet points there: a set of
+the writer's own would part the document from the code the scaffold lays.
 
 Write the chosen stack into §1 Стек (technology + major version + why
 it fits this app). Record the pick as the «Стек» row of §1 «Ключевые

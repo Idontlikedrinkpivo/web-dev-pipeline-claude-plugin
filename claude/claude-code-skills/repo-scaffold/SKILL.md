@@ -110,8 +110,8 @@ when business code is written, not now.
 
 ## 2. Manifest and tooling
 
-Read `references/stack-files.md` for the chosen stack only (Go has a ready skeleton: a script lays the files, and
-`references/stack-go.md` leads through sections 1–6). Install the
+Read `references/stack-files.md` for the chosen stack only (Go with the skeleton's libraries is ready: a script lays the files, and
+`references/stack-go.md` leads through sections 1–6; another Go set — the stack file). Install the
 minimum: language toolchain, HTTP framework, DB driver, test runner,
 boundary linter named in §6, the dead-code detector (`knip` /
 `vulture`), and the quality gates — the code linter with its thresholds,

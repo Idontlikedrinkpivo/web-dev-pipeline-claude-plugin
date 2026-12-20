@@ -9,6 +9,9 @@ When a check fails · Version-sensitive points.
 
 ## Lay the skeleton
 
+This is for the set above. Foundation §1 names another router, ORM or migration tool? Do not run the script:
+`references/stack-files.md` → Go says what can be taken.
+
 `assets/go/` is a working service with the service endpoints, checked as a whole: copy it, do not retype it.
 
 ```bash

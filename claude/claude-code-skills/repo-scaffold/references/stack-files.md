@@ -142,7 +142,7 @@ django, pydantic, httpx (match the architecture's forbidden list).
 
 The skeleton is ready: `scripts/go_scaffold.py` lays it, and `references/stack-go.md` says what to fit to the project,
 how an area is added and which checks run. Read it instead of writing the files. Another Go set in foundation §1
-(a different router or an ORM) has no skeleton here: take what does not depend on it — `cmd/`, `internal/config`, `internal/testdb`,
+(a different router or an ORM) has no skeleton here: do not run the script, take what does not depend on it — `cmd/`, `internal/config`, `internal/testdb`,
 the linters — and say so in Closing.
 
 Forbidden in `domain/` / `application/`: chi, pgx, `net/http`, the generated `api` and `db`.

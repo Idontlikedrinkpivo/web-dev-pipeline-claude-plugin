@@ -48,7 +48,8 @@ skill above does — so the review looks at what the linter cannot. How the pack
 ## Go
 
 There is no Go skill: measured with and without one, the code came out the same, because the linters and the project's
-own skeleton hold what the skill would say. What a unit does lack is the project's agreements, so `STACK SKILLS` gets:
+own skeleton hold what the skill would say. That is true of a project on the skeleton's set (chi, pgx, sqlc, tern); Go
+with other libraries gets `none`, like any stack the table does not name. What a unit does lack is the project's agreements, so `STACK SKILLS` gets:
 
 - `repo-scaffold/references/stack-go.md` — always, the path alone: it is read whole;
 - `db-schema-design/references/migration-safety.md` — the unit writes a migration of a table that already exists: a
