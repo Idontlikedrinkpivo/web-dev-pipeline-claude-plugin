@@ -3,6 +3,7 @@ name: react
 description: >-
   Internal: React rules (derived state, effects only for outside systems, data hooks); read by work's executors before
   React code.
+disable-model-invocation: true
 ---
 
 # React

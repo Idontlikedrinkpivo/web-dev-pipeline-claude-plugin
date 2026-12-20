@@ -3,6 +3,7 @@ name: typescript
 description: >-
   Internal: TypeScript rules (typed errors, exhaustive switch, no any); read by work's executors and reviewers before
   .ts/.tsx code.
+disable-model-invocation: true
 ---
 
 # TypeScript

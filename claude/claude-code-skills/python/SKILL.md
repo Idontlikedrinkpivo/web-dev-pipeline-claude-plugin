@@ -3,6 +3,7 @@ name: python
 description: >-
   Internal: Python rules (strict typing, domain exceptions, exhaustive match); read by work's executors before Python
   code.
+disable-model-invocation: true
 ---
 
 # Python

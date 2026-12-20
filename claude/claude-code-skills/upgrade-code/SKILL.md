@@ -34,7 +34,9 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
    `chore/plugin-<installed version>`. Before the first change, run the project's own checks — the `lint`,
    `typecheck` and `test` commands its manifests name — and keep the result. Then per change:
    - Do what the `fix` says, with the skill it names, and only that: configuration and tooling, never the app's
-     behaviour.
+     behaviour. A language or library skill it names (`fastapi`, `vitest`, …) is a file: read
+     `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md` and the `references/` file beside it the `fix` points to; do not call the
+     `Skill` tool for it — these skills are not in its list.
    - Run the same checks again. A check that was red before stays as it was and goes into the report; a check this
      change turned red is the change's defect — fix it within the change, or undo the change and tell the user.
    - `project_format.py check . <id>` must print `done`.

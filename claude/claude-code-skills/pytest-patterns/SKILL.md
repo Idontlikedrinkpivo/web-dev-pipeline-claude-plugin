@@ -3,6 +3,7 @@ name: pytest-patterns
 description: >-
   Internal: pytest rules for FastAPI backends (layers, real PostgreSQL, fixtures); read by work's executors before
   Python tests.
+disable-model-invocation: true
 compatibility: 'Python, pytest, pytest-asyncio, httpx, factory_boy; versions come from the project lockfile'
 ---
 

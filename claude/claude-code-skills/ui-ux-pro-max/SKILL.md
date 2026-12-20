@@ -21,7 +21,8 @@ original licence; `VENDORED.md` lists every change against the original.
 The Google Fonts links in `data/typography.csv` serve to preview and pick a font; the project's code ships the
 files itself (`frontend`), since a closed network cannot reach them.
 
-Rules for front-end code are not here: `react` and `frontend` own them,
+Rules for front-end code are not here: `react` (the file
+`react/SKILL.md` beside this skill's folder) and `frontend` own them,
 `web-design-guidelines` the UI-code rules. The stack notes (`--stack`,
 `--domain react`) are a secondary index — search them only for a detail
 those skills lack.

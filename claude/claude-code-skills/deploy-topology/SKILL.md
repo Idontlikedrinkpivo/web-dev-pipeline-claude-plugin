@@ -132,7 +132,10 @@ Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versi
 One image per container, the same image in all three environments.
 Read `references/images.md` first: it holds the backend image, the SPA
 image on `nginx-unprivileged` with the config copied from `assets/nginx/`,
-and what each takes from the environment. Match it; do not add labels or
+and what each takes from the environment. A stack skill it names
+(`fastapi`, `typescript-fastify`) is a folder of files,
+`${CLAUDE_SKILL_DIR}/../<name>/`: read them there, do not call the `Skill`
+tool for it. Match `images.md`; do not add labels or
 ports it does not have. No dev-only tooling baked in, no `--reload`/hot-reload flag in `CMD` (that belongs to a local
 non-Docker dev loop, not the container). The process reads its worker/
 concurrency count from the environment (1 by default) rather than a

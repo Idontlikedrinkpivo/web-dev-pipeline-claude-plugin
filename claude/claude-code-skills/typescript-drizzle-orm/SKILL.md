@@ -3,6 +3,7 @@ name: typescript-drizzle-orm
 description: >-
   Internal: Drizzle ORM rules (repositories, transactions, keyset pages, migrations); read by work's executors before
   Drizzle code.
+disable-model-invocation: true
 ---
 
 # Drizzle ORM

@@ -3,6 +3,7 @@ name: fastapi-sqlalchemy
 description: >-
   Internal: SQLAlchemy async and Alembic under FastAPI (repositories, sessions, migrations); read by work's executors
   before such code.
+disable-model-invocation: true
 ---
 
 # FastAPI + SQLAlchemy async

@@ -3,6 +3,7 @@ name: fastapi
 description: >-
   Internal: FastAPI rules (routes from openapi.yaml, Depends, problem+json, login, settings); read by work's executors
   before FastAPI code.
+disable-model-invocation: true
 ---
 
 # FastAPI

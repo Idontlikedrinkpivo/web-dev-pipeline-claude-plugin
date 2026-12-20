@@ -10,6 +10,12 @@ two-phase one (`executor-catalog` → Dispatch contract → Paths, not pasted do
 `references/version-checks.md` is never listed: Step 2b turns it into the answers in `CURRENT LIB DOCS`
 (`context7.md`).
 
+The language and library skills (the rows of «Sections by subject») are files: do not call the `Skill` tool for them,
+read the `SKILL.md` in the folder of that name beside this skill's own. They are kept out of the session's skill list,
+since every project would carry their descriptions and only the executor of their stack needs them, so the tool refuses
+them and adds not to work around the refusal — meant for commands only the user may start, not for these rules. A packet
+names each by its real path from the disk's root, never by a placeholder the agent has to fill in.
+
 | The unit's files | Stack skills |
 |---|---|
 | any `.ts` / `.tsx` | `typescript` |
@@ -34,8 +40,8 @@ A unit that touches several kinds gets every skill that applies. A stack the tab
 pack: `none — no stack skill for <stack>`. The worker repeats it in its report, so that a reader of the run knows this
 code was written and reviewed without the plugin's rules for its stack.
 
-The reviewer of the unit (`code-review-unit`) receives the «The reviewer checks» section of each of these skills
-that has one — every language and library skill above does — so the review looks at what the linter cannot.
+The reviewer of the unit reads «The reviewer checks» of each of these skills that has one — every language and library
+skill above does — so the review looks at what the linter cannot. How the packet names them: `code-review-unit` → Inputs.
 
 ## Sections by subject
 
@@ -62,5 +68,5 @@ named; a by-subject section is named when the unit's `Файлы`, «Цель» 
 doubt, the whole file — a path with no sections named is read whole. A `references/…` path is read whole. The
 reason: the full set is about 500 lines of dense rules per unit for a hundred lines of code, and the rules in the
 middle were the ones the worker lost; Essentials keeps the costly ones in front, the named sections keep the rest
-that this unit needs. The reviewer's input (`code-review-unit`) is unchanged: the whole «The reviewer checks» of
-each picked skill.
+that this unit needs. The reviewer reads the whole «The reviewer checks» of each picked
+skill, whatever sections the worker was given.

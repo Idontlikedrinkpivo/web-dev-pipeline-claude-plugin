@@ -3,6 +3,7 @@ name: typescript-fastify
 description: >-
   Internal: Fastify rules (routes from openapi.yaml, problem+json errors, contract test); read by work's executors
   before Fastify code.
+disable-model-invocation: true
 ---
 
 # Fastify

@@ -39,12 +39,14 @@ EVIDENCE STRATEGY THE UNIT WAS GIVEN
   <test-first | characterization-first | smoke | none>
 
 STACK REVIEW RULES
-  <the «The reviewer checks» items of every stack skill `work` picked for
-   this unit's files (`work/references/stack-skills.md`) — `typescript`,
-   `react`, `python` and the library skills — pasted, each under its
-   skill's name; or: none — no picked skill has review checks>
-  These are the rules a linter cannot see. Check the diff against each one
-  that its code touches; skip the ones it does not.
+  <one line per stack skill `work` picked for this unit's files
+   that «Sections by subject» of `work/references/stack-skills.md` lists
+   (so not `frontend` or `web-design-guidelines`: they have no section to
+   read): the absolute path of its SKILL.md — the path alone, no summary of the rules; or: none — no picked skill has
+   review checks>
+  Before judging, read the section «The reviewer checks» of each file, whole.
+  These are the rules a linter cannot see. Which of them the diff touches is
+  yours to decide, not the caller's: check it against each of those.
 
 WORKER REPORT
   <the worker's short report pasted, and its DETAILS file path — read the file; one that opens with «Исполнитель файла
@@ -185,8 +187,8 @@ TEST SCENARIOS THE UNIT WAS GIVEN
 
 plus that unit's design excerpts, «Подход», «Проверка», and evidence
 strategy. THE DIFF is the single `git show` file, sectioned by U-id. The
-rest of the packet is shared; STACK REVIEW RULES carries the union of the
-batch's skills, once each. The report carries one `VERDICT U<n> …` line
+rest of the packet is shared; STACK REVIEW RULES names the union of the
+batch's skills, each path once. The report carries one `VERDICT U<n> …` line
 per U-id; every FINDINGS and SIGNAL line names its U-id.
 
 ## The report

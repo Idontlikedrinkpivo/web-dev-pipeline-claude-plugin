@@ -119,6 +119,13 @@ against `documentation/api/openapi.yaml`, and the coverage threshold in the
 test tool's config (`references/quality-gates.md`) — for every part of the
 repository, the frontend included.
 
+Both files, and this one, take code and rule sets from the language and
+library skills (`typescript`, `react`, `vitest`, `fastapi`, …). A name or
+a path `<skill>/references/…` there is a file under
+`${CLAUDE_SKILL_DIR}/..`: read it, do not call the `Skill` tool for it —
+these skills are not in its list. A config written from memory instead
+lacks the rules the later stages count on.
+
 Pin versions in the lockfile. Install the majors §1 Стек names; a
 lockfile that resolves a different major is a stop, not a silent
 upgrade, because the lint rules target those majors. Do not add

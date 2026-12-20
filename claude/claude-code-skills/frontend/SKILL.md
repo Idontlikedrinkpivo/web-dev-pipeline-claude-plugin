@@ -110,7 +110,8 @@ says the row is missing.
    schema, a format rule the server also checks, and which actions the user may take come from the contract and the
    response, never retyped (`react` → «A form is one library (React Hook Form) and one schema», «What the user may do
    comes from the response»).
-6. **Shape the code to stay changeable** by the `react` skill: server data through the one data layer, a page as a data
+6. **Shape the code to stay changeable** by the `react` skill (the file `react/SKILL.md` in
+   the folder beside this skill's; the `Skill` tool does not open it): server data through the one data layer, a page as a data
    hook plus its view, shared Loading / Error / Empty, no second copy of a component. The quality gates hold it
    (`repo-scaffold/references/quality-gates.md`).
 7. **Focus** follows the frame and `ux-patterns` (dialog focus, error summary). **Sizes** go main first: the first size of the frames

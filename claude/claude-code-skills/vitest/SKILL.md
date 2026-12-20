@@ -3,6 +3,7 @@ name: vitest
 description: >-
   Internal: Vitest rules (tests per layer, fakes over vi.mock, MSW); read by work's executors before *.test.ts(x) and
   vitest.config.
+disable-model-invocation: true
 ---
 
 # Vitest

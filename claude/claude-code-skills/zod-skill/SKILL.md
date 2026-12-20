@@ -3,6 +3,7 @@ name: zod-skill
 description: >-
   Internal: Zod at the boundary (parse untrusted input once, no zod in the domain); read by work's executors before
   zod code.
+disable-model-invocation: true
 license: MIT
 compatibility: "TypeScript projects using zod"
 metadata:

@@ -289,7 +289,7 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
       Never paste it: pasted text stays in your context for the rest of the
       run and brings on the compaction Step 1 exists to survive.
    2. Invoke `code-review-unit` with the unit spec, that diff path, the cited
-      design excerpts, the stack skills' review sections, the worker report, the findings already recorded
+      design excerpts, the paths of the unit's stack skills, the worker report, the findings already recorded
       this run, and from round 2 the unit's `U<n>-returned.md`. It sizes its own roster from the grade (0 needs no dispatch,
       Low waits for the batch of Step 3, an `impl-ui` unit gets its own pass
       at any grade) and returns findings plus one verdict.
