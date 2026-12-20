@@ -73,7 +73,7 @@ closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nes
         written down); `--nothing-asked` for a stage that asked the user nothing, `--no-transcript` when sessions.py
         found no transcript — each said in the message. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
         leftovers.py: anything left refuses, unless `--keep=<why>` names why it stays. A screen-spec stage closed
-        with no check at all (ai-initiatives 2.3.0) is what this refuses (pipeline → references/handover-check.md).
+        with no check at all is what this refuses (pipeline → references/handover-check.md).
 
 Stage keys, in chain order (pipeline → SKILL.md, the chain table): brd srs db api arch scaffold stands ci design specs
 cases check plan work ui audit deploy ops close. An iteration opened before the stands had a stage of their own keeps its

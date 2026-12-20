@@ -5,7 +5,7 @@ Read when the user says another person goes on — «отдать дизайн
 who picks work up from the iteration's branch.
 
 Who takes which stage is decided between the people, case by case, not by
-the plugin (the user's decision, 2026-11-05): one person finishes a stage,
+the plugin (the plugin owner's decision): one person finishes a stage,
 committed and pushed; another pulls, writes «продолжи» and picks a stage from
 the list of the remaining ones. So the plugin never asks «which stages go to
 whom», writes no per-person hand-off text, and never records or guesses who
@@ -31,8 +31,8 @@ commits never collide, and `git pull --rebase` before every push (the plugin's
 `scripts/push_branch.py` does it) is all the coordination the branch needs. `main` gets the iteration once, at the end.
 
 A push goes only through `scripts/push_branch.py`; by hand only when the script says the command to run, and then the
-proof is git's ref-update line (`<old>..<new> <branch> -> <branch>`) — «Everything up-to-date» proves nothing, as the
-2.2.1 run showed: the session said the commit was on the server, and it was not.
+proof is git's ref-update line (`<old>..<new> <branch> -> <branch>`) — «Everything up-to-date» proves nothing:
+a session once took it for success and said the commit was on the server; it was not.
 
 ## What a stage needs on the branch
 

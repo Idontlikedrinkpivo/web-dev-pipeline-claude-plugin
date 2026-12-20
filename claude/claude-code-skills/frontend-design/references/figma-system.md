@@ -3,7 +3,7 @@
 The home of how a file the pipeline draws is built inside: variables, styles, components, the Tokens page and the
 file's hygiene. `figma-opus` and `figma-sonnet` follow it in modes draw, edit, restyle and system; `ui-design`
 checks it after every drawing run with `ui-design/scripts/figma_audit.py`; `frontend` and `plan`'s theme unit read
-the result. The model is a designer's own rework of a pipeline file (Process-studio, 2026-12): two variable
+the result. The model is a designer's own rework of a pipeline file: two variable
 collections, Tailwind-named styles, component sets whose properties are the code's props, every state drawn,
 every value bound. A linked library replaces sections 1–4: its variables, styles and components are used as they
 are (`figma-packet.md` → «A linked library wins»), and only section 6 applies to the frames.

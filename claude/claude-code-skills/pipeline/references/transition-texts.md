@@ -7,7 +7,7 @@ name they were not told, or a paragraph to read before the choice. The
 person may be a junior analyst who sees the process for the first time:
 the question and its options alone must say what happens next.
 
-These texts were settled with the plugin's owner line by line (2026-12-10).
+These texts were settled with the plugin's owner line by line.
 Use a text as it stands; fill only the facts in `<…>` and the counts.
 
 ## The shape

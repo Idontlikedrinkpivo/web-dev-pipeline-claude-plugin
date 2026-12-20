@@ -105,7 +105,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
 5. **Dispatch one writer for the sitting.** No progress file: one
    writer settles every document at once and they move through its
    steps together, so a row per document showed four rows in lockstep
-   and a percent that matched nothing on the page (live run 2026-10-31).
+   and a percent that matched nothing on the page.
    Read `executor-catalog` and
    `executor-catalog/references/design-complexity.md`. Grade each picked
    document by its mode's rules there, and dispatch the highest grade

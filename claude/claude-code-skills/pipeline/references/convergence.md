@@ -84,7 +84,7 @@ Stop the cycle and ask — what is open, what was tried, the options «ещё
    differently each time shows no stable progress for a test to measure.
    After the third round, ask the user with what each round changed and
    what still fails («ещё круг», «принять как есть», «остановиться») — the
-   owner had to cap those loops himself (ai-initiatives 2.2.0).
+   owner had to cap those loops himself.
 
 Each round is one line in the stage's progress file or report («Круг 3:
 закрыто 2, осталось 1, новых 0»), so the user sees convergence without

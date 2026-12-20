@@ -94,8 +94,8 @@ latitude and a second review pass, and hides which units actually need care.
 - **A migration is never Low** once rows exist, even a one-column one.
 - **A rule with numbers is never Low**: a calculation, a rounding, a percentage, a threshold, a date or period
   boundary, a format the SRS fixes. Precise docs do not make it a transcription — the edge values are where it goes
-  wrong, and only a test at each edge proves them. In Дашборд руководителя 1.2.0 a report's rounding graded Low came
-  back from review with P1 in two units, while every Mid and High unit passed (2026-11-09).
+  wrong, and only a test at each edge proves them. In one iteration a report's rounding graded Low came
+  back from review with P1 in two units, while every Mid and High unit passed.
 - **First of its kind** is at least Mid even when the docs are precise, because
   there is no local pattern to check against — unless the mechanical gate
   (rule 3) graded it 0. This is the one rule for both: `plan`'s quality

@@ -7,7 +7,7 @@ readiness, so that a stage is never offered ahead of its inputs, offered
 twice, or offered while another session runs it. The design branch once
 closed its mockups while the schema was still being written in the other
 session and offered the API — a stage out of order and a second copy of the
-backend branch (live run 2026-11-05).
+backend branch.
 
 ## Read the state
 
@@ -28,7 +28,7 @@ A document on disk is not a done stage: the close commit is
 register has screens and every one is «готово к разработке» (or dropped
 in a redesign); a register holding only the Figma link means nothing is
 drawn, and the mockups are offered — once they fell out of the offer after
-the SRS that way, and the user saw only the schema (live run 2026-11-19). A
+the SRS that way, and the user saw only the schema. A
 nested session opened ahead and waiting for «начинай» is still offered,
 with its title, so the answer starts that session rather than a new one. The script does not know every stage
 the product has: drop a stage the project skips — no storage, no schema; no
@@ -37,7 +37,7 @@ screens it knows what the project recorded: the SRS's browsers row «Не
 применимо — нет веб-интерфейса» takes the design branch out, and browsers named there keep it; with no trace
 either way the line of the mockups says to look into the SRS, so look there
 before offering them — once a system whose SRS said it had no screens was
-asked «архитектуру или макеты?» (eval run 2026-12-19).
+asked «архитектуру или макеты?».
 
 The stands and CI are in the block too. The stands wait for the skeleton, CI for the stands, and the documents check for
 both, so that the first unit of code has somewhere to run and something that checks it. The user refused the stands →

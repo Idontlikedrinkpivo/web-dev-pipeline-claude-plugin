@@ -57,7 +57,7 @@ The «CI» row is written when the workflow was made or changed in this iteratio
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
 question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on
 another machine this row is the only trace of the kit: `scripts/close_iteration.py` step 0 wants
-`release/<version>/` with its tar, or this row filled (ai-initiatives 2.3.0–2.3.3 closed with no kit and nothing said). A kit the
+`release/<version>/` with its tar, or this row filled (several versions in a row closed with no kit and nothing said). A kit the
 scanner stopped (a CRITICAL or a secret in its `scan/summary.txt`) is not a kit yet, however the row is filled: a CRITICAL passes with
 «принятый риск — …» in the row, a secret never does — rebuild, or «не собирался — …».
 

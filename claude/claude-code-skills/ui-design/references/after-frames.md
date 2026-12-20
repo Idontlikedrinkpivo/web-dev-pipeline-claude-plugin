@@ -9,7 +9,7 @@ they change the look, not what the screens do.
 changed, and such a change is rarely only a picture: a new field, a split
 list, another step reach the SRS and, through it, the database and the
 API. Asked now, it costs an edit of the SRS and a redraw. Asked after the
-schema and the API are written, it reopens them — in ai-initiatives 2.3.0
+schema and the API are written, it reopens them — in one iteration
 the customer's edits to the mockups changed the SRS, the schema and the
 API after those stages had closed. So the look is a question, not the
 closing line it used to be, and it comes before anything is built on the

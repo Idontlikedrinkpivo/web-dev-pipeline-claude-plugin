@@ -1,6 +1,6 @@
 # The parent session — an iteration run through nested sessions
 
-How the pipeline always runs in Claude Desktop — the user's choice, not a default to opt out of: the session the user
+How the pipeline always runs in Claude Desktop — the plugin owner's decision, not a default to opt out of: the session the user
 opens in a pipeline project is the **parent**; each stage runs in a **nested session** (a «подсессия») with a fresh context. A stage never inherits the context of the
 stages before it, the parent's own context stays small, and a long stage's session is compacted by the host — in `work`
 between units (`references/context.md` → Compaction).
@@ -66,8 +66,8 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   the script writes it: `plan` (the rows), `set` (an id), `mark` (a state), `parent`, `show`,
   `whoami`, `fix` (a check's findings go back to the plan and the run), `add` (a «правки» row for a closed stage).
   One row per stage, and no parts: a stage over the context limit goes on in its own session, compacted by the host
-  (`references/context.md` → Compaction). Pre-opened parts mostly stayed unused (Дашборд руководителя 1.1.0), and a part opened on the way
-  needed the user's click each time, which broke an autonomous run (the user, 2026-11-02). No session for fixes
+  (`references/context.md` → Compaction). Pre-opened parts mostly stayed unused, and a part opened on the way
+  needed the user's click each time, which broke an autonomous run. No session for fixes
   either: what a check sends back goes to the sessions that already hold the plan and the code (below).
 - **The iteration's sessions, all at once.** In the turn the user starts or continues the iteration («продолжим»,
   «продолжай», a new parent on a fresh clone):
@@ -75,7 +75,7 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      goes on: the row «идёт» is where the user works, the next «ждёт» is the next stage; **every** row «не открыта»
      the script names is opened in step 4, in this same turn, with no new question — the user agreed to the list
      when it was made, and the answer to «что дальше» (`continue` asks it) only picks which session gets
-     «начинай». Opening that one alone left the rest for a later turn and a card each (Дашборд руководителя 1.1.0).
+     «начинай». Opening that one alone left the rest for a later turn and a card each.
      A part the script lists apart («откроются только при передаче работы») stays unopened. No list (a new
      iteration, a fresh clone, another person's machine — the ids of other machines reach nobody) → step 2. On a clone
      the script restores what git proves: a document stage by its stamp, the check, the plan, the UI tests and the
@@ -87,7 +87,7 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   2. Build the stages **still to run**: from the chain (`SKILL.md` → the chain table, `references/branch-order.md`),
      what the project has (screens or not, a database, an HTTP API, containers, CI already there — stands and CI
      that are there stay out of the list unless the change touches them, but containers already there do not drop «релиз»: it stays in the list as «релиз — комплект поставки, по вопросу», and its session
-     asks first, `deploy-topology` → A repeat release; ai-initiatives 2.3.0 went from the audit to the close with no
+     asks first, `deploy-topology` → A repeat release; an iteration once went from the audit to the close with no
      kit and no question) and, for an
      iteration already under way, `scripts/where_am_i.py` — its open points name the first stage left; stages before
      it are done. `plan` itself opens nothing for a document stage whose documents all carry this version's stamp.
@@ -102,20 +102,18 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      lowered to `context_limit` yet, the same message ends with the window question (`references/context.md` →
      Compaction → The window), and a yes is written before step 4, so the sessions open with it. Nothing is opened
      before the answer. Then `plan` with the chosen stages; a stage left out starts only when the user asks for it — say so again when the
-     chain reaches its place, once (a scaffold waited 19 hours for a message nobody knew was needed, Project manager
-     assistant 0.1.0). When a left-out stage
+     chain reaches its place, once (a scaffold waited 19 hours for a message nobody knew was needed). When a left-out stage
      is a gate a chosen one needs (the chain table), say so in one line and ask once more.
   4. On the answer — a user turn — open each row «не открыта», in the list's order: locally, in this folder, a fresh
      context, no worktree, `wake_when_done: false`, titled as the row, with the waiting prompt below; record each id
      at once (`set <row> <id>`) and the parent's own (`parent <id>`). Not `true`: it wakes the opener at the end of
-     every turn of that session — a closed stage's session spent its turns retelling the next one's work (live run
-     2026-10-31). The reports below come by `SendMessage`; a note that a nested session's turn ended, when one comes
+     every turn of that session — a closed stage's session spent its turns retelling the next one's work. The reports below come by `SendMessage`; a note that a nested session's turn ended, when one comes
      anyway, gets no reply, and the user is not told of it either (below, What the parent says).
      **The parent's own model and effort** (`mcp__ccd_session_mgmt__get_session` with `self` gives both): pass the
      model to the session tool, and right after opening set the effort the same
      (`mcp__ccd_session_mgmt__set_session_effort` — the parent's own level asks the user nothing) when the new
-     session reports another. The user picks them once, on the parent; left to the defaults, the live run's stages
-     ran on two models chosen by nobody (2026-10-31). The same for every session opened later — a job outside the chain.
+     session reports another. The user picks them once, on the parent; left to the defaults, one run's stages
+     ran on two models chosen by nobody. The same for every session opened later — a job outside the chain.
   5. Send the stage to start «начинай» (`mark <row> идёт`) — on a continued iteration, with «продолжи с <item>» from
      `resume.md` — and tell the user in one line where to work: «Работаем в «<title>» — она в боковом списке».
   If the host refuses or limits the number of sessions, open what it allows in the list's order and the rest later,
@@ -151,7 +149,7 @@ One line each from a nested session (`SendMessage` to the parent):
   <stage> после <stage>» — mark closed, start nothing for that branch: the row waits for the stage it names
   (`references/next-stage.md`); «· остановиться» — say where the iteration stands and start nothing;
 - «<stage> ПЕРЕДАН · …» — only from a session on a plugin before 1.2.293: never clear it (in `auto` the classifier
-  refused the clear, 2026-11-17); send it «продолжай здесь с <item>: контекст сжимает приложение, не останавливайся»
+  refused the clear); send it «продолжай здесь с <item>: контекст сжимает приложение, не останавливайся»
   and `mark … идёт` (`references/context.md` → Compaction). The parent and its nested sessions stay in one
   permission mode: a session in another mode holds cross-session messages for the user's approval and the chain
   silently stalls, so the parent never changes one session's mode alone;
@@ -192,7 +190,7 @@ The user reads the parent between other things. Silence means the work goes on; 
 
 **It writes when something happened**, one message per event: a stage closed or started, a question that needs the user,
 a stop or a failure, an answer to what the user asked. A nested session that ended a turn with no report is not an
-event: no «ждут ревью», no «от вас ничего не нужно» (24 such messages in Дашборд руководителя 1.3.0). A question is
+event: no «ждут ревью», no «от вас ничего не нужно» (one iteration had 24 such messages). A question is
 asked once; while it is open, the next message that has news ends with one line reminding of it — it was once repeated
 seven times in 25 minutes.
 
@@ -208,7 +206,7 @@ from a decision the user made. It names its source and tells the user in one lin
 
 - what the user of the product sees or can do, texts included;
 - limits and numbers; access, protection, keeping data; the version's scope; a risk to accept;
-- technical details no document settles, invisible in the product included — the user's choice (2026-12-19). When the
+- technical details no document settles, invisible in the product included — the plugin owner's decision. When the
   user says otherwise («техническое решай сама»), record their words: `subsessions.py … technical self "<слова>"`; it
   holds to the iteration's end or until they take it back (`technical ask`), and covers this line only — the two above
   are always asked. `show` and `whoami` print it, so it outlives a compaction.
@@ -285,7 +283,7 @@ session not to repeat it; what it asked in its own window, the parent does not r
 
 **Titles** come from `subsessions.py` — «<version> · <place in the chain, two digits> <word>», «1.0.0 · 02 SRS»,
 «1.0.0 · 03 схема БД». The sidebar sorts as the user set it — by name, by creation or by last activity; by name the
-words alone put «API» before «SRS» and «архитектура» before «схема БД» (the user, 2026-11-04), so the number keeps the
+words alone put «API» before «SRS» and «архитектура» before «схема БД», so the number keeps the
 chain order by name and by creation; by activity the last active comes first, and the plugin does not change the
 user's sort. A title keeps the row's words; a topic may follow after a colon («1.0.0 · 02 SRS: письма через
 Postbox»), never before the number. The words, in order: бизнес-требования ·
@@ -359,7 +357,7 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   … closing` printed (it refuses without the check or with leftovers): «ЭТАП <stage> ЗАКРЫТ · дальше: <the stages that follow — those ready now, `references/next-stage.md`>» (two, for the branches after the SRS; «· ждёт: <stage> после <stage>» when none can start; «·
   остановиться» when the user stops) and ends with one line to the user: «Дальше — «<version> · <stage>» в
   боковом списке». It opens no session, offers no card for one (a card clicked later opened a second session of one
-  stage — live run 2026-10-31), and does not run the next stage here. «Стоп» written here after that stops nothing by itself —
+  stage), and does not run the next stage here. «Стоп» written here after that stops nothing by itself —
   the work is in another session: it sends the parent «СТОП · пользователь: «<слова>»» and tells the user where the work stops
   (the line is in the texts).
 - **What the next session must know is on disk before the close**: every decision made in this chat is in its
@@ -375,16 +373,15 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   with everything they remember, and close once more — the handover check over the new turns only.
 - **One tree, one index.** Its commits name their own paths (`SKILL.md` → Commit each document): `git add -- <paths>`,
   then `git commit -m "…" -- <paths>`, each path a separate word — a plain `git commit` took another session's
-  staged files twice in 2.3.0; the plugin's hook now refuses one while files this command did not add are staged.
+  staged files twice in one iteration; the plugin's hook now refuses one while files this command did not add are staged.
 - **A file for another session** goes to `documentation/plans/<version>/` — never to the session's notes or a
-  scratch folder, which the other session cannot read (2.3.0: a gaps list for the parent had to be copied over).
+  scratch folder, which the other session cannot read (a gaps list for the parent once had to be copied over).
 - **A question settled without the user** — another session's, answered from the documents — is told to the user in
   one plain sentence: what was decided, why, and that nothing is needed from them. Not «ответил на вопрос сессии
-  API» with ids and shas: the user did not know what that meant (2.3.0).
+  API» with ids and shas: the user did not know what that meant.
 - **The context never stops it.** It does not measure the context to hand over, pause or ask: the host compacts it
   — in `work` after the unit in flight is committed — and it picks up from `resume.md`, the progress file and git
   (`references/context.md` → Compaction). It writes what the chat settles to its file at once, so any moment is safe
   to compact. It runs in the parent's permission mode: a session in another mode holds cross-session messages for
   the user's approval, which silently stalls the chain.
-- In the sidebar every session of the iteration shows as one list under the parent (seen in Claude Desktop,
-  2026-10-31), in the user's sort: by name or by creation the titles' numbers make it read as the iteration's plan.
+- In the sidebar every session of the iteration shows as one list under the parent (seen in Claude Desktop, 2026-10-31), in the user's sort: by name or by creation the titles' numbers make it read as the iteration's plan.

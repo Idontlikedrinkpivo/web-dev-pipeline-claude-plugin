@@ -213,7 +213,7 @@ Effort buys thinking where a row decides, not where it types:
   remaining reviewers — `review-medium`, `review-full-plan`,
   `doc-review-medium`, `doc-review-hard`, `docs-consistency-checker`,
   `security-auditor`, `code-auditor`, and, since 2026-11-05, `review-hard`
-  and `plan-review-hard` (they were `xhigh`: on ai-initiatives 2.1.5–2.2.0
+  and `plan-review-hard` (they were `xhigh`: over two iterations
   they were ~25% of those roles' spend, $61–137 an iteration, and the one
   measurement, `review-full-plan` below, showed `xhigh` at 1.6× `medium`
   adding only P2 findings; no P1 evidence for `xhigh`. The first live

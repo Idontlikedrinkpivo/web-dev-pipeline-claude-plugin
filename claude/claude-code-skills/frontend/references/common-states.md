@@ -3,8 +3,8 @@
 Read by the `plan` writer when it writes the unit that builds the common states, by that unit's executor before its
 code, and by the reviewer of its diff. The states themselves — texts, frames, what stays on the screen — are the
 `общий обработчик` rows of the screen specs and the register's «Общие состояния»; this file is the list of situations
-that one handler meets. It exists because the handler is written once and every screen inherits its gaps: the unit
-that built it in Project manager assistant 0.1.0 came back from its first review with five blocking findings, none of
+that one handler meets. It exists because the handler is written once and every screen inherits its gaps: one unit
+that built it came back from its first review with five blocking findings, none of
 them a wrong text — each was a situation nobody had listed.
 
 Every row below becomes one test scenario of that unit, with the outcome the specs give it. A row that cannot happen

@@ -263,14 +263,14 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
    documents>`)? Then the change goes back to the executor as `CHANGED
    DECISIONS` before the review, not left for the review to find: two
    High units were judged against text committed 24 and 60 minutes after
-   their packets (ai-initiatives 2.3.0).
+   their packets.
 3. **Run the checks** — `lint`, `typecheck` (tests too) and the unit's tests plus the checks the plan's unit
    names in «Проверка» (the gates of `repo-scaffold/references/quality-gates.md`), each through
    `python3 "${CLAUDE_SKILL_DIR}/scripts/run_check.py" <name> -- <command>`. This run is authoritative; the worker's
    self-check is not. An e2e check runs only the unit's cases — `-g` with the TC ids or titles from its TESTS; a
    whole spec file only when the unit changed shared e2e support or a handler its other tests use; the full e2e
    suite once, at the end of a stream or the run. Never through `| tail`: run_check streams it to its log and
-   the progress page counts it — 54 tests of two files ran 42 minutes for a unit with 8 (ai-initiatives 2.3.0). Then check the proof, not just the green: every scenario
+   the progress page counts it — 54 tests of two files ran 42 minutes for a unit with 8. Then check the proof, not just the green: every scenario
    the plan listed exists as a test in the diff and asserts what the scenario
    names (a test named after a scenario that asserts nothing reports coverage
    that does not exist), and the details file's evidence matches what the diff
@@ -400,8 +400,7 @@ question when both are ahead (`pipeline` → `references/two-checks.md`). A run 
 the fixes touched. Read `pipeline` → "Asking before a transition" now and copy
 the question from `pipeline/references/transition-texts.md`: its lettered options tell the user what each answer
 costs and that the stage can be refused, and a question in your own words loses both. A closing line such as «merge,
-push and prod are the owner's steps» is no substitute: it ended a run with the audit not offered at all
-(ai-initiatives 2.2.0). The reviews inside the run stayed automatic; this handoff is a question.
+push and prod are the owner's steps» is no substitute: it ended a run with the audit not offered at all. The reviews inside the run stayed automatic; this handoff is a question.
 
 ## A change asked in chat outside a run
 

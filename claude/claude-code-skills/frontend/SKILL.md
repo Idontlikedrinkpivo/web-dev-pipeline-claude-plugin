@@ -186,8 +186,8 @@ Read the real commands from `package.json` (dev, build, lint, typecheck, test); 
    spacing, colour, missing element). At each size use the screen, not only look at it: scroll a wide table sideways
    and down with its fixed columns and header, fill the longest values the data allows and enough rows to scroll,
    open menus and dialogs near the edges, and screenshot the state after each. A still page hides what breaks on
-   scroll: in Дашборд руководителя 1.2.0 a table's fixed cells lost their background at 1366 once rows grew taller
-   (2026-11-09). The report's SCREEN CHECK names each size and what was done at it. If Figma or the running app is not reachable, say the comparison was not done.
+   scroll: a table's fixed cells once lost their background at 1366 when rows grew taller.
+   The report's SCREEN CHECK names each size and what was done at it. If Figma or the running app is not reachable, say the comparison was not done.
    Never report "matches the mockup" without that comparison: a reviewer cannot tell an unchecked screen from a checked
    one.
 4. Before hand-off, go through `ux-patterns` → «Проверка экрана перед сдачей» and review the diff with

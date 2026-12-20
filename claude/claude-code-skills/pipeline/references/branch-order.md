@@ -10,7 +10,7 @@ SRS, and so does the schema.
 
 The order matters for another reason. A person who sees the screens live
 often wants something changed, and that change reaches the SRS, the schema
-and the API. In ai-initiatives 2.3.0 the customer's edits to the mockups
+and the API. In one iteration the customer's edits to the mockups
 changed two SRS decisions when the schema and the API were already closed,
 and every one of those documents was reopened. So the order is the user's
 choice, asked once, with that price said in the options.

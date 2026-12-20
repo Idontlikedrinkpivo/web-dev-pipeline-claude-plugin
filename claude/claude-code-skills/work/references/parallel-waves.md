@@ -10,7 +10,7 @@ one commit — and most plans never need this file.
     pass `isolation: "worktree"` on each parallel `Agent` call, its packet's
     `WORKTREE yes` and every path in it, and in files it reads, relative, and its `START COMMIT` — the main tree's
     `git rev-parse HEAD` at the dispatch: the harness may cut the worktree from `main`, not from the iteration's
-    branch (one came 231 commits behind — Дашборд руководителя, 2026-12-17);
+    branch (one came 231 commits behind);
   - their focused tests share no runtime resource — or each gets its own. Files isolated in worktrees are not
     a database isolated: two streams on one compose database corrupt each other. A plan's `yes (своя БД)` /
     `yes (свой стенд)` means that is the only contention, so give it away — Streams below.

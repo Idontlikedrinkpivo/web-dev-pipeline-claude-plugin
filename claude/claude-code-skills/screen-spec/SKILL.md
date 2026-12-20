@@ -326,7 +326,7 @@ and writes the files itself; there is no `doc-typist` on this stage.
    written specs** (a review's, a check's, a changed decision's) run in
    parallel, two or three writers in this tree, when their files are
    disjoint and each needs no Figma read; each is committed by its own paths
-   (`git commit -m … -- <its files>`). 2.3.0 ran them so four times with no
+   (`git commit -m … -- <its files>`). One iteration ran them so four times with no
    conflict. A missing agent
    or a rejected alias is a stop per the catalog.
 6. **Inspect each file on disk** against the Quality gate below. Mechanical

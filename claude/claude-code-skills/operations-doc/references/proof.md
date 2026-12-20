@@ -44,8 +44,8 @@ at a closed port), look where the row sends the reader, and write into
 «Проверка»:
 
 - `на стенде` — every claim of the row was seen. A row that names two
-  codes needs both: one was measured, the other assumed, and the row was
-  wrong until after the stage closed (Дашборд руководителя 1.3.0);
+  codes needs both: once one was measured, the other assumed, and the row
+  stayed wrong until after the stage closed;
 - `не проверено: <почему>` — the symptom cannot be made here («нет
   заглушки почтового сервиса»). An honest mark tells the reader how far to
   trust the row; a missing one reads as proven.

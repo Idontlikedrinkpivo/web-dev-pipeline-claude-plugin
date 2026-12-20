@@ -171,7 +171,7 @@ leaves the document in the same commit. The gaps of the last version are re-read
 
 Any later edit of the document — the next version's, or one line corrected after the stage closed — ends the same way:
 what it touched is checked on the stand and the query test is run. A line corrected after the close, with no test
-after it, once stayed wrong for one code of the two it named (Дашборд руководителя 1.3.0).
+after it, once stayed wrong for one code of the two it named.
 
 ## Guardrails
 

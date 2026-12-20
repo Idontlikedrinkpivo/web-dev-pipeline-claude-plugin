@@ -22,7 +22,7 @@ agent finds its way without it. It pays when the stand is broken in a way
 the code does not show — a database migrated from other code, images built
 from other code, a port held by another stand — and when a run must not
 damage the owner's state (their reports, their screenshots, their stand).
-Measured on a real project, 2026-10-14: the doctor caught a stand that could
+Measured on a real project: the doctor caught a stand that could
 not start at all; a run without the skill overwrote the owner's test report.
 
 ## What it is

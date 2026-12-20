@@ -54,7 +54,7 @@ The session does not edit a contract document by hand (the business
 requirements and the map are not contracts): the writer keeps
 the template's shape and the ids that other documents cite.
 
-**One exception — a wording of the SRS** (the user's choice, 2026-11-20). A
+**One exception — a wording of the SRS** (the plugin owner's decision). A
 sentence that only reads better — a typo, a clearer word, a label's text —
 with no id added or removed and nothing changing that a test or another
 document checks (a number, a role, a status, a condition, an error): the
@@ -66,10 +66,10 @@ session edits it itself, with Edit, and before its commit:
    (`docs-site/scripts/rebuild.py . --wait`) and committed with the edit.
 
 Its report line reads «правка формулировки, без писателя». Anything more —
-a requirement, a criterion, a limit, a new id — goes to `srs-author`. In
-2.3.0 a session made seven such edits by hand to save the writer's ~100
+a requirement, a criterion, a limit, a new id — goes to `srs-author`.
+Once a session made seven such edits by hand to save the writer's ~100
 thousand tokens, unchecked: one did not land and was found after its
-commit, once the site was not rebuilt (ai-initiatives).
+commit, once the site was not rebuilt.
 
 ## The steps
 
@@ -199,7 +199,7 @@ decision made by nobody, and every stage reads only its own documents.
   **one per message**, per `references/question-format.md` — the example,
   the options, a recommendation — never as a numbered list with «принимаю
   всё»: one word answered eight decisions nobody read, and «только номера с
-  поправками» cannot be parsed (architecture, live run 2026-11-05). A stage
+  поправками» cannot be parsed. A stage
   with no writer does the same: settles what it can, asks the rest one at a
   time. A `Блокирует старт` row the stage cannot settle is a stop: ask the
   user, as the stage's other stops.
@@ -219,8 +219,7 @@ When the iteration runs in nested sessions (`references/parent-session.md`),
 a document is edited only in the session of its stage — the owner table
 above says whose it is. The session where the decision changed edits its
 own document; for any other document it does not dispatch that document's
-writer. The API session once ran `srs-author` on the SRS itself (live run
-2026-11-05): the SRS session holds that document's context (the grill, the
+writer. The API session once ran `srs-author` on the SRS itself: the SRS session holds that document's context (the grill, the
 decisions, the wording), two sessions editing one document collide, and
 only the parent sees the other branch the change may touch.
 
@@ -245,8 +244,8 @@ guesses why.
    it in a user turn — when the decision came by a message, it asks the user
    one line first: «Решение меняет <документ>, а его этап закрыт. Открыть
    сессию «<title>»? Напишите «да».» — and sends it «РЕШЕНИЕ ИЗМЕНЕНО» as
-   above. The parent never dispatches that document's writer itself: in
-   2.3.0 the SRS, schema and API were rewritten by a subagent the user never
+   above. The parent never dispatches that document's writer itself: once
+   the SRS, schema and API were rewritten by a subagent the user never
    saw, while the plan said «открыть подсессии». Never another stage's
    session either.
 3. **The owner's session** runs steps 2–5 for its own document (its

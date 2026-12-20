@@ -73,8 +73,8 @@ Slice along the architecture's own seams:
 | Plugin code change (DEFERRED in the packet) | one unit per change, first in the plan: its `fix` is the approach, `Документы` cite `plugin change <id>`; graded by the cascade |
 | Gap the operations stage left (QUESTIONS TO SETTLE, `operations/open-questions.md`) | one unit per gap the documents already decide, or a scenario of a unit that touches the same code; the rest deferred in §1 — `references/modes.md` → Gaps the operations stage left |
 | Found after the release and taken into this version (LESSONS, «в этой версии», `Н-n`) | one unit per row the documents already decide, or a scenario of a unit that touches the same code — `references/modes.md` → What earlier versions left |
-| Live external service | the product calls a service its tests replace with a stub — a language model, a search or glossary API, payments: one unit right after the first unit that runs a whole flow end to end, titled «Проверка на настоящем <сервис>»: it runs that flow's key scenarios against the real service (address and key from the environment, never committed) and writes into the run report what differs from the stub; the units of that flow's behaviour depend on it. Green on the stub, 3 of 6 cases failed on the live model at the end, and 17 decisions came after acceptance (ai-initiatives 2.2.0) |
-| Upgrade over the last release | the iteration adds a migration and an earlier release exists (a tag `v<prev>`): one unit, last before the version bump, titled «Обновление поверх v<prev>»: install `v<prev>` on the test stand with data, upgrade it to this build, prove the data kept and the app up — the stand's own launch (the project's `verify` skill). `plan_lint.py` refuses a plan without it. The owner asked for it twice (ai-initiatives 2.2.0) |
+| Live external service | the product calls a service its tests replace with a stub — a language model, a search or glossary API, payments: one unit right after the first unit that runs a whole flow end to end, titled «Проверка на настоящем <сервис>»: it runs that flow's key scenarios against the real service (address and key from the environment, never committed) and writes into the run report what differs from the stub; the units of that flow's behaviour depend on it. In one iteration: green on the stub, 3 of 6 cases failed on the live model at the end, and 17 decisions came after acceptance |
+| Upgrade over the last release | the iteration adds a migration and an earlier release exists (a tag `v<prev>`): one unit, last before the version bump, titled «Обновление поверх v<prev>»: install `v<prev>` on the test stand with data, upgrade it to this build, prove the data kept and the app up — the stand's own launch (the project's `verify` skill). `plan_lint.py` refuses a plan without it. A project's owner had to ask for it twice |
 | Version bump | only when MANIFEST differs from VERSION (a new repo's scaffold already wrote it; a `fix` appended to a plan that ran never adds one): the last unit, sets the manifest's `version` to VERSION; grade 0, `mechanical-worker`, `Зависит от` every other unit |
 
 Split a unit when it crosses a ring (domain **and** adapter), when it mixes a
@@ -89,12 +89,11 @@ later unit depends on one part alone, when the parts need different executors, o
 config the other must see committed first. Why: the orchestrator's share of a unit — packet, dispatch,
 integration, review hand-off — is fixed, about $5 of a unit's average $13 whatever its size; a grade-0 or Low unit
 costs $1–3 of executor and review but $1.3–1.5 of orchestrator, 45–98% of its price, so three mechanical units
-cost three times what one does for the same code (53 `mechanical-worker` dispatches in one iteration,
-ai-initiatives 2.1.5 and 2.2.0). `plan_lint.py` warns on two such units of one file.
+cost three times what one does for the same code (53 `mechanical-worker` dispatches in one iteration). `plan_lint.py` warns on two such units of one file.
 
 **Split a unit whose executor would need more than ~250,000 tokens of context.** Past that an executor re-reads
 its own files and degrades: `impl-ui` ran at an average peak of 496,000 tokens per screen, `impl-medium` up to
-754,000 (ai-initiatives 2.1.5 and 2.2.0). Estimate each unit before printing it: the design excerpts its packet
+754,000. Estimate each unit before printing it: the design excerpts its packet
 will paste, its `Файлы` (the existing size plus what it writes), an `impl-ui` unit's screen-spec rows, its test
 scenarios. Rules of thumb:
 
@@ -105,7 +104,7 @@ scenarios. Rules of thumb:
 | High over the limit | only along a seam the design names; with none, the unit stays whole and §1 says why |
 
 `plan_lint.py` names the plan's three largest units when they list more than 8 existing files over 4,000 lines: the size
-alone predicts little (Дашборд 1.3.0: the heaviest executors had 5–9 files), so look at those three, not at every unit. Splitting
+alone predicts little (in one measured iteration the heaviest executors had 5–9 files), so look at those three, not at every unit. Splitting
 keeps the invariant: each part is one commit that lands green alone.
 
 Never produce: a 5-minute micro-step, a unit spanning unrelated concerns, a
@@ -129,14 +128,13 @@ bound by it. Each bound unit's «Подход» names the row, and its packet
 carries it (PLAN-WIDE RULES). A rule with no owner surfaces as a P1 in
 whichever unit first makes it reachable: a running step no unit released
 on a move, a refresher no unit gave the holder's right, 503 declared on
-four operations with no retry and an undeclared 503 on a fifth
-(ai-initiatives 2.3.0, first review and the final review).
+four operations with no retry and an undeclared 503 on a fifth.
 
 **A symbol a unit supersedes.** A unit that adds a replacement for an
 existing function, method, hook or route lists the old one in «Меняет
 символы»; the unit that moves its last caller deletes it, in its
 «Файлы» and «Подход». Three superseded paths were left with no callers
-until the final review sent them back (ai-initiatives 2.3.0).
+until the final review sent them back.
 
 ### Step 3. Order and mark parallelism
 
@@ -215,7 +213,7 @@ AC of each flow it serves, its error paths, and its boundary crossings.
 A unit with no behavior writes `none — <reason>` instead.
 
 A screen unit's scenarios walk its spec's two tables that plans forget. The specs had the rows and the plans did not
-(of 9 screen units of Project manager assistant 0.1.0 three named a 404 or 422, two named focus), and 18 of 33 blocking
+(of one iteration's 9 screen units three named a 404 or 422, two named focus), and 18 of 33 blocking
 findings on screens were about errors, refetches and focus:
 
 - **«Ошибки ответов»** — a scenario for every row the screen answers itself, naming the `operationId`, the code and
@@ -302,8 +300,7 @@ a model rename touches one agent file instead of every plan ever written.
 
 **Files under `.claude/`** (the project's skills, agents, hooks, settings — `.claude/skills/verify/` among them) are a unit
 of their own with the `Исполнитель` `родительская сессия` and no `Вложенный`: the host refuses a nested session and its
-agents a write there, and a unit given to an executor stood until the user decided who writes it (Project manager
-assistant 0.1.0, U69). The parent session writes it (`pipeline` → `references/parent-session.md` → The parent). Grade it as
+agents a write there, and a unit given to an executor once stood until the user decided who writes it. The parent session writes it (`pipeline` → `references/parent-session.md` → The parent). Grade it as
 any unit.
 
 Fill `Вложенный` only when the unit genuinely contains mechanics separable from

@@ -29,9 +29,9 @@ A number names what the operators received. Once a release was handed over or ta
 with other behaviour of an image or of the kit — a variable, nginx's config, the files in `release/<version>/`, a
 command — takes a new number, at least a PATCH up, through a new iteration (a small one when that is all it
 changes). Rebuilding the same version is allowed only when nothing but the base packages change (security updates):
-the tag's date tells the builds apart, and DEPLOY.md's «Что изменилось для развёртывания» gets one line for it. The
-dashboard's 1.2.0 was rebuilt with a new nginx under the same number, only the tag's date differing; the operators
-took the new kit for the old one and debugged November's image (`deploy-topology` → `references/images.md` →
+the tag's date tells the builds apart, and DEPLOY.md's «Что изменилось для развёртывания» gets one line for it. A
+version was once rebuilt with a new nginx under the same number, only the tag's date differing; the operators
+took the new kit for the old one and debugged the earlier image (`deploy-topology` → `references/images.md` →
 Version, date, tag).
 
 ## Opening the iteration
@@ -122,7 +122,7 @@ iteration (`pipeline` → End of the pipeline).
 the stage reports (`docs-consistency.md`, `test-run.md`, `security-audit.md`) and `summary.md` reach whoever
 pulls the iteration's branch, so another person — or another machine — goes on with any stage, the plan and its run included, from the
 same files. Earlier the folder was out of git, and a colleague's session did not know the documents' check had
-already run (the user, 2026-11-03).
+already run.
 
 - **Out of git — this machine's files only,** by the lines `scripts/open_iteration.py` keeps in `.gitignore`:
   `sessions.md` (session ids of this machine), the progress pages' markers and HTML (rebuilt from the `.md`),
@@ -134,8 +134,8 @@ already run (the user, 2026-11-03).
   (`references/pause-and-resume.md`); `resume.md` alone also when a request made during the run is written into it, with no
   push (`work` → `references/chat-change.md` → While a run is in progress). `scripts/push_branch.py` commits nothing: it sends what is committed,
   then lists what under `documentation/` stayed out and prints that command for this iteration's reports — another
-  session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again. In
-  2.3.0 it once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other
+  session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again.
+  It once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other
   commit stages them: a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
 - **In a linked worktree** the folder is read and written in the main tree (`hooks/guard.py` lets that edit
   through); the worktree's copy is the branch's last commit.

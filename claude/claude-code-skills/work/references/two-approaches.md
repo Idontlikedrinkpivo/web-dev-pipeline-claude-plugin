@@ -7,7 +7,7 @@ One more round at the top tier, with every report so far, usually gets one
 more variant of the same approach: the reports steer the executor back to
 it. Two executors that start from the same base, each told a different
 approach, rarely make the same mistake — and here the tests, not a judge,
-pick which one worked. Measured 2026-10-14 on design documents: two
+pick which one worked. Measured on design documents: two
 independent Opus writers missed different risks, and a blind judge reading
 both did not notice the winner's gaps — so the choice belongs to the tests,
 and nothing is merged from the loser.

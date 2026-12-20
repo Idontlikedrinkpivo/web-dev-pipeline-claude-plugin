@@ -72,7 +72,7 @@ see.
    once sent these tests to a running stand and wiped its data. A test that creates a database of its own names it
    `tmp_test_<uuid>`, and the `globalSetup` drops every `tmp_test_` database with no open connection before the run:
    an `afterAll` that never ran (a hook timeout, a stopped run) left 79 such databases holding 3.5 GB of the Docker
-   VM (ai-initiatives 2.3.0). **No database reachable here**: shared rule 6.
+   VM. **No database reachable here**: shared rule 6.
 12. Coverage has one threshold, in `coverage.thresholds` of the Vitest config (the foundation §6 number, otherwise 80% of lines); the full suite measures it in CI (`repo-scaffold/references/quality-gates.md`, the Coverage gate), a unit's focused run does not.
 
 A whole-application browser flow (log in, open a page, type, click, see the result) is Playwright, not Vitest:

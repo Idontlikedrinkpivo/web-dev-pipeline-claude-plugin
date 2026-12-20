@@ -63,7 +63,7 @@ under the same version: rows of this version are amended, not doubled.
    gates did — `where_am_i.py` and `doc_state.py` read it from the whole
    log, and a skipped gate has nowhere else to be written. Measured: a new
    document's stage had no close at all, and «где я» offered closed stages
-   again (live run 2026-10-31).
+   again.
 3. Read the iteration's version: the name of the open
    `documentation/plans/<version>/` (no `summary.md`), and be on
    `iteration/<version>`. The stage that changed the document should have

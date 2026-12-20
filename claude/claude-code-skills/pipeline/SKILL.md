@@ -122,7 +122,7 @@ started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and
 - **`screen-spec` needs the API.** When stage 9 ends and stage 4 is not closed, say that the screen specs wait for the
   contract and offer by readiness ("What to offer at a close"): the backend's first stage not closed when nothing runs
   it; nothing when the other session runs it — then this session's work is done. The design branch once offered the
-  API while the schema was still being written (live run 2026-11-05).
+  API while the schema was still being written.
 - **The meeting point.** Stages 8 and 11 offer stage 12 when the other branch is done (its documents on the branch —
   `git pull --rebase` first when other people work on it), else the other branch's next unfinished stage. A product
   without screens has no design branch: stage 8 offers stage 12 directly.
@@ -227,8 +227,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
    **A request to merge before the close** («сливаем», «влей в main») while the iteration is open: run
    `scripts/close_iteration.py`, name the steps it marks ✗ (the audit, the summary, the tag…) and ask «Слить как есть
    или сначала закрыть итерацию?». Never delete `iteration/<version>` before its tag. The plugin's guard refuses
-   moving `main`/`master` or deleting the iteration branch while the iteration has no tag (ai-initiatives 2.2.0: a
-   merge on «Да, сливаем» came before the audit and the release).
+   moving `main`/`master` or deleting the iteration branch while the iteration has no tag: a
+   merge on «Да, сливаем» once came before the audit and the release.
 7. **The working files** — `references/closing-cleanup.md`: one question, below the closing lines; it
    ends the message with its own last line (`references/question-format.md`) and stops the servers and the main test
    stand (its data stays; `references/closing-cleanup.md` → First) — before the question, whatever its answer.
@@ -309,7 +309,7 @@ change when the change contradicts a document (`references/decision-changes.md`)
 user may decline it — the summary's «Безопасность» row), the question about the release kit (`deploy-topology` `MODE kit`,
 asked in every version; a no goes into the «Релиз» row), the stamp,
 the site, the summary, the tag, `reflect`. The summary's «Малая итерация» row says what was skipped and why
-(`references/summary.md`): with no plan, a small iteration reads as a forgotten plan (ai-initiatives 2.2.1, 2026-10-31).
+(`references/summary.md`): with no plan, a small iteration reads as a forgotten plan.
 `scripts/close_iteration.py` refuses step 3 for a folder with no `plan.md` and no such row.
 
 ## Asking before a transition
@@ -363,8 +363,8 @@ architecture document, screen spec and test-case section is its own. Gate
 fixes are committed as they land. Under a parent session the sessions
 share one tree and one git index, so a commit names its own paths —
 `git add -- <path> <path>`, then `git commit -m "…" -- <path> <path>`, each
-path its own word (zsh takes a quoted list as one path); in 2.3.0 an SRS
-commit took 35 backend files staged by another session. When the project has
+path its own word (zsh takes a quoted list as one path); an SRS
+commit once took 35 backend files staged by another session. When the project has
 `documentation/_web-docs/`, every commit that carries documents first waits
 for the site's rebuild —
 `python3 "${CLAUDE_SKILL_DIR}/../docs-site/scripts/rebuild.py" . --wait` —
@@ -383,8 +383,8 @@ it ran or the user skipped them and their fixes are committed, and
 passes before the stamp commit (its lines are fixed first); only then run
 `python3 "${CLAUDE_SKILL_DIR}/scripts/push_branch.py"` — a push goes only through it, and is confirmed only by
 git's ref-update line (`<old>..<new> <branch> -> <branch>`) or the script's `ls-remote` check; «Everything
-up-to-date» is no confirmation (a session once reported as on origin a commit that was not: ai-initiatives
-2.2.1, 2026-10-31): at the stage's close,
+up-to-date» is no confirmation (a session once reported as on origin a commit that was not):
+at the stage's close,
 after the stamp, all its documents at once (the architecture's three too); a
 changed decision is final at its own commit;
 `docs-consistency` pushes at its close, after its fixes are committed — on

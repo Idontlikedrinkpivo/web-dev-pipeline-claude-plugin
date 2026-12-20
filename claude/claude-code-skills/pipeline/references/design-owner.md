@@ -73,11 +73,9 @@ both the answer and the register, and committed with it. **Before the
 register exists** the answer goes into `documentation/.dev-pipeline.json`
 as `"design": "<the answer>"` (Edit, the file's other keys kept), committed
 with the stage's next document commit — each stage runs in its own session
-with a fresh context, so an answer kept only in the chat was asked again
-(live run 2026-10-31). `open_iteration.py` reads both places; `ui-design`
+with a fresh context, so an answer kept only in the chat was asked again. `open_iteration.py` reads both places; `ui-design`
 copies the answer into the register's header when it creates the register.
 A session that finds neither asks again. D is kept as `"design": "без макетов — <причина>"` in the same file:
 `where_am_i.py` reads it, and a product with screen specs and no frames register is an open point before the plan
-until it is there — screen specs written without mockups and never decided went unnoticed into an iteration once
-(Дашборд руководителя 1.1.0). It is separate from
+until it is there — screen specs written without mockups and never decided went unnoticed into an iteration once. It is separate from
 **Кадры рисует**, which says who draws the frames inside the design stage.

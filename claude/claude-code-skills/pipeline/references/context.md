@@ -26,9 +26,9 @@ key rule of a stage changes its section there too.
 The host compacts the session when the context reaches its auto-compact window; the session never stops, pauses,
 asks or hands over for the context. Three ways to free a session's context were tried live and two failed: a
 session cannot compact itself, a parent's «/compact» arrives as plain text, and a parent's `clear_session` of a
-nested session was refused by the auto-mode classifier (ai-initiatives 2.3.0, 2026-11-17) — so the run stopped at
+nested session was refused by the auto-mode classifier — so the run stopped at
 «готово к /compact» and waited for the user. The host's own compaction kept the same session going eight times in
-that run; the user chose compacting over clearing (2026-11-17) and no pauses (2026-11-04, 2026-11-18).
+that run; the plugin's owner chose compacting over clearing, and no pauses.
 
 - **The window.** A 1M-token model compacts at about 967,000 tokens by default, and every call pays for the whole
   context. The pipeline wants it at `context_limit` — the cost limit in the project's

@@ -192,7 +192,7 @@ FILE`: an absolute path of this dispatch alone — parallel reviewers given
 only a folder would pick one name and overwrite each other — and makes its
 folder first (`mkdir -p`), since these rows may create nothing else. A
 report with `none` there is complete: two live runs of an executor left the
-file unwritten though the packet named it (2026-12-19).
+file unwritten though the packet named it.
 
 **A check the agent could not make reaches the user.** A report whose first
 line says «Figma недоступна…» or «Не сверено с документацией…» describes work
@@ -222,7 +222,7 @@ Dispatch contract like any other, with no `model`.
   `srs-author`, `design-lite`, `plan-lite` — **print the document
   themselves**, by that packet's RULES, and report `DELEGATED none`: the
   same model printing gains nothing, and a nest costs two minutes a document
-  and a fresh agent's start (live run 2026-10-31; `references/model-economics.md` → What an
+  and a fresh agent's start (`references/model-economics.md` → What an
   agent starts with). The
   session does not ask about it, and a plan file never names it. Direct
   dispatches, all `MODE revise` with one `SETTLEMENT` line per change:

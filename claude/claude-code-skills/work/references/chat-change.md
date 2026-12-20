@@ -6,7 +6,7 @@ an acceptance report). With no run of `work` in progress, or after it closed: Si
 the middle of a run only While a run is in progress holds: nothing goes in as a hotfix there.
 
 Such a change is still code the user will ship with the rest. Without this procedure it went from the executor straight
-into a commit and a push, with no review and no tests, four times in one evening (ai-initiatives, 2026-10-06), until the
+into a commit and a push, with no review and no tests, four times in one evening, until the
 user dictated the order themselves: review, then the tests on the branch, then the merge. The hotfix route keeps that
 order and drops what one small diff does not need. What it drops is the user's to give up, so they are asked.
 
@@ -221,8 +221,8 @@ of a security or a code audit all go through the plan, also when one message bri
 
 ## While a run is in progress
 
-A small request made now becomes a unit of the open plan, graded and reviewed like the others — the user's decision
-(2026-12-19), «hotfix» in their words included. There is one route, so there is no question. A run is in progress from its first
+A small request made now becomes a unit of the open plan, graded and reviewed like the others — the plugin owner's decision,
+«hotfix» in the user's words included. There is one route, so there is no question. A run is in progress from its first
 dispatch to its close, a stop in the middle included.
 
 1. **Which of three it is.** Look in the documents and take the first row that fits:

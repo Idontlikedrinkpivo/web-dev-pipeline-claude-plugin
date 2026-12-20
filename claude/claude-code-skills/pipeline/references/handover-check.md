@@ -26,8 +26,7 @@ is the session's own; this check is a second reader that did not write the stage
    <version> closing <key> <the stages next | «ждёт: …» | «остановиться»>` — it refuses with no digest, no
    report, or a MISSING report with no commit after it, then runs the stage's leftovers check (below) and prints
    the line to send the parent as it is. `--nothing-asked` for a stage that asked the user nothing. A screen-spec
-   stage once sent «ЭТАП … ЗАКРЫТ» with no check although the user had answered three questions in it
-   (ai-initiatives 2.3.0).
+   stage once sent «ЭТАП … ЗАКРЫТ» with no check although the user had answered three questions in it.
 
 ## The stage's leftovers
 
@@ -36,7 +35,7 @@ is the session's own; this check is a second reader that did not write the stage
 `--name <stand>-<what>`, `--label dev-pipeline.project="<the project's folder>"` and
 `--label dev-pipeline.stage=<version>/<stage>` — `stage=user` for one the user asked for themselves; a one-off
 command takes `--rm` and no `-d`. The plugin's hook refuses the rest: five nameless containers on one machine belonged to
-nobody, and a test database started by hand outlived its stage by six hours (2026-12).
+nobody, and a test database started by hand outlived its stage by six hours.
 
 Every stage, nested or not, before its close report — «ЭТАП … ЗАКРЫТ», `work`'s run report, a UI run's verdict:
 
@@ -53,10 +52,10 @@ Every stage, nested or not, before its close report — «ЭТАП … ЗАКР�
    folder's name, and says when it could not tell.
 3. Its last line goes into the close report — «стенды удалены: …», or what is left and why. A stage that skips
    this leaves the next one a slower machine: 79 dead test databases held 3.5 GB of the Docker VM, and stream
-   containers outlived their streams (ai-initiatives 2.3.0).
+   containers outlived their streams.
 
-**The main test stand** works between the stages and goes off once, at the iteration's close (the user's decision,
-2026-12-19; `SKILL.md` → End of the pipeline, step 7): `docker compose -p <name> down`, **without `-v`** — its data stays,
+**The main test stand** works between the stages and goes off once, at the iteration's close (the plugin owner's decision;
+`SKILL.md` → End of the pipeline, step 7): `docker compose -p <name> down`, **without `-v`** — its data stays,
 the next iteration starts it again. Not at a stage's close, not on «на сегодня всё». A stand the user asked to start for
 themselves (`dev`, `live`, `stage=user`) is never touched.
 

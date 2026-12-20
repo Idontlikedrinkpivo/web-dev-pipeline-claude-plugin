@@ -111,7 +111,7 @@ Step 8 («Образ: с оболочкой» | «Образ: backend без о�
 Its entrypoint renders the nginx templates at the container's start: the backend's address from `BACKEND_SERVICE`,
 the DNS servers from the pod's `/etc/resolv.conf`. A shell-less nginx renders nothing at start, so the network is
 either built in (Docker's DNS `127.0.0.11` and `backend:<port>` — exactly what broke a cluster: pods Ready, static
-files served, `/api/*` 502, and the probes, each asking its own container, saw nothing; dashboard 1.2.0) or mounted
+files served, `/api/*` 502, and the probes, each asking its own container, saw nothing) or mounted
 by the operators. Only when the owner's own words ask for it about the frontend («фронт тоже без оболочки», a
 platform rule naming every image) — one more question, with the warning:
 
@@ -633,7 +633,7 @@ checks at least:
 3. **after the backend stops** — `/api/…` answers 502 or 504 within 10 s, the SPA is still served; both containers
    stop on `docker stop` with exit code 0 within the grace period; every log line is JSON.
 
-The core of part 2, in a POSIX shell (the full sample — dashboard's `scripts/image-smoke.sh` — adds the client-address
+The core of part 2, in a POSIX shell (a project's full `scripts/image-smoke.sh` adds the client-address
 checks). The script removes every container it started by a `trap … EXIT`, a failed run's too, and each `docker run -d`
 carries the labels `dev-pipeline.project` and `dev-pipeline.stage` (`pipeline` → `references/handover-check.md`):
 
@@ -671,8 +671,8 @@ A shell-less frontend (the owner's B) runs parts 1–3 with an `upstream.conf` m
   `v<version>`, a change of what the operators run — a variable, nginx's config, the kit's files, a command — raises
   the number by at least PATCH (`pipeline` → `references/service-version.md` → A rebuilt kit). Only a rebuild for the
   base packages alone (security updates) keeps the version, with one line in DEPLOY.md's «Что изменилось для
-  развёртывания». The dashboard's 1.2.0 was rebuilt with a new nginx under the same number, the tag's date the only
-  difference; the operators took the new kit for the old one and debugged November's image.
+  развёртывания». A version was once rebuilt with a new nginx under the same number, the tag's date the only
+  difference; the operators took the new kit for the old one and debugged the earlier image.
 
 ## Architecture
 
@@ -760,7 +760,7 @@ Images are handed over as one file, never pushed to a registry. Write
 6. scans the images it saved at every level — `scripts/trivy_images.py` and `scripts/scan_summary.py`, both copied
    into the project from `deploy-topology/scripts/` as they are (they are not the project's own code; the summary
    imports the scanner's image and cache from the first); a kit is not finished before its scan, and a separate step
-   got forgotten (2026-11-23):
+   got forgotten:
 
    ```bash
    if [ "${SKIP_SCAN:-0}" = 1 ]; then
@@ -785,9 +785,9 @@ Images are handed over as one file, never pushed to a registry. Write
 Проверка образов комплекта 2.3.3 — 2026-11-23
 Сканер: Trivy 0.76.2, база уязвимостей от 2026-11-23 07:04 UTC; проверки: уязвимости (пакеты ОС и Node.js) и секреты.
 
-ai-initiatives-backend:2.3.3-20261123-1234  (alpine 3.24.2, 18 пакетов ОС, 232 пакета Node.js)
+room-booking-backend:2.3.3-20261123-1234  (alpine 3.24.2, 18 пакетов ОС, 232 пакета Node.js)
   уязвимостей: 0 (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0); секретов: 0
-ai-initiatives-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
+room-booking-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
   уязвимостей: 0 (CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0); секретов: 0
 
 Полные отчёты: trivy-backend.json, trivy-frontend.json.

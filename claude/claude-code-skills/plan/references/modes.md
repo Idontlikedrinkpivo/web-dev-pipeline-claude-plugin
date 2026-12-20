@@ -200,7 +200,7 @@ it anew by the documents, and removes the old code in its last unit.
   fixes a row of `security-audit.md`, alone or with an acceptance row, is **at least Mid**, whatever its size —
   `plan_lint.py` refuses less. An address leaking into the log and a blind
   secrets scan once came graded Low, for an executor that mirrors a pattern and
-  a batch review; the plan's review sent them back (Project manager assistant 0.1.0).
+  a batch review; the plan's review sent them back.
 
 A row whose cause the report does not show is planned by its symptom, and the unit's `Подход` starts with
 «Причина не установлена: сначала найти её» — `work` gives such a unit the diagnosis order

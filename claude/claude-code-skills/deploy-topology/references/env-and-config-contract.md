@@ -8,7 +8,7 @@ the schema entry, the generator and its tests are `env-doc-typescript.md` (zod) 
 
 Before this (up to plugin 1.2.305) a hand-written `.env.example` with `{test: …, dev: …, prod: …}` marks fed a plugin
 script that built every environment's file, beside a prod compose file and `.env.prod.local`. Four files written in
-four places drifted apart in names, order and stale variables (ai-initiatives). A project still on it moves over by
+four places drifted apart in names, order and stale variables. A project still on it moves over by
 `upgrade-code` → the `env-schema` row; nothing on this page asks for the old files.
 
 ## One description per variable — the config schema

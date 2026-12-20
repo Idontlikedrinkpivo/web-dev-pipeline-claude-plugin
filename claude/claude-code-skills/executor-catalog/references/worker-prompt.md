@@ -51,7 +51,7 @@ DESIGN YOU MUST FOLLOW (do not re-decide these)
    the lock, what happens after the data commit — paste that order with the
    outcomes, never the outcomes alone: of 15 first-review findings on High
    units the executor missed, most were such an order written only in a
-   registry row or the architecture (ai-initiatives 2.3.0)>
+   registry row or the architecture>
 
 PLAN-WIDE RULES
   <the rows of the plan's §1 «Общие правила» that name this unit — as owner
@@ -156,7 +156,7 @@ RULE LIST     grade High only — before any production code, in PHASE tests-onl
   the table true to the end: the review reads the same documents against it and
   returns the unit for a rule it lacks. Of 39 blocking findings on High units
   38 were a rule missed or not really tested, an edge value, a failure midway
-  or a race (four iterations, 2026-12).
+  or a race, over four iterations.
 
 BREAK CHECK   grades Low, Mid and High, with test-first or characterization-first
   After the tests are green, prove they pin the rules. For each rule the unit
@@ -176,8 +176,8 @@ BREAK CHECK   grades Low, Mid and High, with test-first or characterization-firs
   temporary folder, and one ran another's script over its own code; when done the tree is exactly your final
   diff and the full checks are green again. A red observed before the
   implementation proves a test can fail; this proves it fails for the right
-  reason — review sent back half the Low units of Дашборд руководителя 1.2.0
-  for tests that passed with the rule broken (2026-11-09).
+  reason — in one iteration review sent back half the Low units
+  for tests that passed with the rule broken.
 
 <when the unit's «Вложенный» is not —:>
 DELEGATION
@@ -203,7 +203,7 @@ RULES
   test of two overlapping calls on separate connections, whether TEST
   SCENARIOS name it or not, and the report names it. The review asks this of
   every guard; unproven guards were 9 of 38 first-review findings on High
-  units (ai-initiatives 2.3.0).
+  units.
 - Never make a test pass by weakening it, and never delete or loosen a test
   an earlier unit wrote, nor leave `.only` / `.skip`. If a scenario and the design
   contradict each other, stop and report BLOCKED with both quoted.

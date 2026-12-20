@@ -69,7 +69,7 @@ shape (local DB/storage) and differ only in whether external APIs are real;
 dev and prod share "real APIs" and differ only in whether the
 DB/storage is local.** A compose file that collapses the stands into one file with profiles ends up with a flag
 nobody remembers to set; two files read top-to-bottom are worth the duplication. Prod has no compose file: the
-operators never get one, and a prod compose in the repository drifted from what they were told (ai-initiatives).
+operators never get one, and a prod compose in the repository drifted from what they were told.
 
 ## Workflow
 
@@ -98,7 +98,7 @@ minutes: its row says so. The «Состояние:» line names the running ste
 ### A repeat release
 
 A project with `scripts/build-images.sh` from an earlier version: the kit is optional, and every version is asked —
-never dropped silently as «containers are already there» (ai-initiatives 2.3.0–2.3.3: no kit and no question, the stage
+never dropped silently as «containers are already there» (several versions in a row closed with no kit and no question: the stage
 list dropped it as done). First the question (`pipeline` → `references/question-format.md`), unless the user's own
 words already asked for the kit: «Собрать комплект поставки `release/<version>/`? A. Собрать B. Не нужен — в итоге
 запишется «не собирался»». B ends the stage: the summary's «Релиз» row «не собирался — не нужен». A runs the short list
@@ -355,7 +355,7 @@ from the project's own Dockerfiles and compose files as they are
    ask before any release work (`pipeline` → `references/question-format.md`) — «Аудит безопасности в этой
    итерации не проводился. A. Провести сейчас (рекомендую) B. Собирать без него — пропуск запишется в итог» — and
    on B write that into the summary's «Безопасность» row. A line and going on let a release go out without the
-   audit, which the owner's question then found a P1 in (ai-initiatives 2.2.0).
+   audit, which the owner's question then found a P1 in.
 2. **Write `documentation/deploy/deploy.md`** per `references/deploy-doc.md`:
    «Карточка сервиса» first, then every section of its template — probes
    with their timings, the measured resources, dependencies with the
@@ -396,7 +396,7 @@ from the project's own Dockerfiles and compose files as they are
    the hand-over, `references/images.md` → What stops the hand-over, the same inside
    `upgrade-code`; HIGH goes into the closing report and under «Образы»
    in `security-audit.md` when it exists. A separate step was a step to forget: a kit built by hand went out
-   unscanned (the user, 2026-11-23). An operator's rebuild uses `build/`'s Dockerfiles, not this script.
+   unscanned. An operator's rebuild uses `build/`'s Dockerfiles, not this script.
 
 `release/`, not `dist/`: `clean` scripts and bundlers empty `dist/` before a
 build, and the hand-over archive would go with it. A folder per version

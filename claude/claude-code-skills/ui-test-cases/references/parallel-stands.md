@@ -108,7 +108,7 @@ result, not a failure.
   others.
 - **Parallel is the default, never a question.** A run on a copyable stand
   takes the stands of How many stands without asking: the user asked for it
-  in 2.2.0 and again in 2.3.0 (ai-initiatives).
+  in two iterations.
 - **One report, one writer.** The user sees one report and nothing else:
   `test-run.md` for a UI test run, the e2e section of `progress.md` for a
   suite in `work`. Several stands never mean several reports, per-stand
