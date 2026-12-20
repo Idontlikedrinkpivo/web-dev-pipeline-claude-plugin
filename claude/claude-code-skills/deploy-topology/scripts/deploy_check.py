@@ -11,7 +11,8 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
   compose     two stands: docker-compose.test.yml and docker-compose.dev.yml exist, docker-compose.prod.yml does not.
               In test, every service built from the project (`build:`) runs read_only, with /tmp as tmpfs, cap_drop
               ALL and no-new-privileges, and `backend` has a healthcheck on /health/ready. Every published port in
-              both files binds loopback; only dev may bind `${DEV_BIND:-127.0.0.1}`.
+              both files binds loopback; only dev may bind `${DEV_BIND:-127.0.0.1}`. A Redis (or Valkey) service has a
+              password in its `command` and never takes the dev site's bind address.
   images      every Dockerfile the compose files build: the stage they build ends with a numeric USER other than 0
               and sets APP_VERSION and CI_COMMIT_SHORT_SHA; a .dockerignore in the build context hides .env*,
               compose files, Dockerfiles, .git, tests and keys, and leaves no exception for .env.example.
@@ -58,6 +59,8 @@ from pathlib import Path
 
 STATEFUL = re.compile(r"\b(postgres|postgis|mysql|mariadb|mongo|redis|valkey|minio|rabbitmq|kafka|elasticsearch|"
                       r"opensearch|clickhouse|cassandra)\b", re.I)
+
+REDIS = re.compile(r"(?:^|/)(?:redis|valkey)(?:[:@]|$)", re.I)
 
 
 DOCKERIGNORE = {".env": r"^\.env\s*$", ".env.*": r"^\.env\.\*", "docker-compose*": r"^docker-compose\*",
@@ -130,6 +133,24 @@ def loopback(port: str, stand: str) -> bool:
     return stand == "dev" and port.startswith("${DEV_BIND:-127.0.0.1}:")
 
 
+def redis_problems(block: str) -> list[str]:
+    """What is wrong with a Redis service's own shape (compose-shape.md → Redis); [] for any other service."""
+    image = re.sub(r"\s+#.*", "", key_block(block, "image")).strip().strip("\"'")
+    if not REDIS.search(image):
+        return []
+    out = []
+    command = re.sub(r"(?m)(?:^|\s)#.*$", "", key_block(block, "command"))
+    words = [w.strip("\"'") for w in re.findall(r'"[^"]*"|\'[^\']*\'|[^\s,\[\]]+', command) if w != "-"]
+    after = words[words.index("--requirepass") + 1:][:1] if "--requirepass" in words else []
+    if not after or not after[0] or after[0].startswith("--"):
+        out.append("Redis без пароля: в command нет --requirepass <пароль> (compose-shape.md → Redis)")
+    elif re.fullmatch(r"\$\w+|\$\{\w+(:?-)?\}", after[0]):
+        out.append(f"Redis без пароля, если переменная {after[0]} пуста: дайте значение по умолчанию (compose-shape.md → Redis)")
+    if any(p.startswith("${DEV_BIND") for p in published_ports(block)):
+        out.append("порт Redis открывается в сеть через DEV_BIND — он только на 127.0.0.1 (compose-shape.md → Redis)")
+    return out
+
+
 def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
     builds = []
     prod = root / "docker-compose.prod.yml"
@@ -162,6 +183,7 @@ def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
                 if not loopback(port, env):
                     out.append(f"{f.name}: сервис {name} — порт {port} открыт не на 127.0.0.1"
                                + (" (в сеть сайт dev открывает только ${DEV_BIND:-127.0.0.1})" if env == "dev" else ""))
+            out += [f"{f.name}: сервис {name} — {p}" for p in redis_problems(block)]
             if env == "test" and build:
                 if not re.search(r"^\s*true\s*$", key_block(block, "read_only"), re.M) and "true" not in key_block(block, "read_only"):
                     out.append(f"{f.name}: сервис {name} — нет read_only: true")

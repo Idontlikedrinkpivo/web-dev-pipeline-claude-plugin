@@ -207,8 +207,10 @@ terms; this list is their home. A platform that accepts the service checks each 
 - **Service interfaces stay off in production**: an API's generated docs and admin screens are switched off by
   config or closed by authorization. The human-readable API documentation lives in the docs site.
 - **Nothing that must be shared lives in the process.** Sessions, rate-limit counters, locks, caches and queues go
-  to an external store; with only one replica possible, DEPLOY.md's «Масштабирование» says so and why. A scheduled
-  job takes a distributed lock (`pg_advisory_lock`, a Redis lock).
+  to a store outside it, the one architecture §1 names; with only one replica possible, DEPLOY.md's «Масштабирование»
+  says so and why. A scheduled job takes a distributed lock: `pg_advisory_lock` when it works with PostgreSQL, else a
+  Redis lock. Either one stops a run beside the first, not a run after it, so the job also keeps a mark «this period is
+  done» (`redis/SKILL.md` → Locks). What is kept in Redis follows `redis/SKILL.md` (a file beside this skill, read by path).
 
 ## The tests the project gets with the generator
 

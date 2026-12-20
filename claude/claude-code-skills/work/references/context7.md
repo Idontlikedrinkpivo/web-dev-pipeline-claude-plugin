@@ -25,6 +25,7 @@ FastAPI". You fetch once, here, and paste slices into each packet.
    | Vitest, MSW | `vitest/references/version-checks.md` |
    | FastAPI, PyJWT, pwdlib | `fastapi/references/version-checks.md` |
    | SQLAlchemy, Alembic, the async PostgreSQL driver | `fastapi-sqlalchemy/references/version-checks.md` |
+   | redis-py; node-redis | `redis/references/python.md`; `redis/references/typescript.md` → Version-sensitive points |
    | pytest-asyncio, factory_boy, httpx, coverage.py | `pytest-patterns/references/version-checks.md` |
    | the frontend's framework and router, data-fetching, form and schema libraries, the OpenAPI client generator | `frontend/references/version-checks.md` |
    | Playwright Test, playwright-cli | `playwright-cli/references/version-checks.md` |

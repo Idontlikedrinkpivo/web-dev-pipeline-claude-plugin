@@ -95,7 +95,7 @@ The container, and any run the platform stops, starts through the production ent
 - Each integration is configured: its URL, connect and read timeouts (`httpx.Timeout`), its pool's size where it has one, and `<INTEGRATION>_ENABLE`. No address or personal email in code or defaults.
 - TLS verification stays on: `verify=False` and `ssl=False` never appear. A corporate CA comes as a file path (`SSL_CERT_FILE`, `<INTEGRATION>_SSL_FILE`).
 - Behind a proxy: `TRUSTED_PROXIES` reaches uvicorn's `forwarded_allow_ips`, so the client's address and scheme are believed only from those networks; a link for the outside uses `PUBLIC_BASE_URL`.
-- Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to an external store, unless architecture §1 «Решения по NFR» says «одна реплика» with the reason. A scheduled job takes `pg_advisory_lock` or a Redis lock (`deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
+- Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to the store architecture §1 names, unless its «Решения по NFR» says «одна реплика» with the reason. In Redis they follow `redis/SKILL.md` and its `references/python.md`. A scheduled job that works with PostgreSQL takes `pg_advisory_lock` and keeps a mark «this period is done» in a table, because a lock does not stop a copy that starts after the first has finished; a Redis lock is for a job that does not (`redis/SKILL.md` → Is Redis needed here; `deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
 
 ## Service endpoints, logs and shutdown
 

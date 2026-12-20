@@ -14,8 +14,10 @@ says, and of this file only the guard rules (401 / 403, role from the database) 
 - Tokens: the library the project already has (`@fastify/jwt` or `jose`); with neither, `jose`. One library, so
   signing and checking cannot disagree.
 - Rate limit: `@fastify/rate-limit`, on the login and registration routes only, unless §1 puts the limit in the
-  proxy. Its default store is the process's memory, which each replica counts apart: its `redis` option, unless
-  §1 «Решения по NFR» says «одна реплика». «By address» relies on `trustProxy` (`service-endpoints.md`).
+  proxy. Its default store is the process's memory, which each replica counts apart, so the plugin as it is fits only
+  «одна реплика» in §1 «Решения по NFR». Several replicas count in Redis by `redis/SKILL.md` → Counters; the plugin's
+  `redis` option takes only an `ioredis` client, so with node-redis the limit is the counter of
+  `redis/references/typescript.md` behind a port, without the plugin. «By address» relies on `trustProxy` (`service-endpoints.md`).
 - Check the current releases and the signatures you call against the installed versions — which hash options are
   the defaults, how the JWT library takes the allowed algorithms (`references/version-checks.md` → Auth libraries).
 

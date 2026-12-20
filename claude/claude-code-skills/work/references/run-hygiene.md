@@ -19,6 +19,9 @@ orchestrator, the executors and the reviewers, and nothing else keeps them apart
   (`pytest-patterns` → conftest template, `vitest` → the database helper). A
   helper in the project that falls back is fixed before the run goes on — a unit
   of its own, or the first fix of the run, asked once.
+- **With Redis in the architecture, the tests also need `TEST_REDIS_URL`** — the Redis of `docker-compose.test.yml`,
+  required in the same way; the packet of a unit with such tests names it. Unlike the database it may be the stand's
+  server: every test has its own key prefix (`redis/SKILL.md` → Tests).
 - **`run_check.py` holds both rules below the model:** it refuses a test run whose `TEST_DATABASE_URL`
   equals `DATABASE_URL` or names a database without «test», and a second run on a test database another
   `run_check` is still using (exit 3, the line says who holds it). Run every suite through it.

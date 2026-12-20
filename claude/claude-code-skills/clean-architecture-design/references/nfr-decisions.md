@@ -94,6 +94,24 @@ read the architecture, not the SRS table.
   this row existed has none: the decision says «Baseline «широко доступно» — по умолчанию, в SRS строки нет» and a
   row in `open-questions.md` asks `srs-writer` to add it, instead of the frontend guessing.
 - **Replicas decide where state lives.** A service is expected to run in several replicas, so sessions, rate-limit
-  counters, locks, caches and queues go to an external store, and a store this adds is in «Хранилища». A service that
+  counters, locks, caches and queues go to an external store, and a store this adds is in «Хранилища» (which store —
+  the next item). A service that
   cannot get a row saying «одна реплика» with the reason; a scheduler is named as a one-instance component with
   its lock. `deploy-topology` copies this into DEPLOY.md's «Масштабирование».
+- **Redis is added by a requirement, not by habit**: it is one more server to run, watch and back up. Nobody is asked
+  about it in the stack question; this table decides and gives the reason.
+
+  | What the requirements call for | Store |
+  |---|---|
+  | several replicas, and a limit on requests counted by the application, or sessions kept on the server | Redis |
+  | a measure of response time that a query does not meet with an index or a ready table, read often and changed rarely | Redis as a cache |
+  | one run of a scheduled job among replicas, the job works with PostgreSQL | PostgreSQL — `pg_advisory_lock` |
+  | no duplicate payment, booking or request | PostgreSQL — a unique constraint, an idempotency key |
+  | a limit on requests that the proxy in front can count, or one replica for a stated reason | nothing new |
+
+  Redis added — «Хранилища» gets its row, and the «Решение» cell says: what is kept there, the requirement and the
+  reason PostgreSQL is not enough; a lifetime for each use; what the user gets when Redis does not answer (a cache —
+  the slow answer, a limit — let through or refused, a lock — the work does not run, sessions — 503); whether losing
+  it on a restart is acceptable. For example: «поиск по каталогу отвечает за 1 с (NFR-2), запрос с индексом занимает
+  3 с, каталог меняется раз в день → кэш в Redis, срок час; Redis не отвечает — поиск идёт в базу, медленнее». How the code does it is
+  `redis/SKILL.md`, a file beside this skill.

@@ -174,7 +174,7 @@ root `.env.example` it renders — templates in `deploy-topology` → `reference
 `env-doc-python.md`; DEPLOY.md's tables join the render when the kit writes that document.
 `.env.example` is never written by hand. The linters, the type check and knip cover `scripts/**`.
 `TEST_DATABASE_URL` is an entry when the system stores data — the host tests' own database, required, no default
-(`work` → `references/run-hygiene.md`). No `.env*.local` committed, no values invented. `LOG_LEVEL` and
+(`work` → `references/run-hygiene.md`); with Redis in the architecture `TEST_REDIS_URL` is one too. No `.env*.local` committed, no values invented. `LOG_LEVEL` and
 `SHUTDOWN_TIMEOUT_SEC` are always entries — optional, defaults `info` and `25` — because every service reads them
 (section 5); a §4 table without them gets the two rows as a changed decision (section 2).
 

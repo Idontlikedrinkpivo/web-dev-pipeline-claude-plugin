@@ -5,6 +5,7 @@ Contents:
 - Hardened app containers — the four keys every app container carries.
 - `docker-compose.test.yml` — the copyable test stand and its invariants.
 - Two database accounts — `docker/db-init/roles.sql` for the test stand.
+- Redis — the service, when the architecture names it.
 - `docker-compose.dev.yml` — the developer's stand, `.env.dev.local` required.
 - What compose sets and what `.local` holds — two stands, no prod file.
 - `frontend` — the frontend image, when the architecture has a client.
@@ -278,6 +279,42 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
   rows-only one.
 - A project that already runs on MySQL: the same two accounts — `GRANT ALL ON <db>.*` for the migrate one,
   `GRANT SELECT, INSERT, UPDATE, DELETE ON <db>.*` for the backend one.
+
+## Redis
+
+Only when architecture §1 «Хранилища» names it. The same service in both stand files; `backend` waits for it with
+`condition: service_healthy`:
+
+```yaml
+  redis:
+    image: redis:<pinned-tag>-alpine
+    command: ["redis-server", "--requirepass", "<fixture-password>", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
+    environment:
+      REDISCLI_AUTH: <fixture-password>        # redis-cli of the healthcheck signs in with it
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"   # host access for local test runs; drop if tests run inside compose only
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]   # redis-cli ends with 0 even when the password is refused
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+```
+
+- **A password on the stand too**: the image switches its own protection off, so without one anybody who reaches the
+  port reads everything, and a connection string without a password first fails in prod. `backend` gets
+  `REDIS_URL: redis://:<fixture-password>@redis:6379/0`; in dev the password is `${DEV_REDIS_PASSWORD:-<fixture-password>}`
+  in all three places.
+- **The port only on loopback, never through `DEV_BIND`** — that one opens the site, not the stores.
+  `scripts/deploy_check.py` checks both, the password and the port.
+- **`command` begins with `redis-server`**: the image's start script gives up root only then; a command through `sh -c`
+  leaves the server running as root.
+- No volume: nothing lives only in Redis. Where the architecture says that sessions survive a restart —
+  `--appendonly yes` and a volume without `name:` on `/data`.
+- `noeviction` shows on the stand what a full memory does to locks and counters; a separate Redis for a large cache
+  has its own service and `allkeys-lru`.
+- Host tests read `TEST_REDIS_URL` (`redis/SKILL.md` → Tests). It may be this server: each test keeps its keys under
+  its own prefix.
 
 ## `docker-compose.dev.yml`
 

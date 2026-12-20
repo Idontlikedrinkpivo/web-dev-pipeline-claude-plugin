@@ -216,6 +216,7 @@ requests — обычное значение, округлённое вверх;
 |---|---|---|---|---|
 | PostgreSQL 17 | `DATABASE_URL` | 5432, TCP | backend, migrate → база | раздел «Для DBA» |
 | S3-совместимое хранилище | `S3_ENDPOINT` | 443, HTTPS | backend → хранилище | бакет `<project>-files`, чтение и запись |
+| Redis 7.2 или новее *(если есть в архитектуре)* | `REDIS_URL` | 6379, TCP (TLS — `rediss://`) | backend → Redis | пароль; `maxmemory-policy noeviction`; что в нём хранится и что будет, если он недоступен |
 | Почтовый сервис (внешняя система) | `MAIL_API_URL` | 443, HTTPS | backend → интернет | ключ — `MAIL_API_KEY` |
 | Прокси эксплуатации | — | 8080, HTTP | прокси → frontend | TLS завершается на прокси |
 
@@ -376,7 +377,7 @@ stubs:
 | Порядок запуска | the `depends_on` conditions among the test stand's kit containers |
 | Сеть и проверки | the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready; with a frontend, the three paragraphs above — its probes do not check the backend, the whole path is `GET /health/ready` on 8080 answering 200, `BACKEND_SERVICE` is the full name in Kubernetes. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
 | Ресурсы | the measurement in Step 7b (below); the load profile from the SRS NFRs, or «в требованиях не задан»; a Node backend's `NODE_OPTIONS` from the memory limit |
-| Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason. A one-instance component is named with its lock (`pg_advisory_lock`, a Redis lock) |
+| Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason. A one-instance component is named with its lock (`pg_advisory_lock`, or a Redis lock when the job does not work with PostgreSQL) |
 | Переменные | the config schema, rendered between the `env-doc` markers by the project's env:doc (`env-and-config-contract.md` → One description per variable); compose-only variables of the stands (`DEV_BIND`, the stands' own store passwords) never appear |
 | Внешние зависимости | what the backend's schema addresses outside the pod — the database, the object store, each third-party API — each with the variable that holds its address; the external systems of architecture foundation §1 as outgoing rows, every outgoing connection named; versions from the architecture |
 | Для DBA | `schema.md` «Решения по базе» (DBMS and major, schema, collation); `CREATE EXTENSION` in `documentation/db/migrations/`; the grants of `docker/db-init/roles.sql`, the database grant written with `<база>`; the pool size the config layer sets |
