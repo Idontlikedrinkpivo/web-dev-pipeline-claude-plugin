@@ -1,0 +1,3 @@
+package: api
+generate: {chi-server: true, strict-server: true, models: true, embedded-spec: true}
+output: internal/api/api.gen.go

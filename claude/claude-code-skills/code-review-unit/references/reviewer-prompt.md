@@ -42,9 +42,11 @@ STACK REVIEW RULES
   <one line per stack skill `work` picked for this unit's files
    that «Sections by subject» of `work/references/stack-skills.md` lists
    (so not `frontend` or `web-design-guidelines`: they have no section to
-   read): the absolute path of its SKILL.md — the path alone, no summary of the rules; or: none — no picked skill has
+   read): the absolute path of its SKILL.md — the path alone, no summary of the rules; for Go, the
+   `references/…` paths its section there names; or: none — no picked skill has
    review checks>
-  Before judging, read the section «The reviewer checks» of each file, whole.
+  Before judging, read the section «The reviewer checks» of each file, whole;
+  a `references/…` file has no such section — read all of it.
   These are the rules a linter cannot see. Which of them the diff touches is
   yours to decide, not the caller's: check it against each of those.
 

@@ -1,0 +1,29 @@
+version: 3
+workdir: internal
+allow:
+  depOnAnyVendor: false
+  deepScan: false # bootstrap passes adapters into use cases; a deep scan takes that for an import
+excludeFiles:
+  - "^.*_test\\.go$"
+components:
+  # per area: <area>Domain { in: <area>/domain/** }, <area>Cases { in: <area>/application/** }, <area>Adapters { in: <area>/adapters/** }
+  shared: { in: shared/** }
+  config: { in: config/** }
+  api: { in: api/** } # generated from the contract
+  testdb: { in: testdb/** }
+  bootstrap: { in: bootstrap/** }
+deps:
+  # a domain has no entry here: the tool refuses an empty one, and without it every import is a violation
+  shared:
+    anyVendorDeps: true
+    mayDependOn: [shared]
+  config:
+    anyVendorDeps: true
+  api:
+    anyVendorDeps: true
+  testdb:
+    anyVendorDeps: true
+    mayDependOn: [bootstrap, shared]
+  bootstrap:
+    anyProjectDeps: true
+    anyVendorDeps: true

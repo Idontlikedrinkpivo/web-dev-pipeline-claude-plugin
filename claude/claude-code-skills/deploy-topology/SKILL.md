@@ -144,7 +144,7 @@ hardcoded flag, so changing it later is a compose edit, not an image rebuild.
 Four project-level facts shape every Dockerfile (`references/images.md`):
 
 - **A numeric non-root `USER`** ends each final stage (1000 Node, 10001
-  Python, 101 nginx-unprivileged, 65532 shell-less): Kubernetes'
+  Python and Go, 101 nginx-unprivileged, 65532 shell-less): Kubernetes'
   `runAsNonRoot` can verify only a number.
 - **Shell or not — asked once per project**, for the backend. Reuse the card's «Образ» row, the existing
   Dockerfiles' base or the progress file's Step 2 row; none — ask (Shell or no shell). The frontend keeps its shell
@@ -156,7 +156,7 @@ Four project-level facts shape every Dockerfile (`references/images.md`):
   cluster is ARM (Architecture).
 - **Base references checked against the registry** (Checking a tag), never
   remembered. The compose healthcheck asks `/health/ready` through the
-  runtime (`node -e`, `python -c`), never `wget`/`curl`.
+  runtime (`node -e`, `python -c`, Go's own subcommand), never `wget`/`curl`.
 
 `CMD` / `ENTRYPOINT` in exec form (`["python", "-m", "app"]`), never shell
 form — a shell-form process does not receive SIGTERM and is killed after
@@ -259,7 +259,8 @@ gives each rule's failure message and why it crashes rather than defaults.
 ### Step 6. The env schema and its generator
 
 Read `references/env-and-config-contract.md`, then the template of the stack — `references/env-doc-typescript.md`
-(zod) or `references/env-doc-python.md` (pydantic-settings) — and build, in the project:
+(zod), `references/env-doc-python.md` (pydantic-settings) or `references/env-doc-go.md` (the code is in the skeleton
+already) — and build, in the project:
 
 - **The schema module** beside config, which re-exports it: one entry per variable the app reads — parser, block,
   `required`, `secret`, the one-line purpose, the default, the prod value, the two table cells — plus the frontend's
@@ -467,7 +468,7 @@ can decide; each line it prints is fixed first.
   the doctor's checks, the proof run, how stages use and refresh it (Step 7a).
 - `references/env-and-config-contract.md` — one description per variable in the schema, where each value lives,
   the generator and the layout of its files, the variables every backend has, the fail-fast rules, the tests
-  (Steps 5–7); `references/env-doc-typescript.md` and `references/env-doc-python.md` — their templates.
+  (Steps 5–7); `references/env-doc-typescript.md`, `references/env-doc-python.md` and `references/env-doc-go.md` — their templates.
 - `repo-scaffold` (skill) — the empty-skeleton stage the stands follow;
   read its single dev-only compose (if any) before writing two.
 - `ci-pipeline` (skill) — the consumer of `docker-compose.test.yml`: it

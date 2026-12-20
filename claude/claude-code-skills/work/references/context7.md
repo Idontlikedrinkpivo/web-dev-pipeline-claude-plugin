@@ -7,7 +7,7 @@ The worker has no chat history and may have no MCP. It cannot "go look up
 FastAPI". You fetch once, here, and paste slices into each packet.
 
 1. From the plan digest, the units' `Файлы` / `Подход`, and the repo
-   manifests (`package.json`, `pyproject.toml`, lockfiles if present), name at
+   manifests (`package.json`, `pyproject.toml`, `go.mod`, lockfiles if present), name at
    most four **public** libraries this run will actually call. Skip the rest.
    Internal services and private packages are not Context7's job.
 2. For each, read the version the repo already depends on. When Context7
@@ -25,7 +25,8 @@ FastAPI". You fetch once, here, and paste slices into each packet.
    | Vitest, MSW | `vitest/references/version-checks.md` |
    | FastAPI, PyJWT, pwdlib | `fastapi/references/version-checks.md` |
    | SQLAlchemy, Alembic, the async PostgreSQL driver | `fastapi-sqlalchemy/references/version-checks.md` |
-   | redis-py; node-redis | `redis/references/python.md`; `redis/references/typescript.md` → Version-sensitive points |
+   | redis-py; node-redis; go-redis | `redis/references/python.md`; `redis/references/typescript.md`; `redis/references/go.md` → Version-sensitive points |
+   | Go: chi, oapi-codegen, nethttp-middleware, kin-openapi, pgx, sqlc, tern, caarlos0/env | `repo-scaffold/references/stack-go.md` → Version-sensitive points |
    | pytest-asyncio, factory_boy, httpx, coverage.py | `pytest-patterns/references/version-checks.md` |
    | the frontend's framework and router, data-fetching, form and schema libraries, the OpenAPI client generator | `frontend/references/version-checks.md` |
    | Playwright Test, playwright-cli | `playwright-cli/references/version-checks.md` |

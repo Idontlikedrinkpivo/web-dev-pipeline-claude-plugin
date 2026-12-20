@@ -66,6 +66,8 @@ Pin each of these to a commit SHA like any other action (Step 6). The
 migrate step stays whatever command the `migrate` service in
 `docker-compose.test.yml` runs, whatever the language.
 
+Go: the steps of the backend job, its database account and cache key — `go.md`.
+
 ## The `security` job (SKILL Step 7)
 
 ### Audit command per toolchain
@@ -81,6 +83,7 @@ version's `--help` or current docs (context7) before writing it.
 | Node (pnpm) | `pnpm audit --prod --audit-level high`, then `pnpm audit \|\| true` for the warning | needs pnpm set up, not an install |
 | Node (yarn) | classic and Berry differ (`yarn audit` vs `yarn npm audit`), and so does the severity flag | check which yarn the repo pins |
 | Python (pip / Poetry / uv) | `pip-audit -r <requirements exported from the lockfile by the project's own tool>` | check `pip-audit --help` for a severity filter; without one it fails on any known advisory, and accepted ones go through `--ignore-vuln <ID>`, each with a reason |
+| Go | `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | no severity filter: it fails only on a vulnerability whose function this code calls, so every finding is real; one in the standard library is fixed by a newer patch release of Go |
 | Other toolchains | the ecosystem's own advisory tool | same rule: severity flag if it has one, otherwise any advisory fails and exceptions go by ID |
 
 ### GitLab CI shape

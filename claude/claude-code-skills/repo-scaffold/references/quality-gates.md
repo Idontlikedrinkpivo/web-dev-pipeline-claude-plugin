@@ -81,6 +81,7 @@ The numbers are the defaults; foundation §6 may tighten them, never loosen them
   operations not served yet without failing, so it is green on the scaffold and turns red only when a route differs.
 - **Coverage, both stacks:** the threshold lives once, in the tool's config — `coverage.thresholds` in the Vitest
   config, `fail_under` in `[tool.coverage.report]` — and applies only to a run with coverage on.
+- **Go:** the gates come with the skeleton — `references/stack-go.md` → The gates.
 - **Other stacks:** the linter the stack file names, configured to the same table.
 
 ## Tests that prove something

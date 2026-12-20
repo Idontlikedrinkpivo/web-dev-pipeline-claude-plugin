@@ -55,6 +55,7 @@ One image per container of the architecture (foundation §1 «Состав
 |---|---|---|---|---|
 | Backend API (and its `migrate` one-shot — same image, other command), TypeScript | `<project>-backend` | `node:<pinned>-alpine` | `gcr.io/distroless/nodejs<major>-debian<N>:nonroot`, built on `node:<pinned>-<codename>-slim` of the same Debian branch | 1000 / 65532 |
 | Backend API, Python | `<project>-backend` | `python:<pinned>-slim` | `gcr.io/distroless/cc-debian<N>:nonroot` with a uv-managed CPython from a build stage on the same branch | 10001 / 65532 |
+| Backend API, Go — `image-go.md` | `<project>-backend` | `alpine:<pinned>` with the built binaries | `gcr.io/distroless/static-debian<N>:nonroot` | 10001 / 65532 |
 | SPA client (React + Vite) | `<project>-frontend` | `nginxinc/nginx-unprivileged:<version>-alpine-slim` by digest — whatever the answer | only on the owner's direct decision about the frontend (below): an nginx image with no shell, by digest (e.g. `cgr.dev/chainguard/nginx`) | 101 / 65532 |
 | SSR client (Next.js) | `<project>-frontend` | `node:<pinned>-alpine` with `output: "standalone"`, shaped like the backend; no nginx | the backend's distroless Node shape | 1000 / 65532 |
 
@@ -402,6 +403,8 @@ needs; the interpreter is copied to the same path it was installed at, so
 the venv's links resolve. When the stack skill documents another minimal
 Python image, use that instead.
 
+Go: both variants, with a shell and without, are in `image-go.md`.
+
 ## A worker container
 
 A background worker (a queue consumer, a scheduler) is the backend image with another `command`: no image of its
@@ -459,6 +462,7 @@ not have (and an image without them would stay unhealthy forever):
 | Node (alpine) | `["CMD", "node", "-e", "fetch('http://127.0.0.1:<port>/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]` |
 | Node (distroless) | the same with `/nodejs/bin/node` in place of `node` |
 | Python (slim or distroless, venv on `PATH`) | `["CMD", "python", "-c", "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:<port>/health/ready', timeout=2).status==200 else 1)"]` |
+| Go (alpine or distroless) | `["CMD", "/app/server", "healthcheck"]` — the binary's own subcommand (`image-go.md`) |
 | Frontend nginx (alpine) | `["CMD", "wget", "-qO-", "http://127.0.0.1:8081/_healthz"]` — nginx has no HTTP client of its own; busybox's `wget` is part of this image |
 | Frontend nginx (no shell) | none — the kubelet probes over HTTP and needs no binary; compose treats the running container as up |
 
@@ -660,7 +664,7 @@ A shell-less frontend (the owner's B) runs parts 1–3 with an `upstream.conf` m
 ## Version, date, tag
 
 - `APP_VERSION` — the `version` of the project manifest (`package.json`,
-  `pyproject.toml`); both images carry the same one. It is the plan
+  `pyproject.toml`; Go — `image-go.md` → The version); both images carry the same one. It is the plan
   folder's version (`documentation/plans/<version>/`) that the last plan
   unit set in the manifest, so the tag starts with that folder's name.
 - Build date in UTC, `YYYYMMDD-HHMM`, taken once per build so both images
@@ -697,6 +701,7 @@ Images are handed over as one file, never pushed to a registry. Write
    ```bash
    npm --prefix backend run --silent env:check                    # TypeScript
    (cd backend && uv run python scripts/env_doc.py --check)        # Python
+   (cd backend && go run ./cmd/envdoc -check)                      # Go
    ```
 1. reads the version from the manifest, takes the date once, and sets
    `PLATFORM` from the card;

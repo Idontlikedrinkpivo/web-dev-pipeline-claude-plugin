@@ -22,7 +22,10 @@ pipeline/scripts/progress_e2e.py run every minute over the streamed log and once
 without `-g` / `--grep` is flagged «⚠»: a unit's check runs only its own cases (work → Step 5.3), the whole suite
 once at the end of a stream or the run. A Playwright run in which no test passed is a failure whatever its own exit
 code says (exit 1): `-g TC-441` that matched nothing once came back as 0 and read as a pass.
-Recognised: Vitest / Jest, pytest, Playwright, tsc, ESLint, Ruff; anything else gets the exit code and the tail.
+`go test` hides the number of its tests and every skip unless it runs with -v or -json: -v is added to a bare
+`go test`, and a target that runs it without -v (`make test`) is flagged «⚠». A `go test -run` that matched nothing
+also exits 0 by itself and is a failure here.
+Recognised: Vitest / Jest, pytest, Playwright, go test, tsc, ESLint, Ruff, golangci-lint; anything else gets the exit code and the tail.
 Standard library only.
 """
 from __future__ import annotations
@@ -51,8 +54,64 @@ def git_dir() -> Path:
     return Path(".git")
 
 
+GO_RESULT = re.compile(r"^\s*--- (PASS|FAIL|SKIP): (\S+)")
+GO_PACKAGE = re.compile(r"^(?:ok  |FAIL)\t\S")
+
+
+def go_plain(text: str) -> str:
+    """The output of `go test -json` as -v prints it; any other text as it is."""
+    if '"Action":"' not in text:
+        return text
+    out = []
+    for line in text.splitlines(keepends=True):
+        try:
+            event = json.loads(line) if line.startswith("{") else None
+        except ValueError:
+            event = None
+        out.append(event.get("Output", "") if isinstance(event, dict) and "Action" in event else line)
+    return "".join(out)
+
+
+def go_tests(text: str) -> list[tuple[str, str, str]]:
+    """(PASS | FAIL | SKIP, the test, its first message) of every go test that has no subtests of its own."""
+    found: list[tuple[str, str, str]] = []
+    package: dict[str, str] = {}
+    said: dict[str, str] = {}
+    now = ""
+
+    def close() -> None:                           # test names repeat between packages, so each package by itself
+        parents = {name.rsplit("/", i)[0] for name in package for i in range(1, name.count("/") + 1)}
+        found.extend((result, name, said.get(name, "")) for name, result in package.items() if name not in parents)
+        package.clear()
+        said.clear()
+
+    for line in text.splitlines():
+        m = re.match(r"^=== (?:RUN|NAME|CONT)\s+(\S+)", line)
+        if m:
+            now = m.group(1)
+            continue
+        m = GO_RESULT.match(line)
+        if m:
+            now = m.group(2)
+            package[now] = m.group(1)
+            continue
+        m = re.match(r"^\s+(\S+\.go:\d+: .+)$", line)
+        if m:
+            said.setdefault(now, m.group(1).strip())
+        if GO_PACKAGE.match(line):
+            close()
+    close()
+    return found
+
+
 def counts(text: str) -> dict:
     c: dict = {}
+    for result, _, _ in go_tests(text):
+        k = {"PASS": "passed", "FAIL": "failed", "SKIP": "skipped"}[result]
+        c[k] = c.get(k, 0) + 1
+    if c or re.search(r"^ok  \t\S", text, re.M):
+        m = re.search(r"^(\d+) issues?:", text, re.M)      # golangci-lint before the tests in one target
+        return {**c, "errors": int(m.group(1))} if m else c
     # Vitest / Jest: "Tests  12 passed | 1 failed | 2 skipped (15)" or "Tests: 1 failed, 12 passed, 15 total"
     m = re.search(r"^\s*Tests:?\s+(.*)$", text, re.M)
     if m:
@@ -74,14 +133,18 @@ def counts(text: str) -> dict:
     m = re.search(r"✖ (\d+) problems? \((\d+) errors?, (\d+) warnings?\)", text)
     if m:
         c["errors"], c["warnings"] = int(m.group(2)), int(m.group(3))
+    m = re.search(r"^(\d+) issues?:", text, re.M)          # golangci-lint
+    if m:
+        c["errors"] = int(m.group(1))
     return c
 
 
 def failures(text: str) -> list[str]:
     pats = [r"^\s*(?:FAIL|×|✗|✘)\s+(.+)$", r"^FAILED (.+)$", r"^\s+\d+\) (\[[^\]]+\] › .+)$",
-            r"^(.+\.(?:ts|tsx|js|py)\(\d+,\d+\): error .+)$", r"^(.+:\d+:\d+: \w+ .+)$"]
-    found: list[str] = []
-    for p in pats:
+            r"^(.+\.(?:ts|tsx|js|py)\(\d+,\d+\): error .+)$", r"^(.+:\d+:\d+: \w+ .+)$",
+            r"^(\S+\.go:\d+:\d+: .+)$", r"^(panic: .+)$", r"^FAIL\t(\S+ \[(?:build|setup) failed\])"]
+    found: list[str] = [f"{name} — {said}" if said else name for result, name, said in go_tests(text) if result == "FAIL"]
+    for p in pats if not found else pats[1:]:              # go's own «FAIL <package>» adds nothing to its tests
         for m in re.finditer(p, text, re.M):
             line = m.group(1).strip()[:240]
             if line not in found:
@@ -89,7 +152,9 @@ def failures(text: str) -> list[str]:
     return found[:30]
 
 
-TEST_RUNNER = re.compile(r"\b(?:vitest|jest|pytest|playwright|stryker|mutmut|npm|pnpm|yarn)\b")
+GO_TEST = re.compile(r"\bgo\s+(?:-C\s+\S+\s+)?test\b")
+# `make` is here because `make test` and `make check` start the suite of a Go or a Python project
+TEST_RUNNER = re.compile(r"\b(?:vitest|jest|pytest|playwright|stryker|mutmut|npm|pnpm|yarn|gotestsum|make)\b|" + GO_TEST.pattern)
 
 
 def db_name(url: str) -> str:
@@ -128,6 +193,15 @@ def take_lock(folder: Path, name: str) -> Path | None:
         pass                                       # no lock, or its run has ended
     lock.write_text(f"{os.getpid()}\t{datetime.now():%H:%M:%S}\t{name}")
     return lock
+
+
+def go_verbose(cmd: list[str]) -> list[str]:
+    """-v for a bare `go test`: without it neither the number of tests nor a skip is printed."""
+    line = " ".join(cmd)
+    if Path(cmd[0]).name != "go" or not GO_TEST.search(line) or re.search(r"\s--?(?:test\.)?(?:v|json)(?:[\s=]|$)", line):
+        return cmd
+    at = cmd.index("test") + 1
+    return [*cmd[:at], "-v", *cmd[at:]]
 
 
 PIPELINE = Path(__file__).resolve().parents[2] / "pipeline" / "scripts"
@@ -183,6 +257,7 @@ def main() -> None:
     line = " ".join(cmd)
     unfiltered = (re.search(r"playwright\s+test\b", line) and "--list" not in line
                   and not re.search(r"(?:^|\s)(?:-g|--grep)(?:\s|=|$)", line))
+    cmd = go_verbose(cmd)
     e2e = e2e_progress(cmd)
     if e2e:
         cmd = e2e[0]
@@ -201,7 +276,7 @@ def main() -> None:
     finally:
         if lock:
             lock.unlink(missing_ok=True)
-    text = ANSI.sub("", log.read_text(encoding="utf-8", errors="replace").split("\n", 1)[-1])
+    text = go_plain(ANSI.sub("", log.read_text(encoding="utf-8", errors="replace").split("\n", 1)[-1]))
     c = counts(text)
     last_file = folder / f"{name}.last.json"
     try:
@@ -213,6 +288,8 @@ def main() -> None:
     if unfiltered:
         warn.append(f"⚠ e2e без -g: прогнан весь набор ({total or '?'} тестов). Если это проверка юнита — "
                     "только его кейсы (-g с его TC); весь набор — один раз в конце потока или прогона")
+    if re.search(r"^ok  \t\S+\t(?!.*\[no tests? )", text, re.M) and not any(k in c for k in ("passed", "failed", "skipped")):
+        warn.append("⚠ go test без -v: ни числа тестов, ни пропущенных не видно — добавьте -v в цель, которая его запускает")
     if last.get("total") and total and total < last["total"]:
         warn.append(f"⚠ тестов стало меньше: было {last['total']}, стало {total}")
     if c.get("skipped", 0) > last.get("skipped", 0) and "skipped" in last:
@@ -234,6 +311,9 @@ def main() -> None:
             (c or re.search(r"No tests found|Running 0 tests", text) or not text.strip()):
         print(f"{name}: не пройдено — ни один тест не прошёл ({shown}); проверьте фильтр -g: названия берутся из "
               "спека (`playwright test --list`)")
+        sys.exit(1)
+    if not proc.returncode and "[no tests to run]" in text and not c.get("passed"):
+        print(f"{name}: не пройдено — под -run не нашлось ни одного теста ({shown})")
         sys.exit(1)
     sys.exit(proc.returncode)
 

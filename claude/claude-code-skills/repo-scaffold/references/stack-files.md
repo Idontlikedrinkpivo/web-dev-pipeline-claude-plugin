@@ -138,25 +138,14 @@ app root, one migration per file in `documentation/db/migrations/`, each a
 Forbidden in `domain/` / `application/`: fastapi, starlette, sqlalchemy,
 django, pydantic, httpx (match the architecture's forbidden list).
 
-## Go (chi / pgx)
+## Go (chi / pgx + sqlc)
 
-Create:
+The skeleton is ready: `scripts/go_scaffold.py` lays it, and `references/stack-go.md` says what to fit to the project,
+how an area is added and which checks run. Read it instead of writing the files. Another Go set in foundation §1
+(a different router or an ORM) has no skeleton here: take what does not depend on it — `cmd/`, `internal/config`, `internal/testdb`,
+the linters — and say so in Closing.
 
-- `go.mod`
-- stack-shaped root `internal/` as in the tree
-- HTTP adapter package `httpserver`, never `http`
-- `.go-arch-lint.yml` version 3 from the architecture sketch (`workdir`
-  relative to the module, `deps` sibling of `components`)
-- `.golangci.yml` with depguard vendor bans from the sketch
-- `cmd/<service>/main.go` constructs only the chi router + the service
-  endpoints, JSON logs (`log/slog` with a JSON handler) and the shutdown of
-  SKILL.md §5 (`signal.NotifyContext`, `http.Server.Shutdown` with the
-  timeout)
-- a plain runner (`cmd/migrate`) over `documentation/db/migrations/`
-  (SKILL.md §4) — `golang-migrate` and `goose` expect their own file names
-  or markers, so they wrap nothing here unless §1 names one
-
-`bootstrap` / `cmd` may import everything. `domain` `mayDependOn: []`.
+Forbidden in `domain/` / `application/`: chi, pgx, `net/http`, the generated `api` and `db`.
 
 ## C# / ASP.NET Core
 

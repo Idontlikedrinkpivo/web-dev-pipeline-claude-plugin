@@ -269,66 +269,43 @@ on the aggregate; a structural test grepping `domain/` for
 
 ### Go — go-arch-lint (component graph) + depguard (vendor bans)
 
-Schema version **3**. There is no `anyOf` / `except` key. `deps` is a sibling
-of `components`, not nested inside them. `workdir` is relative to the module
-root (`internal` when that is the stack-shaped root).
+The configs are in the skeleton: `repo-scaffold/assets/go/.go-arch-lint.yml` (schema version **3**, `workdir: internal`)
+and `.golangci.yml`. The common components — `shared`, `config`, `api`, `testdb`, `bootstrap` — are there already; the
+architecture adds three per area:
 
 ```yaml
-# .go-arch-lint.yml
-version: 3
-workdir: internal
-allow:
-  depOnAnyVendor: false
-excludeFiles:
-  - "^.*_test\\.go$"
 components:
-  domain:       { in: <area>/domain/** }
-  usecases:     { in: <area>/application }       # files directly in application/
-  writeports:   { in: <area>/application/ports/** }  # Full; omit at Modest
-  adapters:     { in: <area>/adapters/** }
-  bootstrap:    { in: bootstrap/** }             # or cmd/** + bootstrap/**
-deps:
-  domain:
-    mayDependOn: []
-  usecases:
-    mayDependOn: [domain, writeports]
-  writeports:
-    mayDependOn: [domain]
-  adapters:
+  ordersDomain:   { in: orders/domain/** }
+  ordersCases:    { in: orders/application/** }
+  ordersAdapters: { in: orders/adapters/** }
+deps:                                            # a sibling of components, not nested in them
+  ordersCases:
+    mayDependOn: [ordersDomain]                  # another area's domain or application only where §6 allows it
+  ordersAdapters:
     anyVendorDeps: true
-    mayDependOn: [usecases, writeports, domain]
-  bootstrap:
-    anyProjectDeps: true
-    anyVendorDeps: true
+    mayDependOn: [ordersAdapters, ordersCases, ordersDomain, shared, api]
 ```
 
-At Modest there is no `writeports` component: put port files next to use cases
-and let `usecases` cover `in: <area>/application/**`. Package `http` is the
-stdlib — the HTTP adapter directory is `httpserver`. `shared/domain` becomes a
-`commonComponents` entry only when a second area exists.
+- There is no `anyOf` / `except` key.
+- **A domain has no entry in `deps`.** The tool refuses an empty one (`mayDependOn: []`) as an invalid config, and a
+  component without an entry may import nothing of the project and no library, which is the rule wanted.
+- **`deepScan: false`.** The deep scan follows values passed through constructors, so it reports `bootstrap` handing a
+  repository to a use case — the very wiring the architecture asks for — as a dependency of the use case on adapters.
+  Imports are still checked.
+- **`<area>Adapters` lists itself**: its packages (`httpserver`, `persistence`) may share a helper. An adapter that
+  takes part in another area's transaction also lists that area's adapters, and §6 says so in a row.
+- **`api`, `testdb` and `config` are components too**: a folder the config does not know fails the check.
+- Full write ports (`<area>/application/ports/**`) are one more component between the domain and the use cases. At
+  Modest there is none: port files stand next to the use cases.
+- Package `http` is the stdlib — the HTTP adapter directory is `httpserver`. `shared/domain` becomes a component of
+  its own, listed under `commonComponents`, only when a second area needs a value object.
 
-depguard is a vendor-ban backup, not a substitute for the component graph:
+depguard is a vendor-ban backup, not a substitute for the component graph. Its rule `inner` in the skeleton's
+`.golangci.yml` bans pgx, chi and `net/http` in `domain/` and `application/`; a library that §6 keeps in the adapters
+gets its row there.
 
-```yaml
-# .golangci.yml
-version: "2"
-linters:
-  enable:
-    - depguard
-  settings:
-    depguard:
-      rules:
-        domain:
-          list-mode: lax
-          files:
-            - "**/domain/**/*.go"
-            - "!**/*_test.go"
-          deny:
-            - pkg: github.com/jackc/pgx
-              desc: "pgx belongs in adapters/persistence, not domain"
-            - pkg: github.com/go-chi/chi
-              desc: "chi belongs in adapters/httpserver or bootstrap"
-```
+The mask is `**/domain/{**/,}*.go`: `**/domain/**/*.go` matches only files in a folder below `domain/`, so a file
+directly in it, where Go keeps a whole package, would go unchecked and the lint would stay green.
 
 ### Other stacks
 

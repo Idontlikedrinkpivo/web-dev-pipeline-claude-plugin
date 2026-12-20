@@ -77,7 +77,7 @@ not there, do not add it: say in the report what is missing.
 ## The client
 
 The settings and their code are in the stack's reference: [references/python.md](references/python.md),
-[references/typescript.md](references/typescript.md). Common to both:
+[references/typescript.md](references/typescript.md), [references/go.md](references/go.md). Common to all:
 
 - The address comes from `REDIS_URL`. The password is inside it, so it is a secret with no default. TLS is the
   address's `rediss://`, with the certificate check on.

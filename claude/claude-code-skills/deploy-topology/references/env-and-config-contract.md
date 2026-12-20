@@ -3,8 +3,8 @@
 The home of the env rule: every variable is described once, in the application's config schema; the project's own
 generator renders from it every file a person reads; two stands, test and dev, hold their non-secret values in
 compose and read only secrets and per-machine values from `.local` files; prod leaves as the kit. The templates of
-the schema entry, the generator and its tests are `env-doc-typescript.md` (zod) and `env-doc-python.md`
-(pydantic-settings), beside this file.
+the schema entry, the generator and its tests are `env-doc-typescript.md` (zod), `env-doc-python.md`
+(pydantic-settings) and `env-doc-go.md` (caarlos0/env), beside this file.
 
 Before this (up to plugin 1.2.305) a hand-written `.env.example` with `{test: …, dev: …, prod: …}` marks fed a plugin
 script that built every environment's file, beside a prod compose file and `.env.prod.local`. Four files written in
@@ -14,7 +14,7 @@ four places drifted apart in names, order and stale variables. A project still o
 ## One description per variable — the config schema
 
 Each variable is one entry of the schema the app parses its environment with: zod for TypeScript, pydantic-settings
-for Python. There is no separate template with descriptions. An entry holds:
+for Python, caarlos0/env for Go. There is no separate template with descriptions. An entry holds:
 
 | Field | Means |
 |---|---|
@@ -78,7 +78,7 @@ Besides its own, the backend's schema has these entries, so the kit file and DEP
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
-| `LOG_LEVEL` | no | `info` | the logger's level; the set is the stack logger's (`typescript-fastify`, `fastapi`) |
+| `LOG_LEVEL` | no | `info` | the logger's level; the set is the stack logger's (`typescript-fastify`, `fastapi`, `slog`) |
 | `SHUTDOWN_TIMEOUT_SEC` | no | `25` | seconds the server drains in-flight requests after SIGTERM — below Kubernetes' default 30 s grace period |
 | `TRUSTED_PROXIES` | no | empty: nobody | networks of the proxies whose `X-Forwarded-*` the backend believes: the frontend's pods and the ingress |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | only when the project chose tracing | — | where spans go and under which name; absent otherwise |
@@ -94,8 +94,8 @@ Docker's own default of 10 s would kill the drain halfway.
 ## The generator — the project's own script
 
 It lives in the project, beside the backend's manifest: `backend/scripts/env-doc.ts` (TypeScript) or
-`backend/scripts/env_doc.py` (Python); `scripts/` at the root when the backend is the root. The plugin ships no env
-script. From the schema it renders three files:
+`backend/scripts/env_doc.py` (Python) or `backend/cmd/envdoc` (Go); at the root when the backend is the root. The
+plugin ships no env script. From the schema it renders three files:
 
 1. `deploy/prod.env.example` — every variable prod reads, for the operator (the kit's `<project>.env.example`);
 2. the variables tables of `documentation/deploy/deploy.md`, between `<!-- env-doc:<table> — сгенерировано из <schema
@@ -104,10 +104,10 @@ script. From the schema it renders three files:
    generator renders the other two, and `deploy_check.py` at the kit's close reports a missing one;
 3. the root `.env.example` — only the keys the `.local` files may hold.
 
-| | TypeScript | Python |
-|---|---|---|
-| env:doc — write the three files | `npm run env:doc` in `backend/` (`tsx scripts/env-doc.ts`) | `uv run python scripts/env_doc.py` in `backend/` |
-| env:check — compare, write nothing | `npm run env:check` (`… --check`) | `uv run python scripts/env_doc.py --check` |
+| | TypeScript | Python | Go |
+|---|---|---|---|
+| env:doc — write the three files | `npm run env:doc` in `backend/` (`tsx scripts/env-doc.ts`) | `uv run python scripts/env_doc.py` in `backend/` | `make env-doc` (`go run ./cmd/envdoc`) |
+| env:check — compare, write nothing | `npm run env:check` (`… --check`) | `uv run python scripts/env_doc.py --check` | `make env-check` (`… -check`) |
 
 env:check exits 1 and names each stale file on stderr: `env-doc: deploy/prod.env.example differs from env-schema.ts;
 run npm run env:doc in backend/`. The three files are never edited by hand — a hand edit is what env:check catches.
@@ -117,7 +117,7 @@ run npm run env:doc in backend/`. The three files are never edited by hand — a
 - `deploy_check.py` (this skill) runs the project's env:check and prints its output as findings.
 - CI runs env:check with the tests (`ci-pipeline`).
 - The project's linters and type check cover the script: `scripts/**/*.ts` in eslint's files, knip's entries and the
-  test tsconfig; `scripts/` in ruff and mypy's paths.
+  test tsconfig; `scripts/` in ruff and mypy's paths; in Go `./...` has it.
 - Never run the generator on a server. A stand server updates by `git pull --ff-only` and
   `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml up -d --build`, nothing else.
 

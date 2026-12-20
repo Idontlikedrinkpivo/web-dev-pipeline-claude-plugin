@@ -54,7 +54,7 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
 An older project keeps its variables in a `.env.example` template with `{test: …, dev: …, prod: …}` marks, builds
 its files with its own `env_files.py` script and has `docker-compose.prod.yml`. The target is
 `../deploy-topology/references/env-and-config-contract.md`, with the generator and tests from
-`env-doc-typescript.md` or `env-doc-python.md` beside it. Hold to these while making the row:
+`env-doc-typescript.md`, `env-doc-python.md` or `env-doc-go.md` beside it. Hold to these while making the row:
 
 - **Stands already running keep running.** The old `.env.test.local` and `.env.dev.local`, extra keys and all, must
   still parse and start the app: the config ignores unknown names. Never ask the user to edit a `.local` on a server.

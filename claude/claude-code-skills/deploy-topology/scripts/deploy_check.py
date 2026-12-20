@@ -26,8 +26,8 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
               and scripts/image_source.py is there: without it the doctor never says READY. When two services build one
               image, up-test builds it once before `up`: at the same time the second export fails on a clean machine.
   env         the project's own env:check passes — deploy/prod.env.example, deploy.md's variables tables and
-              .env.example equal the render of the config schema (npm run env:check, or scripts/env_doc.py
-              --check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
+              .env.example equal the render of the config schema (npm run env:check, scripts/env_doc.py
+              --check, or go run ./cmd/envdoc -check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
               runs env:check before its first docker call.
   release     release/<version>/ (the given version, else the newest) holds a .tar, DEPLOY.md, an .env.example,
               one openapi.yaml, build/ and scan/; every file name DEPLOY.md cites in backticks is in that folder;
@@ -67,7 +67,7 @@ DOCKERIGNORE = {".env": r"^\.env\s*$", ".env.*": r"^\.env\.\*", "docker-compose*
                 "Dockerfile*": r"^Dockerfile\*", ".git": r"^\.git/?\s*$", "tests/": r"^(\*\*/)?tests?/?\s*$",
                 "*.pem": r"^(\*\*/)?\*\.pem\s*$", "*.key": r"^(\*\*/)?\*\.key\s*$"}
 TLS_OFF = re.compile(r"verify\s*=\s*False|rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|ssl\s*=\s*False|"
-                     r"InsecureRequestWarning|CERT_NONE")
+                     r"InsecureRequestWarning|CERT_NONE|InsecureSkipVerify\s*:\s*true")
 CDN = re.compile(r"https?://(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|"
                  r"unpkg\.com|ajax\.googleapis\.com|code\.jquery\.com|cdn\.tailwindcss\.com)")
 SKIP_DIRS = {"node_modules", ".venv", "venv", "dist", "build", ".next", ".git", "release", "documentation", "tests",
@@ -195,7 +195,8 @@ def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
                     out.append(f"{f.name}: сервис {name} — нет cap_drop: [ALL]")
                 if "no-new-privileges" not in key_block(block, "security_opt"):
                     out.append(f"{f.name}: сервис {name} — нет security_opt no-new-privileges")
-            if env == "test" and name == "backend" and "/health/ready" not in key_block(block, "healthcheck"):
+            # a Go image has no runtime to ask with: its binary has a subcommand that asks /health/ready itself
+            if env == "test" and name == "backend" and not re.search(r'/health/ready|,\s*"healthcheck"', key_block(block, "healthcheck")):
                 out.append(f"{f.name}: у backend нет healthcheck на /health/ready")
             if re.search(r"(?:path:\s*|env_file:\s*-?\s*)\.env\.example", key_block(block, "env_file")):
                 out.append(f"{f.name}: сервис {name} читает .env.example — это перечень для людей, не источник значений")
@@ -378,7 +379,7 @@ def check_code(root: Path, out: list) -> None:
             else:
                 yield item
     for f in walk(root):
-        if f.suffix in (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs"):
+        if f.suffix in (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".go"):
             match = TLS_OFF.search(f.read_text(encoding="utf-8", errors="replace"))
             if match:
                 out.append(f"{f.relative_to(root)}: {match.group(0)} — проверка TLS отключена; корпоративный CA "
@@ -485,7 +486,7 @@ def check_deploy_doc(root: Path, version: str | None, out: list) -> None:
 
 
 def env_check_command(root: Path) -> tuple[list[str], Path] | None:
-    """The project's env:check: the package script, or the Python generator with --check."""
+    """The project's env:check: the package script, the Python generator with --check, or the Go one with -check."""
     for folder, cmd in ((root / "backend", ["npm", "--prefix", "backend", "run", "--silent", "env:check"]),
                         (root, ["npm", "run", "--silent", "env:check"])):
         manifest = folder / "package.json"
@@ -500,6 +501,8 @@ def env_check_command(root: Path) -> tuple[list[str], Path] | None:
         if (folder / "scripts" / "env_doc.py").exists():
             runner = ["uv", "run", "python"] if shutil.which("uv") else ["python3"]
             return runner + ["scripts/env_doc.py", "--check"], folder
+        if (folder / "go.mod").exists() and (folder / "cmd" / "envdoc").is_dir():
+            return ["go", "run", "./cmd/envdoc", "-check"], folder
     return None
 
 
@@ -550,7 +553,8 @@ def check_env(root: Path, out: list) -> None:
     if build.exists():
         lines = [l for l in build.read_text(encoding="utf-8", errors="replace").splitlines()
                  if l.strip() and not l.lstrip().startswith("#")]
-        check = next((i for i, l in enumerate(lines) if "env:check" in l or "env_doc.py" in l and "--check" in l), None)
+        check = next((i for i, l in enumerate(lines) if "env:check" in l or "env_doc.py" in l and "--check" in l
+                      or re.search(r"cmd/envdoc\s+-check|\bmake\b.*\benv-check\b", l)), None)
         docker = next((i for i, l in enumerate(lines) if re.search(r"\bdocker\s", l)), None)
         if check is None or (docker is not None and docker < check):
             out.append("scripts/build-images.sh: env:check не запускается до первого docker — устаревший файл "

@@ -110,7 +110,8 @@ when business code is written, not now.
 
 ## 2. Manifest and tooling
 
-Read `references/stack-files.md` for the chosen stack only. Install the
+Read `references/stack-files.md` for the chosen stack only (Go has a ready skeleton: a script lays the files, and
+`references/stack-go.md` leads through sections 1–6). Install the
 minimum: language toolchain, HTTP framework, DB driver, test runner,
 boundary linter named in §6, the dead-code detector (`knip` /
 `vulture`), and the quality gates — the code linter with its thresholds,
@@ -168,10 +169,11 @@ in Make target names: `lint:boundaries` breaks Make.
 
 Every variable of foundation §4 «Конфигурация» is described once — an entry of the config schema
 (`deploy-topology` → `references/env-and-config-contract.md`): its own module beside config (`env-schema.ts`,
-`env_schema.py`), config parses the environment from it and re-exports it. With it come the project's generator
-(`backend/scripts/env-doc.ts` with `npm run env:doc` / `env:check`, or `scripts/env_doc.py`), its tests and the
+`env_schema.py`, `internal/config/describe.go`), config parses the environment from it and
+re-exports it. With it come the project's generator
+(`backend/scripts/env-doc.ts` with `npm run env:doc` / `env:check`, `scripts/env_doc.py`, or `cmd/envdoc` in Go), its tests and the
 root `.env.example` it renders — templates in `deploy-topology` → `references/env-doc-typescript.md`,
-`env-doc-python.md`; DEPLOY.md's tables join the render when the kit writes that document.
+`env-doc-python.md`, `env-doc-go.md`; DEPLOY.md's tables join the render when the kit writes that document.
 `.env.example` is never written by hand. The linters, the type check and knip cover `scripts/**`.
 `TEST_DATABASE_URL` is an entry when the system stores data — the host tests' own database, required, no default
 (`work` → `references/run-hygiene.md`); with Redis in the architecture `TEST_REDIS_URL` is one too. No `.env*.local` committed, no values invented. `LOG_LEVEL` and
@@ -233,7 +235,7 @@ framework (router factory, `Program.cs`, `cmd/` + bootstrap). The platform
 the service is handed to (Kubernetes) probes it, scrapes its metrics,
 collects its stdout and stops it with SIGTERM, so the empty app already
 does all four — the stack skill has the code (`typescript-fastify` /
-`fastapi` → `references/service-endpoints.md`). Its files take the names
+`fastapi` → `references/service-endpoints.md`; in Go the skeleton has it). Its files take the names
 the architecture §5 tree gives (`bootstrap/` is only the default); on an
 existing project they are a changed architecture decision — §5 gains
 them, committed `docs: решение изменено — …` first (`pipeline` →

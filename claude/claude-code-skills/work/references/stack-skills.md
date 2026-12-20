@@ -33,7 +33,8 @@ names each by its real path from the disk's root, never by a placeholder the age
 | the contract test (`tests/contract/test_openapi_contract.py`) | `fastapi` and its `references/contract-test-template.py` |
 | SQLAlchemy models, repositories, sessions, the unit of work; Alembic revisions and `env.py` | `fastapi-sqlalchemy` |
 | `tests/`, `conftest.py` | `pytest-patterns`; a new or rewritten `tests/conftest.py` also its `references/conftest-template.py` |
-| code that works with Redis and its tests — a cache, a counter in a shared store, a lock, a session; by its files, its «Цель» or an import of the client | `redis` and the reference of its stack: `references/python.md` or `references/typescript.md` |
+| code that works with Redis and its tests — a cache, a counter in a shared store, a lock, a session; by its files, its «Цель» or an import of the client | `redis` and the reference of its stack: `references/python.md`, `references/typescript.md` or `references/go.md` |
+| any `.go` | no skill: the samples — «Go» below |
 | Playwright specs and config | `playwright-cli`, but not its `SKILL.md` (the browser-driving loop): list `references/test-config.md` and `references/playwright-tests.md`; add `references/test-generation.md` when the unit records specs from the running app or heals failing ones — of it only its «Inside dev-pipeline» block, §0 and §3.1–3.3 apply, and the packet says so |
 | any — its `Подход` starts with «Причина не установлена», or it is a defect asked in chat whose cause is not obvious | also `references/diagnose.md` of `work` itself, read whole: reproduce, the cause, three attempts |
 
@@ -43,6 +44,22 @@ code was written and reviewed without the plugin's rules for its stack.
 
 The reviewer of the unit reads «The reviewer checks» of each of these skills that has one — every language and library
 skill above does — so the review looks at what the linter cannot. How the packet names them: `code-review-unit` → Inputs.
+
+## Go
+
+There is no Go skill: measured with and without one, the code came out the same, because the linters and the project's
+own skeleton hold what the skill would say. What a unit does lack is the project's agreements, so `STACK SKILLS` gets:
+
+- `repo-scaffold/references/stack-go.md` — always, the path alone: it is read whole;
+- `db-schema-design/references/migration-safety.md` — the unit writes a migration of a table that already exists: a
+  worker without it forgets `lock_timeout` and locks the table;
+- a finished area of the project beside the unit's own — in `PATTERN TO MIRROR`; on the first area, the skeleton's
+  `internal/bootstrap/` and `internal/shared/pg/`.
+
+There is no «The reviewer checks» for Go either. `STACK REVIEW RULES` gets the same two files under the same conditions,
+by path: they name what the linters do not see here — a query inside a loop, a transaction past `pg.InTx`, a database
+past `testdb`, a migration that locks a table. The run report has a line for it: «Правила стека»
+(`references/run-report.md`).
 
 ## Sections by subject
 

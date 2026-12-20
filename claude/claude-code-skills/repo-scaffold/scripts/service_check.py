@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -198,7 +199,8 @@ def is_utc_iso(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     try:
-        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        # Python before 3.11 reads a fraction of 3 or 6 digits only; a logger may write any number of them
+        moment = datetime.fromisoformat(re.sub(r"\.\d+", "", value, count=1).replace("Z", "+00:00"))
     except ValueError:
         return False
     return moment.utcoffset() == timedelta(0)

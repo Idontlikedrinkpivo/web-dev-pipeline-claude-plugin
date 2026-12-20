@@ -51,7 +51,7 @@ and behind a corporate proxy that download is where a run stalls.
 
 Known vulnerabilities in the versions the lockfiles pin
 (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`,
-`poetry.lock`, `requirements*.txt`).
+`poetry.lock`, `requirements*.txt`, `go.mod`).
 
 ```bash
 docker run --rm -v "$PWD:/src" \
@@ -66,6 +66,8 @@ Reading it: a vulnerability counts against the app only when the package
 ships to production (not a dev dependency) **and** the vulnerable function
 is reachable from this code — the auditor checks the second part. A fixed
 version, when the advisory has one, is the fix in words.
+
+**Go:** `govulncheck` runs before it, and semgrep takes another pack — `go.md`.
 
 ## Secrets — `gitleaks`
 

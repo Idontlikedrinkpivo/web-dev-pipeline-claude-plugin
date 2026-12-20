@@ -138,7 +138,7 @@ services:
       APP_ENV: test
       LOG_LEVEL: info
       DATABASE_URL: <fixture-url-as-<schema>_migrate>   # the owner: creates and changes tables
-    command: <migration-command>   # over documentation/db/migrations/. Node.js: ["node", "dist/<migrate-entry>.js"], never `npm run migrate` — the image has no npm; Python: ["alembic", "upgrade", "head"]
+    command: <migration-command>   # over documentation/db/migrations/. Node.js: ["node", "dist/<migrate-entry>.js"], never `npm run migrate` — the image has no npm; Python: ["alembic", "upgrade", "head"]; Go: ["/app/migrate"]
     read_only: true
     tmpfs:
       - /tmp
@@ -211,7 +211,7 @@ volumes:
   healthcheck-based `depends_on` (a migration is a one-shot job, not a
   service with ongoing health).
 - `backend` has a `healthcheck` that asks `/health/ready` through the
-  image's runtime (`node -e` / `python -c`, never `wget`/`curl`). Without
+  image's runtime (`node -e` / `python -c`, a Go binary's `healthcheck`, never `wget`/`curl`). Without
   it, `up --wait` returns as soon as the container is `running`, before the
   app listens or after it crashed on config validation; with a binary the
   image lacks, the service stays unhealthy forever.
@@ -538,7 +538,7 @@ CI instead of shipping:
   `Dockerfile*`, `.git`, tests and keys (a build context that can see `.env.dev.local` or a `.pem` fails the
   test), with no exception for `.env.example`.
 - `backend` in every compose file has a `healthcheck` that asks
-  `/health/ready` through the runtime (`node`/`python`, not `wget`/`curl`) —
+  `/health/ready` through the runtime (`node`/`python`, a Go binary's `healthcheck`, not `wget`/`curl`) —
   it is what makes `up --wait` mean "the app can serve", not "the container
   started" — and a `stop_grace_period` of at least `SHUTDOWN_TIMEOUT_SEC` + 5 s.
 - The env tests of `env-and-config-contract.md` → The tests the project gets
@@ -547,6 +547,6 @@ CI instead of shipping:
   no `environment:` value repeated in a `.local` list, each kit secret empty
   or `<заглушка>`, `make build-images` stopping before Docker on a failed
   env:check, `make .env.test.local` creating an empty 0600 file. The code is
-  `env-doc-typescript.md` or `env-doc-python.md`.
+  `env-doc-typescript.md`, `env-doc-python.md` or `env-doc-go.md`.
 - Setting the mock gate with `APP_ENV` other than `test` makes config
   loading fail (a config-layer test, not a compose check).

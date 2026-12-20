@@ -199,7 +199,7 @@ CI step for them and do not scope the test runner's invocation to exclude the fi
 the project's env:check (the kit file, DEPLOY.md's tables and `.env.example` equal the render of the config schema —
 `deploy-topology` → `references/env-and-config-contract.md`); a project with the generator but without that test gets
 env:check as a step of the backend job, after the install: `npm run env:check` in `backend/`, or
-`uv run python scripts/env_doc.py --check`.
+`uv run python scripts/env_doc.py --check` (a Go project from the skeleton has the test).
 
 **Browser e2e** (a frontend with a `test:e2e` target — `repo-scaffold`,
 `frontend`): add it as its own job, `e2e`, that installs the browsers the

@@ -43,9 +43,10 @@ FORBIDDEN = [
     (re.compile(r"(^|/)Dockerfile[^/]*$|(^|/)\.dockerignore$"), "файл сборки"),
     (re.compile(r"(^|/)\.git(/|$)"), "папка .git"),
     (re.compile(r"\.(pem|key|crt|p12|pfx)$"), "ключ или сертификат"),
-    (re.compile(r"(^|/)(tests?|__tests__)/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)test_[^/]*\.py$"), "тест"),
+    (re.compile(r"(^|/)(tests?|__tests__)/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)test_[^/]*\.py$|_test\.go$"), "тест"),
     (re.compile(r"(^|/)config\.(ya?ml|json|toml)$"), "рабочий конфиг"),
     (re.compile(r"\.(tsx|jsx)$"), "исходник фронта"),
+    (re.compile(r"\.go$|(^|/)go\.(mod|sum)$"), "исходник Go: образу нужен только собранный файл"),
     (re.compile(r"\.md$"), "документ"),
 ]
 CDN = re.compile(r"https?://(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|"

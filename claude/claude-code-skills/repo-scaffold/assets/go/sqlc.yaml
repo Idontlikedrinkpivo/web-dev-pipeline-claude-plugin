@@ -1,0 +1,16 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: documentation/db/migrations
+    queries: internal/shared/db/queries # table names without the schema: the connection's search_path sets it
+    gen:
+      go:
+        package: db
+        out: internal/shared/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides:
+          - {db_type: uuid, go_type: {import: uuid, type: UUID}}
+          - {db_type: uuid, nullable: true, go_type: {import: uuid, type: UUID, pointer: true}}
+          - {db_type: timestamptz, go_type: {import: time, type: Time}}
+          - {db_type: timestamptz, nullable: true, go_type: {import: time, type: Time, pointer: true}}

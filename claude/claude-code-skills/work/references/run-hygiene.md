@@ -16,7 +16,8 @@ orchestrator, the executors and the reviewers, and nothing else keeps them apart
   database of their own on the test server (`<project>_test_host`, created once
   — the verify skill's doctor names both and says they differ), not the one the
   e2e stand serves
-  (`pytest-patterns` → conftest template, `vitest` → the database helper). A
+  (`pytest-patterns` → conftest template, `vitest` → the database helper; in Go `internal/testdb` makes a database for
+  every test, so `TEST_DATABASE_URL` is only the server and an account that may create them). A
   helper in the project that falls back is fixed before the run goes on — a unit
   of its own, or the first fix of the run, asked once.
 - **With Redis in the architecture, the tests also need `TEST_REDIS_URL`** — the Redis of `docker-compose.test.yml`,

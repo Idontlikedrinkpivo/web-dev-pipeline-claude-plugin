@@ -6,7 +6,8 @@ question about versions, the iteration branch or `plans/` comes up.
 
 ## The number
 
-The service has one number, `MAJOR.MINOR.PATCH`: the manifest's `version`,
+The service has one number, `MAJOR.MINOR.PATCH`: the manifest's `version`
+(Go's `go.mod` has none: the root file `VERSION` stands for it wherever the manifest's version is named),
 the name of `documentation/plans/<version>/` (the iteration's plan, reports,
 summary), the git tag `v<version>` that closes the iteration — the
 **baseline**, the documents and code of that release — and the prefix of

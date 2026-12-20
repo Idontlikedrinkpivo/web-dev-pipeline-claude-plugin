@@ -277,7 +277,7 @@ shape are in `references/providers-and-stacks.md`.
   way the image's docs say for that version — do not drop to a tree-only
   scan.
 - `p/<stack>`: the packs `security-audit` uses (`security-audit/references/scanners.md`
-  → Patterns) — `p/typescript` and `p/react` for TypeScript, `p/python` for Python, one
+  → Patterns) — `p/typescript` and `p/react` for TypeScript, `p/python` for Python, `p/golang` for Go, one
   `--config` each. A false positive is silenced on its line with a `nosemgrep` comment
   that names the rule and the reason, never by dropping a pack. The packs are fetched
   from `semgrep.dev` on each run; a runner without that network leaves the step out

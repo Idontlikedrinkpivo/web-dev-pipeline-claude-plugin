@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""The exact versions of the npm and Python tools the plugin runs (npx, uvx), downloads or installs on the machine.
+"""The exact versions of the npm, Python and Go tools the plugin runs (npx, uvx), downloads or installs on the machine.
 
     python3 tool_versions.py      # prints them, one a line
 
@@ -27,6 +27,13 @@ PYTHON = {
     "mutmut": "3.10.0",                # 2026-12-02
     "pip-audit": "2.10.1",             # 2026-06-10
 }
+GO = {                                 # `go install <path>@v<version>`: repo-scaffold/assets/go/Makefile, scanners.md
+    "github.com/golangci/golangci-lint/v2/cmd/golangci-lint": "2.16.0",
+    "github.com/fe3dback/go-arch-lint": "1.19.3",
+    "github.com/sqlc-dev/sqlc/cmd/sqlc": "1.31.1",
+    "golang.org/x/tools/cmd/deadcode": "0.54.0",
+    "golang.org/x/vuln/cmd/govulncheck": "1.11.0",
+}
 NODE = {"@redocly/cli": "22.13.0"}     # the `engines` field of the pinned version; moves with it
 
 
@@ -49,4 +56,5 @@ def node_problem(package: str) -> str:
 
 
 if __name__ == "__main__":
-    print("\n".join([*map(spec, NPM), *(f"{name}=={version}" for name, version in PYTHON.items())]))
+    print("\n".join([*map(spec, NPM), *(f"{name}=={version}" for name, version in PYTHON.items()),
+                     *(f"{path}@v{version}" for path, version in GO.items())]))
