@@ -37,6 +37,10 @@ file you may change is PROGRESS FILE.
 You do not invent a use case, a flow, a role, a rule, or a field that the
 SRS excerpt does not contain.
 
+SKILLS ROOT     <absolute folder holding the plugin's skills
+                (executor-catalog → Dispatch contract): `ux-patterns` and
+                `frontend-design` below are read there by path when the
+                Skill tool does not load them>
 SKILL           The Figma skills (figma-use, figma-generate-design) exist
                 for you only when their names are in your list of skills —
                 look once; never call Skill on them blindly. A Skill call

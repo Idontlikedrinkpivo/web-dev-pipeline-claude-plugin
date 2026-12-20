@@ -7,8 +7,9 @@ Why: finished executors left their watchers running for hours — nine Monitor l
 worker-prompt RULES: stop every background task before the report) and was broken, so it is held here.
 
 How: the agent's own transcript says what it started — «Command running in background with ID: <id>» (Bash with
-run_in_background) and «Monitor started (task <id>» — and what ended it: a TaskStop of that id, «Successfully stopped
-task: <id>», or a <task-notification> for that id. Started and not ended → the stop is blocked once, with the ids and
+run_in_background), «moved to the background (ID: <id>» (a call that reached its limit), «Monitor started (task <id>» —
+and what ended it: a TaskStop of that id, «Successfully stopped task: <id>», or a <task-notification> that says it ended
+(a Monitor's event is one too, and ends nothing). Started and not ended → the stop is blocked once, with the ids and
 their commands; the agent stops them (TaskStop) and ends. A second stop in a row (stop_hook_active) always passes,
 so the hook can never trap an agent.
 
@@ -25,8 +26,16 @@ import sys
 from pathlib import Path
 
 STARTED = re.compile(r"(?:running in background with ID:\s*|Monitor started \(task\s+)([A-Za-z0-9_-]{5,})")
+# a call that reached its limit prints the command's own output first, so this sentence is looked for in the whole answer
+MOVED = re.compile(r"Command (?:did not complete within its \S+ timeout and )?was moved to the background \(ID:\s*([A-Za-z0-9_-]{5,})")
 STOPPED = re.compile(r"Successfully stopped task:\s*([A-Za-z0-9_-]{5,})")
-NOTIFIED = re.compile(r"<task-id>([A-Za-z0-9_-]{5,})</task-id>")
+NOTICE = re.compile(r"<task-notification>.*?</task-notification>", re.S)
+
+
+def ended_by(text: str) -> set[str]:
+    """Ids a notice calls finished: one with a status, or a Monitor that expired. A Monitor's event has neither: it still runs."""
+    return {m[1] for n in NOTICE.findall(text) if "<status>" in n or "[Monitor expired" in n
+            for m in [re.search(r"<task-id>([A-Za-z0-9_-]{5,})</task-id>", n)] if m}
 
 
 def agent_transcript(data: dict) -> Path | None:
@@ -52,9 +61,12 @@ def running(transcript: Path) -> dict[str, str]:
             d = json.loads(line)
         except ValueError:
             continue
+        note = (d.get("attachment") or {}).get("prompt")   # where the app puts a notice that came while the agent worked
+        if isinstance(note, str):
+            ended |= ended_by(note)
         content = (d.get("message") or {}).get("content")
         if isinstance(content, str):
-            ended.update(NOTIFIED.findall(content))
+            ended |= ended_by(content)
             continue
         for c in content if isinstance(content, list) else []:
             if not isinstance(c, dict):
@@ -69,14 +81,14 @@ def running(transcript: Path) -> dict[str, str]:
             elif c.get("type") == "tool_result":
                 t = c.get("content")
                 t = t if isinstance(t, str) else json.dumps(t, ensure_ascii=False)
-                for tid in STARTED.findall(t[:600]):
+                for tid in STARTED.findall(t[:600]) + MOVED.findall(t):
                     started[tid] = uses.get(c.get("tool_use_id", ""), "")
                 ended.update(STOPPED.findall(t[:600]))
                 tid = polled.get(c.get("tool_use_id", ""))
                 if tid and re.search(r"status[\"']?\s*[:>=]\s*[\"']?(?:completed|failed|killed|exited)", t[:800]):
                     ended.add(tid)
             elif c.get("type") == "text":
-                ended.update(NOTIFIED.findall(c.get("text", "")))
+                ended |= ended_by(c.get("text", ""))
     return {k: v for k, v in started.items() if k not in ended}
 
 

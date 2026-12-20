@@ -97,6 +97,28 @@ writes long, exact tables; the decisions were made on the frames.
 cases are transcription from the documents, and the runner writes test
 code, which stays on the code alias. Not measured.
 
+## What an agent starts with
+
+Measured 2026-12-19 in `claude -p` with the owner's servers, the packet
+included, tokens of the agent's first request; before — the deny-list, after
+— its `tools:` line. A line without `Skill` also drops the listing of every
+skill, the larger part of the saving.
+
+| Agent | Before | After |
+|---|---|---|
+| `impl-medium` | 35,300 | 12,900 |
+| `impl-hard` | 35,600 | 13,300 |
+| `design-medium` | 34,400 | 14,300 |
+| `plan-medium` | 33,400 | 11,100 |
+| `srs-author` | 32,800 | 8,700 |
+| `screen-writer` | 33,400 | 11,100 |
+| `impl-ui` | 35,400 | 13,300 |
+| `ui-test-runner` | 35,300 | 13,200 |
+
+In the desktop app the same agents started at 55,000–60,000 in December; the
+size after the change there is not measured yet. `figma-sonnet` and
+`figma-opus` keep the deny-list (`_agents/README.md`).
+
 ## Writers: Sonnet and Opus — Opus's documents printed by Sonnet
 
 Design and plan writers: Low is `sonnet`, Mid is `opus` at `high`, High is
@@ -106,8 +128,9 @@ greenfield run. A long contract's output tokens are the expensive part, so
 an Opus writer's file is printed by `doc-typist` on `sonnet`, nested after
 the decisions exist. A writer already on `sonnet` (`srs-author`,
 `design-lite`, `plan-lite`) prints itself: the nest saved nothing there and
-cost a fresh agent's start, about 64,000 tokens, and two minutes a
-document (live run 2026-10-31: 2 min 18 s of a 6.5-minute OpenAPI stage). Haiku stays off that row. Measured 2026-10-07 with a blind audit of
+cost two minutes a document (live run 2026-10-31: 2 min 18 s of a
+6.5-minute OpenAPI stage) and a fresh agent's start — about 64,000 tokens
+then, some 10,000 since the typist has its own `tools:` line. Haiku stays off that row. Measured 2026-10-07 with a blind audit of
 each print against its packet: Haiku 5.5 printed the SRS and OpenAPI as
 faithfully as Sonnet 5.5 (9–10 of 10 both, nothing major), but an
 architecture with 15 minor slips against Sonnet's one — table rows turned

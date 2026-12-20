@@ -48,6 +48,26 @@ RULES
   frontend repo without its backend: mock the API at the network boundary
   (page.route) with responses shaped by documentation/api/openapi.yaml,
   and say so in the report.
+- A long command (an e2e suite, the full test suite) runs in one ordinary
+  call with `timeout: 600000`: the call returns when the command ends, so
+  there is nothing to wait for. One that reaches the limit is not stopped, the
+  app moves it to the background and names its output file: do not start it
+  again, wait for the tool's summary there —
+  `for i in {1..280}; do grep -qE "<passed|failed — what the tool prints at the end>" <output file> && break; sleep 2; done`.
+- One that needs over ten minutes runs with `run_in_background: true` and
+  marks its own end: `<command>; echo $? > <file>`, a new file in
+  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e/`.
+  Wait in one call, `timeout: 600000`:
+  `for i in {1..280}; do [ -e <file> ] && break; sleep 2; done`. No file after
+  that — read the command's output: it still runs (wait again), or it was killed
+  before the mark (the app has told you). Waiting by the command's text
+  (`pgrep -f "<command>"`) hangs: the text also matches the shell of another
+  loop that waits the same way, and both stand until their limit — seven
+  minutes lost on a 40-second test. A bare `sleep N` the harness blocks.
+- A dev server or a stand's process never ends by itself: `run_in_background`,
+  then poll its address
+  (`for i in {1..60}; do curl -sf <url> >/dev/null && break; sleep 1; done`), and
+  `TaskStop` it before the report.
 - Seed each case's preconditions through the API or the project's seed
   scripts. Test credentials only from the project's seed or example config.
   No bypass of real auth the architecture did not provide as a test stub:

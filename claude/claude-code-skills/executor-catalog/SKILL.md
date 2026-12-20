@@ -194,6 +194,16 @@ folder first (`mkdir -p`), since these rows may create nothing else. A
 report with `none` there is complete: two live runs of an executor left the
 file unwritten though the packet named it (2026-12-19).
 
+**A check the agent could not make reaches the user.** A report whose first
+line says «Figma недоступна…» or «Не сверено с документацией…» describes work
+that looks finished; only you can tell the user it was not compared. Say it in
+your next message, filling in the angle brackets:
+- «Экран <название> не сверен с макетом: не было доступа к Figma. Он сделан по
+  ТЗ на экран, но внешний вид может отличаться. Подключите Figma командой
+  `/mcp` — и я сверю.»
+- «В документе <название> один факт не проверен по официальной документации:
+  <что>. Она была недоступна. Пока считайте его предположением.»
+
 ## Nesting
 
 A dispatched row may hand work to one nested target; nested targets dispatch
@@ -211,8 +221,9 @@ Dispatch contract like any other, with no `model`.
   `references/doc-typist-prompt.md`. The writers already on Sonnet —
   `srs-author`, `design-lite`, `plan-lite` — **print the document
   themselves**, by that packet's RULES, and report `DELEGATED none`: the
-  same model printing gains nothing, and a nest cost a fresh agent's start
-  (~64,000 tokens) and two minutes a document (live run 2026-10-31). The
+  same model printing gains nothing, and a nest costs two minutes a document
+  and a fresh agent's start (live run 2026-10-31; `references/model-economics.md` → What an
+  agent starts with). The
   session does not ask about it, and a plan file never names it. Direct
   dispatches, all `MODE revise` with one `SETTLEMENT` line per change:
   - a decision changed after its document was finished — the user already

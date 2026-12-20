@@ -377,9 +377,9 @@ with `get_design_context` on the annotation frame only, because a screenshot
 read risks a typo. Call `get_design_context` on another frame only when
 metadata and the screenshot cannot tell what an element is or which variant
 it uses, or to read the text layers of a file without annotation (above);
-it is a code-generation read and pulls assets this step does not need. When the `figma-*` skills are installed, follow them for these calls;
-otherwise use the Figma MCP tools directly (`mcp__figma__*`, or
-`mcp__plugin_dev-pipeline_figma__*` from the plugin). Never write a
+it is a code-generation read and pulls assets this step does not need. Figma's own rules for these calls
+(`figma-design-to-code`, `figma-use`) come first: the skill when it is in your list, in a subagent the MCP resource
+its agent file names. The tools are `mcp__plugin_dev-pipeline_figma__*` from the plugin, or `mcp__figma__*`. Never write a
 `nodeId` you did not read from the file.
 
 **Read the contract.** In `documentation/api/openapi.yaml`, each operation
