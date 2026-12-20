@@ -10,7 +10,9 @@ that changes no decision («поправь текст на кнопке») is ne
 **A fix after a commit** — from a Low batch review or from the final review —
 is a new commit on top, never a rewrite of history. It goes to the executor
 the verdict names (`mechanical-worker` for a mechanical finding, the unit's
-own implementer for `RETURN_TO_EXECUTOR` / `RETURN_TO_UNIT`), passes your
+own implementer for `RETURN_TO_EXECUTOR` / `RETURN_TO_UNIT` — a new dispatch, the
+unit is committed and its executor done; a tier up when the review gave a signal or
+a re-review finds the finding not resolved), passes your
 Step 5.3 checks, and has one review per round — a Low-batch fix
 `code-review-unit` over its own diff (a mechanical one your own check), a
 final-review fix `code-review-full`'s re-review, never both. It carries the trailer of the unit it fixes

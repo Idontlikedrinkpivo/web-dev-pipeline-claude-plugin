@@ -12,9 +12,11 @@ BASE; the first run's section stays above it.
 **Base** — `BASE` recorded at Step 1: the start of this run's diff (`BASE...HEAD`) for Step 7. Which units are
 done is never read from it — the trailers on the whole iteration branch decide (`plan_state.py`).
 **Прогресс** — `<сделано> из <всего>`, the same numbers as the progress line.
-**В работе** — each dispatch still out, `U7 → impl-medium (задача <id>)`, written before the `Agent` call and
-cleared when it returns; «нет» between dispatches. After a compaction a unit listed here is waited for, never
-dispatched again.
+**В работе** — each dispatch still out, `U7 → impl-medium (задача <id>)`, written before the `Agent` call, the id
+added as soon as the call gives it. The executor returned — add «вернулся, ревью»; the line is cleared at the unit's
+commit, because a fix continues the same agent by this id (`references/fix-rounds.md`). «нет» when no unit is in
+flight. After a compaction a unit without «вернулся» is waited for, one with it goes on from its review; neither is
+dispatched from the start.
 **Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
 written right after the batch's verdicts land; «нет» until the first batch. The next batch takes every committed
 Low unit not listed here (Step 3).

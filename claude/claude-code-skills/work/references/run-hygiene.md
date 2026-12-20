@@ -95,7 +95,8 @@ in a measured run its context grew by ~100,000 tokens per unit, a third of it ag
      works in, and write the request into the run report's «В работе» as a dispatch: `U7 → <executor> (задача <id>),
      файл подробностей запрошен`. That line, and later the file of step 4, is how a session after a compaction knows
      it has asked.
-  3. Resume the same executor (`SendMessage` to its agent id): «Файла подробностей нет: <the packet's DETAILS FILE
+  3. At once, while its conversation is still cached — the size limit of a fix (`references/fix-rounds.md`) is about
+     a later call and does not apply here — resume the same executor (`SendMessage` to its agent id): «Файла подробностей нет: <the packet's DETAILS FILE
      path — in a worktree its own `.pipeline-work/`>. Запиши его, код не меняй. Запись отклонена — пришли его
      содержание ответом». Not a new dispatch: only the one who did the work saw the red and the breaks, and a fresh
      one could only make them up. The tree differs afterwards by more
@@ -132,7 +133,7 @@ a reason to stop, wait, hand over or ask, and there is no «ПЕРЕДАН». Wh
   the parent sent goes into the run report or its document the turn it arrives.
 - **After a compaction** (Step 1): `plan_state.py`, then the «Сейчас» line against `git status`, `git diff` and
   `git log`; finish the unit from the step it names — never redo finished work, never drop uncommitted work — and
-  believe the tree where the note and the tree differ. A dispatch in «В работе» is still out: wait for its result.
+  believe the tree where the note and the tree differ. A unit in «В работе» without «вернулся» is still out: wait for its result.
 - **Never «готово к /compact».** A session that stopped at 236 thousand with «U33 перешёл бы порог посреди юнита»
   (2026-11-04), and one that stopped twice with «Готово к /compact» and «Пауза на границе юнитов» (ai-initiatives
   2.3.0, 2026-11-18), left an autonomous run waiting for the user. A question the next unit needs is asked as the

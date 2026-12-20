@@ -44,7 +44,8 @@ judgment made from inside one unit's packet.
 | The diff | **yes** | a file path under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`, built as Step 1 says (a Low batch from commits, Step 3) — not pasted: pasted text stays in the orchestrator's context for the whole run |
 | Cited design excerpts | **yes** | the sections named in `Документы`, pasted, not linked — resolved under `documentation/` (`scenarios/orders` is the group's document under `architecture/scenarios/orders/`, `api` is `api/openapi.yaml`) |
 | Worker report | when there was one | `TESTS`, `RED OBSERVED`, `BREAK CHECK`, `CONCERNS`, `OUT OF SCOPE`; on a High unit the «Правила» table of its details file |
-| Prior findings this run | when any | so a known issue is not raised twice |
+| Returned findings | from round 2 | the path of the unit's `U<n>-returned.md` (`work/references/fix-rounds.md`) into the packet's `RETURNED FINDINGS`, the Risk pass too: only with it can the reviewer see that a finding was not fixed |
+| Prior findings this run | when any | recorded and sent to nobody (P2, P3, dismissed, `OPEN`), so a known issue is not raised twice |
 
 Without the unit spec this is not a unit review — it is a generic diff read,
 and it will invent expectations the plan never set. Say so and stop.
@@ -112,7 +113,10 @@ Low unit at High cost, or skip a Mid unit because the diff "looks fine":
 | **High** | one `review-hard` carrying the fired lenses, plus a second `review-hard` dispatch with LENSES TO APPLY = Risk only — a single reviewer that just designed an opinion about the diff is a poor adversary to it. The risk pass gets the diff, the contract and the tests, with WORKER REPORT `none`: the executor's account of its work would steer the one reviewer meant to doubt it. |
 
 Keep the catalog's split: a High unit reviewed on the implementer's
-alias tends to ratify its blind spots.
+alias tends to ratify its blind spots. Work written by `impl-critical` cannot
+keep it — that row runs on the reviewers' model — so whatever the unit's grade
+it gets the High roster: the second pass, which never sees the executor's
+account, is what stays independent.
 
 **An `impl-ui` unit gets its own pass at any grade** — `review-medium` at
 grade 0, Low and Mid, `review-hard` at High — never a batch and never none.
@@ -126,7 +130,9 @@ the stricter of the two — `STOP` over `RETURN_TO_EXECUTOR` over
 `FIX_THEN_COMMIT` over `COMMIT` — and `FIX_THEN_COMMIT` only when every
 blocking finding of both is mechanical. A finding one pass dismissed and the
 other raised stays raised, with the dismissing pass's reason quoted under
-**Dismissed** for the next round to settle.
+**Dismissed** for the next round to settle. A signal of either pass stands, except `NOT_FIXED` on
+a finding the other pass dismissed: that one is settled first, before any fix
+(`work/references/fix-rounds.md` → Two passes disagree).
 
 Give any other grade-0 or Low unit its own `review-medium` pass when the worker
 returned `DONE_WITH_CONCERNS`, or when Step 1 found a scope breach. Cheap grades earn
@@ -143,8 +149,9 @@ section headed by its U-id. The packet is the Low-batch variant in
 THE DIFF = that file, one VERDICT line per U-id. The
 verdict applies to a follow-up commit, never a rewrite of history:
 `FIX_THEN_COMMIT` sends the fix to `mechanical-worker` as a new commit with the
-same `Plan-Unit:` trailer; `RETURN_TO_EXECUTOR` re-dispatches that unit's
-implementer on top of its commit; `COMMIT` means nothing to add.
+same `Plan-Unit:` trailer; `RETURN_TO_EXECUTOR` sends that unit to its
+implementer, or with `WRONG_APPROACH` a tier up, on top of its commit; `COMMIT` means nothing to add.
+A re-review of such a fix gets the unit's `U<n>-returned.md`, like any round after the first.
 
 ### Step 4. Judge the findings
 
@@ -197,8 +204,9 @@ false positives:
 2. **A later unit owns it.** Missing wiring, a missing adapter, an absent
    endpoint that another U-id creates is not a defect. Check `Зависит от` and
    the unit map before reporting an absence.
-3. **Already known.** A finding matching one recorded earlier in this run is
-   not raised again.
+3. **Already known.** A finding recorded earlier in this run and sent to
+   nobody is not raised again. One that was sent back and still stands is the
+   opposite case: a finding, and `NOT_FIXED`.
 
 ### Step 5. Verdict
 
@@ -208,9 +216,19 @@ approach" is not a verdict — put the doubt in the run report):
 | Verdict | When | Orchestrator's move |
 |---|---|---|
 | `COMMIT` | no P0/P1 | commit the unit; P2/P3 to the run report |
-| `FIX_THEN_COMMIT` | P0/P1 that is mechanical and fully specified | dispatch `mechanical-worker` with the finding, re-verify, commit |
-| `RETURN_TO_EXECUTOR` | P0/P1 needing the unit's judgment back | re-dispatch the unit's own implementer with the findings attached |
+| `FIX_THEN_COMMIT` | P0/P1 that is mechanical and fully specified | `mechanical-worker` with the finding, re-verify, commit; a fix that is not stated in full after all is handled as `RETURN_TO_EXECUTOR` (`work/references/fix-rounds.md`) |
+| `RETURN_TO_EXECUTOR` | P0/P1 needing the unit's judgment back, or a returned finding that still stands | no signal — the unit's own implementer, continued; a signal — a fresh one a tier up (`work/references/fix-rounds.md`) |
 | `STOP` | the finding is a design gap, or the rounds stopped making progress (`work` Step 6, `pipeline` → `references/convergence.md`) | do not commit; take it to the user. A finding whose fix would reverse a decision a document made on purpose is `STOP` too, with the decision quoted, whatever its severity (`pipeline` → `references/decision-changes.md` → A finding against a settled decision) |
+
+**The signal.** Beside the verdict the reviewer may give `NOT_FIXED` (a
+finding sent back once still stands) or `WRONG_APPROACH` (the solution has to
+be built differently, not edited). What each means, and when it is not given,
+is in the packet (`references/reviewer-prompt.md` → SIGNAL). It is a line of
+its own so that `work` does not guess from the prose who takes the fix.
+
+**Every round reviews the whole unit**, with the same lenses and roster as the
+first: the diff is small, and a fix in one place breaks what a narrower look
+would call checked.
 
 Follow-up `Agent` calls (`mechanical-worker`, the unit's implementer) resolve their
 own catalog row under the same Dispatch contract as Step 3.
@@ -235,6 +253,7 @@ exactly as below (`doc-versioning` → `references/writing-rules.md` → Documen
 
 **Dismissed** — findings ruled out, one line each with its rule (design citation,
 later-unit ownership, prior record), from the report's `DISMISSED`.
+**Signal** — the reviewer's `SIGNAL` lines as given; omit the line when `none`.
 **Not blocking** — P2/P3 for the run report.
 **OPEN** — cross-unit suspicions this unit cannot close (`work` copies
 them into Cross-unit watch; `code-review-full` resolves them). Omit the

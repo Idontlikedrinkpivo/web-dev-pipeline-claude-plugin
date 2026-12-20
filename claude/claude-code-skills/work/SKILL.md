@@ -205,7 +205,8 @@ block only when the unit has a `Вложенный` row — nesting hands typing
 `mechanical-worker` under the decision-maker, never extra horsepower; more
 reasoning is a recorded escalation (Step 6). `PATTERN TO MIRROR` is the unit's
 `Образец` field verbatim; do not pick a pattern yourself — a pattern chosen at
-execution time is a design decision nobody reviewed.
+execution time is a design decision nobody reviewed. One a review found wrong is
+noted in `PREVIOUS ATTEMPT` (`references/fix-rounds.md`), not replaced.
 
 Dispatch with the Step 2 row, after the unit is written into the run report's
 «В работе» line (Step 1) and its progress row reads `🔄 в работе`.
@@ -288,8 +289,8 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
       Never paste it: pasted text stays in your context for the rest of the
       run and brings on the compaction Step 1 exists to survive.
    2. Invoke `code-review-unit` with the unit spec, that diff path, the cited
-      design excerpts, the stack skills' review sections, the worker report, and the findings already recorded
-      this run. It sizes its own roster from the grade (0 needs no dispatch,
+      design excerpts, the stack skills' review sections, the worker report, the findings already recorded
+      this run, and from round 2 the unit's `U<n>-returned.md`. It sizes its own roster from the grade (0 needs no dispatch,
       Low waits for the batch of Step 3, an `impl-ui` unit gets its own pass
       at any grade) and returns findings plus one verdict.
    3. Before acting on `RETURN_TO_EXECUTOR`, confirm each blocking finding's
@@ -297,9 +298,10 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
       unit's `Тестовые сценарии`). Drop one that does not to the run report
       instead of sending it back: a false P1 costs a re-dispatch and a round that
       closes nothing real.
-   4. Honor the verdict. `COMMIT` continues to 5. `FIX_THEN_COMMIT` goes to
-      `mechanical-worker`. `RETURN_TO_EXECUTOR` re-dispatches the unit's own
-      implementer with the findings. `STOP` (a design gap) stops the run and goes to
+   4. Honor the verdict. `COMMIT` continues to 5. Both fix verdicts go by
+      `references/fix-rounds.md` — read it at the first one. `FIX_THEN_COMMIT`: `mechanical-worker`; a fix not stated
+      in full makes it a `RETURN_TO_EXECUTOR`. `RETURN_TO_EXECUTOR`: with no `SIGNAL` the same executor fixes,
+      continued in its own conversation; with `NOT_FIXED` or `WRONG_APPROACH` a fresh one a tier up takes the unit at once. `STOP` (a design gap) stops the run and goes to
       the user — Step 6.
       P2/P3 never hold up the commit; they land in the run report.
    5. Copy every `OPEN` cross-unit suspicion into the run report's
@@ -331,8 +333,9 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
 
 **Repeat until it passes.** How many rounds a unit gets, what each round
 carries and when the rounds stop is `pipeline` → `references/convergence.md`,
-the one rule for every retry here — there is no separate attempt budget. What
-is particular to code: a `FIX_THEN_COMMIT` fix by `mechanical-worker` is
+the one rule for every retry here — there is no separate attempt budget; who takes the next round is
+`references/fix-rounds.md`. What
+is particular to code: a `FIX_THEN_COMMIT` fix is
 confirmed by the orchestrator's own check; at `impl-critical`, when the
 premise check finds the approach itself false (or cannot tell), the next round
 is two approaches from one base, picked by the tests
@@ -446,7 +449,7 @@ Each is named where it is read: `scripts/plan_state.py` (Step 1, the readiness g
 `references/progress-file.md` and `references/run-hygiene.md` (Step 1; it runs `scripts/report_alarm.py` on a
 details file), `references/stack-skills.md` (Inputs, Step 4), `scripts/run_check.py` (5.3, and every suite),
 `references/parallel-waves.md` (3),
-`references/fixes-and-decisions.md` (6), `references/close.md` (7),
+`references/fix-rounds.md` (5.4), `references/fixes-and-decisions.md` (6), `references/close.md` (7),
 `references/context7.md` (2b), `references/two-phase-dispatch.md` (4b), `references/two-approaches.md` (6),
 `references/health.md` and `references/run-report.md` (7; `health.md` runs `scripts/mutation_config.py`),
 `references/chat-change.md`; the skills

@@ -27,8 +27,9 @@ escalation.
 
 A retry of a two-phase unit (a `RETURN_TO_EXECUTOR`, or an escalation to the
 next tier including `impl-critical`) keeps the tests you already saw fail: it
-is a single `PHASE implementation` dispatch carrying the findings or the
-previous report. Only when the finding is about the tests themselves does the
+is one `PHASE implementation` round carrying the findings or the
+previous report — to the same implementer, continued, or to the next tier
+(`references/fix-rounds.md`). Only when the finding is about the tests themselves does the
 retry go back to `PHASE tests-only`.
 
 For every other grade a single `PHASE full` dispatch is enough — the cost of a

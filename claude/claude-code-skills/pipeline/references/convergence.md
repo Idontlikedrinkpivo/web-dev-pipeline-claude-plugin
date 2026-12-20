@@ -13,7 +13,9 @@ that converges is never cut off, and a run that circles is stopped at once.
   code, the changed units for a plan, the missing items for frames. A new
   finding in a later round must sit in what the last fix changed; anything
   else was already checked. (A document review is the exception — see
-  below.)
+  below. The review of one code unit also reads its whole diff each round,
+  since a fix in one place breaks another; what counts as progress is the
+  same for it.)
 - **History travels.** The fixer gets every open finding with what was
   already tried for it, so no approach is repeated blind.
 - **Strength rises only when needed.** A finding that survives a fix goes to
@@ -22,7 +24,8 @@ that converges is never cut off, and a run that circles is stopped at once.
   tier gets the right target, not a better version of the same miss; a first
   fix stays on the cheapest tier that can make it. A mechanical finding
   stays with `mechanical-worker`, and the session's own check confirms it —
-  no reviewer dispatch.
+  no reviewer dispatch. For a code unit the review says it in a line of its
+  own (`SIGNAL`), and who takes the fix is `work/references/fix-rounds.md`.
 - **Only what blocks circles.** P0 and P1 findings loop; P2 and P3 go to the
   report and never start a round.
 
@@ -68,9 +71,12 @@ Stop the cycle and ask — what is open, what was tried, the options «ещё
 круг», «беру на себя», «остановиться» — when:
 
 1. **A closed finding came back** — two fixes undo each other;
-2. **a round closed nothing** — the same open set as before;
+2. **a round closed nothing** — the same open set as before. One exception, a
+   code unit in `work`: there the finding goes a tier up first, and the
+   question waits until nobody is above (`work/references/fix-rounds.md`);
 3. **a finding survived a fix at the top tier** of its ladder
-   (`impl-critical`, `design-hard`, `plan-hard`, the Figma builder);
+   (`impl-critical`, a fresh `impl-ui`, `design-hard`, `plan-hard`, the Figma
+   builder);
 4. **the verdict is `STOP`**, or the fix needs a decision only the user can
    make (a design gap, a missing requirement) — at once, in any round;
 5. **three rounds on an external model's answers** — its format, repeats,

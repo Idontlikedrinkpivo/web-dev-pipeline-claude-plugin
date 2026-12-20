@@ -17,8 +17,9 @@ and nothing is merged from the loser.
 All of these hold:
 
 - the unit is at `impl-critical`;
-- two rounds there have failed the same check, or the unit came back
-  `HARDER_THAN_EXPECTED` from `impl-critical`;
+- two rounds there have failed the same check, the review of its work says
+  `WRONG_APPROACH`, or the unit came back `HARDER_THAN_EXPECTED` from
+  `impl-critical`;
 - the premise check (`pipeline` → `references/convergence.md` → Attack the
   premise) found the approach itself false — or could not tell — rather
   than a slip inside a sound approach.

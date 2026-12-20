@@ -17,10 +17,11 @@ in the iteration adds its own section under its own BASE. Append to it after eve
 after a compaction. A run started before this rule has its report in `pipeline-work/<version>-run.md`: at the
 first stop after the update the session moves it into `plans/` — copy it, then delete the old file (`git mv`
 cannot reach outside the tree). Its «В работе» line
-lists each dispatch still out — `U7 → impl-medium (задача <id>)` — written
-before the `Agent` call and cleared when it returns. After a compaction a
-unit listed there is still running: wait for its result, or confirm its task
-ended, and never send it to a second executor. Its «Low-партии» line — which
+lists each unit in flight — `U7 → impl-medium (задача <id>)` — from its
+dispatch to its commit, with «вернулся, ревью» once the executor has answered
+(`references/run-report.md`). After a compaction a unit without that mark is
+still running: wait for its result, or confirm its task ended; one with it goes
+on from its review. Neither goes to a second executor as if new. Its «Low-партии» line — which
 Low units a batch review already covered — is read with «В работе» after a
 compaction: the next batch takes exactly the committed Low
 units not listed there, none skipped, none reviewed twice. A report started by plugin

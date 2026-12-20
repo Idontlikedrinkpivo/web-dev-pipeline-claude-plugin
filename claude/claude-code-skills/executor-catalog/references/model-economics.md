@@ -17,13 +17,15 @@ Re-check an alias against `claude --model` whenever you touch a `model:` line.
    judgment. Do not reintroduce a `gpt-*` slug when re-pointing a tier, even
    as a temporary substitute for a rejected one. A request to remap a tier to
    one is refused, not treated as a one-off preference.
-2. **Code output stays on Sonnet**, except grade 0. See below.
-3. **A reviewer is not the implementer's alias.** See below.
+2. **Code output stays on Sonnet**, except grade 0 and the last tier of the
+   ladder. See below.
+3. **A reviewer is not the implementer's alias**, except over
+   `impl-critical`. See below.
 
 ## Code output is Sonnet, grade 0 is Haiku
 
 The grade rows `work` dispatches are `sonnet`: `impl-lite`, `impl-medium`,
-`impl-hard`, and `impl-critical`. Writing a unit and applying a review fix
+and `impl-hard`. Writing a unit and applying a review fix
 that needs judgment are the long output, so both stay on that one alias.
 
 `mechanical-worker` — grade 0 and mechanical review fixes — is `haiku`
@@ -38,8 +40,51 @@ tier up to `impl-lite`, on Sonnet. `haiku` means Haiku 5.5 from Claude Code
 2.1.293; an older CLI maps it to Haiku 4.5, which was never measured on
 code — update the CLI. A grade still changes the packet, which review roster fires, and the
 effort (`low` for grade 0, `medium` for Low, `high` above); it does not
-change the model. Escalation is a fresh dispatch with the previous report,
-not a stronger alias: `impl-critical` keeps `impl-hard`'s model and effort.
+change the model below the last tier.
+
+## `impl-critical` on Opus
+
+A trial since 2026-12-19. While every tier ran on Sonnet, the last one was
+the same model at the same effort with a longer packet: a unit that Sonnet had
+failed at `impl-hard` got Sonnet again. Few units come this far, so a dearer
+model here costs little in all. Not measured: in the owner's 1,700 runs of
+code executors before 2026-12-19 `impl-critical` never ran once — executors
+almost never call a unit too hard, and no review finding moved a unit up. The
+signals of the unit review (`executor-catalog` → Escalation) are what can
+bring units here now. The next live iterations are read by `reflect`: how many
+units came, how many were closed at the first try, at what cost; not better —
+the row goes back to `sonnet`, one line in its file. None came — the trial has
+shown nothing yet, and that is not an argument for either side.
+
+Its work is reviewed on its own alias, the one place rule 3 does not hold:
+a Sonnet reviewer over Opus's answer to a unit Sonnet failed would be the
+weaker check. The High roster makes up for it in part (`code-review-unit` →
+Step 3): the second pass does not see the executor's account, but it is the
+same model. Two approaches at this tier (`work/references/two-approaches.md`)
+are now two Opus executors at once.
+
+## A fix: continue or start again
+
+A continued executor keeps what it read; a new one pays for reading it again.
+But the agent's prompt cache lives five minutes, and after that the first call
+of a continued one pays for its whole conversation. From the owner's sessions
+before 2026-12-19, at Sonnet 5.5's list prices, medians:
+
+| Conversation so far | Continued within 5 min | Continued later |
+|---|---|---|
+| under 200,000 | $0.18 (58 fixes) | $0.66 (35) |
+| 200,000–300,000 | $0.41 (28) | $0.97 (34) |
+| over 300,000 | $0.55 (35) | $1.89 (58) |
+
+A new dispatch for a fix cost $0.75 (55 fixes) while executors started at
+55,000 tokens; with today's start, after their `tools:` line, the same runs
+come to about $0.51. Half the fixes came later than five minutes. Taking warm
+and cold ones together, continuing costs no more up to 200,000 tokens and more
+above, and that is the limit in `work/references/fix-rounds.md`. These are
+different fixes, not the same one done both ways: the numbers give the order
+of size. A fix stated in full goes to `mechanical-worker` for about $0.02.
+
+## `impl-ui`
 
 `impl-ui` is `sonnet`, like every other code row. In the 2026-10-01
 benchmark (one screen, six runs per model) Sonnet matched Opus on behaviour
@@ -195,7 +240,8 @@ What was measured, and what was not:
 ## What this produces on a typical plan
 
 Code output, `impl-ui`, and every review fix that needs judgment run on
-Sonnet; grade-0 units and mechanical fixes on Haiku. Code review runs on Opus: the screen is written once, and review runs
+Sonnet, a unit that reached `impl-critical` on Opus; grade-0 units and
+mechanical fixes on Haiku. Code review runs on Opus: the screen is written once, and review runs
 once per reviewed unit (twice when the risk pass fires), and the whole run
 once. Design, SRS, and plan writers stay Sonnet and Opus.
 If a plan's Opus spend is dominated by transcription-sized diffs that are

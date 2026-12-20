@@ -44,7 +44,7 @@ table, holds the model and effort.
 | **Low** | code | `impl-lite` | `work` | transcribing a fully specified artifact into working code against an existing local pattern — including README / changelog / doc-comment units |
 | **Mid** | code | `impl-medium` | `work` | closing the local decisions a Mid unit leaves open, then proving them |
 | **High** | code | `impl-hard` | `work` | designing the missing part inside given boundaries: auth, money, transaction and idempotency shape, cross-cutting contracts |
-| **Escalation** | code | `impl-critical` | `work` (escalation only) | the tier above High, for a unit that came back `BLOCKED` or `HARDER_THAN_EXPECTED`; it repeats while each round makes progress (`pipeline` → `references/convergence.md`). Same model as `impl-hard`: a new dispatch with the previous report, not a stronger model. Not a retry of `impl-ui` |
+| **Escalation** | code | `impl-critical` | `work` (escalation only) | the tier above High, for a unit that `impl-hard` returned as too hard, or whose review gave a signal (Escalation, below); it repeats while each round makes progress (`pipeline` → `references/convergence.md`). A stronger model than `impl-hard`, with the previous report. Not a retry of `impl-ui` |
 | **UI** | code | `impl-ui` | `work` | frontend that implements a screen spec citing a Figma `nodeId`: the screen and its states, or a component whose shape comes from that frame; or the theme unit that carries the `🎨 Tokens` variables into the theme file after a `ui-design` restyle. Any grade. A retry stays on this row. UI units run in parallel only after the foundation unit (`work` → `references/parallel-waves.md`). Not a Figma drawing (`figma-sonnet`, `figma-opus`) |
 | **Mid** | review | `review-medium` | `code-review-unit` | a Mid unit's diff against its unit spec; also the batched pass over accumulated Low units |
 | **High** | review | `review-hard` | `code-review-unit` | adversarial review of a High unit — deliberately not the implementer's alias |
@@ -271,23 +271,37 @@ the packet's answers slot, and dispatch the same row again. Only a
 `BLOCKED` without such a question, or `HARDER_THAN_EXPECTED`, moves up a
 tier.
 
-A unit returning `BLOCKED` or `HARDER_THAN_EXPECTED` moves up one tier per
-failure: grade 0 → Low → Mid → High → `impl-critical`.
+**What moves a code unit up one tier, at once:** its executor returns
+`BLOCKED` on difficulty or `HARDER_THAN_EXPECTED`; or its review gives a
+signal — `NOT_FIXED` (a finding still stands after its fix) or
+`WRONG_APPROACH` (the solution has to be built differently); or a round closed
+none of the findings sent back, signal or not. Any other
+finding is fixed by the same executor, continued in its own conversation
+(`work/references/fix-rounds.md`): most are closed in one round by the one who
+wrote the code, and a tier up for each would pay a new reading of the unit for
+nothing.
+
+| The unit is at | One tier up | What changes |
+|---|---|---|
+| `mechanical-worker` (a grade-0 unit) | `impl-lite` | model and effort |
+| `impl-lite` | `impl-medium` | effort |
+| `impl-medium` | `impl-hard` | same model and effort: a fresh start, with the report of what failed |
+| `impl-hard` | `impl-critical` | model |
+| `impl-critical` | none | the premise check, two approaches, then the user (below) |
+| `impl-ui` | a fresh `impl-ui` | a fresh start with the report; nothing is above it, so it repeats while there is progress, like `impl-critical` |
+
+A `mechanical-worker` that only applied a review fix to somebody's unit is not
+on the ladder: a fix of its that did not land goes to the unit's own executor.
+Document writers have their own ladders, in their complexity files.
 
 - Re-dispatch carries the previous attempt's report — what was tried, what
   failed, what it observed. A blind retry buys nothing.
-- At `impl-critical` the unit repeats, with every previous report, while
-  each round makes progress; when progress stops it is a **stop** — the
-  unit is under-specified or the design is wrong, and both belong to the
-  user (`pipeline` → `references/convergence.md`).
-- `impl-critical` is terminal. On the code branch the higher tier stays on the
-  same alias (its agent file may raise the effort); the retry's value is the
-  previous report in a fresh dispatch. The one change of alias is grade 0 →
-  Low: `mechanical-worker` and `impl-lite` run on different models, each
-  named in its agent file.
-- `impl-ui` is not on that ladder: a difficulty return re-dispatches `impl-ui`
-  with the report, round after round while it makes progress (`pipeline` →
-  `references/convergence.md`).
+- `impl-critical` is terminal. There the unit repeats, with every previous
+  report, while each round makes progress; when progress stops it is a
+  **stop** — the unit is under-specified or the design is wrong, and both
+  belong to the user (`pipeline` → `references/convergence.md`).
+- `impl-critical` runs on a stronger model than the rest of the branch, as a
+  trial (`references/model-economics.md` → `impl-critical` on Opus).
 - At `impl-critical`, when the premise check finds the unit's approach
   itself false, the next round dispatches two `impl-critical` with two named
   approaches from one base commit; the tests pick the winner

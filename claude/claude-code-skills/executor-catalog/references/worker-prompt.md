@@ -58,6 +58,21 @@ PLAN-WIDE RULES
    or as a unit bound by the rule — verbatim, or: none>
   The owner builds the rule; a bound unit applies it to its own operations.
 
+PREVIOUS ATTEMPT
+  <the unit failed or was sent back and you are a new executor: why it came to
+   you — BLOCKED | HARDER_THAN_EXPECTED | NOT_FIXED | WRONG_APPROACH | the
+   first executor could not be continued — the last report pasted, its DETAILS
+   FILE, and the path of U<n>-returned.md with every finding sent back;
+   when the review found the «Образец» wrong for this unit: «Образец не
+   годится: <which part, why>»;
+   or: none — first attempt>
+  The tree holds that attempt. Read what was tried before you write anything:
+  a second try of the same idea is what brought the unit here. With
+  WRONG_APPROACH build it differently; what of the old code stays is yours to
+  decide, the tests of the scenarios stay. A part of the «Образец» named here
+  as not fitting is not mirrored in this unit: the plan chose it before
+  anyone saw where it leads. The rest of it still holds.
+
 CHANGED DECISIONS
   <each decision changed during this run that touches this unit — было →
    стало, and the document already fixed — or: none>
@@ -175,7 +190,8 @@ RULES
 - Follow the evidence strategy above. The tests come from the scenarios and
   the pasted design, not from reading your own implementation back.
 - Conflict order, highest first: DESIGN YOU MUST FOLLOW (with FROM
-  DEPENDENCIES), then PATTERN TO MIRROR, then APPROACH / TEST SCENARIOS, then STACK SKILLS, then CURRENT
+  DEPENDENCIES), then PATTERN TO MIRROR (less what PREVIOUS ATTEMPT rules
+  out), then APPROACH / TEST SCENARIOS, then STACK SKILLS, then CURRENT
   LIB DOCS, then your own library memory. If a lower source disagrees with
   a higher one, follow the higher and say so in CONCERNS.
 - A `web-design-guidelines` anti-pattern in PATTERN TO MIRROR is not

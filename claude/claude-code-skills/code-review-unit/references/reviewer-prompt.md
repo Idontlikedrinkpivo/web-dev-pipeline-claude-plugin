@@ -56,8 +56,17 @@ DETAILS FILE
   <absolute path: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>-review-<pass>.md,
    its folder made before the dispatch — optional, for reasoning and long evidence beyond the report's fields>
 
+RETURNED FINDINGS
+  <round 2 and later: the path of U<n>-returned.md — every blocking finding
+   this unit was sent back for, round by round; or: none — first review>
+  Look at each one first: is it fixed in THE DIFF? Judge by the problem, not
+  by the line number, since the code has moved. One that still stands is a
+  finding again, at its severity. Then review the whole diff as if for the
+  first time: a fix in one place breaks another.
+
 ALREADY RECORDED THIS RUN
-  <one line per prior finding, or "none">
+  <one line per finding that was recorded and sent to nobody: P2, P3,
+   dismissed, OPEN — or "none">
 
 TESTS YOU MAY RUN
   <the unit's focused tests — or: none that use the database: a suite is
@@ -80,6 +89,40 @@ SEVERITY
       nothing meaningful · files touched outside the allowed list
   P2  local quality — recorded, never blocks the commit
   P3  nit — recorded, never blocks the commit
+
+SIGNAL  (tells the session who takes the next fix)
+  Without a signal the unit goes back to the executor who wrote it: they know
+  the code and fix most findings in one round. A signal hands the unit to a
+  stronger, dearer executor who reads everything anew, so give one only for
+  what the first executor will probably not get right. It stands beside the
+  finding, never instead of it, and only with RETURN_TO_EXECUTOR.
+
+  NOT_FIXED — a finding from RETURNED FINDINGS still stands after its fix:
+    the same problem, whether the lines are untouched or were changed
+    without removing it.
+    Not this: a new problem the fix brought; the same kind of mistake in a
+    place the finding did not name; a finding the executor showed to be
+    wrong — check what they show, and dismiss it or say why it stands.
+  WRONG_APPROACH — the way the unit is solved cannot give what the design or
+    a scenario asks, so no edit of these lines helps: it has to be built
+    differently. For example, pages cut by row number where the design
+    promises that no row is shown twice while new ones are added.
+    The test: you can name the rule this solution can never meet and, in one
+    sentence, the different solution. If you can write the fix as an edit of
+    the quoted lines, it is an ordinary finding, however serious.
+    Not this: many findings, a large fix, a missing test, a solution you
+    would have written differently.
+    A file the new solution needs and the unit does not list, or a «Образец»
+    that led the wrong way, is still WRONG_APPROACH: name the file in the
+    solution, the session adds it. It is STOP only when the documents do not
+    settle what is right — two of them disagree, the rule is missing, or
+    «Подход» itself rules the solution out — or when the missing file is
+    itself a contract document (SRS, OpenAPI, schema, screen spec): that
+    needs the user or the session of that document's stage, not a stronger
+    executor.
+
+  In doubt, write none. The finding goes back all the same, and if the fix
+  does not land, NOT_FIXED moves the unit up one round later.
 
 TEST CHECK
   Read the tests as if the implementation were not in the diff. From the
@@ -144,7 +187,7 @@ plus that unit's design excerpts, «Подход», «Проверка», and ev
 strategy. THE DIFF is the single `git show` file, sectioned by U-id. The
 rest of the packet is shared; STACK REVIEW RULES carries the union of the
 batch's skills, once each. The report carries one `VERDICT U<n> …` line
-per U-id; every FINDINGS line names its U-id.
+per U-id; every FINDINGS and SIGNAL line names its U-id.
 
 ## The report
 
@@ -152,6 +195,9 @@ per U-id; every FINDINGS line names its U-id.
 VERDICT           COMMIT | FIX_THEN_COMMIT | RETURN_TO_EXECUTOR | STOP
 FINDINGS          one per line: <sev> | <file:line> | <lens> | <what> | <fix> |
                   <the offending line quoted from THE DIFF>
+SIGNAL            none — or one line per signal (a Low batch: the U-id first):
+                  NOT_FIXED | <file:line of the finding above> | <what of it still stands>
+                  WRONG_APPROACH | <file:line> | <the rule it cannot meet> → <the different solution, one sentence>
 DISMISSED         findings ruled out, one line each, and which rule applied
 LENSES            each fired lens: clean, or the finding ids it produced
 OPEN              doubts about the design itself, or a cross-unit suspicion —
@@ -171,8 +217,13 @@ Verdict rules the reviewer must follow:
   one exception — quote the scenario line from TEST SCENARIOS instead.
 - `FIX_THEN_COMMIT` only when every blocking finding is mechanical and the fix
   is fully stated in the report — otherwise `RETURN_TO_EXECUTOR`.
-- `STOP` when a blocking finding cannot be fixed inside this unit's scope,
-  because the design or the unit spec is wrong.
+- `STOP` when a blocking finding cannot be fixed before someone decides what
+  is right: the design or «Подход» is wrong, silent or contradicts itself. A
+  file missing from the unit's list is not that, unless it is a contract
+  document (SIGNAL → WRONG_APPROACH).
+- A `SIGNAL` goes with `RETURN_TO_EXECUTOR` only; a finding from RETURNED
+  FINDINGS that still stands is never `FIX_THEN_COMMIT`: the stated fix has
+  already failed once.
 - Exactly one verdict, no hedging clause attached to it.
 
 A lens that produced nothing still reports `clean`. Dropping it silently is

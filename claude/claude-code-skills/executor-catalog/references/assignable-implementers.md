@@ -28,7 +28,7 @@ that cites neither never takes `impl-ui`. Drawing or editing the Figma file is `
 `figma-opus`, and those names are not legal in a plan.
 
 `impl-critical` is **not** an Implementer. `work` may escalate to it after a
-High unit returns `BLOCKED` or `HARDER_THAN_EXPECTED`. A plan that writes it
+High unit returns `BLOCKED` or `HARDER_THAN_EXPECTED`, or its review gives a signal. A plan that writes it
 is invalid. An `impl-ui` unit does not escalate onto it.
 
 ## Nested
