@@ -85,8 +85,8 @@ The scanners read the files and the history: they need no running
 application. When the project has a verify skill (`.claude/skills/verify/`),
 read its Traps first — a proxy or a cache already met there applies to the
 scanners too — and add any network trap the scanners meet. Without one, do
-not write it here: on a first iteration the test stand does not exist yet
-(`deploy-topology`, the stage after this one, builds it). Run each scanner from
+not write it here: the stands are `deploy-topology`'s, and the user refused
+them or the iteration goes by the old order. Run each scanner from
 `references/scanners.md` over the repository root,
 through its Docker image (nothing installed on the machine); without
 Docker, the local tool, then say which way it ran. Save each raw output
@@ -173,7 +173,7 @@ the question's text, the setup help, the config, the merge: `references/live-pen
 
 ### 5. Verdict and next step
 
-- `PASS` — no P0 or P1 open. Offer `deploy-topology` (`pipeline` → Asking
+- `PASS` — no P0 or P1 open. Offer the kit, `deploy-topology` `MODE kit` (`pipeline` → Asking
   before a transition).
 - `FIX` — P0 or P1 open. Show them one per message, per `grill-me` → "How
   a question is shown" — a `⚖ против решения` finding first, with its
@@ -236,4 +236,4 @@ decides.
 - `references/live-pentest.md` — Step 4b: the question, setting Shannon up, the run, the merge;
   `scripts/shannon_check.py` (ready or not), `scripts/shannon_report.py` (its SARIF as a table).
 - `executor-catalog` (skill) — `security-auditor`.
-- `pipeline` (skill) — stage 14; read it when the audit closes.
+- `pipeline` (skill) — where this stage sits; read it when the audit closes.

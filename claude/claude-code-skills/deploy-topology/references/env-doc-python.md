@@ -303,11 +303,11 @@ def render_deploy_doc(doc: str, variables: list[Documented] | None = None) -> st
 
 
 def _rendered(root: Path) -> dict[str, str]:
-    return {
-        ENV_FILE: render_env_file(),
-        DEPLOY_DOC: render_deploy_doc((root / DEPLOY_DOC).read_text(encoding="utf-8")),
-        LOCAL_EXAMPLE: render_local_example(),
-    }
+    files = {ENV_FILE: render_env_file(), LOCAL_EXAMPLE: render_local_example()}
+    doc = root / DEPLOY_DOC
+    if doc.exists():  # written with the kit; until then there are two files to render
+        files[DEPLOY_DOC] = render_deploy_doc(doc.read_text(encoding="utf-8"))
+    return files
 
 
 def stale_files(root: Path = ROOT) -> list[str]:
@@ -368,6 +368,7 @@ from scripts.env_doc import (
 ROOT = Path(__file__).resolve().parents[3]
 NAME_LINE = re.compile(r"^[A-Z][A-Z0-9_]*=")
 STANDS = {"test": "docker-compose.test.yml", "dev": "docker-compose.dev.yml"}
+RENDERED = [file for file in (ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE) if (ROOT / file).exists()]  # deploy.md: with the kit
 
 
 def read(name: str) -> str:
@@ -393,11 +394,11 @@ def test_the_committed_files_are_the_render() -> None:
 
 
 def test_a_hand_edit_names_that_file_alone(tmp_path: Path) -> None:
-    for file in (ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE):
+    for file in RENDERED:
         (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / file, tmp_path / file)
     assert stale_files(tmp_path) == []
-    for file in (ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE):
+    for file in RENDERED:
         # inside deploy.md only the tables are generated; the text around them is the author's
         edited = read(file).replace("| Переменная |", "| Имя |", 1) if file == DEPLOY_DOC else read(file) + "# hand edit\n"
         (tmp_path / file).write_text(edited, encoding="utf-8")
@@ -571,6 +572,9 @@ def test_up_dev_without_env_dev_local_stops_naming_it(tmp_path: Path) -> None:
     assert ".env.dev.local" in run.stderr
     assert not (tmp_path / ".env.dev.local").exists()
 ```
+
+The `build-images` test joins the file with the kit: `MODE stands` leaves it out, and drops
+`scripts/build-images.sh` from the list of the test about prod, because the script does not exist yet.
 
 `pyyaml` and `types-PyYAML` are dev dependencies. The old env-files test, when the project has one, is deleted in
 the same commit.

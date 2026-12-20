@@ -36,7 +36,8 @@ LATER = "Отложено"
 SOLVED = "Решено"
 AT = "Решить при:"
 LEGACY_ARCH = "Можно решить при архитектуре"
-# addressee stage -> its number in the chain (pipeline → the stage table; where_am_i.py prints the same numbers)
+# addressee stage -> its id: only the order is used, and it is the same in every order of the chain; where_am_i.py turns an
+# id into the number a person sees (place)
 STAGE_NO = {"схема БД": 3, "API": 4, "архитектура": 5, "макеты": 7, "ТЗ на экраны": 8, "тест-кейсы": 9,
             "план": 11, "разработка": 12, "релиз": 15, "эксплуатация": 16}
 CE_QUESTION = re.compile(r"<!--\s*ce-question:\s*([^;>]+);\s*class:\s*([^;>]+?)\s*(?:;[^>]*)?-->\s*\n+\s*#+\s*(.+)")
@@ -46,7 +47,7 @@ class Row(NamedTuple):
     file: str        # relative to documentation/
     question: str
     addressee: str   # «Блокирует старт», a stage of STAGE_NO, «Отложено», or the raw class when it is none of them
-    stage: int | None  # the addressee's chain number; 0 for «Блокирует старт»; None for «Отложено» and the rest
+    stage: int | None  # the addressee's id; 0 for «Блокирует старт»; None for «Отложено» and the rest
 
 
 def stage_name(text: str) -> str | None:

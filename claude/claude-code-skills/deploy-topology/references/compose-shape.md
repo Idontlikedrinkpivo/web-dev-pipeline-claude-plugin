@@ -123,7 +123,10 @@ services:
 
   migrate:
     image: <project>-backend:${IMAGE_TAG:-test}   # the backend image, built once, shared by the copies
-    build: .
+    build:
+      context: .
+      labels:
+        stand.source: ${IMAGE_SOURCE:-}     # what the image is built from: make up-test fills it, the doctor compares
     depends_on:
       <db>:
         condition: service_healthy
@@ -146,7 +149,10 @@ services:
 
   backend:
     image: <project>-backend:${IMAGE_TAG:-test}
-    build: .
+    build:
+      context: .
+      labels:
+        stand.source: ${IMAGE_SOURCE:-}     # what the image is built from: make up-test fills it, the doctor compares
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -194,6 +200,10 @@ volumes:
 - Copyable: no `container_name`, no volume `name:`, no fixed host path for
   data, every published host port a `${VAR:-default}`, the application
   services carry `image:` with `${IMAGE_TAG:-test}`.
+- Every `build:` carries the label `stand.source: ${IMAGE_SOURCE:-}`: `scripts/image_source.py` — copied as it is from
+  this skill — hashes the files the images are built from, `make up-test` puts the hash into them, and the verify skill's
+  doctor compares it with the files that are there now. A label does not disturb the build cache. `migrate` and `backend`
+  share an image, so both have it: without it on one, the two builds would overwrite each other's tag.
 - The mock-gate variable is non-empty *only* here.
 - `migrate` has no published port and `restart: "no"`.
 - `backend` waits for `migrate` via `service_completed_successfully`, not a
@@ -285,6 +295,7 @@ differences:
 - `env_file: required: true` for `.env.dev.local` (no safe default secrets
   exist for real third-party credentials); `make up-dev` without it stops
   before Docker and names the file.
+- No `stand.source` label: no doctor looks at the dev stand.
 - `<MOCK_GATE_VAR>` is empty/unset — dev calls real external APIs.
 - Real credentials and the addresses that differ per machine come from
   `.env.dev.local`, never hardcoded in the compose `environment:` block; the
@@ -337,6 +348,8 @@ Present in both files, after `backend`. The image is the SPA image of
   frontend:
     build:
       context: ./<client-folder>
+      labels:
+        stand.source: ${IMAGE_SOURCE:-}   # the test file only
     depends_on:
       backend:
         condition: service_healthy
@@ -391,6 +404,7 @@ Present in both files, after `backend`. The image is the SPA image of
 	@exit 1
 
 up-test: .env.test.local
+	source=$$(python3 scripts/image_source.py stamp) && IMAGE_SOURCE=$$source \
 	docker compose --env-file .env.test.local -f docker-compose.test.yml up --build --wait --remove-orphans
 	docker compose --env-file .env.test.local -f docker-compose.test.yml rm -f migrate <object-store>-init
 
@@ -437,7 +451,8 @@ CI instead of shipping:
   with `service_completed_successfully`.
 - `docker-compose.test.yml` is copyable: no `container_name`, no volume
   `name:`, every published host port a `${VAR:-default}`, `image:` on the
-  application services.
+  application services. Every `build:` in it has the label `stand.source` from `IMAGE_SOURCE`, and `up-test` fills
+  that variable from `scripts/image_source.py stamp`.
 - Every Dockerfile's `CMD` has no hot-reload flag, `CMD`/`ENTRYPOINT` is
   exec form, every `FROM` has an explicit tag other than `latest` or a
   digest, and the final stage's `USER` is a number other than 0.

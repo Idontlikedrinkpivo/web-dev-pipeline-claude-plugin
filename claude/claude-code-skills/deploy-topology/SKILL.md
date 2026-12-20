@@ -1,9 +1,9 @@
 ---
 name: deploy-topology
 description: >-
-  Packs a working app into Docker: images, compose for the test and dev stands, env files rendered from the config
-  schema, a deploy kit. Use for «докер», «docker-compose», «собери образ», «переменные окружения», «инструкция по
-  развёртыванию». The server upload is the user's step; not CI.
+  Docker for the app in two runs: test and dev stands right after the skeleton (images, compose, env files), the
+  release kit at the end. Use for «докер», «docker-compose», «собери стенд», «собери образ», «переменные окружения»,
+  «инструкция по развёртыванию». The server upload is the user's step; not CI.
 ---
 
 # Deploy Topology
@@ -18,13 +18,9 @@ schema, and the project's generator renders every file a person reads from it (`
 ## Scope
 
 **USE when:**
-- The app has real routes/handlers and its service endpoints
-  (`/health/live`, `/health/ready`, `/metrics`) — post-`work`, or
-  post-scaffold if the user only wants topology, not business code
-- The user asks to containerize the app, add `docker-compose`, or define
-  test/dev/prod running modes
-- An existing single dev-only compose (from `repo-scaffold`) needs to grow
-  into the two-stand shape
+- The skeleton stands (`repo-scaffold`) and the stands come next, or the user asks to containerize an app
+- The version is ready and the question is its release kit
+- A single dev-only compose needs to grow into the two-stand shape
 
 **NOT for:**
 - Choosing the stack, the framework, or the database — architecture already
@@ -41,7 +37,7 @@ schema, and the project's generator renders every file a person reads from it (`
 
 | Input | Required | Source |
 |---|---|---|
-| A working app with `/health/live`, `/health/ready`, `/metrics`, JSON logs on stdout and a graceful SIGTERM | **yes** | `repo-scaffold` + `work` |
+| An app that starts and has `/health/live`, `/health/ready`, `/metrics`, JSON logs on stdout and a graceful SIGTERM — the skeleton is enough for the stands | **yes** | `repo-scaffold`; for the kit, `work` too |
 | The target cluster: ARM, or a rule against shells in images | when known | the user or their platform's requirements; Step 2 asks the shell question once |
 | External dependencies this app calls | **yes** | architecture's adapters (a database, an object store, third-party APIs) |
 | Which dependencies must be mockable | **yes** | ask if not obvious: anything the app calls over the network in a test run needs a mock/fake, or the test suite becomes an integration suite that needs live credentials |
@@ -77,16 +73,27 @@ operators never get one, and a prod compose in the repository drifted from what 
 
 ## Workflow
 
-Before Step 1, create `documentation/plans/<version>/progress-deploy.md` per
-`pipeline` → `references/progress-files.md` — one row per Step below, 1 to 9
-with 7a and 7b, `⏳ ждёт` — and post its progress line
-(`python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_link.py" documentation/plans/<version>/progress-deploy.md`,
-pasted as printed). Set each row `🔄 в работе` → `✅ готово` (or `⏭ пропущено: …`) as
-you go, and post the progress line after each step; the
-image build in Step 8 runs for minutes, and its row says so
-while it runs. The «Состояние:» line under the table names the step that
-runs, the compose-contract tests and the release folder; its time is the
-scripts' (`progress_link.py` stamps it), not yours.
+### Two modes
+
+| | `MODE stands` | `MODE kit` |
+|---|---|---|
+| When | after the skeleton; on an increment with a new variable, service or container | near the end, after the audit, asked every version |
+| What | images, the two compose files, env files, the verify skill, the proof on the stand | release images, scan, archive, `deploy.md` |
+| Steps | 1–7b, 9 | 1 (as a diff), 7–9 |
+| Read first | `references/stands-mode.md` | `references/kit-mode.md` |
+| Progress file | `progress-stands.md` | `progress-deploy.md` |
+
+The invocation names the mode. Without one, take it from the request: words about a stand, Docker or variables mean the
+stands, words about a kit, a hand-over or the deploy instruction mean the kit. An image alone («собери образ») is the
+stands while `docker-compose.test.yml` is missing, the kit once it is there. Say which one starts and what it
+leaves out in one line before the first step («Собираю стенды; комплект для сервера — отдельно, перед выпуском»), so that
+the user can turn it round.
+
+Before the first step, create the mode's progress file in `documentation/plans/<version>/` per `pipeline` →
+`references/progress-files.md` — the rows of the mode's file, `⏳ ждёт` — and post its progress line
+(`python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_link.py" <the file>`, pasted as printed). Set each row
+`🔄 в работе` → `✅ готово` (or `⏭ пропущено: …`) as you go, the progress line after each. An image build runs for
+minutes: its row says so. The «Состояние:» line names the running step and the contract tests; its time is the script's.
 
 ### A repeat release
 
@@ -94,14 +101,8 @@ A project with `scripts/build-images.sh` from an earlier version: the kit is opt
 never dropped silently as «containers are already there» (ai-initiatives 2.3.0–2.3.3: no kit and no question, the stage
 list dropped it as done). First the question (`pipeline` → `references/question-format.md`), unless the user's own
 words already asked for the kit: «Собрать комплект поставки `release/<version>/`? A. Собрать B. Не нужен — в итоге
-запишется «не собирался»». B ends the stage: the summary's «Релиз» row «не собирался — не нужен». A runs: Step 8.1 (the audit); Step 1 as a diff only — `git diff v<previous>..HEAD`
-over the env schema, the compose files, `build/`, the migrations; a changed schema reaches the kit file and
-`deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step 8.2, «Что изменилось для развёртывания»
-and «С <прошлая> на <эта>»), and nothing changed leaves them; the manifest's `version` is this iteration's (`pipeline`
-→ Service version) — a kit handed over or tagged `v<version>` is never rebuilt with other behaviour under its number
-(`images.md` → Version, date, tag); Steps 8.4–8.5 (the build, which scans); Step 7a's refresh when a screen or
-an operation changed; `deploy_check.py`; Step 9. The progress file has only these rows. A new container or a new
-external dependency is the full stage.
+запишется «не собирался»». B ends the stage: the summary's «Релиз» row «не собирался — не нужен». A runs the short list
+of `references/kit-mode.md` → A repeat release.
 
 ### Step 1. Inventory before writing anything
 
@@ -312,9 +313,8 @@ feature this iteration changed, the map extended, drift fixed
 ### Step 7b. The stand's proof: service contract and resources
 
 Needs the test stand (`up-test`), not the verify skill: after Step 7a on
-the stand its proof brought up, before the cleanup — or alone when the
-verify skill is absent or postponed (`references/deploy-doc.md` → The
-stand's proof).
+the stand its proof brought up, before the cleanup — or alone
+(`references/deploy-doc.md` → The stand's proof). The stands run items 1 and 2, the kit all three.
 
 1. **The service contract in the container.** Stop `backend`, then run
    `repo-scaffold`'s check against that container:
@@ -324,7 +324,7 @@ stand's proof).
    probes, metrics, JSON logs and the SIGTERM exit under the read-only root
    and the image's `USER`; then start `backend` again.
 2. **The platform's preflight.** `python3 "${CLAUDE_SKILL_DIR}/scripts/image_preflight.py" stand . --secret-free <project>-backend:test`:
-   UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, the refusal without
+   its own copy of the stand on free ports, so the one that is up stays up; UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, the refusal without
    secrets. Each line is a defect of the image or the app, fixed before the hand-over.
 3. **Resources.** Idle, typical at a fixed request rate, peak under the
    fullest load, each app container's time to ready, on an image of this
@@ -396,18 +396,20 @@ from the project's own Dockerfiles and compose files as they are
 `release/`, not `dist/`: `clean` scripts and bundlers empty `dist/` before a
 build, and the hand-over archive would go with it. A folder per version
 keeps the previous release for a rollback; a rebuild replaces its own.
-Then run `python3 "${CLAUDE_SKILL_DIR}/scripts/deploy_check.py" .` and fix every line before Step 9's commit.
+Then run `python3 "${CLAUDE_SKILL_DIR}/scripts/deploy_check.py" .` and fix every line before Step 9's commit; the stands run
+it with `--stands`, which leaves the release and the deploy document out.
 
 ### Step 9. Commit
 
-Commit what this stage wrote on the iteration branch before the close: the
+Commit what this mode wrote on the iteration branch before the close: the
 version tag and every push of the branch carry only what is
-committed, and the next stage (`operations-doc`) and CI build on these
-files. `deploy.md` is a document under `documentation/`, so first wait for
-the site rebuild it started —
+committed, and the next stage builds on these
+files. Both modes edit files under `documentation/` — the project map, the stage's open questions, the kit also `deploy.md` —
+so first wait for the site rebuild they started —
 `python3 "${CLAUDE_SKILL_DIR}/../docs-site/scripts/rebuild.py" . --wait` —
 and stage `documentation/_web-docs` with it (`docs-site` → Built at the first
-document). One commit, `build(deploy): контейнеры и комплект <version>`: the
+document). One commit — `build(deploy): тестовый стенд и стенд разработки` or `build(deploy): комплект <version>` — with
+what exists in this mode: the
 Dockerfiles and `.dockerignore`, the two compose files,
 `docker/db-init/roles.sql`, the env schema, the generator and its three rendered files, the
 scripts and task-runner targets, the compose-contract and env tests, the README
@@ -416,8 +418,8 @@ staged by name, never `git add .`. Nothing under `release/` or
 `documentation/plans/`, and no `.env.*.local`. The verify skill already has
 its own commit (Step 7a); an architecture fix has its own (Guardrails). Each
 addressed question settled is marked `Решено: <где>` in its `open-questions.md`, staged in this commit. Then
-close: the report — the release folder, the tar size, the image tags, the
-scan, the questions settled — and the next stage, per `pipeline` → "Asking before a transition".
+close: the report — for the stands by `references/stands-mode.md` → Commit and close; for the kit the release folder, the
+tar size, the image tags, the scan, the questions settled — and the next stage, per `pipeline` → "Asking before a transition".
 
 ## Guardrails
 
@@ -437,38 +439,15 @@ scan, the questions settled — and the next stage, per `pipeline` → "Asking b
 
 ## Before you finish
 
-`deploy_check.py` passed at the end of Step 8 — it checks the compose, image and release items
-below that code can decide (the project's env:check, no prod compose or `env_files.py`, hardening, healthcheck, numeric
-USER, .dockerignore, the release folder and what DEPLOY.md names); each line it prints is fixed first.
-
-- Two compose files, each readable on its own, and no prod compose — "The three environments".
-- One Dockerfile per container, matching `references/images.md`: a numeric non-root `USER`, the shell answer from
-  the card (asked at most once per project), every base reference checked against its registry, plus `.dockerignore`
-  — Step 2.
-- App containers in the test file hardened (read-only root, `/tmp` tmpfs, no capabilities, no new
-  privileges), `backend`'s healthcheck on `/health/ready` through the runtime, and the test stand's two database
-  accounts — Step 4.
-- The service check and `image_preflight.py stand` passed, and «Ресурсы» holds the stand's numbers with the date
-  and how, or «Не замерено» — Step 7b.
-- `documentation/deploy/deploy.md` opens with «Карточка сервиса» and covers every section of
-  `references/deploy-doc.md` — probes, resources, dependencies, «Для DBA», logs, metrics, shutdown, pod security,
-  tracing — Step 8.
-- `scripts/build-images.sh` ran for the card's platform: `release/<version>/` holds the tar with every image under
-  the `<version>-<date>` tag, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (one file), `build/` and `scan/`
-  (two reports, `summary.txt`); `image_preflight.py contents` and the scan are clean — Step 8.
-- Mock gate enforced in application config — Steps 3 and 5.
-- `up-test` runs the suite with zero outbound network calls — Step 4.
-- The schema, the generator and its three files with env:check clean; `.env.test.local`, `.env.dev.local`, `up-test`
-  and `up-dev` targets — Step 6.
-- A passing compose-contract test for every Step 7 invariant — Step 7.
-- `.claude/skills/verify/` written and proven end to end — Step 7a.
-- `docker-compose.test.yml` copyable; `DEPLOY.md` names only files the release folder holds — Steps 4, 7, 8.
-- Everything this stage wrote is committed on the iteration branch, after the site rebuild — Step 9.
+Go through the list at the end of your mode's file. `deploy_check.py` — with `--stands` in that mode — has checked what code
+can decide; each line it prints is fixed first.
 
 ## References
 
+- `references/stands-mode.md`, `references/kit-mode.md` — the steps, the differences and the closing list of each mode.
 - `references/images.md` — the images with and without a shell, the shell
   question, tag checks, `.dockerignore`, healthchecks, the smoke, platform, tag and release folder (Steps 2, 8).
+- `scripts/image_source.py` — copied into the project's `scripts/`: what the stand's images were built from (Steps 4, 6, 7a).
 - `scripts/trivy_images.py`, `scripts/scan_summary.py`, `assets/fill-kit-env.sh` — copied into the project's
   `scripts/` (Step 8).
 - `references/deploy-doc.md` — what `deploy.md` holds, where each fact comes
@@ -484,7 +463,7 @@ USER, .dockerignore, the release folder and what DEPLOY.md names); each line it 
 - `references/env-and-config-contract.md` — one description per variable in the schema, where each value lives,
   the generator and the layout of its files, the variables every backend has, the fail-fast rules, the tests
   (Steps 5–7); `references/env-doc-typescript.md` and `references/env-doc-python.md` — their templates.
-- `repo-scaffold` (skill) — the empty-skeleton stage this one follows;
+- `repo-scaffold` (skill) — the empty-skeleton stage the stands follow;
   read its single dev-only compose (if any) before writing two.
 - `ci-pipeline` (skill) — the consumer of `docker-compose.test.yml`: it
   wires that exact fixture shape into a workflow that runs on every push/PR.

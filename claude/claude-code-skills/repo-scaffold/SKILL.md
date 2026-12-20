@@ -21,8 +21,8 @@ domain or application logic.
 - Production CI/CD, Kubernetes, a secrets manager
 - The two stands (test with mocked externals, dev) and the release kit for
   prod — this skill's compose, if any, is a single dev-shaped convenience
-  file; `deploy-topology` grows it into the two stands once there is real
-  application code to wrap
+  file; `deploy-topology`, the next stage, grows it into the two stands, and
+  builds the kit at the end
 - Rewriting a repo that already has application code — see the
   Already-a-repo gate below
 
@@ -164,7 +164,7 @@ Every variable of foundation §4 «Конфигурация» is described once 
 `env_schema.py`), config parses the environment from it and re-exports it. With it come the project's generator
 (`backend/scripts/env-doc.ts` with `npm run env:doc` / `env:check`, or `scripts/env_doc.py`), its tests and the
 root `.env.example` it renders — templates in `deploy-topology` → `references/env-doc-typescript.md`,
-`env-doc-python.md`; the kit file and DEPLOY.md's tables join the render when `deploy-topology` adds them.
+`env-doc-python.md`; DEPLOY.md's tables join the render when the kit writes that document.
 `.env.example` is never written by hand. The linters, the type check and knip cover `scripts/**`.
 `TEST_DATABASE_URL` is an entry when the system stores data — the host tests' own database, required, no default
 (`work` → `references/run-hygiene.md`). No `.env*.local` committed, no values invented. `LOG_LEVEL` and
@@ -182,8 +182,8 @@ database service of the DBMS and major `schema.md` «Решения по баз�
 documented port, its non-secret values in `environment:`; secrets and per-machine values in a gitignored
 `.env.dev.local`, read via `env_file` (the file `deploy-topology` keeps when
 it renames this compose to `docker-compose.dev.yml`, one of the two stands). `work` runs the
-integration tests against this database, so it exists before the first
-unit, not after `deploy-topology`. The `test` target documents how to start
+integration tests against this database, so it is here even when the user
+refuses the stands. The `test` target documents how to start
 it (`docker compose up -d`) when a test needs it. Write it ready for
 copies (`ui-test-cases` → `references/parallel-stands.md` → A stand that can
 be copied): ports and addresses from variables with defaults, no
@@ -420,7 +420,7 @@ migration runner config or script, `documentation/project-map/project-map.md`)
 and the commit. A map-only run names the map path and the commit and
 stops — it does not ask the next stage again if a plan already exists.
 
-Read `pipeline` and ask about the next stage per "What to offer at a close"
-(the meeting point when the design branch is done, else what can start),
-per "Asking before a transition". Do not list the rest of the pipeline,
+Read `pipeline` and ask about the next stage per "What to offer at a close":
+the stands (`deploy-topology`, `MODE stands`) on this skeleton — in an iteration of the old order what
+`scripts/where_am_i.py` names — per "Asking before a transition". Do not list the rest of the pipeline,
 and do not start the next stage on a no.

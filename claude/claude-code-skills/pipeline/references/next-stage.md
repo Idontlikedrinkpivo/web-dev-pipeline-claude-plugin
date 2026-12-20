@@ -1,6 +1,6 @@
 # What to offer at a close
 
-Read at the close of every document stage (2–9), before the transition
+Read at the close of every stage from the SRS to the meeting point (2–11), before the transition
 question (`pipeline` → Asking before a transition). The chain table's
 "Then offer" cell is the default order; the offer itself comes from
 readiness, so that a stage is never offered ahead of its inputs, offered
@@ -12,7 +12,7 @@ backend branch (live run 2026-11-05).
 ## Read the state
 
 Run `scripts/where_am_i.py`. Its block «Готовность этапов» says, for stages
-3–10:
+3–12:
 
 - **можно начать сейчас** — every input the stage needs is on the branch
   and its stage is closed (`references/team.md` → What a stage needs);
@@ -38,6 +38,12 @@ screens it knows what the project recorded: the SRS's browsers row «Не
 either way the line of the mockups says to look into the SRS, so look there
 before offering them — once a system whose SRS said it had no screens was
 asked «архитектуру или макеты?» (eval run 2026-12-19).
+
+The stands and CI are in the block too. The stands wait for the skeleton, CI for the stands, and the documents check for
+both, so that the first unit of code has somewhere to run and something that checks it. The user refused the stands →
+the check waits for neither, and CI is not offered: it repeats the stand. The architecture's change on an increment
+decides whether they are touched at all (`SKILL.md` → Increments): they are there and nothing new is named → done. An
+iteration of the old order has no such stages here (`references/old-order.md`).
 
 The block also holds stages back by the order the user chose
 (`references/branch-order.md`): with «сначала экраны» the backend's stages

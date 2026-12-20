@@ -162,9 +162,11 @@ The «every-stage» section is printed after the stage's own.
 
 ## deploy-topology
 
-- Step 1: no `security-audit.md` — ask «провести сейчас / собирать без него» before any release work; a skip goes
+- The mode is in the progress file's name: `progress-stands.md` — the stands, nothing for hand-over;
+  `progress-deploy.md` — the kit.
+- Kit, Step 8.1: no `security-audit.md` — ask «провести сейчас / собирать без него» before any release work; a skip goes
   into the summary's «Безопасность» row.
-- `progress-deploy.md` rows change with Edit.
+- The progress file's rows change with Edit.
 
 ## operations-doc
 
@@ -172,8 +174,10 @@ The «every-stage» section is printed after the stage's own.
   «Тревоги» and «Разбор проблем» says in «Проверка» whether it was.
 - Every gap found is a row of `documentation/operations/open-questions.md`, in the stage's commit, addressed to the
   stage that can close it: `план` when only the code departs, the design stage when its document lacks something.
+- The chain's last stage: after its commit the iteration's close follows at once, unasked (`SKILL.md` → End of the
+  pipeline). In an iteration of the old order CI comes after it.
 
 ## ci-pipeline
 
-- The workflow runs the same checks as the project's own scripts; after it, the pipeline ends — the close
-  (`pipeline` → End of the pipeline) runs next.
+- The workflow runs the same checks as the project's own scripts; its commands are tried on a clean copy before the
+  commit. Next is the meeting point of the branches; in an iteration of the old order — the close.

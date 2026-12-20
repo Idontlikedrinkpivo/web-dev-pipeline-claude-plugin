@@ -26,7 +26,7 @@ Template headings stay as this skill specifies.
 | Endpoint contracts · table shapes · screen behaviour | `openapi-spec-generator` · `db-schema-design` · `screen-spec` |
 | Look of a screen | the Figma frame cited by `fileKey` / `nodeId` in the screen spec. A screen unit cites that id and does not restyle the product; a new look arrives only as the theme unit after a `ui-design` restyle |
 | Directory tree, lint config, composition root | `repo-scaffold` |
-| Compose topology · CI workflow | `deploy-topology` · `ci-pipeline` |
+| The stands, the release kit · CI workflow | `deploy-topology` · `ci-pipeline`. A new variable is a unit's own line in the schema; a new service or container is theirs, before the plan |
 | Document `version` fields and changelog rows | `doc-versioning`, whose stamp is written automatically when a design stage closes; this skill does not call it. The service version is read from the open folder and its level re-checked here, per `pipeline` → Service version |
 | Writing code, running tests, committing code | `work` |
 

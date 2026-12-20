@@ -17,9 +17,9 @@ them go through `doc-review`. The gate runs only when the user picks yes.
 empty frontier and the session ends immediately, so the gate is cheap when
 nothing new was decided.
 
-**`doc-review` is asked on stages 2, 3, 4, 5, and 8** — the SRS, the schema,
+**`doc-review` is asked on stages 2, 3, 4, 5, 10 and 11** — the SRS, the schema,
 the API, each architecture document (foundation, domain model, scenarios of
-an area), and the screen specs. It does not start because the previous gate
+an area), the screen specs, and the UI test cases. It does not start because the previous gate
 finished. Its personas check a written document against itself and against
 its premise.
 
@@ -44,7 +44,7 @@ dispatch over three documents. Both run in any order of the branches; in
 the screens-first order the backend branch waits for them
 (`references/branch-order.md`).
 
-**`docs-consistency` is stage 10, where the branches meet.** Each
+**`docs-consistency` is stage 12, where the branches meet.** Each
 `doc-review` reads one document; nothing else reads the SRS, schema, API,
 architecture documents and screen specs together, and a contradiction
 between two of them otherwise surfaces in `work` as a unit that cannot
@@ -52,7 +52,7 @@ satisfy both. It is one `sonnet` dispatch over the whole set. On an increment it
 the set changed after the last check (`where_am_i.py` says «после
 сверки», `references/where-am-i.md`).
 
-**`plan-review`, not `doc-review`, is the gate on stage 11 — and it is not asked.** By the plan every product decision is settled in the documents, so `plan` runs the review itself and fixes what it finds round by round until it passes; only a `STOP` (the documents have a gap) or a cycle that stops making progress comes back to the user. A plan is a work order, not a contract: the questions that matter are
+**`plan-review`, not `doc-review`, is the gate on stage 13 — and it is not asked.** By the plan every product decision is settled in the documents, so `plan` runs the review itself and fixes what it finds round by round until it passes; only a `STOP` (the documents have a gap) or a cycle that stops making progress comes back to the user. A plan is a work order, not a contract: the questions that matter are
 whether a unit lands as one green commit, whether `Зависит от` forms a DAG,
 whether a grade is calibrated, whether every invariant and acceptance
 criterion is covered by some unit. `doc-review` has no persona for any of
@@ -78,7 +78,8 @@ the other; a row is added or changed here.
 | **The stack of a new project**, when nobody named it (`clean-architecture-design` → `references/stack-proposal.md`) — in place of «Проектируем архитектуру?» | the languages differ in what is ready-made for them and in who can maintain the code | the server part: Python и FastAPI / TypeScript и Fastify / the one the requirements point to — and when they point to none, that iteration stops with the question |
 | **The gates of a document**: the interview and the review of each document, one more round of a review | time and part of the limit against mistakes found late | which run without asking (`doc-review`, `docs-consistency` are recommended; `plan-review` always runs), which are skipped |
 | **The user's look at the mockups** | only they know what they wanted to see | nothing: the design branch waits for them |
-| **A stage that can be refused**: the check of the documents against each other, the UI run, the audit, the release kit, the operations document, CI | the product can go out without it, with a risk the user takes | each: run / skip, with the reason; the UI run and the audit also «only at the last iteration». The audit's live check (Shannon, `security-audit` → `references/live-pentest.md`): run when it is set up / skip — skip when not asked, it spends the user's own model budget |
+| **A stage that can be refused**: the stands, CI, the check of the documents against each other, the UI run, the audit, the release kit, the operations document | the product can go out without it, with a risk the user takes | each: run / skip, with the reason; the UI run and the audit also «only at the last iteration». The audit's live check (Shannon, `security-audit` → `references/live-pentest.md`): run when it is set up / skip — skip when not asked, it spends the user's own model budget. The stands and CI are items of that message like the rest, with «собрать» and «подключить» as the recommended answers: without the stands the code's browser suite, the UI run and CI have nothing to run on. Answers collected before these items existed do not hold them, and silence is not a yes: that iteration stops with the question |
+| **No stand where one is needed**: the browser suite at the end of the code, the UI run, CI asked for with no stand to mirror | building it takes a stage, going on leaves the screens or the code unchecked | build the stands / go on and name it at the close; for CI «go on» is a refusal of CI. Not in the answers → that iteration stops with the question |
 | **What to fix**: a review's findings, the discrepancies of a check, failed tests, the audit's rows; and how — as hotfixes or through the plan | leaving one as it is accepts the defect | all / only what blocks, the rest listed at the close. Small defects of the UI run: hotfixes / the fix plan — the plan when not asked (`work` → `references/chat-change.md` → Rows of an acceptance report) |
 | **A gap in the documents**: a question no document answers, a finding against a settled decision, a stage sent back to rewrite its document | the answer is what the product does | stop that iteration and go on with the next / take the recommended option and record it as a changed decision / stop the whole chain |
 | **A technical detail no document settles**, invisible in the product — until the user hands them over | some users want to know how it is built | take the recommended option and list them at the close (`subsessions.py … technical self "<слова>"`) / ask, the branch waits |

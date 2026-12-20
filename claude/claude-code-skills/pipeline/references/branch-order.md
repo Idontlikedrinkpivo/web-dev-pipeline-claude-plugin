@@ -4,8 +4,8 @@ Read at the fork after the SRS (`pipeline` → Two branches) and whenever the
 user changes the order mid-iteration. After the SRS there are two kinds of
 work: the **design branch** (mockups in Figma, later the screen specs and
 the tests — «экраны» to the user) and the **backend branch** (the database,
-the API, the architecture, the repository skeleton — «проектирование» to
-the user). Technically neither needs the other — the mockups read only the
+the API, the architecture, the repository skeleton, the stands, CI —
+«проектирование» to the user). Technically neither needs the other — the mockups read only the
 SRS, and so does the schema.
 
 The order matters for another reason. A person who sees the screens live

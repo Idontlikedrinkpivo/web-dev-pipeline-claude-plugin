@@ -79,7 +79,7 @@ report lists:
 | `review-fix-<n>` | a fix that spans units |
 | `health-<n>` | the simplifier (`work/references/health.md`) |
 | `decision-<n>` | the documents of a decision changed during the run (`work/references/fixes-and-decisions.md`) |
-| `verify-skill` | the project's verify skill, written for the run's browser suite (`deploy-topology` → `references/verify-skill.md`) |
+| `verify-skill` | the project's verify skill — a trap or a feature added to it during the run (`deploy-topology` → `references/verify-skill.md`) |
 | `stand` | the test stand made copyable (`ui-test-cases` → `references/parallel-stands.md`) |
 | `chat-<n>` | a change asked in chat (`work/references/chat-change.md`) |
 | `fix/<name>` (the whole value, no version) | a fix made on its own branch and merged while the iteration ran. `chat-change.md` asks for its review and tests there, but this run holds no proof of them: read its diff where it meets the run's files |

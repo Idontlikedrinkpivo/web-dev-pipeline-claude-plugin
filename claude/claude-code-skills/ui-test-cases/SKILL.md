@@ -260,10 +260,11 @@ user chose to go on without it). Cases must exist; without them, offer
 mode write first.
 
 **The app must start locally.** Read the project's verify skill
-(`.claude/skills/verify/`) and run its doctor first; with none, write and
-prove it before the dispatch (`deploy-topology` →
-`references/verify-skill.md`), from `.claude/launch.json`, the README and
-the test compose file. Pass its path to the runner as `VERIFY`. The runner
+(`.claude/skills/verify/`) and run its doctor first. With none there is no proven
+stand: do not write it here, ask «Тестового стенда нет…» in place of the run (`pipeline` →
+`references/transition-texts.md` → No stand). The run goes on the test stand whose images are built from the code that is here (the doctor says so),
+never on a dev server. The kit's images are a later build from the same Dockerfiles: a fault of the image shows here, but what
+the customer gets is not this very build, and fixes made after the run are not in what was accepted. Pass its path to the runner as `VERIFY`. The runner
 starts the database and the app, seeds the preconditions through the API
 or the seed scripts the project has, and signs in with test credentials
 from the project's seed or example config. External sign-in (SSO, SMS)

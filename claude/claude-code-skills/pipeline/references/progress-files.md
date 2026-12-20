@@ -29,7 +29,8 @@ read with this one; how a long run keeps going while the user is away is
 | `repo-scaffold` | `progress-scaffold.md` | «Прогресс каркаса проекта», label «Каркас» | step | the session |
 | `work` | `progress.md` | «Прогресс выполнения плана», label «План» | unit, then fix | the session — `work` → `references/progress-file.md` |
 | `work` — mutation runs at the close | `progress-mutation.md` | «Прогресс мутационной проверки», label «Мутации» | part or share of the run, plus each part not measured | `scripts/progress_mutation.py` from the logs; the section «Тесты по мутантам» — the session (`work` → `references/health.md` → Progress) |
-| `deploy-topology` | `progress-deploy.md` | «Прогресс развёртывания», label «Релиз» | step | the session |
+| `deploy-topology`, the stands | `progress-stands.md` | «Прогресс стендов», label «Стенды» | step | the session |
+| `deploy-topology`, the kit | `progress-deploy.md` | «Прогресс развёртывания», label «Релиз» | step | the session |
 
 The title is the file's first line, as the column says — a stage does not
 invent one («Прогресс сборки образов» was one). The label is the word the
@@ -236,7 +237,7 @@ session's inspection), `✅ готово`, `🔁 возвращено: <что>`
 Statuses: `⏳ ждёт`, `🔄 в работе`, `✅ готово`. The «Без интерфейса» row
 counts the acceptance criteria listed there.
 
-### `repo-scaffold` — `progress-scaffold.md` and `deploy-topology` — `progress-deploy.md`
+### `repo-scaffold` — `progress-scaffold.md` and `deploy-topology` — `progress-stands.md`, `progress-deploy.md`
 
 ````markdown
 # Прогресс каркаса проекта — итерация 0.1.0
@@ -260,7 +261,7 @@ counts the acceptance criteria listed there.
 ````
 
 The rows are the stage's own steps: for `repo-scaffold` its sections 1–6,
-for `deploy-topology` (title «Прогресс развёртывания») one row per Step, 1–9 with 7a («Сборка образов»
+for `deploy-topology` (title «Прогресс стендов» in `progress-stands.md`, «Прогресс развёртывания» in `progress-deploy.md`) one row per Step its mode has (`references/stands-mode.md`, `references/kit-mode.md`; «Сборка образов»
 under Step 8 can run for minutes — its row says so while it runs). Statuses: `⏳ ждёт`,
 `🔄 в работе`, `✅ готово`, `⏭ пропущено: <почему>`, `⛔ остановлено:
 <причина>`. The state line, after «Состояние:», carries the step that runs and the closing check: the quality gate for

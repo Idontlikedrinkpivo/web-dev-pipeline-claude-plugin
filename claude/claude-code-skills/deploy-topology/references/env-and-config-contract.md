@@ -100,7 +100,8 @@ script. From the schema it renders three files:
 1. `deploy/prod.env.example` — every variable prod reads, for the operator (the kit's `<project>.env.example`);
 2. the variables tables of `documentation/deploy/deploy.md`, between `<!-- env-doc:<table> — сгенерировано из <schema
    path> (<command>), руками не править -->` and `<!-- /env-doc:<table> -->`; a missing marker pair is an error, the
-   text around the pair stays as it is;
+   text around the pair stays as it is. The document comes with the kit (`MODE kit`): while there is no file, the
+   generator renders the other two, and `deploy_check.py` at the kit's close reports a missing one;
 3. the root `.env.example` — only the keys the `.local` files may hold.
 
 | | TypeScript | Python |

@@ -10,7 +10,8 @@
              test, document, client source, key or working config (migrations are runtime and stay). In the static
              files of a client, no link to a public CDN. Nothing about a network built in: no 127.0.0.11 (Docker's
              DNS) in the image's environment or under /etc/nginx, no proxy_pass to a written address there.
-  stand      brings the test compose file up as its own project under UID 5000 (read-only root, no capabilities —
+  stand      brings the test compose file up as its own project, on free ports, so the stand that is up stays as it is —
+             under UID 5000 (read-only root, no capabilities —
              as the file already says) and checks: every app service starts; with the database stopped, liveness is
              200, readiness 503, a restarted backend stays up; the frontend starts with no backend and /metrics is
              not reachable through it; probes and scrapes leave no line in the backend's log; /metrics is Prometheus
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import json
 import re
+import socket
 import subprocess
 import sys
 import tarfile
@@ -166,6 +168,40 @@ class Stand:
         return run(["docker", "inspect", "--format", "{{.State.Running}}", self.container(service)]).stdout.strip() == "true"
 
 
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def override_text(services: dict, apps: list[str]) -> str:
+    """The copy's differences from the stand's file: the foreign UID for the app's containers, a free host port for every
+    published one — the stand itself holds the ports the file names (`!override`: compose 2.24.4 or newer)."""
+    lines, used = ["services:"], set()
+    for name, service in services.items():
+        ports = []
+        for entry in service.get("ports") or []:
+            port = free_port()
+            while port in used:
+                port = free_port()
+            used.add(port)
+            ports.append(f'"127.0.0.1:{port}:{entry["target"]}"')
+        own = ([f'    user: "{FOREIGN_UID}"'] if name in apps else []) + (
+            [f"    ports: !override [{', '.join(ports)}]"] if ports else [])
+        if own:
+            lines += [f"  {name}:", *own]
+    return "\n".join(lines) + "\n"
+
+
+def up_problem(error: str) -> str:
+    """Why the copy did not come up: a busy port is the machine's, anything else is first suspected of the foreign UID."""
+    tail = error.strip()[-300:]
+    if re.search(r"port is already allocated|address already in use|ports are not available", error, re.I):
+        return ("порт занят: копия стенда не поднялась, образ тут ни при чём — обновите Docker Compose до 2.24.4 или новее "
+                f"(старый не даёт копии свои порты) и повторите: {tail}")
+    return f"чужой UID: стенд под {FOREIGN_UID} не поднялся: {tail}"
+
+
 def first_target(service: dict) -> int | None:
     ports = service.get("ports") or []
     return int(ports[0]["target"]) if ports else None
@@ -185,12 +221,12 @@ def check_stand(root: Path, file: str, secret_free: str | None, out: list[str]) 
         out.append(f"{file}: нет сервисов с build — проверять нечего")
         return
     with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as handle:
-        handle.write("services:\n" + "".join(f"  {name}:\n    user: \"{FOREIGN_UID}\"\n" for name in apps))
+        handle.write(override_text(services, apps))
     stand.override = Path(handle.name)
     try:
         up = stand.compose("up", "-d", "--wait", timeout=1200)  # the images up-test built, never a rebuild
         if up.returncode != 0:
-            out.append(f"чужой UID: стенд под {FOREIGN_UID} не поднялся: {up.stderr.strip()[-300:]}")
+            out.append(up_problem(up.stderr))
             return
         print(f"  стенд поднят под UID {FOREIGN_UID}: {', '.join(apps)}")
         backend, frontend = services.get("backend"), services.get("frontend")

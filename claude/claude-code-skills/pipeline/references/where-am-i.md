@@ -20,7 +20,7 @@ project's root and answer from its output. It prints, in this order:
    older iteration) — never by switching this folder's branch back and forth. **No `plans/`** (a clone still on `main`,
    a project before its first iteration, or one whose files were never pushed): the tags `v<version>` name the
    closed iterations and the `Plan-Unit:` trailers since the last tag the
-   units already landed; what stages 10–14 left is in the folder on the iteration branch — enter it first
+   units already landed; what stages 12–16 left is in the folder on the iteration branch — enter it first
    (below); still none there → unknown, say so rather than guessing. **An iteration branch the script names** («Итерация …
    открыта по ветке») is the open iteration — a fresh clone, or work
    another person pushed: entering it with the printed `open_iteration.py`
@@ -62,7 +62,7 @@ project's root and answer from its output. It prints, in this order:
      the files cannot tell, so offer it rather than assume either;
    - **pins**: a pin behind its source with a «ломает» row after it is
      **stale** — that stage comes back first (`doc-versioning` →
-     Staleness and cascade); behind by «добавляет» only is for stage 10,
+     Staleness and cascade); behind by «добавляет» only is for the document set check,
      not a stale stage; «уточняет» only — the next stamp refreshes it;
    - **«написан в итерации …, этап не закрыт»** — the document was
      committed on this iteration's branch and its stage has no close
@@ -76,7 +76,7 @@ project's root and answer from its output. It prints, in this order:
      is not written again, and its old pins are refreshed by that stamp,
      not by a rewrite.
 6. **The open iteration's checks**: the document-set check (its verdict,
-   and whether any file of the set changed after it — then stage 10 has
+   and whether any file of the set changed after it — then that stage has
    not run for the current set; lines a hotfix changed do not count — the script knows them by the commit's trailer and says
    «повтор не нужен»), the plan and `plan-review` (verdict, and
    «план изменён после проверки» when the plan changed since — `plan`
@@ -85,8 +85,9 @@ project's root and answer from its output. It prints, in this order:
    a fix plan, `plan` MODE fix; under a parent session `subsessions.py … fix`,
    `references/parent-session.md`). No `plan.md` but a `Plan-Unit: <version>/chat-<n>` commit on the branch (or the
    summary's «Малая итерация» row) is a small iteration (`SKILL.md` → A small iteration): its open point is the
-   close, not stage 10 or `plan` — the plan was skipped on purpose. «отказ от этапа <n>» is a stage the user refused in
-   this iteration (`SKILL.md` → Asking before a transition): pass over it to the next one in the chain.
+   close, not the document set check or `plan` — the plan was skipped on purpose. «отказ от этапа <n>» is a stage the user refused in
+   this iteration (`SKILL.md` → Asking before a transition): pass over it to the next one in the chain. «Больше не действует» — the stage was built after all: remove its line. «Пропущено
+   раньше» — the documents check ran before the stands or CI: offer them before the next stage, with the same questions.
 7. **«Открытые вопросы по адресатам»** — every document's `open-questions.md` counted by its class, the addressee
    (`doc-versioning` → Открытые вопросы; `open_questions.py --pending`), because no stage reads another
    document's question file by itself. Each addressee stage still ahead of the chain's position, or open now, adds
@@ -94,8 +95,11 @@ project's root and answer from its output. It prints, in this order:
    «Блокирует старт» one before every staged point: the answer names the stage with the questions it settles, and
    a blocking question is answered before the next stage starts. A question for a stage already closed is not an
    open point here — `docs-consistency` returns it to that stage.
-8. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
-   that nobody chose yet. **«Готовность этапов»** — stages 3–10 by readiness (`references/next-stage.md`): which can start now (inputs
+8. **«Порядок этапов — прежний»**, in the line of the transitions, when the iteration was opened before the stands moved
+   up: the chain's end is `references/old-order.md`, and the numbers printed are already its own.
+   With a line «!! порядок этапов … записан для X, а такой версии в проекте нет» beside it, settle that first: the iteration
+   was probably renamed and its answers kept the former number, so the order printed may be the wrong one. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
+   that nobody chose yet. **«Готовность этапов»** — the stages up to the document set check by readiness (`references/next-stage.md`): which can start now (inputs
    on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
    they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
@@ -119,7 +123,7 @@ not in the files, and a guess from a git name or a habit sends the
 designer to the API; one line says so. Their shape: one option per
 branch's next stage, tagged «[Экраны]» / «[Проектирование]», then the earliest
 unrun gate, then «Остановиться»; several letters run both branches in this
-session), else stage 10, with the unrun gates as
+session), else the document set check, with the unrun gates as
 options. An unrun gate may have been skipped on purpose: list the unrun
 gates in one line and offer the earliest as an option, never as the only
 way forward.

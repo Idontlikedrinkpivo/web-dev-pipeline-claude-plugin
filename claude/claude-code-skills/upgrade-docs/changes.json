@@ -1588,5 +1588,75 @@
       }
     },
     "fix": "operations-doc → references/proof.md → The claims: добавить столбец «Проверка» в обе таблицы, вызвать на тестовом стенде симптом каждой строки и вписать отметку; строку, которая не подтвердилась, переписать. Затем прогнать тест запросов."
+  },
+  {
+    "id": "stands-first",
+    "version": "1.2.322",
+    "title": "Стенды и CI — до разработки, а не в конце",
+    "kind": "code",
+    "what": "Стенды и CI теперь собираются сразу после каркаса, комплект для сервера — в конце. Разработка и приёмка не собирают стенд сами: без проверенного стенда они останавливаются и спрашивают. В проекте, где стенд появился после аудита, может не хватать CI, навыка запуска стенда или остаться старый compose-файл.",
+    "applies": {
+      "exists": "docker-compose.test.yml"
+    },
+    "behind": {
+      "any": [
+        {
+          "exists": "docker-compose.yml"
+        },
+        {
+          "missing": "*/skills/verify/SKILL.md"
+        },
+        {
+          "all": [
+            {
+              "missing": ".github/workflows/*.yml"
+            },
+            {
+              "missing": ".github/workflows/*.yaml"
+            },
+            {
+              "missing": ".gitlab-ci.yml"
+            },
+            {
+              "missing": ".circleci/config.yml"
+            }
+          ]
+        }
+      ]
+    },
+    "fix": "Открытую итерацию не перестраивать: она заканчивается по прежнему порядку (pipeline → references/old-order.md), её номера и названия подсессий не менять. Переименовать: docker-compose.yml, если он остался рядом с двумя стендами, — в docker-compose.dev.yml (git mv) или удалить, когда dev-стенд уже есть; поправить ссылки на него в Makefile, README и карте проекта. Перенести: ничего, файлы стендов остаются на местах. Дописать: нет навыка verify — deploy-topology → references/verify-skill.md; нет CI — ci-pipeline целиком. Проверить: up-test, doctor навыка verify отвечает READY, deploy_check.py . --stands без строк. Пользователь отказался от CI — пропустить строку."
+  },
+  {
+    "id": "image-source",
+    "version": "1.2.322",
+    "title": "Проверка стенда сравнивает файлы образа, а не даты",
+    "kind": "code",
+    "what": "Проверка doctor навыка verify сравнивала дату образа с последним коммитом. После коммита с одними документами она отвечала NOT READY, и пересборка этого не лечила: образ брался из кеша со старой датой. Теперь make up-test записывает в образ отметку — из каких файлов он собран, а doctor сравнивает её с текущими файлами. После обновления стенд нужно один раз пересобрать: у прежних образов отметки нет.",
+    "applies": {
+      "all": [
+        {
+          "exists": "docker-compose.test.yml"
+        },
+        {
+          "exists": "*/skills/verify/SKILL.md"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "missing": "scripts/image_source.py"
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "docker-compose.test.yml",
+              "pattern": "IMAGE_SOURCE"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "Скопировать deploy-topology/scripts/image_source.py в scripts/ проекта как есть. В docker-compose.test.yml у каждого build — метка stand.source, в цели up-test — IMAGE_SOURCE (deploy-topology → references/compose-shape.md → docker-compose.test.yml и Make/task-runner targets). В .dockerignore убрать строку !documentation/db/, если она есть (references/images.md → .dockerignore). В scripts/doctor.sh навыка verify заменить сравнение дат на python3 scripts/image_source.py check (references/verify-skill.md → The doctor). Затем один раз make up-test; проверка: doctor отвечает READY, коммит с одним документом ответа не меняет."
   }
 ]

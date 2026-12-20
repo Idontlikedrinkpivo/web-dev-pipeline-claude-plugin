@@ -32,7 +32,7 @@ operationIds, event names, paths or ids.
 
 Missing SRS or schema: stop and name the stage that writes it. No test
 stand — neither a verify skill nor `deploy-topology`'s test compose: stop
-and name `deploy-topology`, because step 4 proves every query on a stand.
+and name `deploy-topology` (`MODE stands`), because step 4 proves every query on a stand.
 No storage: the journals section says so and the rest still applies.
 Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
 "$PWD" --for "эксплуатация"` — the session settles in the document or asks as its own, before step 1 (`pipeline`
@@ -111,7 +111,10 @@ result goes into the chat in a line.
    the document as a link, a required record the system does not keep or
    keeps shorter than its basis first, how many records, jobs, events and alarms it
    covers, the queries proven, every gap from step 2 and every difference
-   from step 1, which of them are now rows for the next version and for which stage, the questions settled — then the next stage the `pipeline` table names. Report the
+   from step 1, which of them are now rows for the next version and for which stage, the questions settled. This is the chain's last
+   stage, so the iteration's close follows at once, unasked — `pipeline` → End of the pipeline, with
+   `pipeline/scripts/close_iteration.py` showing the step; stopping at «документ готов» leaves the version open. In an
+   iteration of the old order (`scripts/where_am_i.py` says «Порядок этапов — прежний») CI is offered first. Report the
    differences in three groups, because each is fixed differently: **the code
    contradicts a document** (a defect — a fix in code; prove it on the stand
    when you can, and it is a row below whether you could or not), **a document is behind the code** (the document's owner

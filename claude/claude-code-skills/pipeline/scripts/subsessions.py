@@ -71,8 +71,11 @@ closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nes
         leftovers.py: anything left refuses, unless `--keep=<why>` names why it stays. A screen-spec stage closed
         with no check at all (ai-initiatives 2.3.0) is what this refuses (pipeline → references/handover-check.md).
 
-Stage keys, in chain order (pipeline → SKILL.md, the chain table): brd srs db api arch scaffold design specs cases
-check plan work ui audit deploy ops ci close. Standard library only.
+Stage keys, in chain order (pipeline → SKILL.md, the chain table): brd srs db api arch scaffold stands ci design specs
+cases check plan work ui audit deploy ops close. An iteration opened before the stands had a stage of their own keeps its
+order and its numbers — no `stands`, and `ci` after `ops` (pipeline → references/old-order.md); which of the two an
+iteration goes by is written in it: `plan` records it for an iteration that has not started, open_iteration.py for the rest.
+Standard library only.
 """
 from __future__ import annotations
 
@@ -97,6 +100,8 @@ STAGES = {
     "api": ("API", "openapi-spec-generator", False),
     "arch": ("архитектура", "clean-architecture-design", False),
     "scaffold": ("каркас", "repo-scaffold", False),
+    "stands": ("стенды", "deploy-topology MODE stands", False),
+    "ci": ("CI", "ci-pipeline", False),
     "design": ("макеты", "ui-design", True),
     "specs": ("ТЗ на экраны", "screen-spec", True),
     "cases": ("тест-кейсы", "ui-test-cases write", False),
@@ -107,9 +112,11 @@ STAGES = {
     "audit": ("аудит безопасности", "security-audit", False),
     "deploy": ("релиз", "deploy-topology", False),
     "ops": ("эксплуатация", "operations-doc", False),
-    "ci": ("CI", "ci-pipeline", False),
     "close": ("закрытие", "pipeline — End of the pipeline", False),
 }
+NEW_CHAIN = list(STAGES)
+OLD_CHAIN = [k for k in STAGES if k not in ("stands", "ci", "close")] + ["ci", "close"]
+CHAIN = NEW_CHAIN   # main() takes the order this iteration goes by
 FIX = "по решению"   # «Когда» of a «правки» row: opened for a changed decision, not by the chain
 CHECKS = ("check", "ui", "audit")   # the stages that send work back
 AFTER_RUN = f"после {STAGES['work'][0]}"
@@ -121,7 +128,7 @@ FIXES = "ИСПРАВЛЕНИЯ · задачи: <номера> · hotfix: <ст
 STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "остановлена", "убран")
 PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md"], "specs": ["progress-screen-specs.md"],
             "cases": ["progress-test-cases.md"], "work": ["progress.md", "progress-mutation.md"], "ui": ["test-run.md"],
-            "audit": ["security-audit.md"], "deploy": ["progress-deploy.md"]}
+            "audit": ["security-audit.md"], "stands": ["progress-stands.md"], "deploy": ["progress-deploy.md", "progress-stands.md"]}
 QUIET = 30   # minutes without a write after which «идёт» has to be checked
 TECHNICAL = "Технические решения: "
 SOURCE = re.compile(r"(пользователь|по поручению)\s*:\s*[«\"].*\w.*[»\"]|(документ|макет)\s+\S.*", re.S)
@@ -133,7 +140,7 @@ def rows_for(version: str, key: str) -> list[dict]:
     word, skill, _ = STAGES[key]
     # the stage's place in the chain, two digits: a sidebar sorted by name keeps the chain order too («API» sorted
     # before «SRS», «архитектура» before «схема БД» — the user, 2026-11-04)
-    n = list(STAGES).index(key) + 1
+    n = CHAIN.index(key) + 1
     return [dict(title=f"{version} · {n:02d} {word}", stage=key, skill=skill, when="по очереди")]
 
 
@@ -172,21 +179,39 @@ def git_out(root: Path, *args: str) -> tuple[int, str]:
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def commit_transitions(root: Path, version: str) -> str:
-    """Commit the recorded way of asking, by its own path, on the iteration's branch; the line to say, or "" when there is
-    nothing to do. open_iteration.py calls it too: the parent records the answer before the branch exists."""
-    name = "documentation/.dev-pipeline.json"
-    way = w.answer(root / "documentation", "transitions", version) if w else ""
-    if not way:
+MARK = "documentation/.dev-pipeline.json"
+
+
+def commit_answers(root: Path, version: str) -> str:
+    """Commit what was recorded for this iteration beside the project's other answers — how the transitions are asked, the
+    order of the stages — by the file's own path, on the iteration's branch; the line to say, or "" when there is nothing
+    to do. open_iteration.py calls it too: the parent records both before the branch exists."""
+    doc = root / "documentation"
+    way = w.answer(doc, "transitions", version) if w else ""
+    if not way and not (w and (w.answer(doc, "chain", version) or w.refusals(doc, version)[0])):
         return ""
     if git_out(root, "symbolic-ref", "-q", "--short", "HEAD")[1] != f"iteration/{version}":
         return f"в git ещё не записано: ветки iteration/{version} нет, запись закоммитит open_iteration.py, когда откроет её"
-    if not git_out(root, "status", "--porcelain", "--", name)[1]:
+    if not git_out(root, "status", "--porcelain", "--", MARK)[1]:
         return ""
-    git_out(root, "add", "--", name)
-    code, out = git_out(root, "commit", "-q", "-m", f"chore: переходы между этапами — спрашивать {way}", "--", name)
-    return (f"закоммичено: {name}" if not code else
-            f"НЕ закоммичено ({out.splitlines()[-1] if out else 'ошибка git'}) — закоммитьте {name} по его пути")
+    git_out(root, "add", "--", MARK)
+    subject = f"chore: переходы между этапами — спрашивать {way}" if way else f"chore: порядок этапов итерации {version}"
+    code, out = git_out(root, "commit", "-q", "-m", subject, "--", MARK)
+    return (f"закоммичено: {MARK}" if not code else
+            f"НЕ закоммичено ({out.splitlines()[-1] if out else 'ошибка git'}) — закоммитьте {MARK} по его пути")
+
+
+def record(root: Path, key: str, value: str) -> bool:
+    """Write one answer beside the others, their keys kept; False when the file is broken — it is not overwritten."""
+    path = root / MARK
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        data[key] = value
+    except (ValueError, TypeError):
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return True
 
 
 def set_transitions(root: Path, version: str, way: str) -> str:
@@ -196,15 +221,61 @@ def set_transitions(root: Path, version: str, way: str) -> str:
             git_out(root, "rev-parse", "-q", "--verify", f"refs/{where}/{branch}")[0] == 0 for where in ("heads", "remotes/origin")):
         # the branch carries its own copy of the file: an edit made outside it would block the switch
         sys.exit(f"sessions: не записано — ветка {branch} есть, а открыта другая: сначала open_iteration.py {version}")
-    path = root / "documentation" / ".dev-pipeline.json"
+    if not record(root, "transitions", f"{version} · {w.WAYS[way]}"):
+        sys.exit(f"sessions: не записано — {MARK} испорчен, поправьте его")
+    return commit_answers(root, version)
+
+
+def renumber(root: Path, version: str) -> None:
+    """Finish a rename that left the answers under the iteration's former number (service-version.md → The level, re-checked)."""
+    data = w.answers(root) or {}
+    was = w.former_names(root, version, data)
+    if not was:
+        return
+    def new(x):
+        head, dot, tail = x.partition("·") if isinstance(x, str) else ("", "", "")
+        return f"{version} ·{tail}" if dot and head.strip() in was else x
+    data = {k: [new(x) for x in v] if isinstance(v, list) else new(v) for k, v in data.items()}
+    (root / MARK).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def repair(root: Path, commit: str) -> bool:
+    """A commit that only made an unreadable answers file readable: what a stopped start asks for, not the iteration's work."""
+    if git_out(root, "diff-tree", "-r", "--no-commit-id", "--name-only", "--relative", commit)[1] != MARK:
+        return False
+    code, before = git_out(root, "show", f"{commit}^:./{MARK}")
     try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        data["transitions"] = f"{version} · {w.WAYS[way]}"
-    except (ValueError, TypeError):
-        sys.exit(f"sessions: не записано — {path.relative_to(root)} испорчен, поправьте его")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return commit_transitions(root, version)
+        return not code and not isinstance(json.loads(before or "{}"), dict)
+    except ValueError:
+        return True
+
+
+def start_chain(root: Path, version: str, created: bool = False) -> str:
+    """Record that an iteration just starting goes by the order with the stands after the skeleton. One that is under way —
+    its folder holds a file, or its branch a commit of its own other than the file's repair — keeps the order it was opened with, so nothing is written
+    for it. A start cut off before this line is still a start: no files, no commits. The problem to say, or ""."""
+    if w is None:
+        return ""
+    renumber(root, version)
+    if w.stands_first(root, version):
+        return ""
+    folder = root / "documentation" / "plans" / version
+    if folder.is_dir() and any(folder.iterdir()):
+        return ""
+    name = f"iteration/{version}"
+    for ref in (() if created else (f"refs/heads/{name}", f"refs/remotes/origin/{name}")):
+        if git_out(root, "rev-parse", "-q", "--verify", ref)[0] == 0 and not all(repair(root, c) for c in git_out(
+                root, "rev-list", ref, "--not", f"--exclude={name}", "--branches", f"--exclude=origin/{name}",
+                "--remotes")[1].split()):
+            return ""
+    # another iteration still open keeps its line: the next one's list can be made while this one runs
+    said = (w.answers(root) or {}).get("chain", "")
+    other = [x for x in (said if isinstance(said, list) else [said]) if isinstance(x, str)
+             and (f := root / "documentation/plans" / x.partition("·")[0].strip()) and re.fullmatch(r"\d+\.\d+\.\d+", f.name)
+             and f.is_dir() and any(f.iterdir()) and not (f / "summary.md").exists()]
+    line = f"{version} · стенды и CI сразу после каркаса"
+    return "" if record(root, "chain", [*other, line] if other else line) else (
+        f"порядок этапов не записан — {MARK} испорчен: поправьте его (коммит — только с этим файлом) и запустите снова")
 
 
 def rest_not_asked(rows: list[dict]) -> str:
@@ -298,7 +369,7 @@ def restore(root: Path, version: str, rows: list[dict]) -> None:
         passed.add("plan")
     if w and (folder / "docs-consistency.md").is_file() and w.consistency(root, folder)[1] is None:
         passed.add("check")
-    for key in sorted(stamped(root, version) | passed, key=list(STAGES).index):
+    for key in sorted(stamped(root, version) | passed, key=CHAIN.index):
         rows.extend(dict(r, id="", state="закрыт") for r in rows_for(version, key))
     if rows:
         print("sessions: списка на этом компьютере не было; закрыты по git, подсессий для них нет: "
@@ -309,8 +380,8 @@ def restore(root: Path, version: str, rows: list[dict]) -> None:
 
 
 def order_key(stage: str) -> int:
-    keys = list(STAGES)
-    return keys.index(stage.removesuffix("-fix")) if stage.removesuffix("-fix") in keys else len(keys)
+    key = stage.removesuffix("-fix")
+    return CHAIN.index(key) if key in CHAIN else len(CHAIN)
 
 
 def show(rows: list[dict], root: Path, folder: Path) -> None:
@@ -377,6 +448,15 @@ def main() -> None:
     root, version, cmd, rest = Path(args[0]).resolve(), args[1], args[2], args[3:]
     path = root / "documentation" / "plans" / version / "sessions.md"
     parent, rows = read(path)
+    broken = start_chain(root, version) if cmd == "plan" else ""
+    if broken:
+        sys.exit(f"sessions: {broken}")
+    global CHAIN
+    CHAIN = NEW_CHAIN if w is None or w.stands_first(root, version) else OLD_CHAIN
+    if cmd in ("plan", "add") and "stands" in rest and CHAIN is OLD_CHAIN:
+        sys.exit("sessions: итерация открыта по прежнему порядку — отдельного этапа стендов в ней нет, стенды делает «релиз» "
+                 "(deploy); нужны раньше — его сессии, которая ждёт, отправить «начинай: /dev-pipeline:deploy-topology MODE stands», "
+                 "а add deploy — только если её в списке нет (pipeline → references/old-order.md)")
 
     if cmd == "plan":
         bad = [k for k in rest if k not in STAGES]
@@ -385,9 +465,9 @@ def main() -> None:
         restore(root, version, rows)
         have = {r["title"] for r in rows}
         done = stamped(root, version) - {r["stage"] for r in rows if r.get("state") != "закрыт"}
-        for key in sorted(done & set(rest), key=list(STAGES).index):
+        for key in sorted(done & set(rest), key=CHAIN.index):
             print(f"sessions: «{STAGES[key][0]}» уже закрыт в {version} (документы со штампом) — подсессия не нужна")
-        for key in sorted(set(rest) - done, key=list(STAGES).index):
+        for key in sorted(set(rest) - done, key=CHAIN.index):
             own = [r for r in rows if r["stage"] == key]
             if own and all(r.get("state") == "закрыт" and not r.get("id") for r in own):   # restored from git
                 own[0]["state"] = "не открыта"

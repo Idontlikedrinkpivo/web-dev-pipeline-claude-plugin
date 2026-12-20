@@ -3,7 +3,10 @@
 """Check the container files and the release folder against deploy-topology → Before you finish — what code can
 decide, so the stage closes on facts.
 
-    python3 deploy_check.py [<project dir>] [--version <v>]
+    python3 deploy_check.py [<project dir>] [--version <v>] [--stands]
+
+--stands: the stage's first run, right after the skeleton — no release folder, build script or deploy document exists
+yet, so `release` and `deploy-doc` are left out and everything else is checked.
 
   compose     two stands: docker-compose.test.yml and docker-compose.dev.yml exist, docker-compose.prod.yml does not.
               In test, every service built from the project (`build:`) runs read_only, with /tmp as tmpfs, cap_drop
@@ -18,6 +21,8 @@ decide, so the stage closes on facts.
               a Dockerfile or the kit's build/; every proxy_pass goes to $backend_upstream, never a written address;
               the resolver is ${NGINX_LOCAL_RESOLVERS}; no Dockerfile renders BACKEND_SERVICE at build time.
   code        no switched-off TLS check in the project's source; no public CDN in a client's index.html.
+  source      every `build:` of the test stand carries the stamp of what it is built from (IMAGE_SOURCE), up-test fills it
+              and scripts/image_source.py is there: without it the doctor never says READY.
   env         the project's own env:check passes — deploy/prod.env.example, deploy.md's variables tables and
               .env.example equal the render of the config schema (npm run env:check, or scripts/env_doc.py
               --check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
@@ -149,6 +154,9 @@ def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
                 context = ctx.group(1) if ctx else (inline or ".")
                 builds.append((context, dockerfile.group(1) if dockerfile else "Dockerfile",
                                target.group(1) if target else ""))
+            if env == "test" and build and "IMAGE_SOURCE" not in build:
+                out.append(f"{f.name}: сервис {name} — у build нет отметки stand.source: ${{IMAGE_SOURCE:-}}, doctor не узнает, из "
+                           "какого кода образ (compose-shape.md)")
             for port in published_ports(block):
                 if not loopback(port, env):
                     out.append(f"{f.name}: сервис {name} — порт {port} открыт не на 127.0.0.1"
@@ -444,7 +452,10 @@ def check_deploy_doc(root: Path, version: str | None, out: list) -> None:
                 key=lambda v: [int(x) for x in v.split(".")]) if rel.is_dir() else []
     v = version or (vs[-1] if vs else None)
     kit = rel / v / "DEPLOY.md" if v else None
-    doc = kit if kit and kit.exists() else root / "documentation" / "deploy" / "deploy.md"
+    source = root / "documentation" / "deploy" / "deploy.md"
+    if not source.exists():  # env:check renders without it since the stands come first, so only this line tells
+        out.append("documentation/deploy/deploy.md: нет документа развёртывания (deploy-doc.md)")
+    doc = kit if kit and kit.exists() else source
     if doc.exists():
         out += deploy_doc_problems(str(doc.relative_to(root)), doc.read_text(encoding="utf-8", errors="replace"),
                                    bool(nginx_folders(root)))
@@ -467,6 +478,30 @@ def env_check_command(root: Path) -> tuple[list[str], Path] | None:
             runner = ["uv", "run", "python"] if shutil.which("uv") else ["python3"]
             return runner + ["scripts/env_doc.py", "--check"], folder
     return None
+
+
+def check_source(root: Path, builds: list, out: list) -> None:
+    """The stamp's other two ends: the script and the target that calls it."""
+    if not builds or not (root / "docker-compose.test.yml").exists():
+        return
+    if not (root / "scripts" / "image_source.py").exists():
+        out.append("scripts/image_source.py: нет — скопируйте из deploy-topology/scripts/ как есть, его вызывают up-test и doctor")
+    runners = [p.read_text(encoding="utf-8", errors="replace") for p in (root / "Makefile", root / "package.json", root / "Taskfile.yml",
+                                                                          root / "justfile") if p.exists()]
+    if not any("image_source.py stamp" in text for text in runners):
+        out.append("up-test не передаёт IMAGE_SOURCE из scripts/image_source.py stamp — образы останутся без отметки "
+                   "(compose-shape.md → Make/task-runner targets)")
+
+
+def no_deps(cmd: list[str], root: Path, said: str) -> str:
+    """What to do when env:check could not start because the project's dependencies are not installed, else ""."""
+    if cmd[0] == "npm":
+        missing = not any((root / d / "node_modules").is_dir() for d in (".", "backend"))
+        if missing and re.search(r"not found|Cannot find (module|package)|ERR_MODULE_NOT_FOUND", said):
+            return "npm ci" if "--prefix" not in cmd else "npm --prefix backend ci"
+    elif not any((d / ".venv").is_dir() for d in (root, root / "backend")) and "No module named" in said:
+        return "uv sync"
+    return ""
 
 
 def check_env(root: Path, out: list) -> None:
@@ -500,6 +535,10 @@ def check_env(root: Path, out: list) -> None:
         return
     if run.returncode != 0:
         lines = [l.strip() for l in (run.stderr + run.stdout).splitlines() if l.strip()]
+        hint = no_deps(cmd, root, run.stderr + run.stdout)
+        if hint:
+            out.append(f"env:check не запустился: зависимости проекта не установлены — сначала {hint}, затем повторите ({lines[0]})")
+            return
         out += lines[:20] or [f"env:check: код {run.returncode} ({' '.join(cmd)})"]
 
 
@@ -513,8 +552,10 @@ def main() -> None:
     check_nginx(root, out)
     check_network(root, builds, out)
     check_code(root, out)
-    check_release(root, version, out)
-    check_deploy_doc(root, version, out)
+    if "--stands" not in args:
+        check_release(root, version, out)
+        check_deploy_doc(root, version, out)
+    check_source(root, builds, out)
     check_env_files(root, out)
     check_env(root, out)
     for line in out:

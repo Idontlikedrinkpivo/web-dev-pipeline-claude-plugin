@@ -99,10 +99,12 @@ that finds itself on another branch with an open iteration runs
 iteration's typed changes: its changelog rows, plus any change not stamped
 yet, typed the same way from the diff since the last tag. A changed level
 is asked again; on a yes the session renames the open folder and replaces
-the old number in that iteration's `version` fields, rows and pins in one
+the old number in that iteration's `version` fields, rows and pins, and in
+the values of `documentation/.dev-pipeline.json` that begin with it (`chain`,
+`order`, `transitions`, `declined` — its stage order, answers and refusals), in one
 commit (`docs: итерация <old> → <new>`), and renames the branch to
 `iteration/<new>` (`git branch -m`; the push command removes the old remote
-name too) — it was never released, so nothing outside the iteration names
+name too; `open_iteration.py <new>` then finishes the answers file if a number was missed) — it was never released, so nothing outside the iteration names
 it. The plan's last unit bumps the manifest's `version` to the folder's
 name — only when the manifest says otherwise: a new repository's scaffold
 already wrote it, and a fix appended to a plan that already ran (`plan`

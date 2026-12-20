@@ -32,6 +32,18 @@ On GitLab, native `services:` are reached by alias, so `DATABASE_URL`'s
 host is that alias, not `127.0.0.1`; `TEST_DATABASE_URL` is the same URL. The fixture user, password, db name,
 and `search_path` still copy from `docker-compose.test.yml` unchanged.
 
+## Checking the file
+
+SKILL Step 8, item 1.
+
+| Provider | Command | Note |
+|---|---|---|
+| GitHub Actions | `actionlint`, else `docker run --rm -v "$PWD":/repo --workdir /repo rhysd/actionlint:<version>` | Reads the files only; the image carries shellcheck and pyflakes too. Exit 0 clean, 1 findings, 2–3 it did not run. Take the newest version from its releases page (1.7.12 on 2026-12-19), not `latest` |
+| GitLab CI | `glab ci lint` | Needs the user's `glab`, signed in: GitLab's own linter lives on the server, so treat the file as sent there and ask first. Without it: parse the YAML, and say that the first pipeline is the check |
+| CircleCI | `circleci config validate` | As GitLab: the user's CLI, ask first; check its current options with `--help` |
+
+Do not install a tool or sign in for this check: what is missing is named in the close.
+
 ## Toolchain: the setup step and its cache
 
 Only the setup step and the cache key change per toolchain. The check steps

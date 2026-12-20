@@ -15,8 +15,10 @@ What it does, in order (pipeline → references/service-version.md):
 3. Creates documentation/plans/<version>/; keeps in .gitignore the lines for this machine's files there (session
    ids, progress pages, screenshots — the folder itself is in git: pipeline → references/service-version.md → The
    iteration's files in git); a project that ignored the folder whole gets the old line replaced and the folder's
-   files committed. That commit is made alone on the iteration branch when nothing else is staged. How the user
-   wants the transitions asked, recorded before the branch existed, is committed here too (subsessions.py transitions).
+   files committed. That commit is made alone on the iteration branch when nothing else is staged. An iteration that
+   only starts gets the order of its stages recorded in documentation/.dev-pipeline.json; one under way keeps its own
+   (subsessions.py → start_chain). That line, and how the user wants the transitions asked when it was recorded before the
+   branch existed, are committed here.
 4. Prints what the opening stage says next: who runs the design (products with screens, asked once —
    pipeline → references/design-owner.md) and the plugin's code changes still pending (upgrade-code).
 
@@ -177,6 +179,7 @@ def main() -> None:
     root = Path(pos[1] if len(pos) > 1 else ".").resolve()
     branch = f"iteration/{version}"
     notes: list = []
+    created = False
 
     top = git(root, "rev-parse", "--show-toplevel")
     if top.returncode != 0:
@@ -272,11 +275,15 @@ def main() -> None:
             fail(f"could not create {branch} from {start}: {(r.stderr or r.stdout).strip()} — the working tree has "
                  "changes that conflict with it; ask the user how to handle them (never stash on your own).")
         notes.append(f"created {branch} from {start} and switched to it")
+        created = True
 
+    import subsessions   # beside this script
+    broken = subsessions.start_chain(root, version, created)   # before this run's own commits, which would read as work
+    if broken:   # stopped with nothing of the iteration written: a commit or a file here would make the next run read it as
+        fail(f"{broken}. Ветка {branch} открыта, в ней ничего не записано.")   # under way, of the old order
     folder.mkdir(parents=True, exist_ok=True)
     commit_gitignore(root, gitignore(root), notes)
-    import subsessions   # beside this script
-    said = subsessions.commit_transitions(root, version)
+    said = subsessions.commit_answers(root, version)
     if said:
         notes.append(said)
 
@@ -289,8 +296,9 @@ def main() -> None:
     if line:
         print(line)
     import where_am_i   # beside this script; asked here too, since a new iteration may open with no «где я» before it
-    for late in where_am_i.untagged(root):
-        print(f"!! {late}")
+    for late in [*where_am_i.untagged(root), where_am_i.stray_chain(root, version)]:
+        if late:
+            print(f"!! {late}")
     if not has_origin:
         print("No remote (origin): everything stays local; the push at each stage's close needs one.")
 

@@ -37,8 +37,10 @@ RULES
 - A large file — over 200 KB by `wc -c` (a big screen spec, an SRS area, a diff) — is never one Read: `grep -n "^#"` for its headings, then Read with offset/limit part by part to its last line. «Read in full» means every line, not one call.
 - Launch, check and clean up the stand as VERIFY says; run its doctor
   before the first case and after any surprising failure. A stand fault
-  VERIFY does not list yet goes into its Traps before your report (the only
-  project file you may edit besides tests).
+  VERIFY does not list yet goes into its Traps before your report, and a
+  feature or role you drove that its map lacks — written on an empty skeleton,
+  it has none at first — goes into the map (VERIFY's folder is the only project
+  file you may edit besides tests).
 - Start the database and the app yourself; at the end stop every watcher
   (Monitor, background wait) you started and remove every stand you
   started — containers, volumes, networks — and only those
@@ -52,7 +54,7 @@ RULES
   that is BLOCKED.
 - One spec file per section file, named like it (an existing suite keeps
   its file names); each test titled with its TC- id. Every case of CASE
-  FILES has its test, so CI's `test:e2e` runs the whole suite: a case
+  FILES has its test, because `test:e2e` runs the whole suite: a case
   outside CASES keeps its test as it is, one with no test yet gets it
   written (the close's full set runs it); only CASES run in pass 1. Build each case from
   its body and its «Трассировка» line: the step's visible label and the

@@ -1,8 +1,9 @@
 # The project's verify skill
 
-Read in Step 7a, and by any stage that is about to run the app and finds no
-`.claude/skills/verify/` in the project (`ui-test-cases` mode run, a browser
-suite in `work`). `security-audit` only reads its Traps when it exists — its
+Read in Step 7a, where the skill is written with the stands, right after the skeleton. A stage that is about to run the
+app and finds no `.claude/skills/verify/` (`ui-test-cases` mode run, a browser suite in `work`) does not write it in
+passing: it stops and sends the user to the stands stage, because a skill is only worth something with a proven
+stand behind it. `security-audit` only reads its Traps when it exists — its
 scanners need no running app — and never writes it. Adapted from pstack's
 `create-verification-skill` / `maintain-verification-skill`.
 
@@ -18,8 +19,8 @@ repository, next to the code it describes.
 
 Its worth is reliability, not speed. On a healthy, warm stand a capable
 agent finds its way without it. It pays when the stand is broken in a way
-the code does not show — a database migrated from other code, a build older
-than the commit, a port held by another stand — and when a run must not
+the code does not show — a database migrated from other code, images built
+from other code, a port held by another stand — and when a run must not
 damage the owner's state (their reports, their screenshots, their stand).
 Measured on a real project, 2026-10-14: the doctor caught a stand that could
 not start at all; a run without the skill overwrote the owner's test report.
@@ -47,7 +48,7 @@ elsewhere. Where a line was not run, it says «unverified».
 - **Launch** — the exact command that starts the test stand from what is
   on disk (the project's `make up-test`, which creates an empty
   `.env.test.local` when it is missing, or the same compose command with
-  `--env-file .env.test.local`), how to switch modes the app has (sign-in modes, feature flags), what the target
+  `--env-file .env.test.local` and `IMAGE_SOURCE` from `scripts/image_source.py stamp`), how to switch modes the app has (sign-in modes, feature flags), what the target
   leaves running and what it removes. Only the test stand: the dev stand is
   the developer's, and no step builds env files — the stand's non-secret
   values are in `docker-compose.test.yml`, `.env.test.local` holds only
@@ -93,7 +94,7 @@ exit code. It checks at least:
 | the mode the app reports (sign-in mode, flags) | cases that need the other mode skip silently |
 | the database schema the app expects exists | the app does not create it; a renamed schema stops `migrate` |
 | every migration recorded in the database exists in this checkout | a database migrated from other code fails later with «already exists» |
-| the running **image** is not older than `HEAD` | a container recreated from an old image looks fresh; check the image |
+| the running images were built from the files that are here now: `python3 scripts/image_source.py check`, its line printed as it is, exit 1 → `NOT READY` | a container recreated from an old image looks fresh |
 | the host tests' database (`TEST_DATABASE_URL`) is not the stand's database | host tests drop and rebuild their schema; on the stand's database they wipe its data |
 
 Room-booking, for shape only:
@@ -107,10 +108,16 @@ migrations 5 recorded, all in this checkout
 port 8080  room-booking-test-frontend-1
 /health/live   200
 /health/ready  200
-build      backend image 2026-10-14T09:12 UTC, HEAD 2026-10-14T09:05 UTC
+build      backend, frontend: собраны из текущих файлов (5f0c2ab91d3e7764)
 test db    room_booking_test_host ≠ stand room_booking_test
 READY
 ```
+
+Compare the images by what they were built from, not by date or commit. A rebuild from the cache keeps the image's old
+date, so «not older than `HEAD`» said NOT READY after any commit of a document, and `up-test` did not cure it; a commit
+number misses an uncommitted edit. An image with no stamp — built before the stand had one, on another machine, or past
+`make up-test` — is NOT READY once: one `make up-test` stamps it, and the line says so. A base image the vendor
+rebuilt under the same tag does not change the stamp: the tag in `FROM` is what the project chose.
 
 ## The feature map
 
@@ -137,16 +144,15 @@ the project's use cases name first; a run that needs another adds it.
    apart from the owner's, then cleanup back to the recorded state. A
    skill that was never run end to end is a draft. A fault the proof meets
    becomes a Trap and, when it is a stand fault, a doctor check; a fix that
-   changes shared data waits for the owner's yes. In `deploy-topology`
-   the stand's proof (Step 7b: the service check in the container, the
-   resource measurement) runs on the stand this proof brought up, before
+   changes shared data waits for the owner's yes. The
+   stand's proof (Step 7b) runs on the stand this proof brought up, before
    the cleanup (`deploy-doc.md` → The stand's proof).
 4. **Record the proof** in SKILL.md's opening lines: the date, the commit,
    what ran and what it produced.
 5. **Commit it alone** (`test(e2e): скилл запуска стенда`), only the
    `.claude/skills/verify/` folder — never other files under `.claude/` —
    with the trailer `Plan-Unit: <version>/verify-skill`, so a whole-run review
-   whose range holds it (written for a browser suite in `work`) maps it
+   whose range holds it maps it
    instead of flagging an unknown commit (`code-review-full` → Step 1).
 
 ## Using it
@@ -159,8 +165,15 @@ owner's record and may replace it.
 
 ## Keeping it honest
 
-Each iteration, in `deploy-topology` Step 7a — the stage runs after `work`
-and the UI acceptance run, when the stand last changed: run the doctor and
+Written on the skeleton, the skill knows how to launch and check the stand and nothing about features. Three moments bring
+it up to date:
+
+- **the close of `work`** — always, with screens or without: the roles and the features the run built, so that the browser
+  suite, the acceptance and the audit's live check find how to sign in (`work` → `references/close.md` → The checks, 2);
+- **the UI acceptance run** — a feature or a role it drove that the map still lacks;
+- **the kit** (`MODE kit`) — the whole of it; when the user wants no kit, the two before were the last word.
+
+Run the doctor and
 one drive per feature the iteration changed; fix what
 drifted (a command, a path, a role); add the iteration's new features to
 the map; commit the corrections alone. A behaviour the map describes that

@@ -144,7 +144,7 @@ transitions` print the first form, `whoami` the nested one:
 - the code — «План готов, в нём <N> задач. Пишу код. Остановить можно в любой момент: напишите «стоп».»
 - the check of the screens — «Правок по экранам нет, сверяю их со спецификацией. Остановить можно в любой момент: напишите
   «стоп».»
-- in a nested session — «ТЗ на экраны готовы. Дальше — тесты, в сессии «1.0.0 · 09 тест-кейсы». Остановить можно в любой
+- in a nested session — «ТЗ на экраны готовы. Дальше — тесты, в сессии «1.0.0 · 11 тест-кейсы». Остановить можно в любой
   момент: напишите «стоп» в той сессии.»
 - nothing can start yet — «Экраны готовы. ТЗ на экраны ждут API — его делает сессия «1.0.0 · 04 API». Здесь работа
   закончена.»
@@ -152,7 +152,7 @@ transitions` print the first form, `whoami` the nested one:
 **«Стоп» written in a nested session whose stage is closed** goes to the parent (`parent-session.md` → The nested session), and
 the user gets one line, by what `subsessions.py … show` says is running:
 
-- a stage is running — «Передал: работа остановится в сессии «1.0.0 · 09 тест-кейсы». Сделанное останется.» Two are — both
+- a stage is running — «Передал: работа остановится в сессии «1.0.0 · 11 тест-кейсы». Сделанное останется.» Two are — both
   are named;
 - nothing is — «Сейчас ничего не выполняется, следующий этап не начнётся. Захотите продолжить — напишите «продолжим» в
   сессии «iteration 1.0.0».»
@@ -361,6 +361,34 @@ only: options A, C and D, with «Да.» for A.
   B. Остановиться.
 ```
 
+After the skeleton — always asked, with either choice about transitions, because the project can go on without it:
+
+```text
+**Собираем стенды: приложение в Docker, один для проверок и один для разработки?**
+
+  A. Да. Проверь, что на них запускается заготовка.
+     Плюсы: каждую задачу можно будет сразу проверить на работающем приложении.
+     Минусы: займёт время, нужен Docker.
+  B. Нет, идём дальше.
+     Минусы: не на чем будет проверять экраны. Автоматических проверок кода тоже не будет. Комплект для сервера
+     начнётся со сборки стендов.
+  C. Остановиться.
+```
+
+When the stands are built, before the branches meet:
+
+```text
+**Включить автоматические проверки кода?**
+
+  A. Да.
+     Плюсы: сломанный код не попадёт в приложение незаметно.
+  B. Нет, не нужно.
+  C. Остановиться.
+```
+
+In an iteration of the old order (`old-order.md`) the first question is not asked, and the second comes last, after the
+instruction for support.
+
 ## Screen specs and tests
 
 ```text
@@ -464,6 +492,51 @@ Its discrepancies are asked as the screens check's are («Документы
 What the audit found is asked as the failed tests are («Аудит нашёл <N>
 уязвимостей. Исправить?»).
 
+### No stand
+
+The project has no proven test stand — no verify skill — where a stage needs one. This question takes the place of «Проверить
+приложение?», so that one answer settles both:
+
+```text
+**Тестового стенда нет, а приложение проверяется на нём. Собрать стенд?**
+
+  A. Да. Собери стенд и проверь на нём приложение.
+     Минусы: займёт время, нужен Docker.
+  B. Нет, идём дальше без проверки.
+     Минусы: ошибки найдут пользователи.
+  C. Остановиться.
+```
+
+At the end of the code, when the plan asks for the browser tests:
+
+```text
+**Тестового стенда нет, а тесты в браузере запускаются на нём. Собрать стенд?**
+
+  A. Да. Собери стенд и прогони тесты.
+     Минусы: займёт время, нужен Docker.
+  B. Нет, заканчивай без этих тестов.
+     Минусы: ошибки на экранах найдутся позже.
+  C. Остановиться.
+```
+
+When CI is asked for and there is no test stand for it to mirror:
+
+```text
+**Тестового стенда нет, а автоматические проверки кода повторяют его. Собрать стенд?**
+
+  A. Да. Собери стенд и включи проверки.
+     Минусы: займёт время, нужен Docker.
+  B. Нет, обойдёмся без автоматических проверок.
+     Минусы: сломанный код может попасть в приложение незаметно.
+  C. Остановиться.
+```
+
+B is recorded as a refusal of the UI run in the first case, goes into the run report in the second and is a refusal of CI in
+the third. After an A in the third, CI follows the stands with no question of its own. Refused at the
+skeleton already, the stands are asked about here once more: what is lost is now concrete. On an A the stands stage removes
+that refusal, and CI, which fell away with it, is asked about at that stage's close («Включить автоматические проверки
+кода?») — before going back to the check the stand was built for.
+
 ## Launch
 
 ```text
@@ -480,15 +553,6 @@ What the audit found is asked as the failed tests are («Аудит нашёл <
   A. Да.
   B. Нет, идём дальше.
      Минусы: при сбое придётся разбираться с нуля.
-  C. Остановиться.
-```
-
-```text
-**Включить автоматические проверки кода?**
-
-  A. Да.
-     Плюсы: сломанный код не попадёт в приложение незаметно.
-  B. Нет, не нужно.
   C. Остановиться.
 ```
 

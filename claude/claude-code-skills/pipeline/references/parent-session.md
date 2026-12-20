@@ -85,8 +85,8 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      `subsessions.py … add <stage>`, in a user turn. It is still that stage's session that edits it, not the parent and
      not a neighbour: on this machine too, only the stage's skill knows its document's rules and its review.
   2. Build the stages **still to run**: from the chain (`SKILL.md` → the chain table, `references/branch-order.md`),
-     what the project has (screens or not, a database, an HTTP API, containers, CI already there — but containers
-     already there do not drop «релиз»: it stays in the list as «релиз — комплект поставки, по вопросу», and its session
+     what the project has (screens or not, a database, an HTTP API, containers, CI already there — stands and CI
+     that are there stay out of the list unless the change touches them, but containers already there do not drop «релиз»: it stays in the list as «релиз — комплект поставки, по вопросу», and its session
      asks first, `deploy-topology` → A repeat release; ai-initiatives 2.3.0 went from the audit to the close with no
      kit and no question) and, for an
      iteration already under way, `scripts/where_am_i.py` — its open points name the first stage left; stages before
@@ -271,8 +271,9 @@ words alone put «API» before «SRS» and «архитектура» before «�
 chain order by name and by creation; by activity the last active comes first, and the plugin does not change the
 user's sort. A title keeps the row's words; a topic may follow after a colon («1.0.0 · 02 SRS: письма через
 Postbox»), never before the number. The words, in order: бизнес-требования ·
-SRS · схема БД · API · архитектура · каркас · макеты · ТЗ на экраны · тест-кейсы · сверка документов · план · разработка
-(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · эксплуатация · CI · закрытие. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
+SRS · схема БД · API · архитектура · каркас · стенды · CI · макеты · ТЗ на экраны · тест-кейсы · сверка документов · план · разработка
+(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · эксплуатация · закрытие; in an iteration of the old
+order (`references/old-order.md`) there are no «стенды», and CI stands before the close. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
 («ТЗ на экраны»).
 
 **The waiting prompt of a session** (Russian, as the user reads it):

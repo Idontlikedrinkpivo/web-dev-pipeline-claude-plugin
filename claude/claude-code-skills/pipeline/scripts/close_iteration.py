@@ -9,7 +9,7 @@ One line per step, ✅ done or ✗ what is missing, in order:
   0 audit     security-audit.md says PASS, or the summary's «Безопасность» row has a verdict or «пропущен — <причина>»
               (the user's skip): the audit ran or was declined, not forgotten (ai-initiatives 2.2.0 went to the release
               without it; the owner's question found a P1)
-  0 release   with scripts/build-images.sh in the project, release/<version>/ holds its tar and scan/ its trivy
+  0 release   in every version (in an iteration of the old order: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
               reports, or the summary's «Релиз» row is filled (the kit's folder and tags, or «не собирался —
               <причина>», the user's no): every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done)
   1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
@@ -90,14 +90,16 @@ def main() -> None:
                   "находки), а если пользователь от него отказался, запишите в итоге строку «| Безопасность | … | "
                   "пропущен — <причина> |»"))
 
-    if (root / "scripts" / "build-images.sh").exists():
+    # the kit is asked in every version. In the old order the build script came with the stands and told that a kit is
+    # possible; now it comes with the first kit, so waiting for it would let the first version close unasked
+    if w.stands_first(root, version) or (root / "scripts" / "build-images.sh").exists():
         kit = list((root / "release" / version).glob("*.tar")) and \
             list((root / "release" / version / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
         rel = re.search(r"^\| Релиз \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
                         if (folder / "summary.md").exists() else "", re.M)
         noted = bool(rel) and rel.group(1).strip() not in ("", "—", "-")
         steps.append(("0 релиз", bool(kit) or noted, "" if kit or noted else
-                      f"нет комплекта release/{version}/ с отчётами сканера в scan/ — соберите его (deploy-topology → A repeat release), а если "
+                      f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), а если "
                       "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
 
     open_docs = [d[0].label for d in doc_state.differing(root, [])[0]]
@@ -185,8 +187,8 @@ def main() -> None:
         if ok and first is not None and i > first and name.startswith("4"):   # a reflect part may come early
             note = " — сделано раньше шага, который ещё не закрыт (порядок нарушен)"
         print(f"{mark} {name}{note}")
-    for n, why in sorted(w.declined(root / "documentation", version).items()):
-        print(f"отказ от этапа {n}: {why} — причина нужна в итоге (pipeline → references/summary.md)")
+    for line in w.refusal_lines(root / "documentation", version):
+        print(line)
     if first is None:
         print(f"close: итерация {version} закрыта")
         sys.exit(0)

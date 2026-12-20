@@ -50,6 +50,7 @@ stage_of() {
     progress-test-cases.md) echo "ui-test-cases (write)" ;;
     test-run.md) echo "ui-test-cases (run)" ;;
     progress-scaffold.md) echo "repo-scaffold" ;;
+    progress-stands.md) echo "deploy-topology MODE stands" ;;
     progress-deploy.md) echo "deploy-topology" ;;
     security-audit.md) echo "security-audit" ;;
     docs-consistency.md) echo "docs-consistency" ;;

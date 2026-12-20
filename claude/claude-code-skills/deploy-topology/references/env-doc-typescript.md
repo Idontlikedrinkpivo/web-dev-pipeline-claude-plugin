@@ -158,7 +158,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppEnv {
 ## `backend/scripts/env-doc.ts` — the generator
 
 ```ts
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -243,9 +243,10 @@ export function renderDeployDoc(doc: string, variables = documentedVariables()):
 }
 
 function rendered(root: string): Record<string, string> {
+  const doc = path.join(root, DEPLOY_DOC); // written with the kit; until then there are two files to render
   return {
     [ENV_FILE]: renderEnvFile(),
-    [DEPLOY_DOC]: renderDeployDoc(readFileSync(path.join(root, DEPLOY_DOC), "utf8")),
+    ...(existsSync(doc) ? { [DEPLOY_DOC]: renderDeployDoc(readFileSync(doc, "utf8")) } : {}),
     [LOCAL_EXAMPLE]: renderLocalExample(),
   };
 }
@@ -298,6 +299,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 const tempDir = (prefix: string): string => { const dir = mkdtempSync(path.join(tmpdir(), prefix)); dirs.push(dir); return dir; };
 const NAME_LINE = /^[A-Z][A-Z0-9_]*=/;
+const RENDERED = [ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE].filter((file) => existsSync(path.join(root, file))); // deploy.md comes with the kit
 
 function expectLayout(text: string): void {
   expect(text).not.toMatch(/\n\n\n/);
@@ -318,12 +320,12 @@ describe("drift: the committed files are the render of the schema", () => {
 
   it("a hand edit of one file names that file alone", () => {
     const dir = tempDir("env-doc-");
-    for (const file of [ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE]) {
+    for (const file of RENDERED) {
       mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       copyFileSync(path.join(root, file), path.join(dir, file));
     }
     expect(staleFiles(dir)).toEqual([]);
-    for (const file of [ENV_FILE, DEPLOY_DOC, LOCAL_EXAMPLE]) {
+    for (const file of RENDERED) {
       // inside deploy.md only the tables are generated; the text around them is the author's
       writeFileSync(path.join(dir, file), file === DEPLOY_DOC ? read(file).replace("| Переменная |", "| Имя |") : `${read(file)}# hand edit\n`);
       expect(staleFiles(dir)).toEqual([file]);
@@ -507,6 +509,9 @@ describe("make", () => {
   });
 });
 ```
+
+The two `build-images` tests join the file with the kit: `MODE stands` leaves them out, and drops
+`scripts/build-images.sh` from the list of the test about prod, because the script does not exist yet.
 
 `yaml` is a dev dependency (or the project's own compose reader, if it has one). The old `env-files.test.ts`, when
 the project has one, is deleted in the same commit.

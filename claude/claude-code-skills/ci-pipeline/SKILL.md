@@ -63,8 +63,21 @@ skips it — the quality gates are `repo-scaffold/references/quality-gates.md`.
 The dependency audit of every part lives in the `security` job (Step 7).
 Without `docker-compose.test.yml`,
 stop the same way: do not invent infra services or emit a workflow —
-hand back to `deploy-topology`, since CI can only mirror a test topology
-that already exists.
+hand back to `deploy-topology` (`MODE stands`, the stage before this one), since CI can only mirror a test topology
+that already exists. Ask «Тестового стенда нет, а автоматические проверки кода повторяют его…» (`pipeline` →
+`references/transition-texts.md` → No stand), also a user who asked for CI directly or has a library with nothing to deploy.
+
+The stage runs right after the stands, while the application is still the empty skeleton: every check has a command
+and almost nothing to check. That is the point — the first unit of code lands under checks that are known to be green.
+
+## On an increment
+
+Once the workflow exists, it changes only with what it repeats. Come back when the stands got a service, when the
+project got a check command (a new toolchain, `test:e2e`, an audit target), or when a fixture value moved. Look at
+`git diff` of `docker-compose.test.yml` and of the command files since the workflow's last commit, and edit the lines that
+answer to it: the service in both the `up --wait` list and the runner's env (Step 2), the command as a step or a job (Steps
+1 and 4). The rest of the file stays, the pinned actions too. Then Steps 8–10. A difference that CI does not repeat
+(a dev-stand value, a log setting) needs no edit: say so and close.
 
 ## Output
 
@@ -200,7 +213,7 @@ reason: the suite is the longest part of CI, and the iteration branch gets a pus
 stop; the run on the PR and on `main` still catches a regression before it ships. The `if:` form is in
 `references/ci-skeleton.md` → Optional: the `e2e` job.
 When the repo has no such target, the workflow has no e2e step, and the
-close (Step 9) says that browser tests are not in CI.
+close (Step 10) says that browser tests are not in CI.
 
 ### Step 5. Triggers
 
@@ -298,7 +311,31 @@ command per toolchain).
   "pipelines must succeed" would otherwise block the MR; removing it is
   the opt-in.
 
-### Step 8. Commit the workflow
+### Step 8. Try it before anyone depends on it
+
+A workflow file is first executed on the server, after a push that is the user's, so a typo or a command that does not
+work from a clean start would wait until then. Two checks here:
+
+1. **The file.** GitHub Actions: `actionlint` over the repository — the installed tool, else its image; the command, what
+   to use for GitLab and CircleCI, and what each of them sends out are in `references/providers-and-stacks.md` → Checking the
+   file. Every finding is fixed.
+2. **The commands.** Run what the jobs run, in the jobs' order, from a clean copy of `HEAD` plus this change
+   (`git worktree add --detach`, the workflow and the edited command files copied in): install, the infra of Step 2, the
+   migration, lint, typecheck, the tests with coverage. The clean copy matters: in the working folder a file nobody
+   committed makes everything green. The main test stand is usually up: start the infra under another compose
+   project (`-p <name>-ci`) with the compose file's port variables set to free ports, so that neither its data nor its ports
+   are touched. A red command is a defect of
+   the project or of the workflow — find which, fix it, run it again; a threshold is not lowered for it — coverage
+   that is red on the skeleton means lines nobody tests. Then remove the worktree and the containers you started,
+   and only those.
+
+Not tried here: the actions themselves, the runner's image, the cache, and the `e2e` job — it starts the application and
+browsers of its own. Say that in the close: the first real run is the
+one after the push. **The `e2e` job on a skeleton** has no test to run yet, and Playwright ends with an error when it finds
+none, so the first pull request is red in that job until the first browser test is in. Do not hide it with
+`--pass-with-no-tests`: the flag would stay and keep the job green if the tests vanished. Tell the user instead (Step 10). With no Docker on this machine, run the commands that need none and name the rest.
+
+### Step 9. Commit the workflow
 
 Commit it on the iteration branch before anything is said about it: the
 iteration's tag and every push of the branch carry only what is
@@ -308,14 +345,16 @@ the audit target when this stage added it to the Makefile or `package.json`
 (Step 7) — never `git add .`. An architecture fix has its own commit first
 (Guardrails).
 
-### Step 9. Say what the user still has to do by hand
+### Step 10. Say what was tried and what the user still has to do
 
 An unenforced CI only reports, and a PR can merge past a red run, so the
-user has to hear what is still missing. Tell the user, in
-this order:
+user has to hear what is still missing. Say first what ran here and with what result (Step 8) and what only the
+first run on the server will show; then, in this order:
 
 1. The check job names this workflow produces, and whether browser e2e is
-   one of them (Step 4).
+   one of them (Step 4). With an `e2e` job and no browser test in the project: «Задание `e2e` здесь не запускал. Пока в проекте
+   нет ни одного теста в браузере, в запросе на слияние оно будет красным — это не поломка. Обязательным отметьте
+   его после первого такого теста».
 2. To mark them required in the repo's branch-protection settings.
 3. That this skill did not enable branch protection and cannot — it is a
    repository setting outside the workflow file.
@@ -326,10 +365,11 @@ this order:
    from item 1, how to make it required (Step 7), and — when it calls a
    tool directly — that the command moves into a local target first.
 
-Example (the iteration's close follows it — References → `pipeline`):
+Example:
 
 > CI добавлен: `.github/workflows/ci.yml`, проверки `backend` и
-> `frontend`. Отметьте обе как required в Settings → Branches → branch
+> `frontend`. Все их команды я прогнал здесь на чистой копии — зелёные; первый запуск на GitHub будет после отправки
+> ветки. Отметьте обе как required в Settings → Branches → branch
 > protection для `main`. Сам навык branch protection не включал и включить
 > не может; пока вы этого не сделаете, красный прогон не блокирует merge.
 > Job `security` (аудит зависимостей и поиск секретов) пока
@@ -337,12 +377,16 @@ Example (the iteration's close follows it — References → `pipeline`):
 > Чтобы сделать его обязательным, сначала вынесите команду аудита в
 > `make audit`, затем добавьте `security` в required.
 
-### Step 10. Close the iteration
+### Step 11. What comes next
 
-CI is the chain's last stage, so the iteration's close follows at once, unasked: `pipeline` → End of the pipeline,
-in its order — the last stamp, the site, `summary.md`, the tag, `reflect`, the cleanup question — with
-`pipeline/scripts/close_iteration.py` showing which step is next. Stopping at «CI добавлен» leaves the version
-open.
+`pipeline` → Asking before a transition. After the stands the next thing is the meeting point of the branches (`pipeline` →
+Two branches): the documents check, or what the design branch still has to do. In an iteration of the old order
+(`scripts/where_am_i.py` says «Порядок этапов — прежний») CI is the last stage: the iteration's close follows at once,
+unasked — `pipeline` → End of the pipeline, with `pipeline/scripts/close_iteration.py` showing the step — because stopping
+at «CI добавлен» leaves the version open.
+
+The iteration's summary has a row «CI» (`pipeline` → `references/summary.md`): the jobs, and whether a run on the server
+was seen.
 
 ## Guardrails
 
@@ -372,11 +416,12 @@ open.
 - Migration once, before tests, or confirmed redundant — Step 3.
 - Every check step calls an existing local command — Step 4.
 - `push` + `pull_request`, no schedule — Step 5.
-- Every Step 6 hardening item is present; no `<sha>` or `<digest>` placeholder is left.
+- Every Step 6 hardening item is present; no `<sha>` or `<digest>` placeholder is left; on an increment, only the lines its difference asks for changed.
 - `security` job present (or declined), advisory, thresholds and flags checked against the pinned tool versions, no secrets — Step 7.
-- The workflow is committed on the iteration branch — Step 8.
-- The user was told the check names, to mark them required, that the skill did not enable branch protection, and that CI blocks nothing until they do — Step 9.
-- The iteration was closed: `pipeline` → "End of the pipeline" ran — the message ends with its command for the tag (and the cleanup question below it, when there is one), not with this stage's report.
+- The file checker is clean and every job's commands ran green from a clean copy, or the report names what did not run and why; nothing started for it is left — Step 8.
+- The workflow is committed on the iteration branch — Step 9.
+- The user was told the check names, to mark them required, that the skill did not enable branch protection, and that CI blocks nothing until they do — Step 10.
+- The next stage was offered, or, in an iteration of the old order, the iteration was closed — Step 11.
 
 ## References
 
@@ -391,4 +436,4 @@ open.
   when the provider is not GitHub Actions or a toolchain is not Python / Node.
 - `deploy-topology` (skill) — the test topology and fixture values this
   workflow must mirror exactly.
-- `pipeline` (skill) — End of the pipeline, run as Step 10; offer no other stage, shipping is the user's own flow.
+- `pipeline` (skill) — the next stage, and the close when this one is the last (Step 11).

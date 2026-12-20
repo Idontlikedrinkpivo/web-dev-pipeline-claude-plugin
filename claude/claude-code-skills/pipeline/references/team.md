@@ -12,14 +12,14 @@ whom», writes no per-person hand-off text, and never records or guesses who
 owns a stage — a guess sends the wrong person to the wrong stage, and a
 recorded owner goes stale the moment the people agree otherwise.
 
-The branch carries everything stages 1–9 make: each document is committed
+The branch carries everything stages 1–11 make: each document is committed
 the moment it is written (`SKILL.md` → Commit each document as soon as it
 is written), the gates are in the stamps, and `scripts/where_am_i.py` reads
 both. So any person can take any of those stages — the requirements, the
-schema, the API, the architecture, the repository skeleton, the mockups,
+schema, the API, the architecture, the repository skeleton, the stands, CI, the mockups,
 the screen specs, the test cases — run it with the same plugin on their own
 machine, and stop; the next person, or the same one tomorrow, pulls the
-branch, runs `/dev-pipeline:continue` and goes on. Stage 10 and after it too:
+branch, runs `/dev-pipeline:continue` and goes on. Stage 12 and after it too:
 the plan, its review, the progress files, `resume.md` and the reports are in
 `plans/`, committed and pushed at every stage's close and every stop
 (`references/service-version.md` → The iteration's files in git), so a run stopped on one machine
@@ -42,15 +42,20 @@ proof is git's ref-update line (`<old>..<new> <branch> -> <branch>`) — «Every
 | `openapi-spec-generator` (4) | the SRS; the schema when there is storage |
 | `clean-architecture-design` (5) | the SRS, the schema, the API |
 | `repo-scaffold` (6) | the architecture |
-| `ui-design` (7) | the SRS |
-| `screen-spec` (8) | the frames register, looked at and checked against the SRS, and the API |
-| `ui-test-cases` write (9) | the screen specs |
-| `docs-consistency` (10) | every document of stages 2–9 the iteration has — the meeting point |
+| `deploy-topology`, the stands (7) | the skeleton, starting and answering `/health/ready` |
+| `ci-pipeline` (8) | `docker-compose.test.yml` and the project's `lint`, `typecheck` and `test` commands |
+| `ui-design` (9) | the SRS |
+| `screen-spec` (10) | the frames register, looked at and checked against the SRS, and the API |
+| `ui-test-cases` write (11) | the screen specs |
+| `docs-consistency` (12) | every document of stages 2–11 the iteration has, the stands and CI or the user's refusal of them — the meeting point |
 
 An example of how people may share, not a rule: the designer draws the
 mockups; an analyst writes the schema, the API and the architecture while
 the designer draws, then pulls the frames and writes the screen specs; the
-person who runs the plan takes stage 10 and everything after it.
+person who runs the plan takes stage 12 and everything after it.
+
+The numbers are the new order's; an iteration of the old one: `references/old-order.md`. The stands are proven on the machine that
+built them: whoever goes on elsewhere starts them by the verify skill first.
 
 ## Handing over
 
@@ -95,4 +100,4 @@ Check what came: the commits change only that stage's documents; every
 screen spec has `reviewed:` or a named skip. Say what is on the branch and
 which stage the files make next — the screen specs once the frames and the
 API are there, the test cases once the screen specs are. The meeting point
-(stage 10) waits until every stage of 2–9 the iteration has is on the branch.
+(stage 12) waits until every stage of 2–11 the iteration has is on the branch.

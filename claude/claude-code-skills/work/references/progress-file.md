@@ -161,7 +161,7 @@ python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_e2e.py" <that log> doc
 | `e2e/booking.spec.ts` | 31 | 0 | 0 | ✅ прошёл |
 | `e2e/admin.spec.ts` | 12 | 2 | 1 | ⛔ есть падения |
 
-Состояние: прогон идёт · стенд: e2e-стенд, вход по паролю, образы HEAD · обновлено 2026-10-23 19:20
+Состояние: прогон идёт · стенд: e2e-стенд, вход по паролю, образы из текущего кода · обновлено 2026-10-23 19:20
 ````
 
 The bar is the share of the suite that passed; a retried test counts once, by

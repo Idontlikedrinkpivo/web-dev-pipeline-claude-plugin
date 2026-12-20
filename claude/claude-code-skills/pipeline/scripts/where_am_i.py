@@ -9,17 +9,19 @@ document-set check, the UI run and the audit with their verdicts; the order chos
 check against the requirements (references/branch-order.md, docs-consistency → Early mode); how the user wants the
 transitions between the stages asked (SKILL.md → Asking before a transition); the open questions of every document by addressee
 (doc-versioning/scripts/open_questions.py --pending), each addressee stage still ahead an open point next to that
-stage's own; the readiness of stages 3–10 — which can start now (their inputs on the branch and closed), which wait
-for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
+stage's own; the readiness of the stages between the SRS and the plan — which can start now (their inputs on the branch
+and closed), which wait for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
 pipeline → What to offer at a close; and, last, the open points in chain order. On a
 clone still on main (no documentation/plans/) the closed iterations come from the tags v<version> and the units landed
 since the last tag from the Plan-Unit: trailers; an iteration branch with no tag and no folder here (the current
 one, or one on origin not merged into main) is the open iteration, with the open_iteration.py command to enter it.
 A document committed on the iteration's branch but not stamped with its version marks its stage as still open
-(pipeline → Commit each document as soon as it is written). Read-only. Python 3.9+, standard library only.
+(pipeline → Commit each document as soon as it is written). The numbers are those of the order the iteration was opened
+with, read from the iteration and not from the plugin's version (stands_first below; references/old-order.md). Read-only. Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import re
 import subprocess
@@ -42,7 +44,7 @@ PROGRESS = {  # file -> (stage, which statuses mean «not finished»)
     "progress-design.md": ("ui-design", "⏳🔄🔍🔁⛔"), "progress-screen-specs.md": ("screen-spec", "⏳🔄🔍🔁⛔"),
     "progress-test-cases.md": ("ui-test-cases write", "⏳🔄🔍🔁⛔"),
     "progress-scaffold.md": ("repo-scaffold", "⏳🔄🔍🔁⛔"), "progress.md": ("work", "⏳🔄🔍🔁⛔"),
-    "progress-deploy.md": ("deploy-topology", "⏳🔄🔍🔁⛔"),
+    "progress-stands.md": ("deploy-topology (стенды)", "⏳🔄🔍🔁⛔"), "progress-deploy.md": ("deploy-topology", "⏳🔄🔍🔁⛔"),
     "test-run.md": ("ui-test-cases run", "⏳🔄"), "security-audit.md": ("security-audit", "⏳🔄🔍"),
 }
 STATUS_WORD = {"⏳": "ждут", "🔄": "в работе", "🔍": "на проверке", "🔁": "возвращены", "⛔": "остановлены"}
@@ -193,7 +195,7 @@ def pins(doc: Doc, by_path: dict) -> list:
             what = "; ".join(r[2][:70] for r in after if r[1] == "ломает")[:200]
             out.append(f"устарел: {Path(path).name}@{pin}, сейчас {cur} — ломает: {what}")
         elif "добавляет" in types:
-            out.append(f"отстаёт: {Path(path).name}@{pin}, сейчас {cur} — только «добавляет» (дело сверки, этап 10)")
+            out.append(f"отстаёт: {Path(path).name}@{pin}, сейчас {cur} — только «добавляет» (дело сверки документов)")
         else:
             out.append(f"пин обновится штампом: {Path(path).name}@{pin}, сейчас {cur} — только «уточняет»")
     return out
@@ -380,22 +382,124 @@ def plan_state(folder: Path) -> list:
     return out, opens
 
 
-def answer(doc: Path, key: str, version: str | None) -> str:
-    """An answer the user gave for this iteration only: the text after «<version> · » of that key in
-    documentation/.dev-pipeline.json, "" when the line is absent, broken or of another version."""
+def plan_files(root: Path, version: str, ref: str = "") -> set[str]:
+    """The files git holds in documentation/plans/<version>/, by their path inside it."""
+    where = f"documentation/plans/{version}/"
+    return {p[len(where):] for p in git(root, "-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", ref or "HEAD", "--",
+                                        where).splitlines() if p.startswith(where)}
+
+
+@functools.lru_cache(maxsize=None)
+def moved_to(root: Path, old: str, ref: str) -> frozenset:
+    """The versions whose folders took files in the commit that emptied plans/<old>/. Read once a run: for a number with no
+    files git walks the whole history, and every answer read from the file asks again."""
+    moved = git(root, "log", "-1", "--format=%H", ref, "--", f"documentation/plans/{old}")
+    names = git(root, "diff-tree", "-r", "--no-commit-id", "--name-status", "--no-renames", "--relative", moved) if moved else ""
+    return frozenset(re.findall(r'^A\s+"?documentation/plans/(\d+\.\d+\.\d+)/', names, re.M))
+
+
+def renamed(root: Path, old: str, new: str, ref: str = "", seen: tuple = ()) -> bool:
+    """Whether the iteration <new> is <old> under another number: `plan` changed its level (pipeline →
+    references/service-version.md → The level, re-checked). Git itself has to show the move — the commit that emptied the old
+    folder filled the new one, or the same files lie in the new folder with nothing committed yet. A number with no files and
+    no tag proves nothing: it is as well the next version, whose list is made while this one is still open."""
+    if git(root, "rev-parse", "-q", "--verify", f"refs/tags/v{old}"):
+        return False
+    here, plans = plan_files(root, old, ref), root / "documentation/plans"
+    if here:
+        return not ref and not any((plans / old / p).is_file() for p in here) and any((plans / new / p).is_file() for p in here)
+    to = moved_to(root, old, ref or "HEAD") - {old, *seen}
+    return new in to or any(renamed(root, v, new, ref, (*seen, old)) for v in to)
+
+
+def former_names(root: Path, version: str | None, data: dict, ref: str = "") -> set[str]:
+    """Numbers the answers file still carries for this iteration from before it was renamed: the rename is several steps in
+    several places, and a session can stop between them. Without this the iteration would lose its order, answers and refusals."""
+    lines = [x for v in data.values() for x in (v if isinstance(v, list) else [v])]
+    heads = {str(x).partition("·")[0].strip() for x in lines if "·" in str(x)} - {version}
+    return {h for h in heads if re.fullmatch(r"\d+\.\d+\.\d+", h) and renamed(root, h, version, ref)} if version else set()
+
+
+def answers(root: Path, ref: str = "") -> dict | None:
+    """documentation/.dev-pipeline.json, here or on another branch; None — it is there and cannot be read."""
     try:
         import json as _json
-        value = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get(key, ""))
-    except (ValueError, AttributeError):
+        data = _json.loads((git(root, "show", f"{ref}:./documentation/.dev-pipeline.json") if ref else
+                            read(root / "documentation/.dev-pipeline.json")) or "{}")
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def answer(doc: Path, key: str, version: str | None, ref: str = "") -> str:
+    """An answer recorded for this iteration only: the text after «<version> · » of that key in
+    documentation/.dev-pipeline.json (or in another branch's copy), "" when the line is absent, broken or of
+    another version. "chain" may hold a line for each of two open iterations."""
+    data = answers(doc.parent, ref) or {}
+    said = data.get(key, "")
+    lines = {h.strip(): tail.strip().lower() for h, _, tail in (str(x).partition("·") for x in (said if isinstance(said, list) else [said]))}
+    if not version or not any(lines):
         return ""
-    head, _, tail = value.partition("·")
-    return tail.strip().lower() if version and head.strip() == version else ""
+    if version in lines:
+        return lines[version]
+    return next((lines[h] for h in sorted(former_names(doc.parent, version, data, ref)) if h in lines), "")
 
 
 def order(doc: Path, version: str | None) -> str:
     """The answer to the order question (pipeline → references/branch-order.md); with none — an iteration opened before
     the rule, or one with no screens to draw — nothing is held back."""
     return answer(doc, "order", version)
+
+
+# A stage's id in this file and in open_questions.py is its number in the order before 1.2.322, when the stands, the kit and
+# the CI workflow were all built after the audit; the stands became a stage of their own with the new order, so their id
+# stands outside it. What is printed and what "declined" holds is the stage's place in the iteration's own order.
+CI, KIT, STANDS = 17, 15, 20
+NEW_ORDER = (1, 2, 3, 4, 5, 6, STANDS, CI, 7, 8, 9, 10, 11, 12, 13, 14, KIT, 16)
+STANDS_FIRST = "стенды и ci сразу после каркаса"   # the value of "chain"; answer() reads in lower case
+
+
+def stands_first(root: Path, version: str | None) -> bool:
+    """Whether this iteration goes by the order with the stands and CI right after the skeleton. The iteration says it
+    itself: open_iteration.py (or subsessions.py plan, when the list is made before the branch) writes "chain" beside the
+    other answers when the iteration starts. No line — it was opened before that order and is finished by the old one
+    (references/old-order.md), whatever plugin runs now. No version — nothing is open, the next iteration is a new one."""
+    if not version:
+        return True
+    if answer(root / "documentation", "chain", version) == STANDS_FIRST:
+        return True
+    return any(answer(root / "documentation", "chain", version, ref) == STANDS_FIRST
+               for ref in (f"refs/heads/iteration/{version}", f"refs/remotes/origin/iteration/{version}"))
+
+
+def stray_chain(root: Path, version: str | None) -> str:
+    """Said when this iteration goes by the old order while "chain" names a number the project does not have: most likely the
+    iteration was renamed in a way git does not show (two commits, a history cut short, a folder with nothing in git yet), and
+    without this line it would go by the old order in silence. A branch with nothing of its own is a rename's leftover."""
+    if not version or stands_first(root, version):
+        return ""
+    said = (answers(root) or {}).get("chain", "")
+    heads = {str(x).partition("·")[0].strip() for x in (said if isinstance(said, list) else [said])} - {version}
+    lost = [h for h in sorted(heads) if re.fullmatch(r"\d+\.\d+\.\d+", h)
+            and not (root / "documentation/plans" / h).is_dir() and not plan_files(root, h)
+            and not git_ok(root, "rev-parse", "-q", "--verify", f"refs/tags/v{h}")
+            and not any(git(root, "rev-list", "-n", "1", ref, "--not", "HEAD")
+                        for ref in (f"refs/heads/iteration/{h}", f"refs/remotes/origin/iteration/{h}"))]
+    if not lost:
+        return ""
+    return (f"порядок этапов в documentation/.dev-pipeline.json записан для {', '.join(lost)}, а такой версии в проекте нет: ни папки, "
+            f"ни метки, ни своей ветки. Если это прежний номер итерации {version} — поставить в файле {version} во всех записях с ним, "
+            "закоммитить и запустить снова; если нет — удалить эту запись. До этого итерация идёт по прежнему порядку")
+
+
+def place(stage: int, new: bool) -> int:
+    """The number a person sees for a stage id, in the iteration's order."""
+    return NEW_ORDER.index(stage) + 1 if new and stage in NEW_ORDER else stage
+
+
+def stage_at(number: int, new: bool) -> int:
+    """place() read backwards."""
+    return NEW_ORDER[number - 1] if new and 0 < number <= len(NEW_ORDER) else number
 
 
 WAYS = {"each": "на каждом этапе", "forks": "только на развилках и остановках"}
@@ -414,7 +518,19 @@ def transitions_line(doc: Path, version: str | None, nested: bool = False) -> st
                                "ревью (pipeline → references/gates.md → What is always asked)"
                                if way == WAYS["forks"] else "") if way in WAYS.values() else
         "как спрашивать, не выбрано — выбор предложить в первом же таком вопросе (pipeline → references/transition-texts.md → "
-        "How transitions are asked)") + stack_line(doc, nested)
+        "How transitions are asked)") + stack_line(doc, nested) + order_line(doc, version)
+
+
+def order_line(doc: Path, version: str | None) -> str:
+    """Said at every close of an iteration opened by the old order: the chain table the session reads is the new one."""
+    if stands_first(doc.parent, version):
+        return ""
+    if answers(doc.parent) is None:
+        return (". Порядок этапов не прочитан: documentation/.dev-pipeline.json испорчен — поправить его и запустить снова, до этого "
+                "следующий этап не предлагать")
+    return (". Порядок этапов — прежний, с ним итерация открыта: отдельного этапа стендов нет, CI не после каркаса; после аудита "
+            "(14) — релиз (15: стенды, если их нет, и комплект), эксплуатация (16), CI (17), закрытие. Следующий этап — по "
+            "pipeline → references/old-order.md, а не по таблице SKILL.md")
 
 
 def stack_line(doc: Path, nested: bool) -> str:
@@ -429,20 +545,52 @@ def stack_line(doc: Path, nested: bool) -> str:
             " (pipeline → references/transition-texts.md → Design)")
 
 
-def declined(doc: Path, version: str | None) -> dict:
-    """Check stages the user refused in this iteration, {stage: reason}: the lines «<version> · <stage> · <reason>» of
-    "declined" in documentation/.dev-pipeline.json (pipeline → SKILL.md → Asking before a transition)."""
-    try:
-        import json as _json
-        lines = _json.loads(read(doc / ".dev-pipeline.json") or "{}").get("declined", [])
-    except (ValueError, AttributeError):
-        return {}
-    out = {}
+REFUSED = ((r"стенд", STANDS), (r"ci\b", CI), (r"сверк", 10), (r"ui|при[её]мк", 13), (r"аудит", 14), (r"комплект|релиз", KIT),
+           (r"эксплуатац|инструкц", 16), (r"бизнес", 1), (r"srs", 2), (r"схем", 3), (r"api", 4), (r"архитект", 5), (r"каркас", 6),
+           (r"макет", 7), (r"тз", 8), (r"тест-кейс", 9), (r"план", 11), (r"разработ", 12))
+
+
+def refusals(doc: Path, version: str | None) -> tuple[dict, list]:
+    """({stage id: reason}, [lines not understood]) of "declined" in documentation/.dev-pipeline.json: «<version> · <stage>
+    · <reason>» (pipeline → SKILL.md → Asking before a transition). The stage is its word, the same in either order. Lines
+    of plugins before 1.2.322 hold a number, written from the order the iteration goes by and read by it."""
+    data = answers(doc.parent) or {}
+    lines = data.get("declined", [])
+    out, odd, new, was = {}, [], stands_first(doc.parent, version), former_names(doc.parent, version, data)
     for line in lines if isinstance(lines, list) else []:
         part = [x.strip() for x in str(line).split("·", 2)]
-        if version and len(part) >= 2 and part[0] == version and part[1].isdigit():
-            out[int(part[1])] = part[2] if len(part) == 3 and part[2] else "пользователь отказался"
-    return out
+        if not version or not part[0] or part[0] not in {version, *was}:
+            continue
+        word = part[1].lower() if len(part) > 1 else ""
+        n = stage_at(int(word), new) if word.isdigit() else next((n for rx, n in REFUSED if re.match(rx, word)), None)
+        if n is None:
+            odd.append(str(line))
+        else:
+            out[n] = part[2] if len(part) == 3 and part[2] else "пользователь отказался"
+    return out, odd
+
+
+def declined(doc: Path, version: str | None) -> dict:
+    """Stages the user refused in this iteration and did not build after all: the stands refused at the skeleton are asked
+    about again where they are needed, and once they stand, the old refusal must not keep CI away."""
+    folder = doc / "plans" / version if version else None
+    return {n: why for n, why in refusals(doc, version)[0].items() if not built_anyway(doc.parent, folder, n)}
+
+
+def built_anyway(root: Path, folder: Path | None, n: int) -> bool:
+    return n == STANDS and stands_ready(root, folder) or n == CI and bool(ci_files(root))
+
+
+def refusal_lines(doc: Path, version: str | None) -> list:
+    """What to say about the refusals, in the order of the iteration's chain; close_iteration.py prints them too."""
+    new = stands_first(doc.parent, version)
+    said, odd = refusals(doc, version)
+    live = declined(doc, version)
+    out = [f"отказ от этапа {place(n, new)}: {said[n]} — снова не предлагать, при закрытии перенести в итог" if n in live else
+           f"отказ от этапа {place(n, new)} больше не действует: этап сделан — убрать его строку из \"declined\""
+           for n in sorted(said, key=lambda n: place(n, new))]
+    return out + [f"!! отказ не прочитан: «{x}» — этап назвать словом: стенды, CI, сверка документов, UI-тесты, аудит, комплект, "
+                  "эксплуатация" for x in odd]
 
 
 HOTFIX_EDIT = re.compile(r"^Plan-Unit:\s*(?:\d+\.\d+\.\d+/chat-\d+|fix/\S+)\s*$", re.M)
@@ -508,25 +656,26 @@ def consistency(root: Path, folder: Path) -> tuple:
             word = {"changed": "изменены", "gone": "удалены", "new": "не проверялись (новые)"}
             line += " · после сверки: " + "; ".join(f"{word[k]} {', '.join(v[:4])}{' …' if len(v) > 4 else ''}"
                                                     for k, v in kinds.items())
-            return line, "сверка устарела: документы изменились после неё — этап 10 заново"
+            return line, "сверка устарела: документы изменились после неё — сверить документы заново"
         line += (f" · после сверки hotfix поправил строки: {', '.join(fixed)} — повтор не нужен" if fixed else
                  " · документы с тех пор не менялись")
     return line, None if verdict.startswith("PASS") else f"сверка: {verdict}"
 
 
-OPEN_STAGE = ((r"этап (\d+)", None), (r"бизнес-требован", 1), (r"\bSRS\b", 2), (r"«схема БД", 3), (r"«API", 4),
+# the stands' point stands right after the skeleton's
+OPEN_STAGE = ((r"этап (\d+)", None), (r"^deploy-topology \(стенды\)", 6), (r"бизнес-требован", 1), (r"\bSRS\b", 2), (r"«схема БД", 3), (r"«API", 4),
               (r"«архитектура|«доменная|«сценарии", 5), (r"^repo-scaffold", 6), (r"^ui-design|^макеты", 7),
               (r"«ТЗ на экран|^screen-spec", 8), (r"^ui-test-cases write", 9), (r"^сверка", 10),
               (r"проверка через интерфейс|^ui-test-cases run", 13), (r"аудит|^security-audit", 14),  # before «план»:
               (r"план|plan-review", 11), (r"^work ", 12), (r"^deploy-topology", 15))  # their points name a fix plan
 
 
-def open_stage(point: str) -> int | None:
-    """The chain stage an open point belongs to, read from its words; None for a resume note and the like."""
+def open_stage(point: str, new: bool) -> int | None:
+    """The stage id an open point belongs to, read from its words; None for a resume note and the like."""
     for rx, n in OPEN_STAGE:
         m = re.search(rx, point)
         if m:
-            return int(m.group(1)) if n is None else n
+            return stage_at(int(m.group(1)), new) if n is None else n
     return None
 
 
@@ -575,11 +724,12 @@ def mockups_done(doc: Path) -> bool:
 STAGE_NAMES = {1: ("бизнес-требования", "brainstorm"), 2: ("SRS", "srs-writer"), 3: ("схема БД", "db-schema-design"),
                4: ("API", "openapi-spec-generator"), 5: ("архитектура", "clean-architecture-design"),
                6: ("каркас", "repo-scaffold"), 7: ("макеты", "ui-design"), 8: ("ТЗ на экраны", "screen-spec"),
-               9: ("тест-кейсы", "ui-test-cases write"), 10: ("сверка документов", "docs-consistency")}
+               9: ("тест-кейсы", "ui-test-cases write"), 10: ("сверка документов", "docs-consistency"),
+               STANDS: ("стенды", "deploy-topology MODE stands"), CI: ("CI", "ci-pipeline")}
 # what each stage needs on the branch before it starts (pipeline → references/team.md → What a stage needs)
 NEEDS = {3: (2,), 4: (2, 3), 5: (2, 3, 4), 6: (5,), 7: (2,), 8: (7, 4), 9: (8,), 10: (6, 9)}
 SESSION_STAGE = {"brd": 1, "srs": 2, "db": 3, "api": 4, "arch": 5, "scaffold": 6, "design": 7, "specs": 8, "cases": 9,
-                 "check": 10}
+                 "check": 10, "stands": STANDS, "ci": CI}
 
 
 def session_rows(folder: Path | None, states: tuple = ("идёт", "передан")) -> dict:
@@ -613,8 +763,20 @@ def screens(doc: Path, have: set, asked: str, design: str, rows: dict) -> bool |
     return not all(NO_WEB.search(r) for r in said) if said else None
 
 
+def ci_files(root: Path) -> list:
+    return sorted((root / ".github/workflows").glob("*.y*ml")) + [p for p in (root / ".gitlab-ci.yml", root / ".circleci/config.yml")
+                                                                  if p.is_file()]
+
+
+def stands_ready(root: Path, folder: Path | None) -> bool:
+    """The test stand and the skill that says how to run it are there, and no stage is still half way through them."""
+    half = folder is not None and any(name == "progress-stands.md" and left for name, *_, left in progress(folder))
+    return (root / "docker-compose.test.yml").is_file() and not half and any(
+        p.is_file() for g in (".claude", "*/.claude") for p in root.glob(g + "/skills/verify/SKILL.md"))
+
+
 def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
-    """Stages 3–10 by readiness — the input of pipeline → What to offer at a close: a stage is done when its document
+    """The stages between the SRS and the plan by readiness — the input of pipeline → What to offer at a close: a stage is done when its document
     is on the branch and its stage is closed («этап не закрыт» is not done); it can start when every input it needs
     is done; it waits otherwise; a stage a nested session holds is named with that session, not offered. The chain's
     order between the branches is not assumed: after the API the architecture and the screen specs are both ready."""
@@ -631,12 +793,27 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         have.add(6)
     if any(doc.glob("ui/test-cases/README.md")) or any(doc.glob("ui/*/test-cases/README.md")):
         have.add(9)
-    if (folder and (folder / "docs-consistency.md").is_file()) or 10 in declined(doc, version):
+    refused = declined(doc, version)
+    if (folder and (folder / "docs-consistency.md").is_file()) or 10 in refused:
         have.add(10)
+    # the stands and CI are built before the documents meet, so that the first unit of code already has both; an
+    # iteration of the old order builds them after the audit and nothing here waits for them
+    new = stands_first(root, version)
+    chain = [n for n in NEW_ORDER if n in STAGE_NAMES and n > 2] if new else list(range(3, 11))
+    needs = {**NEEDS, STANDS: (6,), CI: (STANDS,), 10: (6, STANDS, CI, 9)} if new else NEEDS
+    if new:
+        have |= ({STANDS} if stands_ready(root, folder) or STANDS in refused else set()) | (
+            {CI} if ci_files(root) or CI in refused or STANDS in refused else set())
     done = {n for n in have if n not in open_stages}
-    if 2 not in done or 10 in done:   # before the SRS everything waits for it; after the meeting point the chain is one
+    if 2 not in done:   # before the SRS everything waits for it
         return []
-    busy = session_rows(folder)
+    late = 10 in done   # after the meeting point the chain is one, but the stands and CI may have been passed over
+    if late:
+        chain = [n for n in (STANDS, CI) if new and n not in done]
+        if not chain:
+            return []
+        open_stages = {n: v for n, v in open_stages.items() if n in chain}
+    busy = {n: v for n, v in session_rows(folder).items() if not late or n in chain}
     opened = session_rows(folder, ("ждёт",))   # opened ahead, waiting for the parent's «начинай»
 
     def name(m: int) -> str:
@@ -651,7 +828,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     # for the mockups and their check; the screen specs wait for that check whenever the order was asked at all
     asked = order(doc, version)
     checked_ok = screens_check(root, folder)[2]
-    hold = {n: [] for n in range(3, 11)}
+    hold = {n: [] for n in STAGE_NAMES}
     if asked.startswith("сначала экраны"):
         for n in (3, 4, 5):
             if 7 not in done:
@@ -668,32 +845,37 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
                "и развилки с этапами дизайна тогда нет", 8: " — только если есть экраны", 9: " — только если есть экраны"
             } if shown is None else {}
     can, wait = [], []
-    for n in range(3, 11):
+    for n in chain:
         if n in done or n in busy or n in open_stages:
             continue
         word, skill = STAGE_NAMES[n]
-        missing = [m for m in NEEDS[n] if m not in done]
+        missing = [m for m in needs[n] if m not in done]
         if missing or hold[n]:
             wait.append(f"{word} ({skill}) — нет: " + ", ".join(
                 [name(m) + (" (если есть экраны)" if n == 10 and m in look else "") for m in missing] + hold[n]) + look.get(n, ""))
         else:
-            can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(STAGE_NAMES[m][0] for m in NEEDS[n])
+            can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(
+                STAGE_NAMES[m][0] for m in needs[n] if m not in refused and not (m == CI and STANDS in refused)
+                and not (shown is False and m in (7, 8, 9)))
                        + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else "") + look.get(n, ""))
-    lines = ["Готовность этапов (сделан = документ на ветке и этап закрыт; этап, которого у продукта нет — без "
+    lines = ["Пропущено раньше: не собрано и отказа нет — предложить до следующего этапа:" if late else
+             "Готовность этапов (сделан = документ на ветке и этап закрыт; этап, которого у продукта нет — без "
              "хранилища, без HTTP, без экранов, — пропускается):"]
     lines += [f"  можно начать сейчас: {c}" for c in can] or ["  можно начать сейчас: ничего"]
     lines += [f"  ждёт входов: {w}" for w in wait]
-    if shown is False:
+    if shown is False and not late:
         lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
                      "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
                      "добавляет экран — тогда исправить строку о браузерах)")
+    if new and STANDS in refused and CI not in refused and not ci_files(root):
+        lines.append("  CI не предлагать: он повторяет тестовый стенд, а от стендов отказались — в итог идёт та же причина")
     lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" for n, (t, st) in sorted(busy.items())]
     lines += [f"  не закрыт здесь: {STAGE_NAMES[n][0]} — дописать и закрыть этап" for n in sorted(open_stages)
               if n in STAGE_NAMES and n not in busy]
     return lines
 
 
-def question_opens(opens: list, rows: list, pos: int, open_stages: dict) -> None:
+def question_opens(opens: list, rows: list, pos: int, open_stages: dict, new: bool) -> None:
     """One open point per addressee stage still ahead (or open now), right before that stage's own point — so the
     answer names the stage's questions with the stage; blocks before every staged point."""
     by: dict = {}
@@ -703,7 +885,7 @@ def question_opens(opens: list, rows: list, pos: int, open_stages: dict) -> None
     for (stage, name), rs in sorted(by.items()):
         point = (f"вопросы «Блокирует старт»: {len(rs)} — ответить до следующего этапа" if stage == 0
                  else f"вопросы для этапа «{name}»: {len(rs)} — решить на нём")
-        marks = [open_stage(o) for o in opens]
+        marks = [open_stage(o, new) for o in opens]
         at = next((i for i, s in enumerate(marks) if s == stage and stage), None)
         if at is None:
             at = next((i for i, s in enumerate(marks) if s is not None and s > stage), len(opens))
@@ -743,7 +925,7 @@ def main() -> None:
         v = by_branch[0][0]
         print(f"  войти: python3 \"{HERE / 'open_iteration.py'}\" {v} — переключит на ветку и создаст папку; номер "
               "версии не спрашивать")
-        print("  этапы 10–14 по файлам здесь не видны: их отчёты придут с веткой (plans/ в git с 1.2.260; у более ранних — на машине, где шли)")
+        print("  сверка документов, план, разработка, приёмка и аудит по файлам здесь не видны: их отчёты придут с веткой (plans/ в git с 1.2.260; у более ранних — на машине, где шли)")
         opens.append(f"войти в итерацию {v} (ветка {by_branch[0][1]}): open_iteration.py {v}")
     elif closed:
         print(f"Итерации: открытых нет; закрыты {', '.join(closed)} — следующая откроется первым этапом "
@@ -758,11 +940,20 @@ def main() -> None:
               f"{tags[-1] if tags else 'начала'}: {len(set(units))}" + (f" ({', '.join(sorted(set(units))[:8])}"
                                                                          f"{' …' if len(set(units)) > 8 else ''})" if units else ""))
     cur = open_[-1] if open_ else None
+    here = branch.removeprefix("iteration/")   # of two open ones, the branch's own — unless it is the rest of a rename
+    if here in open_ and here != cur and not renamed(root, here, cur):
+        cur = here
     it_version = cur or (by_branch[0][0] if by_branch else None)
     if not it_version:
         print("  открытой итерации нет: каким путём пойдёт просьба — hotfix, малая итерация, приращение, полный путь — "
               "решает таблица pipeline → references/entry.md")
     folder = plans / cur if cur else None
+    new = stands_first(root, it_version)
+    stray = stray_chain(root, it_version)
+    if stray:
+        print(f"!! {stray}")
+        opens.append(stray)
+    at = lambda stage: place(stage, new)
 
     if folder and (folder / "resume.md").is_file():
         upd = re.search(r"Обновлено:\s*([^·\n]+)", read(folder / "resume.md"))
@@ -786,7 +977,7 @@ def main() -> None:
     for d in docs:
         if not d.path.is_file():
             if d.stage <= 5 and "scenarios" not in d.rel:
-                print(f"  {d.stage}. {d.label}: нет")
+                print(f"  {at(d.stage)}. {d.label}: нет")
             continue
         meta, bits = d.meta, []
         if meta.get("version"):
@@ -833,13 +1024,13 @@ def main() -> None:
         for p in pins(d, by_path):
             bits.append(p)
             if p.startswith("устарел") and not draft:  # a draft of this iteration gets its pins with the stamp
-                opens.append(f"устарел документ «{d.label}» — этап {d.stage} обновляет его по журналу источника")
+                opens.append(f"устарел документ «{d.label}» — этап {at(d.stage)} обновляет его по журналу источника")
         if draft:
             bits.append(f"написан в итерации {it_version}, этап не закрыт (нет коммита закрытия этапа)")
             open_stages.setdefault(d.stage, []).append(d.label)
-        print(f"  {d.stage}. {d.label}: " + " · ".join(bits))
+        print(f"  {at(d.stage)}. {d.label}: " + " · ".join(bits))
     for stage, labels in open_stages.items():
-        opens.append(f"этап {stage} не закрыт: {', '.join(labels[:4])}{' …' if len(labels) > 4 else ''} — написаны и "
+        opens.append(f"этап {at(stage)} не закрыт: {', '.join(labels[:4])}{' …' if len(labels) > 4 else ''} — написаны и "
                      "закоммичены, проверка и закрытие этапа не сделаны")
     ui = sorted(doc.glob("ui/frames-register.md")) + sorted(doc.glob("ui/*/frames-register.md"))
     specs = sorted(doc.glob("ui/screen-specs/S-*.md")) + sorted(doc.glob("ui/*/screen-specs/S-*.md"))
@@ -850,9 +1041,9 @@ def main() -> None:
         except ValueError:
             design = ""
         if design.lower().startswith("без макетов"):
-            print(f"  7. макеты: нет — по решению «{design}»")
+            print(f"  {at(7)}. макеты: нет — по решению «{design}»")
         else:
-            print(f"  7. макеты: нет — ТЗ на экраны ({len(specs)}) написаны без макетов, решения работать без них нет")
+            print(f"  {at(7)}. макеты: нет — ТЗ на экраны ({len(specs)}) написаны без макетов, решения работать без них нет")
             opens.append("макеты: у продукта есть экраны, а макетов нет и нет решения работать без них — до плана "
                          "спросить, кто рисует макеты (pipeline → references/design-owner.md; D — без макетов)")
     for reg in ui:
@@ -860,61 +1051,64 @@ def main() -> None:
         rows, done = frames_state(reg)
         drawn = (f"экранов {rows}, готово к разработке {done}" if rows
                  else "экранов нет — макеты не нарисованы")
-        print(f"  7. макеты: {reg.relative_to(root)} · {drawn}"
+        print(f"  {at(7)}. макеты: {reg.relative_to(root)} · {drawn}"
               + (f" · дизайн ведёт: {owner.group(1).strip(' *`')}" if owner else ""))
     tc = sorted(doc.glob("ui/test-cases/README.md")) + sorted(doc.glob("ui/*/test-cases/README.md"))
     for t in tc:
-        print(f"  9. тест-кейсы: {t.parent.relative_to(root)}")
+        print(f"  {at(9)}. тест-кейсы: {t.parent.relative_to(root)}")
     extra = [("6. каркас — карта проекта", doc / "project-map/project-map.md"),
-             ("15. развёртывание", doc / "deploy/deploy.md"), ("16. эксплуатация", doc / "operations/operations.md")]
+             (f"{at(KIT)}. развёртывание", doc / "deploy/deploy.md"), (f"{at(16)}. эксплуатация", doc / "operations/operations.md")]
     for label, p in extra:
         if p.is_file():
             print(f"  {label}: {p.relative_to(root)}")
-    ci = sorted((root / ".github/workflows").glob("*.y*ml")) if (root / ".github/workflows").is_dir() else []
+    if new and (root / "docker-compose.test.yml").is_file():
+        print(f"  {at(STANDS)}. стенды: docker-compose.test.yml" + ("" if stands_ready(root, folder) else
+              " · не закончены: нет скилла verify или этап остановлен на полпути"))
+    ci = ci_files(root)
     if ci:
-        print(f"  17. CI: {', '.join(c.name for c in ci)}")
+        print(f"  {at(CI)}. CI: {', '.join(c.name for c in ci)}")
 
     if folder:
         print(f"Итерация {cur}:")
         early_line, early_issue, early_ok = screens_check(root, folder)
         asked = order(doc, it_version)
         if early_line:
-            print(f"  7. {early_line}")
+            print(f"  {at(7)}. {early_line}")
             if early_issue:
                 opens.append(early_issue)
         elif asked and mockups_done(doc) and not (folder / "docs-consistency.md").is_file():
-            print("  7. сверка экранов со спецификацией: не запускалась")
+            print(f"  {at(7)}. сверка экранов со спецификацией: не запускалась")
             opens.append("макеты готовы, а экраны не сверены со спецификацией — посмотреть макеты и сверить "
                          "(ui-design → references/after-frames.md)")
         if asked:
             print(f"  порядок после SRS: {asked}")
         line, issue = consistency(root, folder)
-        print(f"  10. {line}")
+        print(f"  {at(10)}. {line}")
         if issue and (folder / "docs-consistency.md").is_file():
             opens.append(issue)
         lines, plan_opens = plan_state(folder)
         for l in lines:
-            print(f"  11. {l}")
+            print(f"  {at(11)}. {l}")
         opens += plan_opens
         base = "main" if git(root, "rev-parse", "-q", "--verify", "main") else "master"
         units = plan_units(root, f"{base}..HEAD")
         if units:
-            print(f"  12. задач с Plan-Unit на ветке: {len(set(units))}")
+            print(f"  {at(12)}. задач с Plan-Unit на ветке: {len(set(units))}")
         # no plan, but the summary's row or a chat-change commit of this version: a small iteration (pipeline →
         # SKILL.md → A small iteration) goes to its close — else «else stage 10» sent it back to the plan
         if not (folder / "plan.md").is_file() and (re.search(r"^\| Малая итерация \|", read(folder / "summary.md"), re.M)
                                                    or any(u.startswith(f"{cur}/chat-") for u in units)):
-            print("  12. малая итерация — плана нет, одна правка из чата")
+            print(f"  {at(12)}. малая итерация — плана нет, одна правка из чата")
             opens.append("малая итерация: план не нужен — дальше закрытие (pipeline → End of the pipeline), "
                          "в итоге строка «Малая итерация»")
         for name, label, n in (("test-run.md", "проверка через интерфейс", 13), ("security-audit.md", "аудит безопасности", 14)):
             v = re.search(r"^Verdict:\s*(\S+)", read(folder / name), re.M)
             if v:
-                print(f"  {n}. {label}: {v.group(1)}")
+                print(f"  {at(n)}. {label}: {v.group(1)}")
                 if v.group(1) in ("DEFECTS", "FIX"):
                     opens.append(f"{label}: {v.group(1)} — план исправлений (plan, MODE fix)")
-        for n, why in sorted(declined(doc, it_version).items()):
-            print(f"  отказ от этапа {n}: {why} — снова не предлагать, при закрытии перенести в итог")
+        for line in refusal_lines(doc, it_version):
+            print(f"  {line}")
 
     try:
         rows = oq.collect(root) if oq is not None else []
@@ -925,7 +1119,7 @@ def main() -> None:
         for line in oq.pending(rows):
             print(f"  {line}")
         after_close = bool(closed or git(root, "tag", "--list", "v*"))
-        question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages)
+        question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages, new)
 
     # the list of nested sessions stays on the machine that opened them (pipeline → references/parent-session.md)
     if folder and folder.is_dir() and not (folder / "sessions.md").is_file():

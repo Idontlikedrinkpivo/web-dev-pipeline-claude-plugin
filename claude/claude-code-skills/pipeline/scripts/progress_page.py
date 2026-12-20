@@ -28,7 +28,7 @@ FILES = {
     "progress-design.md": "Макеты", "progress-screen-specs.md": "ТЗ на экраны",
     "progress-test-cases.md": "Тест-кейсы", "progress-scaffold.md": "Каркас", "progress.md": "План",
     "test-run.md": "UI-тестирование", "security-audit.md": "Аудит безопасности",
-    "progress-deploy.md": "Релиз", "progress-mutation.md": "Мутации",
+    "progress-stands.md": "Стенды", "progress-deploy.md": "Релиз", "progress-mutation.md": "Мутации",
 }
 STATUS = ["✅", "❌", "🔄", "🔍", "⏳", "🔁", "⛔", "⏭", "🖼", "❓"]
 # what the file's own bar measures — one line under it on the page, so «20 из 20» beside 90% explains itself
@@ -91,7 +91,7 @@ def status_counts(lines: list[str], lo: int = 0, hi: int | None = None) -> list[
 # 0% through whole stages: screen specs, test cases); a row in progress counts in part, so the bar
 # moves with every status, not only when a document is finished
 DERIVED = {"progress-design.md", "progress-screen-specs.md", "progress-test-cases.md", "security-audit.md",
-           "progress-scaffold.md", "progress-deploy.md"}
+           "progress-scaffold.md", "progress-stands.md", "progress-deploy.md"}
 WEIGHT = {"✅": 1.0, "⏭": 1.0, "🔍": 2 / 3, "🔄": 1 / 3, "🔁": 1 / 3, "⏳": 0.0, "⛔": 0.0}
 
 

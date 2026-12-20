@@ -11,20 +11,29 @@ it), run these yourself and save each output under
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` — `code-review-full` reads them by path and does not re-run them.
 
 1. **Критерии готовности** — every command in the plan's §5, with its exit code, on HEAD after the last commit.
-2. **A browser suite among them** runs in this order:
+2. **The verify skill catches up** — when the run built a role or a feature its map lacks, which is always so in the first
+   run: the stands stage wrote it on an empty skeleton, with no way to sign in. Bring the test stand up on images of
+   `HEAD` by the skill, add each role's test sign-in and one drive per feature built (in the browser; with no screens, an API
+   call with that role's token), run what was added, commit it alone with `Plan-Unit: <version>/verify-skill`. It is done
+   here, with or without a browser suite: the suite below, the acceptance and the audit all sign in by it, and a product
+   with no screens has no acceptance run to do it later. No verify skill, no suite in §5 → a line in the run report; with a suite — the
+   question in 3.
+3. **A browser suite among them** runs in this order:
    1. Open its e2e section in `progress.md` (`references/progress-file.md` → The e2e section) and post the progress
       line.
-   2. Run the verify skill's doctor (`.claude/skills/verify/`) and go on when it says READY. With no verify skill,
-      write and prove it first (`deploy-topology` → `references/verify-skill.md`); its commit carries
-      `Plan-Unit: <version>/verify-skill`.
+   2. Run the verify skill's doctor (`.claude/skills/verify/`) and go on when it says READY. With no verify skill
+      there is no proven stand, and one put together here in passing is what made runs lie: do not write it. Stop this
+      check and ask «Тестового стенда нет…» (`pipeline` → `references/transition-texts.md` → No stand): on a yes the
+      stands stage builds it (`deploy-topology`, `MODE stands`; under a parent session, its session) and the run comes back
+      here; on a no the suite goes into the run report as not run, with that reason.
    3. Run the suite on parallel stands and clean up per `ui-test-cases` → `references/parallel-stands.md`. A stand
       not yet copyable is a question there, not a silent single stand; making it copyable is its own commit with
       `Plan-Unit: <version>/stand`.
-3. **Health, mutants and dead code** — `references/health.md` → Measure: duplicates, complexity and sizes against
+4. **Health, mutants and dead code** — `references/health.md` → Measure: duplicates, complexity and sizes against
    BASE, mutants — only in the units the plan marks «Мутации», once, or none at all — and the dead-code report. A simplifier pass lands what grew before the
    review, as its own commit with the trailer `Plan-Unit: <version>/health-<n>` (`references/health.md` →
    Simplify).
-4. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
+5. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
    removed and checked per `pipeline` → `references/handover-check.md` → The stage's leftovers; the line goes
    into the run report.
 

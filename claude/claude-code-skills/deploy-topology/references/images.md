@@ -431,15 +431,13 @@ test/
 coverage/
 *.md
 documentation/**
-!documentation/db/
-!documentation/db/migrations/
 !documentation/db/migrations/**
-!documentation/api/
 !documentation/api/**
 ```
 
 `documentation/api/` is there only when the build generates a client from the contract; a final stage does not
-copy it. `documentation/db/migrations/` is the one folder of `documentation/` an image holds: migrations are
+copy it; without such a build drop the line. Name no folder above the migrations (`!documentation/db/`): Docker would
+take the whole of it, and every edit of `schema.md` would rebuild the image. `documentation/db/migrations/` is the one folder of `documentation/` an image holds: migrations are
 runtime. `deploy_check.py` holds the list; `image_preflight.py contents` looks at the built image.
 
 ## Healthchecks through the runtime
