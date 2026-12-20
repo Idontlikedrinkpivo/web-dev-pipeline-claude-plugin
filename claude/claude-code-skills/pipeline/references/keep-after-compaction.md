@@ -38,8 +38,9 @@ The «every-stage» section is printed after the stage's own.
 - A refused check stage goes into `"declined"` of `documentation/.dev-pipeline.json` at once and is not offered again
   (`SKILL.md` → Asking before a transition). Never merge into main or delete `iteration/<version>` before the tag.
 - At every stop by the user («стоп», «на сегодня всё», «ОСТАНОВЛЕНА» from a nested session) run `reflect` for the
-  window since its last section — a part (`references/pause-and-resume.md` → Pausing, step 6); with a parent, the
-  parent runs it. A short «подожди» after which the work goes on is not a stop.
+  window since its last section — a part (`references/pause-and-resume.md` → Pausing, step 6) — only where
+  `reflect/scripts/sessions.py window "$PWD"` says «разбор плагина: да»: the plugin's author works there; with a parent, the
+  parent runs it. At the close `reflect` runs for everyone: it writes the project's lessons. A short «подожди» after which the work goes on is not a stop.
 - In a nested session: report to the parent «ЭТАП … ЗАКРЫТ · дальше: …» after the handover check, the line
   `scripts/subsessions.py … closing <key> …` printed (`references/handover-check.md`); a decision that changes another stage's document goes to the parent as
   «РЕШЕНИЕ · … · владелец: <stage> · жду», never edited here (`references/decision-changes.md` → Under a parent

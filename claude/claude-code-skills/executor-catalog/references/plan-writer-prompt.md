@@ -103,6 +103,12 @@ QUESTIONS TO SETTLE <the rows `open_questions.py --for "план"` printed,
                  operations/open-questions.md is taken into a unit or
                  deferred with a reason (plan/references/modes.md →
                  Gaps the operations stage left). Otherwise: none>
+LESSONS         <pasted: what `project_memory.py` printed — the project's
+                 lessons, the last summary's defects, manual fixes and
+                 promises, the rows found after the release and taken into
+                 this version (plan/references/modes.md → What earlier
+                 versions left). Nothing recorded, fix, revise or an open
+                 plan: none>
 
 LANGUAGE        Russian prose. Do not translate U-ids, paths, or
                 executor names. Template headings stay as the skill

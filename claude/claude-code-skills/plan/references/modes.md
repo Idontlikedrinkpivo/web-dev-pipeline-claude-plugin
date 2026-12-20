@@ -7,7 +7,7 @@ in every mode; this file says what each mode changes.
 ## Contents
 
 - greenfield
-- increment — what is in scope, the inventory, an open plan takes new units, gaps the operations stage left, a path this version retired, brownfield without documents
+- increment — what is in scope, the inventory, an open plan takes new units, gaps the operations stage left, what earlier versions left, a path this version retired, brownfield without documents
 - fix — after `DEFECTS` or `FIX`
 - revise — after `plan-review`
 
@@ -100,6 +100,22 @@ row put off twice does not grow:
   (`Решить при: API`), which reads it at its own input in the next iteration, before the next plan;
 - deferred because no requirement asks for it — the same note, the class stays `Решить при: план` (the SRS is no
   addressee), and the report asks the user whether to add the requirement through `srs-writer`.
+
+### What earlier versions left
+
+LESSONS in the packet holds three kinds of lines (`pipeline` → `references/project-memory.md`). They are read before slicing, since most
+of them change a unit rather than add one:
+
+- **A lesson (У-n), an escaped defect, a manual fix** — what went wrong before in this project. Where it touches this version's
+  scope, it shapes a unit: its approach, a scenario that would have caught the defect, an earlier place in the order. It never
+  adds work outside the scope and never overrides a document.
+- **«В этой версии» (Н-n)** — something the user found after the release and took into this version. The documents already say it → a unit, or
+  part of one, whose `Документы` cite the design id and `plans/after-release.md Н-n`; a defect's first scenario fails now. A stage of this
+  version already wrote it into a document → it arrives as that change, with no unit of its own. No document decides it → a row in
+  `open-questions.md`, named in the report.
+- **«Обещано»** — a promise nobody took into this version is not scope: name it in the report's QUESTIONS, so the session raises it.
+
+§1 gets one line, «Уроки прошлых версий: учтены — У-2 (U3), Н-1 (U5); не про эту версию — У-1», with no line when LESSONS is none.
 
 ### A path this version retired
 

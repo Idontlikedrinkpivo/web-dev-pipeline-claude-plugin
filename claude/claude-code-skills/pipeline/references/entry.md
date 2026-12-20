@@ -30,10 +30,15 @@ files say it is something else.
 - Under a parent session the parent sizes the request and asks; the session that does the work gets the answer
   (`references/parent-session.md` → The parent).
 
+**Not now.** The user names something and does not want it done at once, with no iteration open — or «Что делаем дальше?»
+brings several things and one is chosen → the rest goes into `documentation/plans/after-release.md`, with one line to the user
+(`references/project-memory.md` → Found after the release). The next version starts from that list.
+
 **«Где я» with no open iteration.** On a branch `fix/<name>` a hotfix may stand half done: `work/scripts/plan_state.py
 <project folder>` shows its commits, and a documents' commit that ends «код следующим коммитом» with none after it means
 the code is still to be written — go on from there. Otherwise nothing is under way and no stage comes next by itself: say
-which version is closed and ask what to do next, with the text from `transition-texts.md`. What the user then names is
+which version is closed, what waits in `after-release.md` when the script names it, and ask what to do next, with the text from `transition-texts.md`; waiting rows add their own line after
+it (`references/project-memory.md` → Found after the release). What the user then names is
 sized by the table.
 
 **An empty project.** The script found neither documents nor versions, so «Что делаем дальше?» does not fit: nothing is

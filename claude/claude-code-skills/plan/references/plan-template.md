@@ -46,7 +46,8 @@ routing: executor-catalog
 Version · level · reason (Step 1) · the changes, when several · architecture
 level and budget · stack · the unit spine this produced · what the scaffold
 already provides · on an increment with gaps the operations stage left, the line
-«Пробелы эксплуатации: взято — …; отложено — …: <причина>» (`modes.md`).
+«Пробелы эксплуатации: взято — …; отложено — …: <причина>» (`modes.md`) · when LESSONS was filled, the line
+«Уроки прошлых версий: учтены — У-2 (U3), Н-1 (U5); не про эту версию — У-1».
 
 ### Общие правила
 Only when a rule spans units (`writer.md` → Step 2 → Rules that span units); otherwise no subsection.

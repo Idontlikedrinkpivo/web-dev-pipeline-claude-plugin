@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""What earlier versions left to the next one, printed for the stage that starts it (pipeline → references/project-memory.md).
+
+    python3 project_memory.py [<project dir>] [--version <v>]
+
+Three parts, each said to be absent when it is: the live lessons of documentation/plans/lessons.md; of the last closed
+version's summary.md — the escaped defects, the manual interventions and what was promised; the rows of
+documentation/plans/after-release.md and whether this version has been asked about them. The version: --version, else the iteration branch, else the newest open folder; it
+decides which version is «the last closed» one and which rows are taken into this one.
+
+Also imported: where_am_i.py and open_iteration.py (the list), close_iteration.py (promises, rows still taken, the lessons'
+last review, reports), reflect's sessions.py and subsessions.py (plugin_author, reports). Exit 0 always. Standard library only.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LESSONS = "documentation/plans/lessons.md"
+AFTER = "documentation/plans/after-release.md"
+MANY = 15   # live lessons; why this number: pipeline → references/project-memory.md → Lessons: the file
+VERSION = re.compile(r"\d+\.\d+\.\d+")
+
+
+def read(p: Path) -> str:
+    return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+
+
+def vkey(v: str) -> tuple:
+    return tuple(int(x) for x in v.split("."))
+
+
+def table(text: str, heading: str = "") -> list[list[str]]:
+    """The filled rows of the first table after the heading (of the text, without one) and before the next heading.
+    Rows still empty, or holding the template's <…>, are not rows."""
+    if heading:
+        m = re.search(rf"^## {re.escape(heading)}\s*$", text, re.M)
+        if not m:
+            return []
+        text = text[m.end():]
+    text = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]
+    rows, ruled = [], False
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            if ruled:
+                break
+            continue
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip("|"))]
+        if all(re.fullmatch(r":?-+:?", c) for c in cells):
+            ruled = True
+        elif ruled and any(c not in ("", "—", "-") for c in cells) and not any(re.fullmatch(r"<.*>", c) for c in cells):
+            rows.append(cells)
+    return rows
+
+
+def lessons(root: Path) -> list[list[str]]:
+    return table(read(root / LESSONS))
+
+
+def reviewed(root: Path) -> str:
+    """The version of the lessons file's «Последний разбор: версия …» line."""
+    m = re.search(r"^Последний разбор: версия (\d+\.\d+\.\d+)", read(root / LESSONS), re.M)
+    return m.group(1) if m else ""
+
+
+def after_release(root: Path, version: str | None = None) -> tuple[list, list, list]:
+    """(waiting, taken into <version>, with a state nobody can read) rows of the list. A row taken into another version waits
+    too: that version closed or was dropped without it, and a row nobody counts is lost. The state is looked for from the last
+    cell back to the third, so a column somebody added does not hide it, and the words of the finding are not taken for it."""
+    waiting, taken, odd = [], [], []
+    for row in table(read(root / AFTER)):
+        states = [re.match(r"\W*(?:ждет\b|взято в (\d+\.\d+\.\d+))", re.sub(r"\s+", " ", c).lower().replace("ё", "е"))
+                  for c in reversed(row[2:])]
+        m = next((s for s in states if s), None)
+        (odd if not m else taken if version and m.group(1) == version else waiting).append(row)
+    return waiting, taken, odd
+
+
+def unread(odd: list) -> str:
+    """The line about rows whose state is neither of the two, or ""."""
+    return (f"состояние не понятно в {AFTER}: " + "; ".join(f"{r[0]} — «{r[-1]}»" for r in odd[:6])
+            + (f" и ещё {len(odd) - 6}" if len(odd) > 6 else "")
+            + " — напишите «ждёт» или «взято в <версия>», а сделанное уберите из списка") if odd else ""
+
+
+def asked(root: Path, version: str | None) -> str:
+    """What the user chose when <version> was asked about the list («Спрошено в 1.3.0: взято — …; оставлено — …»), or ""."""
+    m = re.search(rf"^\W*Спрошено в {re.escape(version)}(?![\d.]*\d)[ \t]*:?[ \t]*(.*)$", read(root / AFTER), re.M | re.I) if version else None
+    return (m.group(1).strip() or "ответ не записан") if m else ""
+
+
+def named(rows: list, limit: int = 4) -> str:
+    return "; ".join(f"{r[0]} {r[1]}" if len(r) > 1 else r[0] for r in rows[:limit]) + (
+        f" и ещё {len(rows) - limit}" if len(rows) > limit else "")
+
+
+def last_closed(root: Path, version: str | None = None) -> Path | None:
+    """summary.md of the newest closed version, older than <version> when one is given."""
+    plans = root / "documentation" / "plans"
+    found = [p for p in plans.iterdir() if p.is_dir() and VERSION.fullmatch(p.name) and (p / "summary.md").is_file()
+             and (not version or vkey(p.name) < vkey(version))] if plans.is_dir() else []
+    return max(found, key=lambda p: vkey(p.name)) / "summary.md" if found else None
+
+
+def promised(summary: Path | None) -> list[list[str]]:
+    return table(read(summary), "Обещано следующей версии") if summary else []
+
+
+def reports() -> Path:
+    """The folder of the plugin author's reports: one place for whoever writes, reads or looks for them."""
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "dev-pipeline-feedback"
+
+
+def plugin_author() -> bool:
+    """Whether the plugin's own faults are reviewed here unasked: a report lies in dev-pipeline-feedback. The folder alone says
+    nothing — the plugin makes it for everyone (hooks/guard.py keeps its refusals there, measure.py its numbers)."""
+    return any(reports().glob("*.md"))
+
+
+def current(root: Path) -> str | None:
+    branch = subprocess.run(["git", "-C", str(root), "symbolic-ref", "-q", "--short", "HEAD"], capture_output=True,
+                            text=True).stdout.strip()
+    m = re.fullmatch(r"iteration/(\d+\.\d+\.\d+)", branch)
+    plans = root / "documentation" / "plans"
+    if m and not (plans / m.group(1) / "summary.md").is_file():
+        return m.group(1)
+    open_ = [p.name for p in plans.iterdir() if p.is_dir() and VERSION.fullmatch(p.name)
+             and not (p / "summary.md").is_file()] if plans.is_dir() else []
+    return max(open_, key=vkey) if open_ else None
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    version = args[args.index("--version") + 1] if "--version" in args else None
+    root = Path(next((a for a in args if not a.startswith("--") and a != version), ".")).resolve()
+    version = version or current(root)
+
+    rows = lessons(root)
+    print(f"Уроки проекта ({LESSONS}):" if rows else
+          f"Уроки проекта: действующих нет ({LESSONS})" if (root / LESSONS).is_file() else
+          f"Уроки проекта: файла {LESSONS} нет — прошлых уроков не записано")
+    for r in rows:
+        print("  " + " · ".join(r))
+    if len(rows) > MANY:
+        print(f"!! уроков действует {len(rows)}, больше {MANY}: учтённое в документах и правилах проекта перенести в «Ушло в правила», "
+              "похожие слить — это делает reflect в конце версии")
+
+    last = last_closed(root, version)
+    if not last:
+        print("Прошлый итог: закрытых версий нет")
+    else:
+        text = read(last)
+        found = [(label, r) for heading, label in (("Проскочившие дефекты", "проскочивший дефект"),
+                                                   ("Ручные вмешательства", "поправили руками"),
+                                                   ("Обещано следующей версии", "обещано"))
+                 for r in table(text, heading)]
+        print(f"Прошлый итог ({last.relative_to(root)}):" if found else
+              f"Прошлый итог ({last.relative_to(root)}): дефектов, ручных правок и обещаний не записано")
+        for label, r in found:
+            print(f"  {label}: " + " · ".join(r))
+
+    waiting, taken, odd = after_release(root, version)
+    print(f"Найдено после выпуска ({AFTER}):" if waiting or taken or odd else "Найдено после выпуска: ничего не записано")
+    for r in taken:
+        print("  в этой версии: " + " · ".join(r))
+    for r in waiting:
+        print("  ждёт: " + " · ".join(r))
+    if odd:
+        print("  !! " + unread(odd))
+    said = asked(root, version)
+    if said:
+        print(f"  уже спрошено в {version}: {said} — второй раз не спрашивать")
+    elif version and waiting and not taken:
+        print(f"  в {version} ещё не спрошено, что из этого взять")
+
+
+if __name__ == "__main__":
+    main()

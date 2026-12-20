@@ -19,7 +19,8 @@ usage:
                      ~/.claude/dev-pipeline-feedback/<project>.md when that ends after it, so no moment is read
                      twice. UTC, as the logs and the «Окно» line keep time. The version: --version, else the
                      iteration branch, else the newest plans/ folder without summary.md; then «часть: <n>» — this
-                     iteration's sections already in that file plus one, the number the new section takes
+                     iteration's sections already in that file plus one, the number the new section takes; and «разбор
+                     плагина: да | нет» — whether the plugin's faults are looked for here unasked (the plugin's author)
   sessions.py mine   <project-dir> <marker> <out.md>
                      the digest of the newest session of this project whose opening messages hold the marker —
                      a nested session's title, «0.1.0 · 02 SRS»: the session finds its own conversation for the
@@ -499,7 +500,9 @@ def cmd_window(cwd: str, version: str | None) -> None:
     if not start:
         print("window: ни ветки итерации, ни папки plans/<версия> — спросите пользователя, с какой даты читать")
         sys.exit(1)
-    feedback = HOME / "dev-pipeline-feedback" / f"{os.path.basename(cwd)}.md"
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+    from project_memory import plugin_author, reports
+    feedback = reports() / f"{os.path.basename(cwd)}.md"
     ends = re.findall(r"^Окно: \d{4}-\d\d-\d\d \d\d:\d\d — (\d{4}-\d\d-\d\d \d\d:\d\d)",
                       feedback.read_text(encoding="utf-8", errors="replace"), re.M) if feedback.exists() else []
     later = max((e for e in ends if e > start), default=None)
@@ -512,6 +515,8 @@ def cmd_window(cwd: str, version: str | None) -> None:
     done = len(re.findall(rf"^## .* · итерация {re.escape(version)} · ", feedback.read_text(encoding="utf-8",
                errors="replace"), re.M)) if version and feedback.exists() else 0
     print(f"часть: {done + 1}")
+    print(f"разбор плагина: да — отчёт: {feedback}" if plugin_author() else
+          "разбор плагина: нет — отчётов для автора плагина здесь нет; только уроки проекта и расход, а разбор плагина — по просьбе")
 
 
 if __name__ == "__main__":

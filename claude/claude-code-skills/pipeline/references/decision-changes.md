@@ -28,7 +28,8 @@ and plan reading the old one, and nothing says which is true.
   architecture §1 «Принятые отклонения»; or decides to fix one, and the
   document changes to how it should be before any code does.
 
-Not a changed decision: a worker's local choice inside what the documents
+Not a changed decision: a wish no document covers yet, taken into the version from «Найдено после выпуска» — that is a new
+requirement, and `srs-writer` writes it (`references/project-memory.md` → Found after the release); a worker's local choice inside what the documents
 fix (the run report's `Decisions` hold it), an implementation detail no
 document names, and an edit inside the stage that owns the document — a
 grill reversal or an applied review finding on the document the stage is

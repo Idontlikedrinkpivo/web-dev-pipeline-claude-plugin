@@ -55,7 +55,8 @@ COVERAGE LEDGER   (structural packet only)
   Covered by a unit:
   <use cases, operationIds, screens, foundation §1 «Решения по NFR» rows,
    §4 configuration variables; report rows; rows of
-   operations/open-questions.md — one per line>
+   operations/open-questions.md and of plans/after-release.md taken into
+   this version — one per line>
 
 LEGAL EXECUTOR NAMES
   <executor-catalog/references/assignable-implementers.md, verbatim —
@@ -155,7 +156,7 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     operationId, table, or screen in the documents read; a report row
     (test-run.md TC-n, security-audit.md F<n>, code-audit-<date>.md A<n>) to
     that row of the report; operations/open-questions.md to the row it
-    quotes;
+    quotes, plans/after-release.md Н-n to that row;
     code:<path> (brownfield) to a file in the repository; plugin change <id>
     to that id in <SKILLS ROOT>/upgrade-docs/changes.json.
   Coverage — every "covered by a test" line appears in some unit's

@@ -21,6 +21,8 @@ What it does, in order (pipeline → references/service-version.md):
    branch existed, are committed here.
 4. Prints what the opening stage says next: who runs the design (products with screens, asked once —
    pipeline → references/design-owner.md) and the plugin's code changes still pending (upgrade-code).
+5. What was found after the last release (documentation/plans/after-release.md) waited uncommitted in the working tree: it is
+   committed on this branch, and the rows no version has taken are printed (pipeline → references/project-memory.md).
 
 Exit codes: 0 done; 1 error (message says why); 2 a decision for the user (message names the options, nothing
 changed); 3 not a git repository (rerun with --init after the user's yes). Python 3.9+, standard library only.
@@ -34,6 +36,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import project_memory as memory  # noqa: E402
 PLANS_RX = re.compile(r"^/?documentation/plans/?(\*\*?)?\s*$")   # the old line: the whole folder ignored
 LOCAL = ("# dev-pipeline: файлы итерации — в git, кроме файлов этой машины",
          "documentation/plans/**/sessions.md", "documentation/plans/**/.progress-*", "documentation/plans/**/*.html",
@@ -150,6 +154,22 @@ def design_line(root: Path, picked_up: bool = False) -> str:
                 "(pipeline → references/design-owner.md).")
     return ("Design: no sign of screens in the documents yet — if the request has them, ask who runs the design now; "
             "otherwise at the fork after the SRS (pipeline → references/design-owner.md).")
+
+
+def after_release(root: Path, version: str, notes: list) -> str | None:
+    """Commit the list of what was found after a release by its own path, and name the rows to ask about."""
+    if git(root, "status", "--porcelain", "--", memory.AFTER).stdout.strip() and (root / memory.AFTER).is_file():
+        git(root, "add", "--", memory.AFTER)
+        r = git(root, "commit", "-q", "-m", "chore: найдено после выпуска", "--", memory.AFTER)
+        notes.append(f"committed {memory.AFTER}" if r.returncode == 0 else
+                     f"NOT committed: {memory.AFTER} — commit it by its path")
+    waiting, taken, odd = memory.after_release(root, version)
+    if odd:
+        notes.append(memory.unread(odd))
+    if not waiting or taken or memory.asked(root, version):   # nothing to ask, or asked already — «ничего» is an answer too
+        return None
+    return (f"Найдено после выпуска, ждёт: {len(waiting)} — " + memory.named(waiting, 10) + ". Ask once which of them this version "
+            "takes and write the answer into the file; a small iteration only marks its own (pipeline → references/project-memory.md → Found after the release).")
 
 
 def code_changes(root: Path) -> str | None:
@@ -287,6 +307,8 @@ def main() -> None:
     if said:
         notes.append(said)
 
+    found = after_release(root, version, notes)
+
     print(f"Iteration {version}: branch {branch}, folder documentation/plans/{version}/"
           + (" (another open iteration: " + ", ".join(others) + ")" if others else ""))
     for n in notes:
@@ -295,6 +317,8 @@ def main() -> None:
     line = code_changes(root)
     if line:
         print(line)
+    if found:
+        print(found)
     import where_am_i   # beside this script; asked here too, since a new iteration may open with no «где я» before it
     for late in [*where_am_i.untagged(root), where_am_i.stray_chain(root, version)]:
         if late:

@@ -14,6 +14,7 @@ question.
 |---|---|
 | `documentation/plans/<version>/summary.md` | **stays** — the iteration's numbers and the mark that it is closed |
 | the rest of `documentation/plans/<version>/`: `plan.md`, `plan-review.md`, every `progress*.md` and its `.html` page, `.progress-server`, `test-run.md`, `docs-consistency.md`, `security-audit.md`, a `resume.md` or `resume-audit.md` left behind, inventories and other working files | removed |
+| `documentation/plans/lessons.md`, `documentation/plans/after-release.md` | **stay** — they belong to the project, not to a version (`references/project-memory.md`) |
 | `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` files of this iteration's runs (diffs, stand logs) | removed |
 | contract documents — SRS, schema, API, architecture, screen specs, test cases — and everything else in git | never touched here |
 

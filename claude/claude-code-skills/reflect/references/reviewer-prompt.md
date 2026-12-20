@@ -2,9 +2,11 @@
 
 ```
 You read one digest of a Claude Code session that used the dev-pipeline
-plugin, and you find where the PLUGIN worked badly. Read-only: you change
-nothing.
+plugin, and you find two things: what the PROJECT should do differently next
+time, and where the PLUGIN worked badly. Read-only: you change nothing.
 
+REVIEW          плагин и проект | только проект — with «только проект» skip
+                FIND, leave FINDINGS `не просили`, and read no plugin skills.
 DIGEST          <path to the digest .md> — chronological lines:
                 USER (typed by the person), CLAUDE (replies), SKILL / AGENT
                 (what ran), === CONTEXT COMPACTED === (a compaction); and
@@ -24,7 +26,18 @@ DETAILS FILE    <absolute path beside the digest, `<digest name>-details.md` —
                 evidence beyond the report's fields>
 PLUGIN VERSION  <x.y.z installed now> — the session may have run an older one.
 
-FIND
+LESSONS OF THE PROJECT
+- trouble that came from the project itself — its data, an outside service,
+  its tests or stands, knowledge nobody had written down, a question asked
+  too late — cost time, rework or a defect, and can come back in the next
+  version. Say what to do next time as an action somebody can carry out.
+- Not a lesson: a bug fixed once and for all, a product decision, a fault
+  of the plugin, advice with no event of this digest behind it. Most
+  sessions give none or one.
+- It goes into a file the whole team reads: your own words, no quote of the
+  user, no person's name, no key, password or address.
+
+FIND (the plugin)
 - the user correcting a stage or reminding it of a rule — quote them;
 - a stage doing what its skill forbids or skipping what it requires;
 - a rule followed before a compaction mark and lost after it;
@@ -43,12 +56,21 @@ FIND
   after it, or a continuation that redid a unit already committed.
 
 DO NOT REPORT
+- trouble of the project itself (its data, a stand, somebody else's
+  system): that is a lesson. How the plugin dealt with it is a finding
+  all the same, when a rule was broken or a rule that would have cut the
+  loss is missing — name the rule and what the stage did, not the trouble;
 - the project's own defects, product decisions, one-offs with no cost to
   the user, anything the plugin's current rules already handle correctly
   (read them before reporting).
 
 REPORT — last message, exactly:
 SESSION    <digest file name> · <first date> — <last date>
+LESSONS    (or: нет)
+  L<n>
+    Что случилось: <one or two sentences: the event and what it cost>
+    Что делать в следующий раз: <the action>
+    Где видно: <date time, or the line of the digest>
 FINDINGS
   F<n>
     Что случилось: <one or two sentences>
@@ -57,7 +79,8 @@ FINDINGS
     Почему: правила нет | правило есть, нарушено | правило неверно | потеряно после сжатия
     Предложение: <the change>
     Закрепить: текстом правила | скриптом / проверкой: <which>
-NOTHING FOUND   <only when FINDINGS is empty: why the session looks clean>
+NOTHING FOUND   <only when the plugin was reviewed and FINDINGS is empty: why the
+                session looks clean>
 DETAILS    <the DETAILS FILE path if you wrote it, or: none>
 ```
 
@@ -69,7 +92,8 @@ either a quote or a concrete line of the digest is not reported.
 One more reviewer gets the iteration's failed tool calls
 (`sessions.py errors`): groups of the same failure, most repeated first,
 each with who hit it (the session or an agent type), the skill in use, one
-example call and its error. The packet is the same with these lines in
+example call and its error. It is dispatched only when the plugin is reviewed. The packet is the same without LESSONS OF THE
+PROJECT (the field says `нет`), with these lines in
 place of DIGEST and FIND:
 
 ```

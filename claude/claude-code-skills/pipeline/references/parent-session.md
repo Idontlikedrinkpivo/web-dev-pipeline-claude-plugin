@@ -156,7 +156,7 @@ One line each from a nested session (`SendMessage` to the parent):
   permission mode: a session in another mode holds cross-session messages for the user's approval and the chain
   silently stalls, so the parent never changes one session's mode alone;
 - «ОСТАНОВЛЕНА · <причина>» → `mark … остановлена`, tell the user, with the session's title; then — and on the user's own stop here
-  («стоп», «на сегодня всё») — the parent runs `reflect` over the window since its last section, a part «… · часть
+  («стоп», «на сегодня всё») — where the plugin's author works (`mark` then prints the reminder; `reflect` → Who gets what) the parent runs `reflect` over the window since its last section, a part «… · часть
   <n>, до <что остановило>» (`reflect` → The section → Its heading; not on a short «подожди»): it alone sees every nested session's end, and a stopped live test otherwise leaves its
   evidence only in transcripts nobody reads later;
 - «СТОП · пользователь: «<слова>»» — the user wrote it in a session whose stage is already closed, where nothing runs: send
@@ -301,8 +301,8 @@ order (`references/old-order.md`) there are no «стенды», and CI stands b
 сессия — «iteration <version>», id <parent's session id> — пиши ей через SendMessage на этот id. Своё место в списке
 находишь сама: python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> whoami <твой id> (id — из get_session с «self»; подходит и с «local_», и без).
 Вопросы пользователю — только сообщением в чате, без карточек выбора.
-Замечания к работе плагина пишите прямо в этот чат, в момент, когда что-то пошло не так: разбор сессий (reflect)
-возьмёт их как улики.
+Замечания к работе плагина пишите прямо в этот чат, в момент, когда что-то пошло не так: разбор сессий (reflect),
+когда он идёт, возьмёт их как улики.
 Сейчас ничего не начинай: ответь одним словом «жду» и закончи ход. Когда придёт «начинай» (от родительской
 сессии), запусти /dev-pipeline:<skill> <arguments, or nothing> и работай с пользователем здесь, как обычно. Если в
 сообщении «начинай» есть «продолжи с <пункт>» — продолжай с него; состояние — в

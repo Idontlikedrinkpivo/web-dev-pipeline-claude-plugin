@@ -100,7 +100,8 @@ named in the changelog rows whose «Версия» is this version, or in the
 unstamped diff since the last tag — and the rows of `operations/open-questions.md`
 addressed to the plan (`open_questions.py --for "план"`, `doc-versioning/scripts/`) that an **earlier** version found,
 each covered by a unit or deferred in §1 with its reason (`plan` → `references/modes.md`). A row says in brackets who
-found it; one from this version's own operations stage («эксплуатация <this version>») is the next version's, and a
+found it; the rows of `plans/after-release.md` marked «взято в <this version>» join the ledger the same way, unless a document of this
+version already carries them; a gap from this version's own operations stage («эксплуатация <this version>») is the next version's, and a
 review repeated late must not ask this plan for it; a document whose only row of this
 version is «первый выпуск» brings all its ids (greenfield). An id an
 earlier version built is not this plan's to cover — demanding it buries

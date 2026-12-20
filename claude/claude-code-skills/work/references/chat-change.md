@@ -175,7 +175,8 @@ user's words (`pipeline` → `references/parent-session.md` → The parent).
    branch, `Plan-Unit: fix/<short-name>`, the same on each of its commits, and `plan_state.py <project folder>` prints
    the ones already made — a session that picks the branch up sees there what is done. A report's row is named in the
    subject («fix: … (TC-12)»): the report stays red until its check runs again, and the subject is what says the row is
-   fixed. Stop here: the merge is the user's.
+   fixed. The change settles a row of `documentation/plans/after-release.md` → that row too: `pipeline` →
+   `references/project-memory.md` → A hotfix settles a row. Stop here: the merge is the user's.
 
 ### Bigger than it looked
 

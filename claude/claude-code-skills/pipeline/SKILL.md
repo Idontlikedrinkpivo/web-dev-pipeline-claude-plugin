@@ -195,7 +195,7 @@ stage that ran last hands over to this section; it does not end the sitting itse
      document that differs from its last stamped state (`doc-versioning` → `references/version-birth.md`,
      the iteration's close) — nothing differs, nothing is committed.
 2. **The site.** Rebuild the documentation site (`docs-site`) and commit it when it changed.
-3. **The summary** — `references/summary.md`: its shape, where each number comes from, the two tables the user fills;
+3. **The summary** — `references/summary.md`: its shape, where each number comes from, what the last version promised, the two tables the user fills;
    committed like the iteration's other reports.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
    took a scope: **the full set once** on the final code — the cases outside the last run (`ui-test-cases` →
@@ -214,7 +214,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
    is the iteration closed, a ✗ names the step left. The tag is the baseline the next iteration's pins and
    diffs read against. Steps 1–4 also run when the user asks «итог», «как отработал пайплайн» or
    «сводка» after `work`. They close the version: a folder with `summary.md` is done.
-5. **`reflect`**, unasked.
+5. **`reflect`**, unasked: the project's lessons and the cost for everyone; the review of the plugin itself only for its
+   author (`reflect` → Who gets what). It commits `documentation/plans/lessons.md` after the tag, which is as it should be.
 6. **The closing lines**, in Russian, after `scripts/push_branch.py` ran once more for what was committed since the
    tag: the work is done and is on
    `iteration/<version>`, with the script's line; the command that pushes the tag (`git push origin v<version>`);
@@ -469,5 +470,7 @@ read when their case comes up:
   `ui-test-cases` mode run, `security-audit`) keeps current, and what a
   session that picks up a stopped run reads first.
 - `references/two-checks.md` — the UI run and the audit side by side, one fix plan for both: at the close of `work` and in either check.
+- `references/project-memory.md` — lessons, the last summary, what was found after the release: at a version's start, and when the user
+  names something to do later and no version is open.
 - `references/next-stage.md` — the offer at a stage's close by readiness:
   what can start now, what waits, what another session holds.

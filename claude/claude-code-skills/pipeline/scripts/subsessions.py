@@ -32,7 +32,7 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
         row is opened with the rest, but «начинай» waits for «ЭТАП API ЗАКРЫТ» (pipeline → What to offer at a close).
 set     a row's session id, once opened (state → ждёт).
 mark    a row's state: ждёт · идёт · закрыт · передан (a plugin before 1.2.293) · остановлена · убран.
-        «остановлена» reminds of reflect. «закрыт»
+        «остановлена» reminds the plugin's author of reflect. «закрыт»
         also prints the rows that waited for this stage («после <этап>»): send them «начинай» now.
 after   a row waits for a stage: its «Когда» becomes «после <этап>» — the parent sets it when a stage's report says
         «ждёт: <stage> после <stage>»; «after <row> none» puts it back in the queue («по очереди»).
@@ -541,7 +541,8 @@ def main() -> None:
         hit[0].pop("since", None)
         write(path, version, parent, rows)
         print(f"sessions: «{hit[0]['title']}» — {rest[1]}")
-        if rest[1] == "остановлена":
+        import project_memory   # beside this script
+        if rest[1] == "остановлена" and project_memory.plugin_author():   # for the others the close alone runs it
             print("sessions: остановка — запустите reflect (навык dev-pipeline:reflect) за время с прошлого разбора; не нужно "
                   "только на короткое «подожди» и на «стоп · до исправлений»")
         if rest[1] == "закрыт" and hit[0]["stage"] == "work" and together() and not any(r["when"] == AFTER_RUN for r in rows):

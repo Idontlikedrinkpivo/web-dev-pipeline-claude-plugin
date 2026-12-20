@@ -28,8 +28,14 @@ these words in the «Безопасность» row, and without them does not c
 | Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался; комплект с CRITICAL, который пользователь решил отдать, — ещё и «принятый риск — <CVE>, <причина>» | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
 | Эксплуатация | пробелов записано следующей версии, главный первым; или «новых нет», «пропущена — <причина>» | 2: журнал просмотров ПДн не ведётся; кто закрыл переговорную — только SQL | operations/open-questions.md |
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»>; полный набор не запускался | chat-change |
+| Прошлый итог | обещано и взято из «Найдено после выпуска» → сделано · что не сделано и почему | 4 → 3 · выгрузка остатков — нет: ждём образец файла, обещана снова | plans/2.3.2/summary.md, after-release.md |
 | Гейты | пропущены: проверки этапов, сверка документов, стенды, инструкция для поддержки — каждая с причиной | grill-me (S-13, маленькая правка); инструкция для поддержки — пользователь отказался | отчёты этапов |
 | Цена | токены / деньги / время, если сессия их показывает | — | статистика сессии |
+
+## Обещано следующей версии
+| Что обещали | Где записано |
+|---|---|
+| печать накладной в двух экземплярах | чат, 2026-11-20 |
 
 ## Проскочившие дефекты
 Заполняет пользователь, когда находит дефект после «готово».
@@ -59,8 +65,24 @@ The «Эксплуатация» row counts the rows this version's operations s
 `documentation/operations/open-questions.md` («эксплуатация <version>» in the row's brackets): the stage ran after the plan,
 so this line is where the user sees what the release went out without.
 
+**The «Прошлый итог» row answers for the last version.** `scripts/project_memory.py` prints what it promised and which rows of
+`after-release.md` this version took; go through them one by one and look in the documents, the plan and the commits, not in memory. Done →
+counted, and a taken row is deleted from `after-release.md`, the file committed with the summary. Not done → named with the
+reason, and either promised again in this summary or dropped on the user's word — «больше не нужно» — never left out in silence.
+Nothing was promised or taken, or no version came before → `—` with «обещаний не было». `close_iteration.py` does not pass step
+3 without the row when there is something to answer for.
+
+**«Обещано следующей версии»** holds what somebody in this version put off to the next: a request answered «в следующей», a
+defect or a finding the user left, a refused stage they said they would return to. What already stands as an open row of an `open-questions.md` — an operations gap, a
+question put off — is not copied here: `plan` gets those rows by `doc-versioning/scripts/open_questions.py`, and a copy would be
+answered for twice. One row each, in words the user
+recognises, with the place that holds the details — after the cleanup this table is the only trace of what stood in a report. A wish nobody
+agreed to do is not a promise. None → the table stays empty.
+
 Below the table, one line naming the weakest stage of this iteration (the
 most returns, defects, or interventions), or «слабых мест не видно». The
-two lower tables start empty; the user fills them later. Escaped defects
+two lower tables start empty; the user fills them later, and the next version's `brainstorm` and `plan` read them
+(`references/project-memory.md`). Escaped defects
 are the main measure of the pipeline: each one names the stage whose skill
-needs a fix.
+needs a fix. A defect noticed after the release is also work to do: it goes into `after-release.md` (the same reference → Found
+after the release).

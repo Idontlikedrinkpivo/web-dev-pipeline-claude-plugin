@@ -39,6 +39,8 @@ try:
     import open_questions as oq  # the open questions of every document by addressee (doc-versioning → Открытые вопросы)
 except Exception:
     oq = None
+sys.path.insert(0, str(HERE))
+import project_memory as memory  # noqa: E402 — the list of what was found after a release
 
 PROGRESS = {  # file -> (stage, which statuses mean «not finished»)
     "progress-design.md": ("ui-design", "⏳🔄🔍🔁⛔"), "progress-screen-specs.md": ("screen-spec", "⏳🔄🔍🔁⛔"),
@@ -961,6 +963,15 @@ def main() -> None:
     if not it_version:
         print("  открытой итерации нет: каким путём пойдёт просьба — hotfix, малая итерация, приращение, полный путь — "
               "решает таблица pipeline → references/entry.md")
+    waiting, taken, odd = memory.after_release(root, it_version)
+    if waiting or taken:   # kept outside the version folders: nothing else tells the next version about it
+        print(f"Найдено после выпуска ({memory.AFTER}): ждёт {len(waiting)}"
+              + (f" — {memory.named(waiting)}" if waiting else "") + (f" · взято в {it_version}: {len(taken)}" if it_version else ""))
+        if waiting and not it_version:
+            opens.append(f"после выпуска найдено: {len(waiting)} — с этого списка начинается следующая версия "
+                         "(pipeline → references/project-memory.md)")
+    if odd:
+        print(f"!! {memory.unread(odd)}")
     folder = plans / cur if cur else None
     new = stands_first(root, it_version)
     stray = stray_chain(root, it_version)

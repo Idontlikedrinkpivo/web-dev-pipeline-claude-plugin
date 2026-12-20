@@ -119,6 +119,21 @@ written in each source file.
      it `Решено: <commit>`; no commit — the unit was dropped, and the row goes in like any other;
    - all of them on `fix`, which answers for its report's rows, and on `revise`, where §1 of the plan already answers
      for each; a gap §1 misses comes back as a finding of `plan-review` that quotes the row.
+   **What earlier versions left** (`greenfield`, `increment` and a code audit's fix plan; not an open plan, `fix` or `revise` — this version's §1
+   has answered already): `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`. Its lessons, the last summary's
+   defects, manual fixes and promises, and the rows «в этой версии» go as printed into the packet's `LESSONS`
+   (`references/modes.md` → What earlier versions left). The script says «ещё не спрошено» about the waiting rows → the question of
+   `pipeline` → `references/project-memory.md` → Found after the release comes first.
+   **A taken row that no document answers changes no document from here**: a new requirement is the requirements stage's to write — its
+   session asks what the row leaves open, and a line added from the plan skips those questions and makes the consistency check stale.
+   Two messages, because «берём» settles what the version holds, not that a stage starts now:
+   - the question about the list asks only which rows to take; its options promise no work on documents;
+   - after the answer, write the row at once into this plan's `open-questions.md` (its `Н-n` and words, class «Отложено»), commit it
+     with the list, and end the turn with the offer: `srs-writer` first, or the plan now without this row. Until that is answered
+     neither `srs-writer` nor a document writer starts. The plan now → no unit for the row until its requirement is recorded.
+
+   Nothing recorded → the slot is `none`, and the report says
+   «прошлых уроков нет».
 2. **Read the iteration's version** from the open
    `documentation/plans/<version>/` (no `summary.md`), or from the
    iteration branch `where_am_i.py` names when the folder is not here (a
@@ -187,7 +202,7 @@ written in each source file.
      the plan, and name them in the report. The operations gaps are two lists there, «взято в план» with the units
      and «отложено» with the reason of each, read from §1's line «Пробелы эксплуатации» — after a `revise` the writer's
      report no longer has them. Their rows are noted, not marked `Решено`: `references/modes.md` → Gaps the operations
-     stage left. Only then ask, per `pipeline` → "Asking before a
+     stage left. Repeat §1's line «Уроки прошлых версий» whole, with those that do not concern this version: the user cannot tell a lesson set aside from one nobody read. Only then ask, per `pipeline` → "Asking before a
      transition", about the stage the table names after this one. Do not
      name a next step from memory. A row of `open-questions.md` classed
      `Блокирует старт` goes into that question, each with the units it

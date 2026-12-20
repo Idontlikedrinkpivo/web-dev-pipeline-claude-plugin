@@ -36,6 +36,10 @@ project's root and answer from its output. It prints, in this order:
    другой запуск» is read from a process number, which may by now belong to another program: when no such run exists,
    `git worktree remove --force` the `dev-pipeline-tag-…` folder that `git worktree list` shows. **None open** — the
    script names `references/entry.md`: what comes next depends on what the user wants, not on the chain (below, The answer).
+   **«Найдено после выпуска»** — rows of `plans/after-release.md`, written while no version was open
+   (`references/project-memory.md`). With none open they are an open point, and the line about them goes after
+   «Что делаем дальше?», whose own text stays as it is (the same reference); with one open the line only says how many it
+   did not take.
 3. **A resume note** — `resume.md` (`work`, the UI test run) or `resume-audit.md` (the security audit) in the open
    folder means a long run stopped mid-way, or goes on in another session now; both can be there. Read it
    before anything else and check its claims against git, the tree and
@@ -130,7 +134,7 @@ options. An unrun gate may have been skipped on purpose: list the unrun
 gates in one line and offer the earliest as an option, never as the only
 way forward.
 
-**No iteration is open and no point is left** — a new one is not offered by its first stage: `references/entry.md` →
+**No iteration is open and no point is left**, or only the list of what was found after the release — a new one is not offered by its first stage: `references/entry.md` →
 «Где я» with no open iteration says what to check on a `fix/` branch and what to ask, and An empty project what to say
 where nothing exists yet.
 

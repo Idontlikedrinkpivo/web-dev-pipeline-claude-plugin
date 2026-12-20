@@ -116,12 +116,14 @@ rows nobody decided.
 | Docs consistency report | `docs-consistency.md` in the version folder | none — a check result, **unversioned**; first line `Verdict:`, a `checked:` hash per document path | nobody; `docs-consistency` overwrites it, `pipeline` and `plan` read it |
 | UI test run | `test-run.md` in the version folder (last run; a `Verdict:` line under the cases table) | none — **unversioned** | nobody; `ui-test-cases` mode run overwrites it |
 | Security audit | `security-audit.md` in the version folder; first line `Verdict:` | `F-` ids, per audit — **unversioned** | `deploy-topology` reads it before the release build; `pipeline` reads the verdict |
-| Iteration summary | `summary.md` in the version folder; its presence closes the version | none — **unversioned**; numbers from the stage reports, plus the user's escaped-defects and interventions tables | nobody; `pipeline` writes it at the end of an iteration |
+| Iteration summary | `summary.md` in the version folder; its presence closes the version | none — **unversioned**; numbers from the stage reports, plus the user's escaped-defects and interventions tables | the next iteration's `brainstorm`, `plan` and summary; `pipeline` writes it at the end of an iteration |
+| Project lessons | `documentation/plans/lessons.md` | `У-n` — **unversioned** | `brainstorm`, `plan`; `reflect` writes it (`pipeline` → `references/project-memory.md`) |
+| Found after the release | `documentation/plans/after-release.md` | `Н-n` — **unversioned** | the next iteration; written while none is open (the same reference) |
 
 Everything under `documentation/plans/` — plan, plan review, progress, the
 stage reports and the summary — is in git, but for this machine's files (`.gitignore`); see `pipeline` →
 `references/service-version.md` → The iteration's files in git. When an iteration closes, its folder keeps only
-`summary.md`; the rest is removed on the user's yes (`pipeline` →
+`summary.md`, and the two files beside the version folders stay; the rest is removed on the user's yes (`pipeline` →
 `references/closing-cleanup.md`).
 
 Several UI products (client and admin) put the same `ui/` content in

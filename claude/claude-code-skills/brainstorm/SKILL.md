@@ -118,6 +118,14 @@ In a repo-backed run, if the user references an existing brainstorm topic or doc
   There is one document per product (Artifact Root), so «заново» rewrites that file; it never starts a second one.
 - If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate.
 
+#### 0.1a What Earlier Versions Left
+
+In a repo with `documentation/plans/`, run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`: the project's lessons, the last summary's escaped defects, manual fixes and promises, and what was noticed after the release. Without it a version repeats trouble the previous one already paid for. How to use each part is `pipeline` → `references/project-memory.md` → Reading it at a version's start; what matters here:
+
+- The waiting rows of «Найдено после выпуска» are a list as input (Interaction Rule 7). Unless the script says «уже спрошено в <version>», ask which of them this version takes before any question about the new wish: they decide how big the version is. Open that reference → Found after the release first: it holds the question's text and how the answer is written into the file, and an answer left in the chat is asked again by `plan`.
+- A promise of the last version is raised as a scope question, not written in as a requirement.
+- A lesson decides what you ask and when. The closing report names the ones taken into account and the ones that do not concern this version; nothing was recorded → «прошлых уроков нет», and the dialogue goes on.
+
 #### 0.1b Classify Task Domain
 
 Before proceeding to Phase 0.2, classify whether this is a software task. The key question is: **does the task involve building, modifying, or architecting software?** -- not whether the task *mentions* software topics.
@@ -346,6 +354,7 @@ When a document was written, display:
 - [Решение 1]
 - [Решение 2]
 
+Уроки прошлых версий: [«учтены — У-n (как)»; «не про эту версию — У-n» | «прошлых уроков нет»]
 Допрос: [что он изменил | «вопросов не осталось — допущений нет» | «не запускался — пропущен по вашему выбору»]
 ```
 

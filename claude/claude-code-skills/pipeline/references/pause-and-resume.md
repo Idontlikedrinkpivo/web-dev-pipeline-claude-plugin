@@ -73,7 +73,8 @@ saying they are leaving with the run unfinished:
    — it commits nothing, pushes the branch and names what stayed uncommitted, with that command, so whoever continues — on this
    machine or another — starts from them; the agents' details files and the patch stay in `pipeline-work/`, on
    this machine only.
-6. Run `reflect` over the window since its last section — a part, «… · часть <n>, до <что остановило>», `<n>` from
+6. Where the plugin's author works — `python3 "<skills folder>/reflect/scripts/sessions.py" window "$PWD"` says «разбор плагина:
+   да» (`reflect` → Who gets what) — run `reflect` over the window since its last section — a part, «… · часть <n>, до <что остановило>», `<n>` from
    `sessions.py window` (`reflect` → The section → Its heading); the close's `reflect` then reads only what came
    after. Not on a short hold — «подожди» or a question, after which the user goes on in this session: the next
    part reads that time anyway. In a nested session the parent runs it instead

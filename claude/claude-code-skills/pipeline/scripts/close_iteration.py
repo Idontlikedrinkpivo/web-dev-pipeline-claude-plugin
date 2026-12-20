@@ -19,12 +19,17 @@ One line per step, ✅ done or ✗ what is missing, in order:
   3 summary   documentation/plans/<version>/summary.md exists; with no plan.md beside it, it has a «| Малая итерация |»
               row with a filled value — a small iteration says what it skipped, or the plan is missing (ai-initiatives
               2.2.1 closed with no plan and nothing said whether that was allowed); the open questions still left, by
-              addressee (doc-versioning/scripts/open_questions.py), as a note on a passed step — never a ✗
+              addressee (doc-versioning/scripts/open_questions.py), as a note on a passed step — never a ✗. When the last
+              closed version promised something («Обещано следующей версии») or rows of after-release.md were taken into
+              this one: a filled «| Прошлый итог |» row, and no row left «взято в <version>» in that file
+              (pipeline → references/project-memory.md)
   4 tag       v<version> exists — and points at a commit that has steps 1–3 in it; when the iteration has a
               test-run.md, it holds «## Полный набор перед меткой» finished («· завершён» in the heading) or with a
               line «Пропущен — <причина>» — the close's full set ran, or was declined on the record, never left out
               (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone)
-  5 reflect   ~/.claude (or ~/.codex)/dev-pipeline-feedback/<project>.md has a section of <version> whose «Окно»
+  5 reflect   for everyone: documentation/plans/lessons.md names <version> in «Последний разбор» and is committed. For the plugin's
+              author (project_memory.plugin_author) also:
+              <project>.md in the folder of reports (project_memory.reports) has a section of <version> whose «Окно»
               ends at or after the iteration's last commit (the tag's, else the one a waiting tag belongs on, else
               HEAD's; by its author date) — a part of it does not count
   6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
@@ -46,6 +51,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import after_work  # noqa: E402
 import leftovers  # noqa: E402
+import project_memory as memory  # noqa: E402
 import where_am_i as w  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
 import doc_state  # noqa: E402
@@ -156,6 +162,18 @@ def main() -> None:
                   "нет плана и нет строки «| Малая итерация | … |» в итоге — либо это малая итерация (запишите строку: "
                   "что пропущено и почему, pipeline → references/summary.md), либо плана не хватает (plan)"
                   if unplanned else ""))
+    if steps[-1][1]:   # what the last version left to this one is answered for, or it is put off silently once more
+        _, taken, odd = memory.after_release(root, version)
+        owed = memory.promised(memory.last_closed(root, version))
+        past = re.search(r"^\| Прошлый итог \|[^|]*\|([^|]*)\|", summary.read_text(encoding="utf-8"), re.M)
+        if taken:
+            steps[-1] = ("3 итог", False, f"в {memory.AFTER} ещё стоит «взято в {version}»: {memory.named(taken)} — сделанное уберите из "
+                         "списка, несделанное верните в «ждёт», и скажите о нём в строке «Прошлый итог»")
+        elif odd:
+            steps[-1] = ("3 итог", False, memory.unread(odd))
+        elif owed and not (past and past.group(1).strip() not in ("", "—", "-")):
+            steps[-1] = ("3 итог", False, f"прошлая версия обещала: {'; '.join(r[0] for r in owed[:4])}{' …' if len(owed) > 4 else ''} — "
+                         "запишите строку «| Прошлый итог | … |»: что сделано и что нет (pipeline → references/summary.md)")
     if steps[-1][1] and w.oq is not None:   # a note, not a ✗: open questions outlive the iteration, the summary names them
         try:
             left = w.oq.pending(w.oq.collect(root))
@@ -185,8 +203,7 @@ def main() -> None:
     steps.append(("4 метка", tagged and not late and not full,
                   full or late or (f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку"
                                    if not tagged else "")))
-    feedback = [d / "dev-pipeline-feedback" / f"{root.name}.md" for d in
-                {Path.home() / ".claude", Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))}]
+    report = memory.reports() / f"{root.name}.md"
     # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
     # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
     # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)
@@ -198,17 +215,23 @@ def main() -> None:
     _, last = git(root, "log", "-1", "--format=%at", f"v{version}" if tagged else mark if waits else "HEAD")
     last_utc = datetime.fromtimestamp(int(last), timezone.utc).strftime("%Y-%m-%d %H:%M") if last else ""
     ends = []
-    for f in feedback:
-        text = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
-        for m in head.finditer(text):
-            nxt = re.search(r"^## ", text[m.end():], re.M)
-            body = text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]
-            ends += re.findall(r"Окно: [\d\- :T]+ — (\d{4}-\d\d-\d\d[ T]\d\d:\d\d)", body)
+    text = memory.read(report)
+    for m in head.finditer(text):
+        nxt = re.search(r"^## ", text[m.end():], re.M)
+        body = text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]
+        ends += re.findall(r"Окно: [\d\- :T]+ — (\d{4}-\d\d-\d\d[ T]\d\d:\d\d)", body)
     newest = max((e.replace("T", " ") for e in ends), default="")
     reflected = bool(newest) and newest >= last_utc[:15]   # ten-minute slack; a run after the tag ends later anyway
     why = ("в разборе сессий нет раздела этой версии — запустите reflect" if not ends else
            f"разбор этой версии кончается {newest} UTC, а итерация шла до {last_utc} — запустите reflect с этого места"
            if not reflected else "")
+    if not memory.plugin_author():   # the plugin's own faults are reviewed here only when asked
+        reflected, why = True, ""
+    if memory.reviewed(root) != version:
+        reflected, why = False, "; ".join(x for x in (why, f"в {memory.LESSONS} нет строки «Последний разбор: версия {version}» — "
+                                                      "запустите reflect: он пишет уроки проекта") if x)
+    elif git(root, "status", "--porcelain", "--", memory.LESSONS)[1]:
+        reflected, why = False, "; ".join(x for x in (why, f"{memory.LESSONS} не закоммичен") if x)
     steps.append(("5 reflect", reflected, why))
     running = [m for m in (folder / ".progress-server", root / "documentation" / "_web-docs" / ".site-server")
                if m.exists() and alive(m)]

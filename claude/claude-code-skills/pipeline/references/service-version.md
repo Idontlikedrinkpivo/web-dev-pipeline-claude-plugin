@@ -79,6 +79,9 @@ and 3 below are skipped when the branch already has documents.
 4. **Code changes the plugin still wants** — when the script names them,
    say so in one line: `upgrade-code` makes them now, or `plan` makes them
    the iteration's first unit.
+5. **What was found after the last release** — when the script names waiting rows: ask which of them this version takes
+   (`references/project-memory.md` → Found after the release). The script committed the file; the states and the line «Спрошено в
+   <version>: …» are yours to write, «ничего» included — by that line `brainstorm` and `plan` know not to ask again.
 
 Every stamp of the iteration writes that number.
 
