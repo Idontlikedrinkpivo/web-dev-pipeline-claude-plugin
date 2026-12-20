@@ -32,7 +32,8 @@ def main() -> None:
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        print(f"report_alarm: no details file {path} — the executor did not write it: return the report")
+        print(f"report_alarm: no details file {path}. Not asked for yet — ask this executor for it, once; asked already — "
+              "save its report at this path and go on (work → references/run-hygiene.md → A details file that is not there)")
         sys.exit(1)
     hits = [(i, l.strip()) for i, l in enumerate(lines, 1) if ALARM.search(l)]
     quiet = not concerns.strip() or concerns.strip().lower() in ("нет", "none", "—", "-")

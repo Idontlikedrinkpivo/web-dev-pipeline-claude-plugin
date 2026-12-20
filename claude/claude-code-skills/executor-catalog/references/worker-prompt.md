@@ -243,12 +243,17 @@ RULES
   unit's tests, on that database, with `--maxWorkers=2` (pytest `-n 2`), and e2e
   only with `-g` on your cases. The full suite runs in the main tree after your
   patch lands (`work/references/parallel-waves.md` → Streams).
-- A long command (Stryker, an e2e suite, the full test suite) runs with
-  `run_in_background: true`, and you wait for its end — never `sleep N;
-  …`, which the harness blocks. To wait for a condition, load the Monitor
-  tool's schema first (ToolSearch `select:Monitor`), then call it with its
-  description and an `until <check>; do sleep 2; done` loop; not loaded,
-  not called.
+- A long command (an e2e suite, the full test suite) runs in one ordinary
+  call with `timeout: 600000`: the call returns when the command ends, so
+  there is nothing to wait for.
+- One that needs over ten minutes (Stryker) runs with
+  `run_in_background: true` and marks its own end:
+  `rm -f <file>; <command>; echo $? > <file>`, the file in the folder of
+  your DETAILS FILE. Wait in one call, `timeout: 600000`:
+  `until [ -e <file> ]; do sleep 2; done`. Never wait by the command's text
+  (`pgrep -f "<command>"`): it also finds the shell of another loop that
+  waits the same way, and both stand until their limit — seven minutes lost
+  on a 40-second test. A bare `sleep N` the harness blocks.
 - Stop every background task you started (a watch, a background command)
   before your report: an executor left running holds the run for hours.
 - If this unit writes or edits a document under `documentation/` or an
@@ -306,7 +311,8 @@ committed with a caveat. A green suite proves the tests pass now; only the red
 proves they can fail. Everything else the orchestrator re-checks against the real tree
 anyway: `FILES CHANGED` is a hint for where to look, never a substitute for
 inspecting it. A report without NEEDS FROM ORCHESTRATOR (write «нет» when nothing is
-needed) or without its details file goes back unread.
+needed) goes back unread. A details file that was not written is asked for once, and then the
+unit goes on without it (`work` → `references/run-hygiene.md` → A details file that is not there).
 
 ## Status meanings
 

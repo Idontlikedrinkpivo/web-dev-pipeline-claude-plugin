@@ -279,7 +279,9 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
    reconstructed after the fact, which is exactly why an empty one is a return
    and not a note in the report. The same for an empty `BREAK CHECK` on a Low, Mid or High
    unit, for new tests that failed in no break, and for a High unit whose details file has no «Правила» table
-   (`executor-catalog/references/worker-prompt.md` → RULE LIST, BREAK CHECK).
+   (`executor-catalog/references/worker-prompt.md` → RULE LIST, BREAK CHECK). No details file at all is another
+   case: asked for once, then the unit goes to its review, a High one too — there the review returns it for the
+   table (`references/run-hygiene.md` → A details file that is not there).
 4. **Review by grade** — first set the unit's row to `🔍 ревью` (the page shows the user where the run
    is); then `code-review-unit` does the review, and your part is its inputs and its verdict:
    1. Write the diff to a file under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`.

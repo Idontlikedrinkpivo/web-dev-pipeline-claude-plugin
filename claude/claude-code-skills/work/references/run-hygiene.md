@@ -86,8 +86,30 @@ in a measured run its context grew by ~100,000 tokens per unit, a third of it ag
 - **When the orchestrator opens the details file itself:** a High or risk-floor unit; any status but `DONE`;
   NEEDS FROM ORCHESTRATOR other than «нет»; files changed outside the unit's `Файлы`; and when
   `python3 "${CLAUDE_SKILL_DIR}/scripts/report_alarm.py" <details file> --concerns "<CONCERNS and NEEDS>"`
-  exits 1 — an alarm word (skipped, not run, a workaround, TODO) with nothing in CONCERNS. A missing details
-  file or a report without NEEDS goes back to the executor unread.
+  exits 1 — an alarm word (skipped, not run, a workaround, TODO) with nothing in CONCERNS. A report
+  without NEEDS goes back to the executor unread.
+- **A details file that is not there** is asked for once per unit; then the unit goes on without it. Returned each
+  time, a unit whose executor never writes the file would never end.
+  1. Look at the path in the report's `DETAILS` too: a file written elsewhere is copied to the packet's path.
+  2. Note `git status --short` and the diff's hash (`git diff | git hash-object --stdin`) of the tree the executor
+     works in, and write the request into the run report's «В работе» as a dispatch: `U7 → <executor> (задача <id>),
+     файл подробностей запрошен`. That line, and later the file of step 4, is how a session after a compaction knows
+     it has asked.
+  3. Resume the same executor (`SendMessage` to its agent id): «Файла подробностей нет: <the packet's DETAILS FILE
+     path — in a worktree its own `.pipeline-work/`>. Запиши его, код не меняй. Запись отклонена — пришли его
+     содержание ответом». Not a new dispatch: only the one who did the work saw the red and the breaks, and a fresh
+     one could only make them up. The tree differs afterwards by more
+     than that file — Step 5 again from 5.1: the checks ran on other code.
+  4. Still no file, or the executor cannot be resumed: write it yourself in the main `pipeline-work/<version>/` —
+     first line «Исполнитель файла не записал, ниже — его отчёт», then the report and the answer word for word — and
+     say so in the run report. The reviewer's packet names this file as usual; `report_alarm.py` is not run on it,
+     you have just read that text.
+
+  What the report itself owes is not waived: an empty `RED OBSERVED` or `BREAK CHECK` is still a return (Step 5.3).
+  What only the file held is judged by the review the unit gets anyway, in one round with its other findings: on a
+  High unit the missing «Правила» table is its P1, and the round counts like any other (`pipeline` →
+  `references/convergence.md`), so it ends with the user, not in a circle; on a UI unit the reviewer has the report's
+  SCREEN CHECK line, the screen spec and the frame.
 - **Checks run through `scripts/run_check.py <name> -- <command>`** — the unit's tests, `lint`, `typecheck`, the
   критерии готовности: the log goes to a file, the summary (exit code, counts, failures, «⚠» when tests got fewer
   or skipped grew) into the context. A failure is read in full from the log, the passing rest is not.

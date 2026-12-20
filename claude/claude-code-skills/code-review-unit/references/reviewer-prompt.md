@@ -47,7 +47,9 @@ STACK REVIEW RULES
   that its code touches; skip the ones it does not.
 
 WORKER REPORT
-  <the worker's short report pasted, and its DETAILS file path — read the file; or "none";
+  <the worker's short report pasted, and its DETAILS file path — read the file; one that opens with «Исполнитель файла
+   не записал» holds only the report: the missing file is no finding, judge the proof by the tests — but on a High unit
+   the missing «Правила» table is still the P1 of TEST CHECK; or "none";
    always "none" on the separate Risk-only pass — judge the artifact, not the claim>
 
 DETAILS FILE

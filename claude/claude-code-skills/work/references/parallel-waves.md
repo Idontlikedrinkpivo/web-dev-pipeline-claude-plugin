@@ -48,7 +48,7 @@ one commit — and most plans never need this file.
 
      ```bash
      w="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"
-     cp .pipeline-work/U<n>-details.md "$w/"     # the worker's details: it cannot write outside its worktree
+     cp .pipeline-work/U<n>-details.md "$w/"     # the worker's details: it cannot write outside its worktree; none — run-hygiene.md → A details file that is not there
      git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
      git diff --binary > "$w/U<n>.patch"
      git reset -q                       # undo the intent-to-add; the files stay
