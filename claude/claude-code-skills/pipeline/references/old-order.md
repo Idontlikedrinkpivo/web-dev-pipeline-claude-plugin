@@ -31,5 +31,9 @@ open already, waiting: send it «начинай: /dev-pipeline:deploy-topology M
 `subsessions.py … mark <its row> ждёт` — the kit follows in the same session in its turn. `subsessions.py … add deploy` is for
 a list with no release row at all; beside a waiting one it would open a second release session.
 
+**The two checks after the code go one after the other**, each with its own question, its own fix plan and its own re-check: the UI
+acceptance, its fixes, then the audit and its fixes. `references/two-checks.md` does not apply, and the scripts do not
+offer the two together.
+
 **CI earlier** is the user's word, not an offer: they ask for it, the stand exists → run `ci-pipeline`, and the chain goes on
 from where it stood.

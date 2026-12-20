@@ -236,7 +236,8 @@ no audit question of its own to share:
 
 A appears only when the tries above found a clean base. C goes into
 «Принятый риск» of `documentation/plans/<version>/security-audit.md`, or
-into the closing report when there is no audit.
+into the closing report when there is no audit — and into the summary's «Релиз» row as «принятый риск — <CVE>, <причина>»:
+the kit's `scan/summary.txt` still names the CRITICAL, and without these words `close_iteration.py` does not count the kit.
 
 ## Backend image — with a shell (TypeScript)
 
@@ -252,7 +253,9 @@ FROM node:<pinned>-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev \
+  && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm \
+     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/dist ./dist
 COPY documentation/db/migrations ./documentation/db/migrations   # same repo-relative path the runner reads
 ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown    # last, so a new version does not rebuild the layers above
@@ -266,12 +269,17 @@ CMD ["node", "dist/<entry>.js"]
   `listen` — `src/index.ts` → `dist/src/index.js` or `dist/index.js`,
   by the tsconfig's `rootDir`/`outDir`; the manifest's `start` script
   names it. The `migrate` command is the build output of the migrate
-  script the same way. Read both from the project, never from this page.
+  script the same way (`src/migrate.ts`). A runner kept outside what `build` compiles, such as `scripts/migrate.ts`, never
+  reaches the image: move it into `src/`. Read both from the project, never from this page.
 - Two stages: the build stage has the TypeScript toolchain; the runtime
   stage installs production dependencies only (`npm ci --omit=dev`, the
   manifest copied before the code so the dependency layer is cached) and
   copies the compiled `dist`. `npm run build` compiles the application only: tests stay out of `dist` through
   the build's own tsconfig, or they ship in the image.
+- **No package manager in the runtime image.** The base carries npm, corepack and Yarn with dozens of packages of their own; nothing
+  runs them after the build, but the scanner counts them: in a project of 98 findings 52 were npm's, the only CRITICAL among them,
+  and it stopped the kit. The official image's guide says the same («Smaller images without npm/yarn»). So `CMD`, the `migrate`
+  command and the healthcheck call `node dist/…` directly, never `npm run` or `npx`. An SSR client's runtime stage drops them too.
 - **Memory.** `NODE_OPTIONS=--max-old-space-size=<75% of the memory limit, in MB>` is set in compose and in
   DEPLOY.md's «Ресурсы», never in the image: the limit is the operators'. Without it V8 can outgrow the limit
   and the container is killed under load.

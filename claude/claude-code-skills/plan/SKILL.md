@@ -45,7 +45,7 @@ against the fixed text (`pipeline` → `references/decision-changes.md`).
 |---|---|---|
 | `greenfield` | the product's first plan: the code is what `repo-scaffold` made | slices everything the documents hold |
 | `increment` | a version over code that runs — its documents changed; also a brownfield repo whose code is the design (no documents); also a decision or small requests made during the run that need units the open plan does not have | slices only what this version added or changed, against the inventory of the code it reaches; into an open plan — only their units (`references/modes.md` → An open plan takes new units) |
-| `fix` | a UI acceptance run returned `DEFECTS`, a security audit `FIX`, or a code audit's rows: the report rows the user chose to fix, without the acceptance rows that go as hotfixes (Orchestrator step 1) | appends fix units to this version's `plan.md`, no bump unit; a code audit's fix plan is born in its own iteration, with one |
+| `fix` | a UI acceptance run returned `DEFECTS`, a security audit `FIX`, or a code audit's rows: the report rows the user chose to fix — of one report, or of the acceptance run's and the audit's together — without the acceptance rows that go as hotfixes (Orchestrator step 1) | appends fix units to this version's `plan.md`, no bump unit; a code audit's fix plan is born in its own iteration, with one |
 | `revise` | `plan-review` returned `FIX_THEN_PROCEED` or `RETURN_TO_PLAN` | settles the blocking findings only |
 
 What each mode changes — scope, inventory, citations, coverage:
@@ -62,7 +62,7 @@ What each mode changes — scope, inventory, citations, coverage:
 | OpenAPI `api/openapi.yaml` with `paths/` and `components/` | when the surface is HTTP | one unit per operation group; `operationId` names the unit |
 | DB schema `db/schema.md` + `db/migrations/` | when there is storage | migration units and their ordering: a schema change in scope is a unit that adds the next numbered file `db-schema-design` wrote to the app's migration run — never an edit of a committed file |
 | Screen specs `ui/screen-specs/` (+ `ui/frames-register.md`) | when there are screens | one unit per screen (a large screen: one per part, see Screen below): its elements, states, response outcomes and the Figma `nodeId` the unit cites; after a restyle, the register's «Визуальное направление» line and the `🎨 Tokens` page for the theme unit |
-| A report — `plans/<version>/test-run.md` (`DEFECTS`), `security-audit.md` (`FIX`) or `plans/code-audit-<date>.md` | `MODE fix` | the rows the user chose to fix, by id (`TC-n`, `F<n>`, `A<n>`) |
+| A report — `plans/<version>/test-run.md` (`DEFECTS`), `security-audit.md` (`FIX`) or `plans/code-audit-<date>.md` | `MODE fix` | the rows the user chose to fix, by id (`TC-n`, `F<n>`, `A<n>`): «Исправить: …» under each verdict. The acceptance and the audit of one iteration share one plan (`pipeline` → `references/two-checks.md`) |
 | Scaffold state (the repo itself) | always | what already exists — never plan a unit that recreates it |
 
 `docs-consistency.md` in the version folder is read for its first line and its
@@ -96,7 +96,11 @@ written in each source file.
    foundation, domain model, or scenarios document for an area in scope.
    Name what would write it: a screen or an operation the user just asked for starts at the SRS (`pipeline` →
    Increments), an older project without documents at `upgrade-docs`.
-   Brownfield with no docs is allowed. Pick MODE (Modes). `fix` over a `test-run.md` — before anything else read
+   Brownfield with no docs is allowed. Pick MODE (Modes). `fix` after the acceptance or the audit: first
+   `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/after_work.py" .` — in an iteration where the two go together it names the
+   rows of both reports, or the check still to end. Then this plan waits for it, unless the user said not to — here, or in the parent's message («… не ждать: так решил
+   пользователь»): a plan
+   for each report is another writer, review and run. `fix` over a `test-run.md` — before anything else read
    `work` → `references/chat-change.md` → Rows of an acceptance report and sort the rows by it: a small defect can go as a
    hotfix, with no unit and no plan review; one whose repair leaves a choice of how to do it is the plan's, however short its row. When at least one row fits and the run has no units left to do, ask «Как
    исправляем дефекты приёмки», one question, before any other; otherwise every row goes to the plan and nothing is asked.

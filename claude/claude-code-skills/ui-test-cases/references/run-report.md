@@ -82,7 +82,10 @@ top, labelled by its section's heading: «Общий итог», then «Прог
    прогон` while the first run is on; `PASS | DEFECTS | BLOCKED` after its
    разбор; the moment anything runs again, `идёт перепрогон · прошлый:
    DEFECTS, коммит 6e96d58`, until that run's разбор gives the new one.
-   With the commit and the update time.
+   With the commit — the code that was run — and the update time with the offset from UTC, «11:20 +03:00» (`progress_set.py` writes it): another machine tells by it whether the run is alive. What came into the code after it is checked again.
+   A run the user does not want to wait for ends with `остановлен до исправлений` or `остановлен — её не ждём`, without its `resume.md`, and later starts over as a new run.
+   Right under it, once the user has answered, «Исправить: TC-3, TC-12» — row numbers, also when the answer was «всё» — or «Исправить: нет — <причина>»; the line goes
+   when the next run starts. `after_work.py` reads both (`pipeline` → `references/two-checks.md`).
 
 The bars follow `work` → `references/progress-file.md` → The progress bar
 (a hundred cells in a code block, filled cells = the percent shown after
@@ -172,7 +175,7 @@ other sections may repeat a case freely.
 | TC-31 | Закрытие окна по Esc | ✅ прошёл | ❌ не прошёл | admin.spec.ts · фокус не вернулся на «Действия с бронью» |
 | TC-40 | … | ❌ не прошёл | ⏳ ждёт | |
 
-Verdict: идёт перепрогон · прошлый: DEFECTS, коммит 6e96d58 · обновлено 2026-10-31 11:20
+Verdict: идёт перепрогон · прошлый: DEFECTS, коммит 6e96d58 · обновлено 2026-10-31 11:20 +03:00
 ````
 
 The comment cell holds the spec file, and for a failure what was seen

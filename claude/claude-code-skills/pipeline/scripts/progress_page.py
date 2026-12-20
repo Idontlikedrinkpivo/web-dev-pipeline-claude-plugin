@@ -158,7 +158,7 @@ def bars(text: str) -> list[dict]:
     return out
 
 
-UPDATED = re.compile(r"обновлено\s+\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?")
+UPDATED = re.compile(r"обновлено\s+\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?(?: ?[+-]\d{2}:?\d{2})?)?")
 
 
 def stamp(text: str, start: int = 0, end: int | None = None) -> str:
@@ -166,7 +166,10 @@ def stamp(text: str, start: int = 0, end: int | None = None) -> str:
     file's state line is the last one, the same line the page shows (lines_of) — the first may belong to an earlier,
     finished section. A part with no state line stamps the file's. The scripts stamp it (progress_set.py,
     progress_link.py) so no agent edits the time by hand and forgets it."""
-    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    here = dt.datetime.now().astimezone()
+    now = here.strftime("%Y-%m-%d %H:%M")
+    if re.search(r"^Verdict:", text, re.M):   # a check's report: another machine tells by the time whether the run is alive
+        now += " " + here.isoformat()[-6:]
 
     def last(a: int, b: int) -> "re.Match | None":
         found = None

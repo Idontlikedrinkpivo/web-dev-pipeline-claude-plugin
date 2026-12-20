@@ -101,6 +101,8 @@ if [ "$src" = compact ]; then
   tp=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_path") or "")' 2>/dev/null)
   [ -n "$tp" ] && [ -f "$keep" ] && python3 "$keep" "$tp" 2>/dev/null
 fi
-[ -f "$plans/$v/resume.md" ] && echo "A run left documentation/plans/$v/resume.md: read it first and check each claim against git, the tree and docker before continuing (pipeline → references/pause-and-resume.md)."
+for note in resume.md resume-audit.md; do   # the acceptance and the audit can run side by side, a note each
+  [ -f "$plans/$v/$note" ] && echo "A run left documentation/plans/$v/$note: read it first and check each claim against git, the tree and docker before continuing (pipeline → references/pause-and-resume.md)."
+done
 [ -f "$dir/.claude/skills/verify/SKILL.md" ] && echo "This project has .claude/skills/verify: run its doctor before driving the app."
 exit 0

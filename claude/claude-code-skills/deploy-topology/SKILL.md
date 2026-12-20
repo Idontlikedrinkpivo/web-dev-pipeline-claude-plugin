@@ -77,7 +77,7 @@ operators never get one, and a prod compose in the repository drifted from what 
 
 | | `MODE stands` | `MODE kit` |
 |---|---|---|
-| When | after the skeleton; on an increment with a new variable, service or container | near the end, after the audit, asked every version |
+| When | after the skeleton; on an increment with a new variable, service or container | near the end, after the UI run and the audit, asked every version |
 | What | images, the two compose files, env files, the verify skill, the proof on the stand | release images, scan, archive, `deploy.md` |
 | Steps | 1–7b, 9 | 1 (as a diff), 7–9 |
 | Read first | `references/stands-mode.md` | `references/kit-mode.md` |
@@ -342,11 +342,13 @@ a project with its own containers and no deploy document): only item 2,
 from the project's own Dockerfiles and compose files as they are
 (`upgrade-docs/references/as-is.md`).
 
-1. **Check the security audit.** Read the first line of
+1. **Check the security audit.** First `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/after_work.py" .`: a check still
+   running, rows waiting for a fix, or fixes nobody has looked at → «Проверки не закончены: <что именно>. Закончить их до сборки?»
+   (`pipeline` → `references/transition-texts.md` → Checks): the kit would carry code nobody checked. Then read the first line of
    `documentation/plans/<version>/security-audit.md`. An open P0
    (`релиз заблокирован`) stops the stage before any release work: name the findings and ask —
    fix first (a fix plan), or build anyway, which goes into the report's
-   «Принятый риск» with the date. No report means `security-audit` did not run:
+   «Принятый риск» with the date. No report means `security-audit` did not run: refused in `"declined"` — the user has answered, copy the reason into the summary; else
    ask before any release work (`pipeline` → `references/question-format.md`) — «Аудит безопасности в этой
    итерации не проводился. A. Провести сейчас (рекомендую) B. Собирать без него — пропуск запишется в итог» — and
    on B write that into the summary's «Безопасность» row. A line and going on let a release go out without the

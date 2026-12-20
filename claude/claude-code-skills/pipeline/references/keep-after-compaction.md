@@ -12,7 +12,7 @@ The «every-stage» section is printed after the stage's own.
 
 - Every line the user reads is in the user's language — answers, questions, and the short lines between tool calls
   («Коммичу.», «Ошибся — правлю через Edit.», never «Committing.»), right after a compaction too (`pipeline` → Names).
-- Before the stage's close report, remove what the stage started and run `pipeline/scripts/leftovers.py`; its last
+- Before the stage's close report, remove what the stage started and run `pipeline/scripts/leftovers.py . --stage=<the stage's key>`; its last
   line goes into the report (`pipeline` → `references/handover-check.md` → The stage's leftovers).
 - A container left running by `docker run` carries `--name <stand>-<what>` and the labels `dev-pipeline.project`,
   `dev-pipeline.stage`; a one-off one — `--rm`. The main test stand goes off only at the iteration's close.
@@ -115,7 +115,9 @@ The «every-stage» section is printed after the stage's own.
 - Write: `check_trace.py` and `check_coverage.py` run at the close, then `doc-review` is asked; its fixes go to
   `ui-test-writer` (`TO FIX`), never by hand; a section's row changes with Edit.
 - Run: the runner uses only its own browser and closes it; `test-run.md` is the runner's; a `DEFECTS` verdict
-  offers a fix plan (`plan` `MODE fix`) — under a parent session «ИСПРАВИТЬ · …» to the parent, then wait: the plan and
+  asks what to fix, and the answer goes under the verdict, «Исправить: <row numbers>»; in one session with the audit still ahead,
+  only after the audit. The fix plan is one with the audit's and starts when both
+  have ended (`references/two-checks.md`) — under a parent session «ИСПРАВИТЬ · …» to the parent, then wait: the plan and
   the code are not touched here.
 
 ## docs-consistency
@@ -150,13 +152,15 @@ The «every-stage» section is printed after the stage's own.
 - No `sleep` — `run_in_background` or Monitor; every watcher stopped when its work ends.
 - The close: `code-review-full`, the run report, `resume.md` deleted, the iteration's reports committed by their paths
   and the branch sent (`pipeline/scripts/push_branch.py`; a conflict, exit 2, is asked first), then the question about
-  the next stage the chain names — the UI run, else the security audit.
+  what comes next: «Проверить приложение и безопасность?» — the two checks together (`references/two-checks.md`).
 
 ## security-audit
 
 - `security-audit.md` starts with its verdict line; rows change with Edit; the scanners first, then one auditor per
   area.
-- `FIX` offers a fix plan — under a parent session «ИСПРАВИТЬ · …» to the parent, then wait; an accepted risk is written with its date under «Принятый риск».
+- The note is `resume-audit.md`. While the UI run goes on, no request is sent to the test stand: first `after_work.py . stand --wait`.
+- `FIX` asks what to fix, and the answer goes under the verdict, «Исправить: …»; one fix plan with the UI run's rows, when both
+  have ended — under a parent session «ИСПРАВИТЬ · …» to the parent, then wait; an accepted risk is written with its date under «Принятый риск».
 - Before the verdict, the live check (Shannon) is asked — never run unasked, only against the local stand; each of
   its exploited findings is re-checked by a request before it enters (`references/live-pentest.md`).
 

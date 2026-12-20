@@ -195,7 +195,8 @@ read from a variable when the project has browser tests.
 reviewed, numbered `NNNN_<slug>.sql`, never edited once committed. Do not
 copy them into the code tree: a copy drifts from the reviewed file. Point
 the project's migration tool at that folder (runner config or a small
-script) and wire one command (`make migrate` or `npm run migrate`). A plain
+script) and wire one command (`make migrate` or `npm run migrate`) for a run from the repository; in the image the same
+runner starts without npm (`node dist/…`, `references/stack-files.md`). A plain
 runner applies the files in name order, each once, records it in a version
 table in the project schema, and applies a file that contains
 `CONCURRENTLY` outside a transaction, statement by statement — a driver that
@@ -318,7 +319,7 @@ sources:
 
 - composition root: <path>
 - `make lint` → `lint-boundaries` (или эквивалент); `make typecheck`, `make test`
-- миграции: `documentation/db/migrations/`, команда <`make migrate` / `npm run migrate`> (или «пусто»)
+- миграции: `documentation/db/migrations/`, команда <`make migrate` / `npm run migrate`>, в образе — <`node dist/…/migrate.js` / `alembic upgrade head`> (или «пусто»)
 ```
 
 ### Point every session to the map

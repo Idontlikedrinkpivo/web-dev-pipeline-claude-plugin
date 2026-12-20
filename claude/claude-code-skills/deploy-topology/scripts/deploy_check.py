@@ -22,7 +22,8 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
               the resolver is ${NGINX_LOCAL_RESOLVERS}; no Dockerfile renders BACKEND_SERVICE at build time.
   code        no switched-off TLS check in the project's source; no public CDN in a client's index.html.
   source      every `build:` of the test stand carries the stamp of what it is built from (IMAGE_SOURCE), up-test fills it
-              and scripts/image_source.py is there: without it the doctor never says READY.
+              and scripts/image_source.py is there: without it the doctor never says READY. When two services build one
+              image, up-test builds it once before `up`: at the same time the second export fails on a clean machine.
   env         the project's own env:check passes — deploy/prod.env.example, deploy.md's variables tables and
               .env.example equal the render of the config schema (npm run env:check, or scripts/env_doc.py
               --check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
@@ -491,6 +492,16 @@ def check_source(root: Path, builds: list, out: list) -> None:
     if not any("image_source.py stamp" in text for text in runners):
         out.append("up-test не передаёт IMAGE_SOURCE из scripts/image_source.py stamp — образы останутся без отметки "
                    "(compose-shape.md → Make/task-runner targets)")
+    shared: dict[str, list] = {}
+    for name, block in services((root / "docker-compose.test.yml").read_text(encoding="utf-8", errors="replace")).items():
+        image = re.search(r"^ {4}image:\s*([^\s#]+)", block, re.M)
+        if image and re.search(r"^ {4}build:", block, re.M):
+            shared.setdefault(image.group(1), []).append(name)
+    twice = next((names for names in shared.values() if len(names) > 1), None)
+    if twice and any("docker-compose.test.yml" in t for t in runners) \
+            and not any(re.search(r"docker-compose\.test\.yml\s+build\b", t) for t in runners):
+        out.append(f"up-test: {' и '.join(twice)} собирают один образ одновременно — на чистой машине сборка падает «already exists»; "
+                   f"перед up нужна docker compose … build {twice[0]} (compose-shape.md → Make/task-runner targets)")
 
 
 def no_deps(cmd: list[str], root: Path, said: str) -> str:

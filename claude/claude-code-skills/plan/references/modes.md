@@ -137,7 +137,7 @@ several) and named in §1 as inferred.
 After a UI acceptance run with the verdict `DEFECTS`
 (`documentation/plans/<version>/test-run.md`) or a security audit with
 `FIX` (`security-audit.md`), for the rows the user chose to fix — REPORT
-ROWS in the packet, `TC-n` or `F<n>`. The plan of this version already
+ROWS in the packet, `TC-n` or `F<n>`, often of both reports at once: the two checks share one fix plan. The plan of this version already
 ran; fix units join it. An acceptance row the user sent as a hotfix is not in REPORT ROWS and gets no unit: it is
 done before the run opens (`work/references/chat-change.md` → Rows of an acceptance report). Rows of an audit are always units.
 
@@ -161,7 +161,9 @@ it anew by the documents, and removes the old code in its last unit.
   may name a done unit in `Зависит от`; it is already committed.
 - **One unit per row, or per shared cause.** Rows with one root cause
   (one missing check behind three cases) are one unit naming all of
-  them.
+  them, also across the reports: a case where a person sees another's record and the finding about the missing owner check
+  are one unit citing both. Look for such pairs before slicing: two units would edit the same lines. Name each pair in §1 («TC-12 и F2 — одна
+  причина»), so that the user sees why two rows have one unit.
 - **`Документы` cite the row.** `test-run.md TC-12`, `security-audit.md
   F2` — plus the design id the row says was broken (the AC, BR,
   operation, screen) when the report names one; that id is what the fix
@@ -176,9 +178,10 @@ it anew by the documents, and removes the old code in its last unit.
   decision: those go to `open-questions.md` and to the user
   (`pipeline` → `references/decision-changes.md`).
 - **§1 gets one line** — «Исправления по test-run.md: TC-3, TC-12», «по
-  security-audit.md: F2, F5» or «по code-audit-<date>.md: A1, A4». §2 gets the new rows, §4 their wave.
+  security-audit.md: F2, F5» or «по code-audit-<date>.md: A1, A4»; for both
+  reports «Исправления по test-run.md: TC-3, TC-12 и security-audit.md: F2». §2 gets the new rows, §4 their wave.
 - Grade each unit by the unit cascade as usual, with one floor: a unit that
-  fixes a row of `security-audit.md` is **at least Mid**, whatever its size —
+  fixes a row of `security-audit.md`, alone or with an acceptance row, is **at least Mid**, whatever its size —
   `plan_lint.py` refuses less. An address leaking into the log and a blind
   secrets scan once came graded Low, for an executor that mirrors a pattern and
   a batch review; the plan's review sent them back (Project manager assistant 0.1.0).
@@ -189,7 +192,7 @@ A row whose cause the report does not show is planned by its symptom, and the un
 likely ones, named as such; the executor asks for another through its report.
 
 `plan-review` then reviews the appended units only, and its coverage
-ledger is the report rows.
+ledger is the report rows — of both reports when the plan answers both.
 
 ## revise
 

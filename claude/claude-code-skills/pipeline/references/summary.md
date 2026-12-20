@@ -9,7 +9,9 @@ The session writes it from the reports already on disk; it reads no code
 and dispatches nothing. A report that is missing gives a `—` cell with the
 reason (stage skipped, gate skipped), never a guess. Why a check stage was refused is in `"declined"` of
 `documentation/.dev-pipeline.json`, written at the refusal (`SKILL.md` → Asking before a transition): its reason goes
-into the stage's row («UI-тесты», «Безопасность», «Релиз»), or into «Гейты» for the rest.
+into the stage's row («UI-тесты», «Безопасность», «Релиз»), or into «Гейты» for the rest. «Без перепроверки» is for an audit whose code
+changed after it and that the user did not want repeated (`references/two-checks.md` → One fix plan): `close_iteration.py` reads
+these words in the «Безопасность» row, and without them does not count such an audit.
 
 ```markdown
 # Итог итерации — <version>
@@ -22,8 +24,8 @@ into the stage's row («UI-тесты», «Безопасность», «Рел�
 | Ревью | находок P0/P1 по юнитам · вердикт финального ревью | 3 · PASS | run-report.md, Full-plan review |
 | UI-тесты | кейсов · прошли с первого прогона · дефектов пережило ревью; или «пропущены — <причина>», когда пользователь отказался от прогона | 22 · 19 · 2 | test-run.md |
 | CI | проверки · пробный прогон здесь · запуск на сервере; или «не подключался — <причина>» | backend, frontend, security · зелёный · ещё не было | ci-pipeline |
-| Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
-| Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
+| Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита; после исправлений аудит не повторяли — в конце «· без перепроверки — <причина>» | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
+| Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался; комплект с CRITICAL, который пользователь решил отдать, — ещё и «принятый риск — <CVE>, <причина>» | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
 | Эксплуатация | пробелов записано следующей версии, главный первым; или «новых нет», «пропущена — <причина>» | 2: журнал просмотров ПДн не ведётся; кто закрыл переговорную — только SQL | operations/open-questions.md |
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»>; полный набор не запускался | chat-change |
 | Гейты | пропущены: проверки этапов, сверка документов, стенды, инструкция для поддержки — каждая с причиной | grill-me (S-13, маленькая правка); инструкция для поддержки — пользователь отказался | отчёты этапов |
@@ -49,7 +51,9 @@ The «CI» row is written when the workflow was made or changed in this iteratio
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
 question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on
 another machine this row is the only trace of the kit: `scripts/close_iteration.py` step 0 wants
-`release/<version>/` with its tar, or this row filled (ai-initiatives 2.3.0–2.3.3 closed with no kit and nothing said).
+`release/<version>/` with its tar, or this row filled (ai-initiatives 2.3.0–2.3.3 closed with no kit and nothing said). A kit the
+scanner stopped (a CRITICAL or a secret in its `scan/summary.txt`) is not a kit yet, however the row is filled: a CRITICAL passes with
+«принятый риск — …» in the row, a secret never does — rebuild, or «не собирался — …».
 
 The «Эксплуатация» row counts the rows this version's operations stage added to
 `documentation/operations/open-questions.md` («эксплуатация <version>» in the row's brackets): the stage ran after the plan,

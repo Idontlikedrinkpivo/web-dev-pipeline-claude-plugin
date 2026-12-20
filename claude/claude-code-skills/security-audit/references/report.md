@@ -42,7 +42,7 @@ Verdict: идёт аудит
 
 Под таблицей — каждая P0/P1 подробно: как воспользоваться, что нарушает,
 как исправить, и чем подтверждена: ответ стенда на запрос — или «запросом
-не проверено: стенда нет». Находка, которую нашёл или подтвердил Shannon,
+не проверено: стенда нет» («…: стенд не освободился», когда приёмку не дождались). Находка, которую нашёл или подтвердил Shannon,
 помечена «Shannon» или «подтверждено вживую (Shannon)», с его запросом.
 
 Строка «Живая проверка (Shannon)»: `⏳ ждёт` до вопроса; `🔄 в работе` во
@@ -60,10 +60,13 @@ Verdict: идёт аудит
 | F | Почему не подтвердилось |
 |---|---|
 
-Состояние: аудитор области «Обслуживание» · обновлено 2026-10-08 14:20
+Состояние: аудитор области «Обслуживание» · обновлено 2026-10-08 14:20 +03:00
 ````
 
-The first line moves `идёт аудит` → `PASS` or `FIX` (open P0/P1). An open
+The first line moves `идёт аудит` → `PASS · коммит <sha>` or `FIX · коммит <sha>` (open P0/P1): the commit whose code was
+read. Under it, once the user has answered, «Исправить: F2, F5» (numbers, also when the answer was «всё») or «Исправить: нет — <причина>»; an audit stopped for
+fixes the user did not want to delay says `остановлен до исправлений`, keeps no `resume-audit.md` and later starts over; `after_work.py` reads both
+(`pipeline` → `references/two-checks.md`). An open
 P0 adds `· релиз заблокирован`; the user's «собирать всё равно» is written
 under «Принятый риск» with the date. A scanner that did not run adds
 `· не запускался: <сканер>` to the verdict line.
@@ -77,8 +80,13 @@ from the rows: `✅` and `⏭ пропущено: не запускался` cou
 (Step 8): image, the CRITICAL and HIGH count (the lower levels are in `scan/summary.txt`), what the base image
 update fixes.
 
-A re-audit after a fix plan rewrites the verdict line and the rows it
-re-ran, marks fixed findings `✅ готово: <commit>`, and keeps the rest. This
+A re-audit after a fix plan turns the first line to `идёт повторный аудит · прошлый: FIX, коммит <sha>` and removes
+«Исправить: …»; its verdict names the new commit, with «· после исправлений затронутого нет» when nothing needed a look. The section
+«Находки» then starts with a line of what was looked at, a new one per round:
+«Перепроверено после исправлений 6e96d58..a41c07b: F2, F5; операции `POST /orders`, `GET /orders/{id}`; настройки входа; сканеры
+зависимостей и секретов.» Nothing touched → the same line says what the commits changed: «…: менялись только подписи
+экрана заявки — операций, запросов, настроек и зависимостей не задето». It
+rewrites the rows it re-ran, marks fixed findings `✅ готово: <commit>`, and keeps the rest. This
 file is the one exception to `pipeline` → `references/progress-files.md`'s
 «a new run of the same stage rewrites the file»: it is the audit's result as
 well as its progress, and the accepted risks, the user's answers and the

@@ -459,6 +459,70 @@ Its discrepancies are asked as the screens check's are («Документы
 
 ## Checks
 
+At the end of the code, when both checks are ahead (`two-checks.md` → Starting) — one question for the two:
+
+```text
+**Код готов. Проверить приложение и безопасность?**
+
+  A. Да, проверь и то, и другое.
+     Плюсы: всё найденное исправим один раз, одним планом.
+     Минусы: займёт время и потратит часть лимита.
+  B. Только приложение: пройди тесты в браузере.
+     Минусы: уязвимость может дойти до пользователей.
+  C. Только безопасность.
+     Минусы: ошибки на экранах найдут пользователи.
+  D. Нет, идём дальше без проверок.
+     Минусы: и ошибки, и уязвимости найдут пользователи.
+  E. Остановиться.
+```
+
+B, C and D are refusals of what they leave out, recorded each by its name. The lines that go with the two checks, none of
+them a question:
+
+- one session, the first check is over — «Приложение проверено: не прошли <K> тестов из <N>. Теперь проверяю безопасность, потом
+  спрошу, что исправлять.» (nothing failed — «прошли все <N> тестов. Теперь проверяю безопасность.»)
+- what to fix is chosen, the other check still runs — «Принято. Исправлять начнём, когда закончится <аудит безопасности |
+  проверка приложения>: всё одним планом. Не хотите ждать — напишите «исправляй сейчас»: ту проверку остановлю, и после
+  исправлений она начнётся заново.» In one session for both this line is not said: the rows are chosen after the second check.
+- nothing to fix here, the other check still runs — «Здесь всё закончено. Ждём <аудит безопасности | проверку приложения>: о
+  комплекте для сервера спрошу после неё.» Under a parent session the last clause is «о комплекте для сервера спросит та сессия».
+- the audit waits for the stand — «Код прочитан. Осталось проверить находки запросами на тестовом стенде, но сейчас на нём идут
+  тесты в браузере. Дождусь их и продолжу сам.»
+- the fixes are in — «Исправления внесены. Проверяю ещё раз то, что они затронули: <приложение | безопасность | приложение и безопасность>.»
+- a check that was stopped starts over — «Теперь проверяю <приложение | безопасность> заново, с начала: в прошлый раз эту проверку
+  остановили.»
+
+The audit waits for the stand, and the browser tests have stopped (`two-checks.md` → Side by side):
+
+```text
+**Тесты в браузере стоят уже <N> минут и занимают тестовый стенд, а он нужен проверке безопасности. Ждать их?**
+
+  A. Да. Продолжи тесты, а безопасность закончи после них.
+     Минусы: дольше.
+  B. Нет, сначала закончи проверку безопасности.
+     Минусы: тесты в браузере потом начнутся с начала.
+  C. Остановиться.
+```
+
+The kit comes next, but a check still runs, its rows wait for a fix, or nobody has looked at the fixes (`deploy-topology` → Step 8).
+<Что именно> is the open points of `after_work.py` in plain words, short: «исправления по безопасности никто не проверил ещё раз»,
+«тесты в браузере ещё идут».
+
+```text
+**Проверки не закончены: <что именно>. Закончить их до сборки?**
+
+  A. Да, сначала закончи проверки.
+     Плюсы: на сервер попадёт проверенный код.
+     Минусы: займёт время и потратит часть лимита.
+  B. Нет, собирай сейчас.
+     Минусы: на сервер может попасть ошибка или уязвимость, которую проверка нашла бы.
+  C. Остановиться.
+```
+
+B is written into the summary: a check that was not finished or not repeated, in its own row, with the reason (`references/summary.md`).
+
+One check alone — the other was refused or is done, the product has no screens, an iteration of the old order, a small one:
+
 ```text
 **Проверить приложение?**
 
@@ -495,7 +559,7 @@ What the audit found is asked as the failed tests are («Аудит нашёл <
 ### No stand
 
 The project has no proven test stand — no verify skill — where a stage needs one. This question takes the place of «Проверить
-приложение?», so that one answer settles both:
+приложение?», so that one answer settles both; «Проверить безопасность?» follows it, when the audit is ahead too:
 
 ```text
 **Тестового стенда нет, а приложение проверяется на нём. Собрать стенд?**

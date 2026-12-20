@@ -15,7 +15,9 @@ resume note holds exactly that.
 
 ## The note
 
-`documentation/plans/<version>/resume.md` — in git with the rest of
+`documentation/plans/<version>/resume.md`, for the security audit `resume-audit.md` — it runs beside the UI test run
+(`two-checks.md`), and each run removes its own note. An audit stopped on a plugin before 1.2.323 left `resume.md`: go on from
+it and move it to the new name. In git with the rest of
 `plans/`, pushed at a stop (Pausing, step 5) together with `work`'s run report (`run-report.md` beside it), so
 another machine picks up from both. Created when the run starts, written with the Edit tool, kept
 short, refreshed after each item (a unit committed, a case run, an area
@@ -80,7 +82,7 @@ saying they are leaving with the run unfinished:
 
 ## Picking up
 
-A session that finds a `resume.md` in the open iteration — at start, after a
+A session that finds a `resume.md` or `resume-audit.md` in the open iteration — at start, after a
 compaction, on «продолжай» or «где я» — reads it before anything else, then
 checks each of its claims against the live state before relying on it: the
 commits in `git log` since its base, `git status`, the patch file, `docker

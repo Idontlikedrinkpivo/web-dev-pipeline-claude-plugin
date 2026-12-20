@@ -58,7 +58,7 @@ documents at once, so their rows moved in lockstep and told the user nothing.
   `░` the rest, then the percent, ⌊done × 100 / total⌋ (`work` →
   `references/progress-file.md` → The progress bar); then the count line
   with its label; then the table; under the table one state line that
-  starts «Состояние: …» and ends «обновлено YYYY-MM-DD HH:MM». The state
+  starts «Состояние: …» and ends «обновлено YYYY-MM-DD HH:MM», in a report with a `Verdict:` line also the offset («14:20 +03:00»; the scripts write both). The state
   line names what the stage is doing now and its closing check (the
   review of the set, the quality gate, the final review's verdict), always
   with that label: a line that lost it («Изменение devops-ready · release/0.1.0/

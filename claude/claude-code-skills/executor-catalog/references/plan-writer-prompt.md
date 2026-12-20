@@ -78,7 +78,8 @@ INVENTORY       <increment, brownfield and a code audit's fix: the code-explorer
 
 REPORT ROWS     <fix only: the row ids the user chose to fix — TC-n of
                  test-run.md, F<n> of security-audit.md, A<n> of
-                 code-audit-<date>.md — one per line.
+                 code-audit-<date>.md — one per line; the rows of both
+                 check reports go in one packet.
                  Otherwise: none>
 CHANGED DECISION <an increment into an open plan only: было → стало, the
                  documents' commit — or «просьбы»: each request in the

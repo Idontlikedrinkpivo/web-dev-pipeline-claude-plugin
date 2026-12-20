@@ -1,6 +1,6 @@
 # MODE kit — the release kit, near the end
 
-Read when the stage runs as `MODE kit`: after the security audit, for every version. The steps are `SKILL.md`'s; this
+Read when the stage runs as `MODE kit`: after the UI run and the security audit, for every version. The steps are `SKILL.md`'s; this
 file says which of them run. The kit is optional and always asked: the user decides whether this version is handed over.
 
 **It needs the stands.** `deploy.md` is written from the test stand's containers and its resources are measured there. Before
@@ -25,7 +25,7 @@ mode's progress file.
 A project with `scripts/build-images.sh` from an earlier version. The question and what «no» writes are in `SKILL.md` → A
 repeat release. On a yes:
 
-1. Step 8.1 — the audit.
+1. Step 8.1 — the two checks and the audit's verdict.
 2. Step 1 as a diff only: `git diff v<previous>..HEAD` over the env schema, the compose files, `build/`, the migrations. A
    changed schema reaches the kit file and `deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step
    8.2, «Что изменилось для развёртывания» and «С <прошлая> на <эта>»); nothing changed leaves them.

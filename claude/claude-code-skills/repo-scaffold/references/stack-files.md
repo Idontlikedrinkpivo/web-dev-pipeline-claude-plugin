@@ -58,7 +58,9 @@ Create:
   renders: `deploy-topology/references/env-doc-typescript.md` (SKILL.md §4); eslint's files, knip's entries and the
   test tsconfig include `scripts/**/*.ts`
 - the migration runner over `documentation/db/migrations/` (SKILL.md §4):
-  a plain runner script (`scripts/migrate.ts` → `npm run migrate`) unless §1
+  a plain runner script `src/migrate.ts`, beside the entry point, so `build` compiles it and the image can run it as
+  `node dist/…/migrate.js` (the image has no npm, and `scripts/` is not in it); `npm run migrate` is the local command for the
+  same file. Unless §1
   names a tool that reads plain numbered SQL files as they are. Drizzle's
   `migrate()` expects drizzle-kit's own folder format, so it is not that
   tool (`typescript-drizzle-orm`). No `drizzle/` migrations folder

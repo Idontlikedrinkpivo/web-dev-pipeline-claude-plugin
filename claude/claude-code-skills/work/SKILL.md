@@ -390,8 +390,9 @@ each document as soon as it is written"; on a conflict with others' commits (exi
 comes before the one about the next stage. The PR, the merge and the tag's push wait for the user, who looks at the
 finished iteration first.
 
-**The run ends with the question about the next stage**, below the progress line. The stage is the one the chain table
-names after `work` (the UI run, else the security audit). Read `pipeline` → "Asking before a transition" now and copy
+**The run ends with the question about what comes next**, below the progress line: the UI run and the security audit, one
+question when both are ahead (`pipeline` → `references/two-checks.md`). A run of fixes ends without it: both checks look at what
+the fixes touched. Read `pipeline` → "Asking before a transition" now and copy
 the question from `pipeline/references/transition-texts.md`: its lettered options tell the user what each answer
 costs and that the stage can be refused, and a question in your own words loses both. A closing line such as «merge,
 push and prod are the owner's steps» is no substitute: it ended a run with the audit not offered at all

@@ -6,12 +6,13 @@ skipped and none runs out of order (a tag before the last stamp, a risk recorded
     python3 close_iteration.py [<project dir>] [--version <v>]
 
 One line per step, ✅ done or ✗ what is missing, in order:
-  0 audit     security-audit.md says PASS, or the summary's «Безопасность» row has a verdict or «пропущен — <причина>»
+  0 audit     security-audit.md says PASS (in the new order no unit came into the code after its commit), or the summary's «Безопасность» row has a verdict or «пропущен — <причина>»
               (the user's skip): the audit ran or was declined, not forgotten (ai-initiatives 2.2.0 went to the release
               without it; the owner's question found a P1)
   0 release   in every version (in an iteration of the old order: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
               reports, or the summary's «Релиз» row is filled (the kit's folder and tags, or «не собирался —
-              <причина>», the user's no): every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done)
+              <причина>», the user's no): a kit whose scan/summary.txt names a CRITICAL or a secret — what stops the build itself —
+              needs «принятый риск — …» in the row (a secret: never): every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done)
   1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
               the stamp itself makes; the commits' subjects alone missed ten changed documents)
   2 site      documentation/ (the site included) has nothing uncommitted
@@ -43,6 +44,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import after_work  # noqa: E402
 import leftovers  # noqa: E402
 import where_am_i as w  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
@@ -61,6 +63,13 @@ def alive(marker: Path) -> bool:
         return True
     except (OSError, ValueError, IndexError):
         return False
+
+
+def stopped_by_scan(scan: Path) -> tuple[int, int]:
+    """(CRITICAL, secrets) by the summary the build itself writes (scan_summary.py) — also when the scan stopped it. A kit of an
+    older plugin has no summary: nothing is known, nothing is claimed."""
+    text = (scan / "summary.txt").read_text(encoding="utf-8", errors="replace") if (scan / "summary.txt").is_file() else ""
+    return sum(map(int, re.findall(r"\(CRITICAL (\d+)", text))), sum(map(int, re.findall(r"секретов: (\d+)", text)))
 
 
 def main() -> None:
@@ -85,7 +94,29 @@ def main() -> None:
     said = row.group(1).strip() if row else ""
     audited = ("PASS" in verdict and "заблокирован" not in verdict) or \
               bool(said) and ("PASS" in said or said.lower().startswith("пропущен"))
-    steps.append(("0 аудит", audited, "" if audited else
+    # in the new order the audit reads the code before the fixes of both checks: its report says nothing of them, and the
+    # summary's «FIX → PASS» with no second audit even less
+    late = after_work.stale(root, version, folder, "audit") if audited and verdict and not said.lower().startswith("пропущен") \
+        and after_work.applies(root, folder, version) else []
+    late = [] if "без перепроверки" in said else late
+    # a check stopped or still running closes nothing, whatever an earlier verdict or the summary's row says
+    open_ = {}
+    if after_work.applies(root, folder, version):
+        for key, stage in (("ui", "UI-тесты"), ("audit", "Безопасность")):
+            cell = re.search(rf"^\| {stage} \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
+                             if (folder / "summary.md").exists() else "", re.M)
+            cell = cell.group(1).strip().lower() if cell else ""
+            state = after_work.report(folder, key)[0]
+            if state in ("остановлена", "идёт") and not re.match(r"пропущен", cell) and not (state == "идёт" and "без перепроверки" in cell) \
+                    and after_work.CHECKS[key][3] not in w.declined(root / "documentation", version):
+                open_[key] = (f"{after_work.CHECKS[key][1]}: {'остановлена и не начата заново' if state == 'остановлена' else 'отчёт говорит «идёт»'}"
+                              f" — закончите её, а если пользователь отказался, запишите в итоге строку «| {stage} | … | "
+                              f"{'пропущены' if key == 'ui' else 'пропущен'} — <причина> |»")
+    if "ui" in open_:
+        steps.append(("0 UI-тесты", False, open_["ui"]))
+    steps.append(("0 аудит", audited and not late and "audit" not in open_, open_["audit"] if "audit" in open_ else f"после аудита код менялся ({', '.join(late[:6])}{' …' if len(late) > 6 else ''}) — "
+                  "перепроверьте затронутое (security-audit), а если пользователь от этого отказался, допишите в строку "
+                  "«Безопасность» итога «без перепроверки — <причина>»" if late else "" if audited else
                   f"аудит безопасности: {verdict.strip() or 'отчёта нет'} — проведите security-audit (или исправьте "
                   "находки), а если пользователь от него отказался, запишите в итоге строку «| Безопасность | … | "
                   "пропущен — <причина> |»"))
@@ -97,8 +128,16 @@ def main() -> None:
             list((root / "release" / version / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
         rel = re.search(r"^\| Релиз \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
                         if (folder / "summary.md").exists() else "", re.M)
-        noted = bool(rel) and rel.group(1).strip() not in ("", "—", "-")
-        steps.append(("0 релиз", bool(kit) or noted, "" if kit or noted else
+        cell = rel.group(1).strip() if rel else ""
+        noted = cell not in ("", "—", "-")
+        critical, secrets = stopped_by_scan(root / "release" / version / "scan")
+        refused = cell.lower().startswith("не собирался")
+        halted = not refused and (secrets or critical and "принятый риск" not in cell.lower())
+        steps.append(("0 релиз", (bool(kit) or noted) and not halted,
+                      f"сканер остановил комплект release/{version}/: CRITICAL {critical}, секретов {secrets} (scan/summary.txt) — исправьте и "
+                      "пересоберите (deploy-topology → references/images.md → What stops the hand-over)" + ("" if secrets else
+                      ", а если пользователь решил отдать как есть, допишите в строку «Релиз» итога «принятый риск — <CVE>, <причина>»")
+                      if halted else "" if kit or noted else
                       f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), а если "
                       "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
 
@@ -174,7 +213,7 @@ def main() -> None:
     running = [m for m in (folder / ".progress-server", root / "documentation" / "_web-docs" / ".site-server")
                if m.exists() and alive(m)]
     mine, _ = leftovers.containers(root)
-    stand = leftovers.left_containers(mine or [], True)
+    stand = leftovers.left_containers(mine or [])
     why = [f"работают: {', '.join(str(m.parent.relative_to(root)) for m in running)}"] if running else []
     why += ["осталось в docker: " + "; ".join(stand[:4]) + (f" и ещё {len(stand) - 4}" if len(stand) > 4 else "")] if stand else []
     why += ["docker не отвечает — контейнеры не проверены"] if mine is None else []

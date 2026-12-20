@@ -50,6 +50,9 @@ No OpenAPI (a worker, a CLI): trace the entry points the architecture names
 instead — queue consumers, scheduled jobs, CLI commands — with the same
 lenses.
 
+**The UI acceptance run goes on beside the audit** in an iteration of the new order: `pipeline` → `references/two-checks.md` says
+what the two share. Steps 1–3 only read files, so start them at once; the stand is the acceptance's until it ends (Step 4).
+
 ## Progress and report
 
 The report is `documentation/plans/<version>/security-audit.md`, in git
@@ -71,7 +74,8 @@ alone (`pipeline` → `references/progress-keeping.md`). Keeping the run moving 
 
 The audit is a long run, so it keeps the resume note too (`pipeline` →
 `references/pause-and-resume.md`): read
-`documentation/plans/<version>/resume.md` first when one is there, refresh it
+`documentation/plans/<version>/resume-audit.md` first when one is there — a name of its own, since the acceptance run
+keeps `resume.md` at the same time — refresh it
 after each row — a scanner, an area, the verify pass — with the auditors still
 out and the findings not yet verified, and delete it when the verdict line is
 written. A note left behind sends the next session after an audit that is
@@ -138,10 +142,18 @@ the user.
 Confirm each P0 and P1 quotes a line that exists. **The proof is what the
 finding is made of, not a running stand.** A scanner finding is proven by
 its output and the code line it points at. A trace finding carries its
-exploit request: when the test stand is already up (the verify skill's
-doctor says READY), send that request to it yourself — `curl` for an API
+exploit request. Such requests change data the browser tests rely on, so first ask whose the stand is now:
+`python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/after_work.py" . stand --wait`, in the background. Meanwhile dispatch
+the verify pass below, which only reads; with nothing else left tell the user what you wait for
+(`pipeline` → `references/transition-texts.md` → Checks). Exit 0 — the stand is free; 2 — the acceptance is silent or
+stopped: look, and ask «Тесты в браузере стоят уже <N> минут… Ждать их?» (`two-checks.md` → Side by side).
+
+**Whose stand it is — before the first request.** An answer on the port is no proof: an audit sent its requests to another
+project's application on the same port and wrote the answers down as evidence. Two things must hold: the second line of
+`after_work.py . stand` names this project's stand with its address, and the verify skill's doctor says READY (the code there is
+the code here). Then send the request to that address yourself — `curl` for an API
 operation, the browser only for a step that exists only on a screen — and
-write the answer under the finding. With no stand up, or none yet, the
+write the answer under the finding, with the address. Not this project's, not READY, no stand up, or none yet — send nothing: the
 finding stands on the traced code and the verify pass, and the report says
 so: «запросом не проверено: стенда нет». The audit never builds or starts a
 stand — except Step 4b, when the user chose to run it. Then dispatch
@@ -168,12 +180,15 @@ more, so it is never run unasked. `scripts/shannon_check.py` says whether it is 
 B a full run, C analysis only (cheaper, proves nothing), D help to set it up first. On B or C: the stand up, a
 config with a test account, the login validated, the run in the background, then `scripts/shannon_report.py` over
 its SARIF — each exploited finding checked by a request to the stand before it becomes an F-row or marks an
-existing one «подтверждено вживую». Only against the local stand, never a server, staging or prod. The whole step —
+existing one «подтверждено вживую». It starts only after the acceptance run has ended (`after_work.py . stand`, as in
+Step 4): an attack spoils the data under the browser tests. Only against the local stand, never a server, staging or prod. The whole step —
 the question's text, the setup help, the config, the merge: `references/live-pentest.md`.
 
 ### 5. Verdict and next step
 
-- `PASS` — no P0 or P1 open. Offer the kit, `deploy-topology` `MODE kit` (`pipeline` → Asking
+The verdict line names the commit the audit read, «Verdict: FIX · коммит 6e96d58»: later fixes are told by it.
+
+- `PASS` — no P0 or P1 open. When the acceptance has ended too, with nothing left to fix, offer the kit, `deploy-topology` `MODE kit` (`pipeline` → Asking
   before a transition).
 - `FIX` — P0 or P1 open. Show them one per message, per `grill-me` → "How
   a question is shown" — a `⚖ против решения` finding first, with its
@@ -183,15 +198,18 @@ the question's text, the setup help, the config, the merge: `references/live-pen
   §1 «Принятые риски» with that reason and the date, through `pipeline` →
   `references/decision-changes.md`, because this report is removed when
   the iteration closes and the next audit reads accepted risks there — and
-  «C. Отложить» (stays open). Then
-  offer a fix plan: `plan` over the findings marked A, one unit per fix or
-  per shared cause, then `work` — under a parent session by telling the
+  «C. Отложить» (stays open). Write the answers right under the verdict:
+  «Исправить: F2, F5», or «Исправить: нет — <причина>». A live secret in the code: tell the user to revoke it at once, whatever waits. The findings marked A go into one fix
+  plan with the acceptance's rows, when both checks have ended (`pipeline` → `references/two-checks.md` → One fix plan),
+  one unit per fix or per shared cause, then `work` — under a parent session by telling the
   parent «ИСПРАВИТЬ · аудит безопасности · отчёт: <path> · строки: <F ids> ·
   жду» and waiting for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ» (`pipeline` →
   `references/parent-session.md` → Checks, the close, the state): the open plan
   and run sessions make the fixes. After that run, re-audit only what it
-  touched: the fixed findings plus the scanners (`pipeline` →
-  `references/convergence.md`). The recommendation comes from the evidence:
+  touched: the fixed findings, the scanners, and the operations, queries, settings and dependencies changed in the diff
+  since the verdict's commit — after a `PASS` too, since the acceptance's fixes came in after the audit had read the code
+  (`pipeline` → `references/convergence.md`). Write what that was into the report's line «Перепроверено после исправлений: …»
+  (`references/report.md`): a bare new commit in the verdict would not show whether anyone looked. The recommendation comes from the evidence:
   «Принять риск» when the finding goes against a settled decision and shows
   no way to break the application that the decision missed.
 
@@ -220,9 +238,9 @@ decides.
   `⏭ пропущено` with why; every Shannon finding entered was re-checked by a
   request — Step 4b.
 - The finding numbers are one sequence across the auditors — Step 3.
-- `resume.md` is gone once the verdict line is written — Progress and report.
-- The report's first line is the verdict; every open P0/P1 has the user's
-  choice — Step 5.
+- `resume-audit.md` is gone once the verdict line is written — Progress and report.
+- The report's first line is the verdict with its commit, the second «Исправить: …» once the user chose; every open
+  P0/P1 has the user's choice — Step 5.
 - Every accepted risk is written into architecture §1 «Принятые риски» with
   its reason and date — Step 5.
 

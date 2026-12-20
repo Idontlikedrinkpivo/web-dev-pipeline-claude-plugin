@@ -36,8 +36,8 @@ project's root and answer from its output. It prints, in this order:
    другой запуск» is read from a process number, which may by now belong to another program: when no such run exists,
    `git worktree remove --force` the `dev-pipeline-tag-…` folder that `git worktree list` shows. **None open** — the
    script names `references/entry.md`: what comes next depends on what the user wants, not on the chain (below, The answer).
-3. **A resume note** — `resume.md` in the open folder means a long run
-   (`work`, the UI test run, the security audit) stopped mid-way. Read it
+3. **A resume note** — `resume.md` (`work`, the UI test run) or `resume-audit.md` (the security audit) in the open
+   folder means a long run stopped mid-way, or goes on in another session now; both can be there. Read it
    before anything else and check its claims against git, the tree and
    `docker ps` (`references/pause-and-resume.md` → Picking up); the answer
    is to continue that run from its «Следующий шаг».
@@ -83,7 +83,9 @@ project's root and answer from its output. It prints, in this order:
    runs the review again before `work`), the units with `Plan-Unit:` on
    the branch, the UI run's and the audit's verdicts (`DEFECTS` / `FIX` —
    a fix plan, `plan` MODE fix; under a parent session `subsessions.py … fix`,
-   `references/parent-session.md`). No `plan.md` but a `Plan-Unit: <version>/chat-<n>` commit on the branch (or the
+   `references/parent-session.md`). In an iteration of the new order the two go together, and the script reads both
+   reports and the commits after them: which check can start now, whose findings wait for the user's choice or for the
+   other check, which one has to look again after the fixes (`references/two-checks.md`). No `plan.md` but a `Plan-Unit: <version>/chat-<n>` commit on the branch (or the
    summary's «Малая итерация» row) is a small iteration (`SKILL.md` → A small iteration): its open point is the
    close, not the document set check or `plan` — the plan was skipped on purpose. «отказ от этапа <n>» is a stage the user refused in
    this iteration (`SKILL.md` → Asking before a transition): pass over it to the next one in the chain. «Больше не действует» — the stage was built after all: remove its line. «Пропущено

@@ -666,7 +666,7 @@ def consistency(root: Path, folder: Path) -> tuple:
 OPEN_STAGE = ((r"этап (\d+)", None), (r"^deploy-topology \(стенды\)", 6), (r"бизнес-требован", 1), (r"\bSRS\b", 2), (r"«схема БД", 3), (r"«API", 4),
               (r"«архитектура|«доменная|«сценарии", 5), (r"^repo-scaffold", 6), (r"^ui-design|^макеты", 7),
               (r"«ТЗ на экран|^screen-spec", 8), (r"^ui-test-cases write", 9), (r"^сверка", 10),
-              (r"проверка через интерфейс|^ui-test-cases run", 13), (r"аудит|^security-audit", 14),  # before «план»:
+              (r"проверка приложения|^ui-test-cases run", 13), (r"аудит|^security-audit", 14),  # before «план»:
               (r"план|plan-review", 11), (r"^work ", 12), (r"^deploy-topology", 15))  # their points name a fix plan
 
 
@@ -761,6 +761,13 @@ def screens(doc: Path, have: set, asked: str, design: str, rows: dict) -> bool |
         return True
     said = [r for p in sorted((doc / "requirements/srs").rglob("*.md")) for r in BROWSERS.findall(read(p))]
     return not all(NO_WEB.search(r) for r in said) if said else None
+
+
+def product_screens(root: Path, folder: Path | None, version: str | None) -> bool | None:
+    """screens() for a caller that has not read the documents: the stages after the code ask the same question."""
+    doc, data = root / "documentation", answers(root) or {}
+    have = {d.stage for d in registry(root) if d.path.is_file()} | ({9} if any(doc.glob("ui/**/test-cases/README.md")) else set())
+    return screens(doc, have, order(doc, version), str(data.get("design", "")), session_rows(folder, ("ждёт", "идёт", "закрыт")))
 
 
 def ci_files(root: Path) -> list:
@@ -892,6 +899,13 @@ def question_opens(opens: list, rows: list, pos: int, open_stages: dict, new: bo
         opens.insert(at, point)
 
 
+def starts_over(root: Path, folder: Path, name: str) -> bool:
+    """A report of one of the two checks that was stopped for good: it is not finished, it starts anew."""
+    import after_work   # it reads this file: imported here, not at the top
+    key = next((k for k, c in after_work.CHECKS.items() if c[0] == name), None)
+    return bool(key) and after_work.applies(root, folder, folder.name) and after_work.report(folder, key)[0] == "остановлена"
+
+
 def main() -> None:
     given = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     top = git(given, "rev-parse", "--show-toplevel")
@@ -955,11 +969,16 @@ def main() -> None:
         opens.append(stray)
     at = lambda stage: place(stage, new)
 
-    if folder and (folder / "resume.md").is_file():
-        upd = re.search(r"Обновлено:\s*([^·\n]+)", read(folder / "resume.md"))
-        print(f"Прерванный прогон: documentation/plans/{cur}/resume.md" + (f" (обновлено {upd.group(1).strip()})" if upd else "")
+    for note in ("resume.md", "resume-audit.md") if folder else ():   # the audit runs beside the acceptance: a note each
+        if not (folder / note).is_file():
+            continue
+        import after_work   # it reads this file: imported here, not at the top
+        if note in after_work.dead_notes(root, folder):
+            continue   # its check starts over: the line about the two checks says to delete it
+        upd = re.search(r"Обновлено:\s*([^·\n]+)", read(folder / note))
+        print(f"Прерванный прогон: documentation/plans/{cur}/{note}" + (f" (обновлено {upd.group(1).strip()})" if upd else "")
               + " — прочитать первым и сверить с git (pipeline → references/pause-and-resume.md)")
-        opens.append(f"прерванный прогон — продолжить по documentation/plans/{cur}/resume.md")
+        opens.append(f"прерванный прогон — продолжить по documentation/plans/{cur}/{note}")
 
     if folder:
         rows = progress(folder)
@@ -967,7 +986,7 @@ def main() -> None:
             print("Файлы прогресса:")
         for name, stage, state, tail, verdict, unfinished in rows:
             print(f"  {name} ({stage}): {state}" + (f" · {tail}" if tail else "") + (f" · Verdict: {verdict}" if verdict else ""))
-            if unfinished:
+            if unfinished and not starts_over(root, folder, name):   # the line about the two checks says what to do with it
                 opens.append(f"{stage} не закончен ({name}: {tail})")
 
     docs = registry(root)
@@ -1101,12 +1120,19 @@ def main() -> None:
             print(f"  {at(12)}. малая итерация — плана нет, одна правка из чата")
             opens.append("малая итерация: план не нужен — дальше закрытие (pipeline → End of the pipeline), "
                          "в итоге строка «Малая итерация»")
-        for name, label, n in (("test-run.md", "проверка через интерфейс", 13), ("security-audit.md", "аудит безопасности", 14)):
+        import after_work   # it reads this file: imported here, not at the top
+        together = after_work.applies(root, folder, cur)
+        for name, label, n in (("test-run.md", "проверка приложения", 13), ("security-audit.md", "аудит безопасности", 14)):
             v = re.search(r"^Verdict:\s*(\S+)", read(folder / name), re.M)
             if v:
                 print(f"  {at(n)}. {label}: {v.group(1)}")
-                if v.group(1) in ("DEFECTS", "FIX"):
+                if v.group(1) in ("DEFECTS", "FIX") and not together:
                     opens.append(f"{label}: {v.group(1)} — план исправлений (plan, MODE fix)")
+        if together:
+            said, points = after_work.state(root, folder, cur, product_screens(root, folder, cur))
+            for line in said:
+                print(f"  {at(13)}–{at(14)}. {line}")
+            opens += points
         for line in refusal_lines(doc, it_version):
             print(f"  {line}")
 

@@ -3,6 +3,7 @@
 """What a stage left running: containers, volumes, worktrees and temporary test databases of the project.
 
     python3 leftovers.py [<project dir>]            # a stage's close
+    python3 leftovers.py [<project dir>] --stage=ui # the same, with the stage's key: another live stage's are not its own
     python3 leftovers.py [<project dir>] --close    # the iteration's close: the main test stand goes too
 
 Run before «ЭТАП … ЗАКРЫТ» (pipeline → references/handover-check.md → The stage's leftovers). It removes
@@ -23,6 +24,11 @@ compose files) and the user's own (`<name>-live`, `-dev`, `-demo`, the label `de
 other than the main one; a temporary database on a running postgres of the project — the name ends in a uuid or a hex run
 id, or starts with `tmp_test_`: a test that died before its afterAll. With --close the main test stand is left over too
 (the user's decision, 2026-12-19): `docker compose -p <name> down`, without `-v` — its data stays.
+
+**Another stage may be at work beside this one**: the acceptance run and the security audit go together. What belongs to a
+stage that runs now — a container labelled with it; the stand's copies `<name>-e2e-<n>`, their volumes and the worktrees while the
+acceptance runs — is named, not listed as left over, so that one of them does not put out the other's stand. Who runs is read from
+sessions.md and the two checks' reports; without --stage the run's copies stay listed, with a word about it.
 
 The last line is the report's line: «стенды удалены: …» when nothing is left, «осталось: …» otherwise (exit 1).
 Docker not running is said, not guessed. Standard library only.
@@ -100,14 +106,34 @@ def containers(root: Path) -> tuple[list[dict] | None, int]:
     return mine, nameless
 
 
-def left_containers(mine: list[dict], close: bool) -> list[str]:
-    out = [f"контейнер {c['name']} ({c['status']}" + (f", этап {c['stage']}" if c["stage"] else "") + ")"
-           for c in mine if c["kind"] == "stage"]
-    if close:
-        for p in sorted({c["proj"] for c in mine if c["kind"] == "test"}):
-            n = sum(c["proj"] == p for c in mine)
-            out.append(f"тестовый стенд {p} (контейнеров: {n}) — docker compose -p {p} down, без -v: данные остаются")
-    return out
+def left_line(c: dict) -> str:
+    return f"контейнер {c['name']} ({c['status']}" + (f", этап {c['stage']}" if c["stage"] else "") + ")"
+
+
+def left_containers(mine: list[dict]) -> list[str]:
+    """Everything the iteration's close has to put out."""
+    return [left_line(c) for c in mine if c["kind"] == "stage"] + left_stands(mine)
+
+
+def left_stands(mine: list[dict]) -> list[str]:
+    """The main test stand, left over at the iteration's close alone."""
+    return [f"тестовый стенд {p} (контейнеров: {sum(c['proj'] == p for c in mine)}) — docker compose -p {p} down, без -v: "
+            "данные остаются" for p in sorted({c["proj"] for c in mine if c["kind"] == "test"})]
+
+
+def beside(root: Path, stage: str) -> set[str]:
+    """The stages other than this one that run now: their sessions' rows «идёт», and the two checks by their own reports."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import after_work
+    except Exception:
+        return set()
+    live: set[str] = set()
+    for version in after_work.w.iterations(root / "documentation/plans")[0]:
+        folder = root / "documentation/plans" / version
+        live |= {r[1].removesuffix("-fix") for r in after_work.table(folder) if r[5] == "идёт"}
+        live |= {key for key in after_work.CHECKS if after_work.report(folder, key)[0] == "идёт"}
+    return live - {stage}
 
 
 def main() -> None:
@@ -118,12 +144,27 @@ def main() -> None:
     names = bases(root, main_names)
     left: list[str] = []
     notes: list[str] = []
+    stage = next((a.partition("=")[2] for a in sys.argv[1:] if a.startswith("--stage=")), "")
+    others = set() if close else beside(root, stage)
+    copy = re.compile(r"-e2e-\d+(?:_|-|$)")
+    run_live = "ui" in others
+
+    def sort_out(item: str, name: str, label: str = "", may: bool = False) -> None:
+        """Left over, or another running stage's: named apart and not to be touched."""
+        owner = label.rpartition("/")[2]
+        if owner in others or (not owner and run_live and stage and (may or copy.search(name))):
+            notes.append(f"{item} — этапа, который идёт сейчас ({owner or 'прогон UI-тестов'}): не трогать")
+        else:
+            left.append(item + (" — сейчас идёт прогон UI-тестов: если это его, не трогать"
+                                if run_live and not owner and (may or copy.search(name)) else ""))
 
     mine, nameless = containers(root)
     if mine is None:
         notes.append("docker не отвечает — контейнеры, тома и базы не проверены")
     else:
-        left += left_containers(mine, close)
+        for c in (c for c in mine if c["kind"] == "stage"):
+            sort_out(left_line(c), c["proj"] or c["name"], c["stage"])
+        left += left_stands(mine) if close else []
         if not names:
             notes.append("имя стенда не определено: в compose-файлах нет `name:` — контейнеры без меток не узнать")
         if nameless:
@@ -141,7 +182,7 @@ def main() -> None:
                 continue
             key = proj or vname
             if proj in own or any(key == b or key.startswith((b + "-", b + "_")) for b in names):
-                left.append(f"том {vname}")
+                sort_out(f"том {vname}", vname)
         for c in mine:
             if c["kind"] == "stage" or not c["up"] or "postgres" not in c["image"]:
                 continue
@@ -153,12 +194,13 @@ def main() -> None:
                 continue
             temp = [d for d in dbs.split() if TEMP_DB.search(d)]
             if temp:
-                left.append(f"временных баз в {c['name']}: {len(temp)} ({', '.join(temp[:3])}{' …' if len(temp) > 3 else ''})")
+                sort_out(f"временных баз в {c['name']}: {len(temp)} ({', '.join(temp[:3])}{' …' if len(temp) > 3 else ''})",
+                         c["name"], may=True)   # a name does not say whose: while the run goes they may be its own
 
     code, out = run(["git", "worktree", "list", "--porcelain"], cwd=root)
     trees = [ln[9:] for ln in out.splitlines() if ln.startswith("worktree ")]
     for t in trees[1:]:
-        left.append(f"worktree {t}")
+        sort_out(f"worktree {t}", t, may=True)
 
     for n in notes:
         print(f"⚠ {n}")

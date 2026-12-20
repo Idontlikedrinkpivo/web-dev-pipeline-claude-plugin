@@ -259,6 +259,10 @@ review is named in the report and blocks nothing. Then the push (`pipeline`
 user chose to go on without it). Cases must exist; without them, offer
 mode write first.
 
+**The security audit goes on beside this run** in an iteration of the new order: `pipeline` → `references/two-checks.md` says what
+the two share — the test stand is this run's until its verdict, the code stays as it is until both end, one fix plan takes
+the findings of both. Read it before the first dispatch.
+
 **The app must start locally.** Read the project's verify skill
 (`.claude/skills/verify/`) and run its doctor first. With none there is no proven
 stand: do not write it here, ask «Тестового стенда нет…» in place of the run (`pipeline` →
@@ -406,12 +410,17 @@ never edits application code. After pass 2 it sets the `Verdict:` line —
 under it).
 
 A `DEFECTS` verdict names, per defect, the unit or screen it points at, so
-the next step is one plan of fix units — the small ones may go as hotfixes, which `plan` sorts out — not a hunt. Ask about
-that per `pipeline`; do not fix here. Under a parent session the answer goes to
+the next step is one plan of fix units — the small ones may go as hotfixes, which `plan` sorts out — not a hunt. Ask
+what to fix per `pipeline` — in one session with the audit still ahead not yet: one line with the result, then the audit, and the
+question after it (`pipeline` → `references/two-checks.md` → Starting). Write the answer right under the verdict, by the rows'
+numbers, «Исправить: TC-3, TC-12» or «Исправить: нет — <причина>»: the plan and the other check read it there (a `BLOCKED` run the user accepts gets the same line). Do not fix here;
+the plan starts when the audit has ended too (`two-checks.md` → One fix plan). Under a parent session the answer goes to
 the parent — «ИСПРАВИТЬ · UI-тесты · отчёт: <path> · строки: <TC ids> · жду»
 — and this session waits for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ», then re-runs: the open
 plan and run sessions make the fixes (`pipeline` →
-`references/parent-session.md` → Checks, the close, the state).
+`references/parent-session.md` → Checks, the close, the state). It comes to a run that passed as well, when the audit's fixes
+changed the code: the same scope rule; `affected_cases.py` finds nothing → no run, the verdict line gets the new commit and
+«после исправлений затронутого нет».
 
 A spec gap goes to the user as one plain line per `grill-me` → How a
 question is shown — the situation in everyday words, what the screen does

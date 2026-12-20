@@ -137,7 +137,7 @@ services:
       APP_ENV: test
       LOG_LEVEL: info
       DATABASE_URL: <fixture-url-as-<schema>_migrate>   # the owner: creates and changes tables
-    command: <migration-command>   # the project's migrate command over documentation/db/migrations/, e.g. alembic upgrade head
+    command: <migration-command>   # over documentation/db/migrations/. Node.js: ["node", "dist/<migrate-entry>.js"], never `npm run migrate` — the image has no npm; Python: ["alembic", "upgrade", "head"]
     read_only: true
     tmpfs:
       - /tmp
@@ -404,11 +404,13 @@ Present in both files, after `backend`. The image is the SPA image of
 	@exit 1
 
 up-test: .env.test.local
-	source=$$(python3 scripts/image_source.py stamp) && IMAGE_SOURCE=$$source \
+	IMAGE_SOURCE=$$(python3 scripts/image_source.py stamp) && export IMAGE_SOURCE && \
+	docker compose --env-file .env.test.local -f docker-compose.test.yml build migrate && \
 	docker compose --env-file .env.test.local -f docker-compose.test.yml up --build --wait --remove-orphans
 	docker compose --env-file .env.test.local -f docker-compose.test.yml rm -f migrate <object-store>-init
 
 up-dev: .env.dev.local
+	docker compose --env-file .env.dev.local -f docker-compose.dev.yml build migrate
 	docker compose --env-file .env.dev.local -f docker-compose.dev.yml up --build --wait --remove-orphans
 	docker compose --env-file .env.dev.local -f docker-compose.dev.yml rm -f migrate <object-store>-init
 
@@ -419,11 +421,16 @@ build-images:
 - Every `docker compose` call carries `--env-file .env.<stand>.local -f
   docker-compose.<stand>.yml`: the `${VAR:-default}` substitutions read the
   same file the containers' `env_file` does.
+- **`build migrate` goes first.** `migrate` and `backend` build one image under one tag, and `up --build` builds them at the
+  same time: while the tag does not exist yet, the second export often fails with «already exists», so the first start on a
+  clean machine or a server fell every other time. Built once beforehand, the second build comes from the cache. Taking `build:`
+  off `backend` instead makes compose look for the image in a registry.
 - No `env`, `env-test`, `env-dev`, `env-prod` or `up-prod` target, and no
   target that writes a `.local` file's contents: a person fills
   `.env.dev.local` by `.env.example`, and env:doc writes only files in git.
 - A stand server updates by `git pull --ff-only` and
-  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml up -d --build`;
+  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml build migrate`, then the same with
+  `up -d --build`;
   never by running the env generator there.
 
 One-shot containers (`migrate`, `<object-store>-init`) stay declared in the

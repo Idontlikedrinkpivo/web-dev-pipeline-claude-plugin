@@ -1658,5 +1658,173 @@
       ]
     },
     "fix": "Скопировать deploy-topology/scripts/image_source.py в scripts/ проекта как есть. В docker-compose.test.yml у каждого build — метка stand.source, в цели up-test — IMAGE_SOURCE (deploy-topology → references/compose-shape.md → docker-compose.test.yml и Make/task-runner targets). В .dockerignore убрать строку !documentation/db/, если она есть (references/images.md → .dockerignore). В scripts/doctor.sh навыка verify заменить сравнение дат на python3 scripts/image_source.py check (references/verify-skill.md → The doctor). Затем один раз make up-test; проверка: doctor отвечает READY, коммит с одним документом ответа не меняет."
+  },
+  {
+    "id": "stand-build-once",
+    "version": "1.2.323",
+    "title": "Образ стенда собирается один раз, а не двумя сервисами сразу",
+    "kind": "code",
+    "what": "Сервисы migrate и backend собирают один и тот же образ, и команда up --build собирала его дважды одновременно. Пока образа на машине нет, такая сборка через раз падает с ошибкой «already exists»: на новой машине, на сервере, в CI. Теперь make up-test и make up-dev сначала собирают образ один раз, потом поднимают стенд.",
+    "applies": {
+      "all": [
+        {
+          "grep": {
+            "path": "docker-compose.test.yml",
+            "pattern": "^  migrate:\\s*$"
+          }
+        },
+        {
+          "grep": {
+            "path": "Makefile",
+            "pattern": "docker-compose\\.(test|dev)\\.yml up .*--build"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "Makefile",
+          "pattern": "docker-compose\\.test\\.yml\\s+build\\b"
+        }
+      }
+    },
+    "fix": "deploy-topology → references/compose-shape.md → Make/task-runner targets: в целях up-test и up-dev перед up — docker compose … build migrate (в up-test отметка IMAGE_SOURCE передаётся обеим командам). build у backend не убирать: без него compose ищет образ в реестре. Если migrate и backend собирают разные образы, ничего не менять. Проверка: make up-test, doctor навыка verify отвечает READY, deploy_check.py . --stands без строк."
+  },
+  {
+    "id": "node-image-no-npm",
+    "version": "1.2.323",
+    "title": "В рабочем образе Node.js нет npm и Yarn",
+    "kind": "code",
+    "what": "Базовый образ Node.js несёт npm, corepack и Yarn вместе с их собственными пакетами. Работающему приложению они не нужны, а сканер их считает: в проверочном проекте 52 находки из 98 и единственная критическая были из npm, и из-за неё комплект не собирался. Теперь рабочая часть образа удаляет их после установки зависимостей.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "Dockerfile",
+            "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/Dockerfile",
+            "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+          }
+        },
+        {
+          "grep": {
+            "path": "*.Dockerfile",
+            "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/*.Dockerfile",
+            "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+          }
+        },
+        {
+          "grep": {
+            "path": "docker/*Dockerfile*",
+            "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "Dockerfile",
+                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "Dockerfile",
+                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "*/Dockerfile",
+                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "*/Dockerfile",
+                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "*.Dockerfile",
+                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "*.Dockerfile",
+                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "*/*.Dockerfile",
+                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "*/*.Dockerfile",
+                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "docker/*Dockerfile*",
+                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "docker/*Dockerfile*",
+                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → Backend image — with a shell (TypeScript): в последней стадии Dockerfile удалить npm, npx, corepack и Yarn в той же строке RUN, что ставит зависимости. Сначала проверить, что команда запуска, команда migrate и healthcheck в compose вызывают node напрямую: где стоит npm run или npx, заменить на node dist/<файл>.js. Если скрипт миграций лежит вне src (scripts/migrate.ts) и в dist не попадает, перенести его в src. Проверка: make up-test (миграции прошли, doctor отвечает READY), затем скан при следующей сборке комплекта."
   }
 ]

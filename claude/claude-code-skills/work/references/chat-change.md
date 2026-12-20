@@ -197,7 +197,7 @@ the increment's question.
 Read by `plan` (`MODE fix`) before it grades or dispatches a writer, and by `work` when the message that starts it, or
 `resume.md`, names hotfix rows (step 4). A wrong label found by the UI run used to cost three
 sessions, a plan writer and two plan reviews. Only the rows the user chose to fix in `test-run.md` are sized here. The rows
-of a security or a code audit all go through the plan: what they break is seldom visible in one diff.
+of a security or a code audit all go through the plan, also when one message brings both reports: what they break is seldom visible in one diff.
 
 1. A row already answered is not asked again: `resume.md` names it (step 4), a unit of `plan.md` that is open or was committed
    after the report's run cites it, or `git log --oneline --grep "TC-12"` since the report's run finds its fix, which waits for

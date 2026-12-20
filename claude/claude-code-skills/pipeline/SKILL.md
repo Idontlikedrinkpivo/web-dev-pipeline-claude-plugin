@@ -80,7 +80,8 @@ started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and
 
 ```
 1 → 2 ─┬─ 3 → 4 → 5 → 6 → 7 → 8 ─┐
-       └─ 9 → 10 → 11 ───────────┴→ 12 → 13 → 14 → 15 → 16 → 17 → 18
+       └─ 9 → 10 → 11 ───────────┴→ 12 → 13 → 14 ─┬─ 15 ─┬→ 17 → 18
+                                                  └─ 16 ─┘
 ```
 
 | # | Stage | Skill | Gates (ask, in order) | Then offer (ask) |
@@ -98,9 +99,9 @@ started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and
 | 11 | UI test cases | `ui-test-cases` — mode write | two scripts at its close (`check_trace.py`, `check_coverage.py`), then `doc-review` | the meeting point — see "Two branches" |
 | 12 | Document set check | `docs-consistency` | none — it is the check | `plan` |
 | 13 | Implementation plan | `plan` | `plan-review` — **automatic, do not ask**; its findings are fixed round by round until it passes | `work` |
-| 14 | Execution | `work` | `code-review-unit` per unit → `code-review-full` once — **automatic, do not ask** | `ui-test-cases` (run) when the product has screens, else `security-audit` |
-| 15 | UI acceptance run, on the test stand built from images — the cases the iteration touched (`affected_cases.py`); the whole set once at the close | `ui-test-cases` — mode run | none | a fix plan — `plan` `MODE fix` over the report's defect rows — when the verdict is `DEFECTS`, else `security-audit` |
-| 16 | Security audit — the whole application, once per iteration | `security-audit` | none — it is the check | a fix plan — `plan` `MODE fix` over the report's `FIX` rows — when the verdict is `FIX`, else `deploy-topology` (kit) |
+| 14 | Execution | `work` | `code-review-unit` per unit → `code-review-full` once — **automatic, do not ask** | both checks at once, one question: `ui-test-cases` (run) and `security-audit`; no screens — the audit alone (`references/two-checks.md`) |
+| 15 | UI acceptance run, on the test stand built from images — the cases the iteration touched (`affected_cases.py`); the whole set once at the close | `ui-test-cases` — mode run | none | what to fix, when the verdict is `DEFECTS`; then, once the audit has ended too, one fix plan for both; nothing to fix in either — `deploy-topology` (kit) |
+| 16 | Security audit — the whole application, once per iteration | `security-audit` | none — it is the check | the same, with row 15: what to fix on `FIX`, one fix plan for both, else `deploy-topology` (kit) |
 | 17 | Release kit — release images, scan, archive, deploy document; optional, asked every version, never dropped as done (`deploy-topology` → A repeat release) | `deploy-topology` — `MODE kit` | none | `operations-doc` |
 | 18 | Operations document — journals, jobs, alarms, how to see each | `operations-doc` | none — its queries are proven on the test stand | nothing — the pipeline ends; see "End of the pipeline" |
 
@@ -127,8 +128,10 @@ started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and
   without screens has no design branch: stage 8 offers stage 12 directly.
 - Stage 12 is a stage, not a gate, but it is skippable like one: B on its question goes on to `plan` and the skip is
   named in the report.
-- **A fix plan** (rows 15 and 16) goes through `plan-review` and `work` like any plan; after its `work`, offer the
-  check that sent it — the UI run or the audit — so it re-runs over the fixes. Under a parent session the plan's and
+- **The two checks after the code** (rows 15 and 16) open together and share one fix plan: `plan` `MODE fix` over the rows the
+  user chose in both reports, when both have ended. It goes through `plan-review` and `work` like any plan; after it both
+  checks look at what the fixes touched, without a question. What each waits for, one session without a parent, a refusal of
+  one, the test stand between them: `references/two-checks.md` — read it at the close of `work`. Under a parent session the plan's and
   the run's own sessions, still open, take it, with no transition question in between (`references/parent-session.md`
   → Checks, the close, the state).
 
@@ -202,7 +205,7 @@ stage that ran last hands over to this section; it does not end the sitting itse
    (`close_iteration.py` step 4 wants the section finished, or its «Пропущен — <причина>» line).
    Then, with the reports committed, **send the branch and tag it** in one command:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/tag_iteration.py" .` — it wants steps 0–3 of `scripts/close_iteration.py` ✅
-   (0: the audit and the release kit, or the summary's «пропущен»/«не собирался» line), runs `push_branch.py` and tags
+   (0: the audit and the release kit, or the summary's «пропущен»/«не собирался» line; no check stopped halfway), runs `push_branch.py` and tags
    what was sent: sending may move this branch's commits on top of others', and a tag placed before stays on a commit
    the branch no longer has. Exits 2 and 3 are settled here ("Commit each document as soon as it is written"), and the
    command runs again. Exit 1 — no access, no network: go on with steps 5–7 without the tag. Until the tag stands,
@@ -465,5 +468,6 @@ read when their case comes up:
 - `references/pause-and-resume.md` — the resume note a long run (`work`,
   `ui-test-cases` mode run, `security-audit`) keeps current, and what a
   session that picks up a stopped run reads first.
+- `references/two-checks.md` — the UI run and the audit side by side, one fix plan for both: at the close of `work` and in either check.
 - `references/next-stage.md` — the offer at a stage's close by readiness:
   what can start now, what waits, what another session holds.

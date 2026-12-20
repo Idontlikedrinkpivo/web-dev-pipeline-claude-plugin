@@ -166,6 +166,13 @@ One line each from a nested session (`SendMessage` to the parent):
   `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
   work back»;
+- «ИСПРАВИТЬ СЕЙЧАС · <check> · отчёт: <path> · строки: <ids> · пользователь: «<слова>» · жду» — the same, but the user does not want
+  to wait for the other check: there too, step 2;
+- «ПРИЁМКА СТОИТ · пользователь: «<слова>» · жду» — the audit needs the test stand, and the browser tests that hold it are silent. The
+  user chose to wait → send their session «продолжай»; not to wait → «стоп · её не ждём», and when it has answered
+  `mark … остановлена`. A session that does not answer, or is not on this machine: do what it would have done yourself — the verdict line,
+  the note, the commit (`references/two-checks.md` → Side by side, Stopped for good). Then tell the audit «продолжай». The browser
+  tests start over when `mark … закрыт` names them, after the audit and its fixes: «НАЧНИ ЗАНОВО · код: <commit>»;
 - «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду», or with «просьбы: «<слова>»» — a decision
   or small requests from the chat need units the plan does not have: below, «A decision that needs a new unit»;
 - «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» — a decision that changes another
@@ -223,22 +230,33 @@ session not to repeat it; what it asked in its own window, the parent does not r
 
 ### Checks, the close, the state
 
+- **The two checks after the code** start together: «ЭТАП разработка ЗАКРЫТ · дальше: UI-тесты, аудит безопасности» → «начинай»
+  to both in the same turn (`mark … закрыт` names them; a report that names one — only that one). In an iteration of the old
+  order the report names one at a time. What they share: `references/two-checks.md`.
 - **A check that sends work back** — the UI tests with `DEFECTS`, the audit with `FIX` — sends it to the sessions that
   already hold the plan and the code: «план» and «разработка». They know the units, the decisions and the traps; the
   check's session would plan and build from scratch what it only looked at from outside. No new session is opened.
   1. The check's session reports «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — after the user chose the
      rows (the audit's «A. Исправить»; the UI run's fix question) — and waits: its stage is not closed.
-  2. The parent runs `subsessions.py <project> <version> fix <ui | audit>`: the plan's row goes back to «идёт», the
-     run's row waits «после план», the check's own «после разработка». Then it sends the plan's session what the script
-     printed: «ИСПРАВЛЕНИЯ · <check> · отчёт: <path> · строки: <ids> · начинай: /dev-pipeline:plan MODE fix».
+  2. The parent runs `subsessions.py <project> <version> fix <ui | audit>`. While the other check is still to end the script
+     only parks this one, «исправления — вместе со второй проверкой»: send nothing; when the other ends, `mark … закрыт` or
+     its own `fix` says what to do. The user does not want to wait — «ИСПРАВИТЬ СЕЙЧАС · …» from the check, or «исправляй
+     сейчас» written here → send the other session «стоп · до исправлений», wait for its «ОСТАНОВЛЕНА · …», `mark … остановлена`, then
+     `fix <check> --now`: the message it prints tells the plan's session not to wait either. No `reflect` at this stop: the work goes on.
+     The other session is missing here (a fresh clone, the check was started on another computer) or does not answer → nobody will write
+     «ОСТАНОВЛЕНА»: run `fix <check> --now` at once; it names what to do in that session's place and adds its row, opened in a user turn.
+     When a run may still be going on the other computer, ask the user to stop it there. When the plan can start, the plan's row goes back to «идёт», the run's row waits
+     «после план», both checks' «после разработка», and the script prints the message for the plan's session, with the rows of
+     both reports: «ИСПРАВЛЕНИЯ · <checks> · отчёты: <paths> · строки: <ids> · начинай: /dev-pipeline:plan MODE fix».
   3. The plan's session sorts the UI run's rows: those small enough may go as hotfixes, and it asks the user in its own
      window (`work` → `references/chat-change.md` → Rows of an acceptance report); with the user away their standing answer
      decides. It appends the fix units for the rest, `plan-review` passes, it closes as usual; the parent's `mark … закрыт`
      prints who is freed, and the run's session gets «ИСПРАВЛЕНИЯ · задачи: <U-ids> · hotfix: <строки> · начинай» — the rows
      stand in `resume.md`; the part that has nothing is left out. The hotfixes go first. Its run ends with `code-review-full` over the
      units' commits — hotfixes alone have none — and it closes.
-  4. The check's session gets «ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <from>..<to> · перепроверь», re-runs what the fixes touched
-     (its own skill says how) and closes when it passes — or reports «ИСПРАВИТЬ · …» again: the next round, by the same
+  4. Each check's session, the one that had passed too, gets «ИСПРАВЛЕНИЯ ВНЕСЕНЫ · коммиты: <from>..<to> · перепроверь»,
+     re-runs what the fixes touched in its own report (its own skill says how) — the one that was stopped gets «НАЧНИ ЗАНОВО · код: <commit>»
+     instead, a whole run, since it has no verdict to compare with; `mark … закрыт` prints which to send — and closes when it passes — or reports «ИСПРАВИТЬ · …» again: the next round, by the same
      path, while it makes progress (`references/convergence.md`).
 
   In this loop nobody asks the user «что дальше»: the choice was made at step 1, and the hotfix question is only about how. What stays in the check's session: an
@@ -289,7 +307,8 @@ order (`references/old-order.md`) there are no «стенды», and CI stands b
 сессии), запусти /dev-pipeline:<skill> <arguments, or nothing> и работай с пользователем здесь, как обычно. Если в
 сообщении «начинай» есть «продолжи с <пункт>» — продолжай с него; состояние — в
 documentation/plans/<version>/resume.md и git.
-Перед закрытием этапа убери всё, что он поднял (копии стенда, контейнеры потоков, worktree, временные базы), и
+Перед закрытием этапа убери всё, что он поднял (копии стенда, контейнеры потоков, worktree, временные базы; что осталось,
+покажет leftovers.py . --stage=<ключ этапа>: чужое он называет «не трогать»), и
 проведи проверку передачи (pipeline → references/handover-check.md).
 Спрашивать ли о следующем этапе, пользователь выбрал на всю итерацию: строка «Переходы между этапами» у whoami, читай её
 при каждом закрытии (pipeline → Asking before a transition). Когда этап закрыт и следующий известен, сама его здесь не
@@ -304,7 +323,12 @@ documentation/plans/<version>/resume.md и git.
 закоммить, отправь и ответь «РЕШЕНИЕ ЗАПИСАНО · <документ> · коммит <sha> · задеты: <документы или «нет»>».
 Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
 исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ
-ВНЕСЕНЫ». Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
+ВНЕСЕНЫ» (они могут прийти и после закрытия: вторая проверка нашла, что исправить, — перепроверь затронутое здесь же). Пользователь
+не хочет ждать вторую проверку («исправляй сейчас») — вместо этого «ИСПРАВИТЬ СЕЙЧАС · <проверка> · отчёт: <путь> · строки:
+<номера> · пользователь: «<его слова>» · жду»: остановить её может только родительская. А на «стоп · до исправлений» и «стоп · её
+не ждём» убери поднятое, поставь в своём отчёте «Verdict: остановлен до исправлений» или «Verdict: остановлен — её не ждём», удали
+свою записку (resume.md, у аудита resume-audit.md), закоммить и ответь «ОСТАНОВЛЕНА · …». На «НАЧНИ ЗАНОВО · код: <коммит>» проведи
+проверку целиком, с начала: старые строки отчёта не в счёт. Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
 же, вопрос «что дальше» не задавай и закрой этап ещё раз. Разработка на «ПРАВКА ИЗ ЧАТА · …» записывает просьбу в resume.md и,
 когда закончит текущие задачи, отправляет все просьбы в план одним разом (work → references/chat-change.md → While a run is in progress).
 В этой папке работают и другие сессии, индекс git общий: коммить только свои файлы — git add -- <путь> <путь>, затем

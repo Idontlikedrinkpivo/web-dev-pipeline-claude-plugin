@@ -45,9 +45,11 @@ Every stage, nested or not, before its close report — «ЭТАП … ЗАКР�
    <stand>-s<k>-pg`), worktrees (`git worktree remove`), buckets, temporary databases (`DROP DATABASE` of the
    `tmp_test_` ones on the stand's server). Only its own: the main stand the next stage waits for, another live
    stage's worktree, the user's `dev` stay — and nothing is pruned wholesale.
-2. Check: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" .` lists the project's containers and volumes beside
+2. Check: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --stage=<the stage's key: ui, audit, work …>` lists the
+   project's containers and volumes beside
    the main stand, the worktrees beside the main one, and temporary databases on its postgres. What it lists is
-   removed if the stage's, or named with whose it is. It knows the stand by the `name:` of the compose files, never by the
+   removed if the stage's, or named with whose it is. What belongs to another stage running now — the UI run's stand copies while the
+   audit closes — it names apart, «не трогать»: the two checks work side by side (`two-checks.md`). It knows the stand by the `name:` of the compose files, never by the
    folder's name, and says when it could not tell.
 3. Its last line goes into the close report — «стенды удалены: …», or what is left and why. A stage that skips
    this leaves the next one a slower machine: 79 dead test databases held 3.5 GB of the Docker VM, and stream

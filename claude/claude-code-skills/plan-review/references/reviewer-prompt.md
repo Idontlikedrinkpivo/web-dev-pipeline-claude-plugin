@@ -41,8 +41,8 @@ SERVICE VERSION     (structural packet only) the folder's version, the
 READ FROM DISK
   <repo-relative paths of every document the units' «Документы» cite, every
    part of a split one (srs.md and areas/*.md; openapi.yaml, paths/,
-   components/); on a fix plan the report (test-run.md or security-audit.md
-   beside the plan, or documentation/plans/code-audit-<date>.md for a code
+   components/); on a fix plan the report (test-run.md, security-audit.md or
+   both, beside the plan, or documentation/plans/code-audit-<date>.md for a code
    audit's fix plan); on a brownfield plan the code:<path> files — this is
    what citations are resolved against>
 

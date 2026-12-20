@@ -1,7 +1,7 @@
 # What to offer at a close
 
 Read at the close of every stage from the SRS to the meeting point (2–11), before the transition
-question (`pipeline` → Asking before a transition). The chain table's
+question (`pipeline` → Asking before a transition). After `work` the offer is the two checks, by `references/two-checks.md`. The chain table's
 "Then offer" cell is the default order; the offer itself comes from
 readiness, so that a stage is never offered ahead of its inputs, offered
 twice, or offered while another session runs it. The design branch once
