@@ -136,7 +136,8 @@ closed by now) is a P1 finding owned by that stage, axis «Вопросы»: «�
 looks back. One exception: a row of `operations/open-questions.md` this very version wrote or put off — «эксплуатация <this
 version>» or «отложено планом <this version>» in its text — is listed, not a finding: it is addressed to that stage of
 the next iteration, and there it counts like any other. Rows for план, разработка, релиз, эксплуатация and `Отложено` are listed in the report, not findings;
-`Блокирует старт` still open is a P1 owned by the stage of its file.
+`Блокирует старт` still open is a P1 owned by the stage of its file. The rows with no flag (`open_questions.py .`) go
+into the checker's packet, `OPEN QUESTIONS`: it finds the ones the documents already answer or contradict.
 
 **Then the project map**: run `python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` — every path
 the map names exists, every container of the compose files is in it and no other. Each ✗ line is a P1 finding, axis
@@ -295,6 +296,9 @@ skipped: none
   «добавляет» behind a pin went to the checker as a new token — Step 1.
 - Every axis has findings, a clean line, or a skip line — Step 3.
 - Every finding has an owner, and the earliest owner is named — Steps 4–5.
+- Every open question is accounted for (the whole-set check): each row addressed to a closed stage, the operations
+  exception of Step 1 aside, and each open `Блокирует старт` is a finding with an owner; the rest are listed in the
+  report — Step 1.
 - Only P2 names were edited, only in the downstream document, and only
   broken test-case traces were rewritten — Steps 1 and 4.
 - This stage's own edits — aligned P2 names, rewritten test-case traces —

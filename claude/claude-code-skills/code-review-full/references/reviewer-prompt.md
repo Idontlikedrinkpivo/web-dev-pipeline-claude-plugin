@@ -17,8 +17,8 @@ deliberately the opposite of narrow.
 Its parts, in order, so a slot is found without reading the whole block:
 
 - **Inputs** — PLAN, DEFINITION OF DONE, THE FULL DIFF, DEFINITION-OF-DONE OUTPUT, DEAD-CODE REPORT, CODE
-  HEALTH, DESIGN DOCUMENTS, DECLARED NFR AND CONFIGURATION DECISIONS, DECLARED SECURITY REQUIREMENTS, RUN
-  REPORT, CROSS-UNIT WATCH, PRIOR FULL-PLAN FINDINGS, DETAILS FILE.
+  HEALTH, DESIGN DOCUMENTS, DECLARED NFR AND CONFIGURATION DECISIONS, DATES AND BROWSERS RULES, DECLARED
+  SECURITY REQUIREMENTS, RUN REPORT, CROSS-UNIT WATCH, PRIOR FULL-PLAN FINDINGS, DETAILS FILE.
 - **LENSES TO APPLY** — the cross-unit ones (Drift, Aggregate coverage, Wiring, Declared NFR and
   configuration, Superseded code, Stale docs), then Security and Undeclared surface (the longest part), then
   Code health and Cross-unit watch resolution.
@@ -59,6 +59,13 @@ DECLARED NFR AND CONFIGURATION DECISIONS
   <foundation §1 «Решения по NFR» rows and the §4 configuration table,
    verbatim — or "none declared upstream">
 
+DATES AND BROWSERS RULES
+  <absolute paths, for what the run's diff touches — dates:
+   `srs-writer/references/dates-and-times.md`; frontend code, its build config or
+   Playwright: `frontend/SKILL.md — sections: Browser support` and
+   `playwright-cli/references/test-config.md — sections: Browsers`; or: none>
+  Read them before judging.
+
 DECLARED SECURITY REQUIREMENTS
   <the SRS's Security NFR sub-checklist rows and the architecture's security
    decisions table, verbatim — or "none declared upstream">
@@ -94,6 +101,18 @@ LENSES TO APPLY
     count that starts nothing) and stated but never set (a body limit left at
     the framework default) both count as not applied. Rows outside this run
     are OPEN.
+    Browsers, when the run touches frontend code, its build or its e2e setup:
+    the build config states the target of the browsers row; a platform feature
+    outside it sits behind a check with a fallback; the Playwright config has a
+    project for every engine the promised browsers need — read both configs even
+    when the diff leaves them alone. Which browsers were actually run is the
+    user's choice at acceptance: a browser not run is no finding here.
+    Dates, when the run stores, computes, sends or shows a date or a time that
+    means something to the user: its kind, clock and day boundaries are the
+    same from the database to the screen, and the code keeps «Rules for the
+    code» of the dates file.
+    A break of either is P1 at the least. One that does not apply to this run
+    gets its reason in BROWSERS AND DATES.
   Superseded code — code this run made dead or duplicate without removing it,
     whoever wrote the original: an earlier unit's approach a later unit
     replaced (a duplicate validator, an old code path), or a scaffold stub
@@ -240,6 +259,8 @@ UNDECLARED SURFACE  each hole this diff introduced: <sev> | <traced path> |
                   <the SRS or architecture row that should have forbidden it>;
                   or "none"
 DEFINITION OF DONE   each §5 item: met, with what was checked — or not met
+BROWSERS AND DATES   one line each: applied at <file:symbol> — or a finding id
+                  — or does not apply, why
 CODE HEALTH       each row: BASE → HEAD, not worse — or worse (finding id, or
                   the run report's reason)
 DEAD CODE         each detector entry this diff added or left unreferenced

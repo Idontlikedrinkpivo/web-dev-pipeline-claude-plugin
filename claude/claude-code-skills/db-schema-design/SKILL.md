@@ -42,8 +42,8 @@ defect or a check's lines (step 4).
    created it is in a released tag (`git ls-tree -r --name-only
    v<last version> documentation/db/migrations/`), `rows: no` when this
    unreleased iteration created it; with no tag and a live database, ask. The questions addressed to this stage —
-   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "схема БД"` — go into
-   `QUESTIONS TO SETTLE`, not to the user first; what the writer returns BLOCKED is asked one per message
+   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "схема БД"`: the group
+   «спросить пользователя» is asked now, into ANSWERS; the rest go into `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
    (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
 3. Read `executor-catalog` and
    `executor-catalog/references/design-complexity.md`. Dispatch
@@ -76,8 +76,8 @@ defect or a check's lines (step 4).
    same row; any other `BLOCKED` / `HARDER_THAN_EXPECTED` escalates one
    design row (`executor-catalog` → Escalation); every round goes on while
    it makes progress (`pipeline` → `references/convergence.md`).
-5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
-   names them). Close the stage by asking, per `pipeline` → "Asking before a
+5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each settled question `Решено: <где>` in its `open-questions.md` and show the
+   user the list «Решено без вас» (same section). Close the stage by asking, per `pipeline` → "Asking before a
    transition". First ask about `doc-review`. Run: run it; it returns
    without asking the next stage. Skip: name it in the report. Stop:
    stop. After a run or a skip, ask the next stage per `pipeline` → "What to offer at a close" (several
@@ -258,9 +258,9 @@ gives the API name.
   column — not `money`, `float` / `real`.
 - Text: `text`; a length the SRS names is `CHECK (char_length(col) <= n)`
   — not `varchar(n)` / `char(n)` by default.
-- Instants: `timestamptz`; `date` for a calendar day with no time — not `timestamp` without time zone. A time at
-  a place (`srs-writer` → Dates and times) is `timestamptz` too, plus the place's zone by IANA name
-  (`Europe/Moscow`) in a `text` column on the place's row — never an offset.
+- Instants: `timestamptz`, not `timestamp`; `date` for a calendar day. A one-off time at a place is `timestamptz` too; the zone
+  the SRS names (the place's, organisation's, user's) is an IANA name in a `text` column on its owner's row, never an offset. Only
+  a repeating schedule keeps local `time` + first `date` + rule + zone (`srs-writer` → `references/dates-and-times.md`).
 - Ids and counters that can grow: `bigint` (identity for keys) — not
   `int` / `serial` / `bigserial`.
 

@@ -193,7 +193,8 @@ The class is the addressee, because a later stage reads its own inputs, not
 another document's questions — a question a grill deferred «to the
 architecture» was never seen there:
 
-- `Блокирует старт` — no stage goes on until it is answered;
+- `Блокирует старт` — no stage goes on until it is answered; `Блокирует старт ·
+  решает: <этап>` when the stage that settles it is named: still a ban for all;
 - `Решить при: <этап>` — one of: схема БД, API, архитектура, макеты, ТЗ на
   экраны, тест-кейсы, план, разработка, релиз, эксплуатация; the stage that
   can settle it, not the one that asked;
@@ -203,10 +204,32 @@ architecture» was never seen there:
 
 The legacy `Можно решить при архитектуре` reads as `Решить при: архитектура`
 (older projects; `upgrade-docs` rewrites it). Any other class is a
-`doc_check.py` error: it routes to no stage. Every stage runs
+`doc_check.py` error: it routes to no stage, so `open_questions.py` prints the
+row first in every mode, under «класс не распознан», with its file and line —
+correct the class there. Every stage runs
 `python3 "${CLAUDE_SKILL_DIR}/scripts/open_questions.py" . --for <этап>`
 before it writes and settles or re-addresses what it prints; `--pending`
 counts the open rows per addressee (`where_am_i.py`, `docs-consistency`).
+
+**Who put the question off is the source** in brackets at the end of the
+question's text. These four mean the user has the answer, so the stage asks them
+instead of settling the row (`pipeline` → `references/decision-changes.md` →
+Questions addressed to a stage), and `--for` prints them under «спросить
+пользователя»:
+
+- `(допрос, YYYY-MM-DD)` — put off in a `grill-me` interview;
+- `(ревью <документ>, YYYY-MM-DD, <важность>)` — a review finding they parked;
+- `(отложил пользователь, YYYY-MM-DD)` — put off in any other conversation;
+- `(спросить пользователя, YYYY-MM-DD)` — nobody asked them yet, and the choice is theirs alone.
+
+Any other source, or none, is a row the plugin wrote itself: the stage settles
+it and tells the user how. `(просьба пользователя, YYYY-MM-DD)` is such a source: the
+user has already said what they want, and asking again would reopen it. So is
+`(решает плагин: так сказал пользователь, YYYY-MM-DD)`. A row the user puts off
+later gets `; отложил пользователь, YYYY-MM-DD` added to its brackets. In
+a ce-question marker the same words stand in `source:` without the brackets
+(`source: отложил пользователь, YYYY-MM-DD`); the older `source: discussion`
+is read as the user's.
 
 Create the file when the first question appears, never empty, in the
 document's folder — not one shared `documentation/open-questions.md`:

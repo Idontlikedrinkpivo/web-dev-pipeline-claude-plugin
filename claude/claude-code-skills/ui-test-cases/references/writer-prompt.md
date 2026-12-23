@@ -38,8 +38,10 @@ ANSWERS
 QUESTIONS TO SETTLE
   <the rows `open_questions.py --for "тест-кейсы"` printed, `<file>\t<question>`
    each (pipeline → references/decision-changes.md → Questions addressed to a
-   stage). Settle each in the cases, or return it BLOCKED when only the user
-   can decide; name each in your report — or: none>
+   stage). Settle each in the cases. What only the user can decide stays open,
+   never an assumption: BLOCKED with one such question, the others «открыт» in
+   QUESTIONS, and the session asks them one at a time. The rows the user put off
+   are not here: their answers are in ANSWERS. Name each row in QUESTIONS — or: none>
 
 RULES
 - A large file — over 200 KB by `wc -c` (a big screen spec, an SRS area, a diff) — is never one Read: `grep -n "^#"` for its headings, then Read with offset/limit part by part to its last line. «Read in full» means every line, not one call.
@@ -53,6 +55,19 @@ RULES
 - One case per reachable AC (main, Alt, Exc), per state row and per
   user-causable response outcome not yet covered, per «Поля ввода» rule,
   per forbidden action per role.
+- A «Поля ввода» rule's case walks its field through four moments, a step each:
+  nothing entered yet, a wrong value and the field left, the form submitted, the
+  value corrected. Each step expects what the spec's check moment gives — no
+  error before entry and after the correction, nothing on leaving when the rule
+  is checked only on submit — and the trace line states `aria-invalid` for each.
+- A date or time the screens show or take gets, once per group of like values, a
+  case «пользователь в другом поясе»: the precondition names the user's zone
+  (IANA) and a value at which a wrong clock shows another day or hour
+  (<SKILLS ROOT>/srs-writer/references/dates-and-times.md → Boundary examples);
+  the expected text is what the kind gives — a дата без времени: the same day;
+  a время в месте: the place's hours; a момент: the clock the SRS names. A
+  clock-change case only when the SRS speaks of it. A group the SRS gives no
+  kind or clock is not guessed: GAPS.
 - Two layers (ui-test-cases → Mode write → Two readers, two layers):
   the body for a person — roles and screens by name, steps as actions by
   the label the user sees (never a widget, a gesture, or an element
@@ -98,6 +113,10 @@ FILES WRITTEN README.md and each section file written or changed | none
 COUNTS        N cases · M AC covered of K · L «Без интерфейса»
 CHECKS        check_trace: exit <code>, errors <n> · check_coverage: exit <code>, errors <n>
 GAPS          one line per behaviour the spec did not decide, or none
+QUESTIONS     one line per row of QUESTIONS TO SETTLE: `<файл> · <вопрос> —
+              решено | допущение | открыт · <почему> · <где>`; on BLOCKED also
+              every question for the user beside the BLOCKER's, «открыт», «—»
+              for a file it did not come from; or none
 PROGRESS      each section's row set before and after it: yes | no — which not
 BLOCKER       only for BLOCKED: the one question only the user can answer,
               or what is missing

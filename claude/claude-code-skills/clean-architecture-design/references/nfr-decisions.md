@@ -77,7 +77,7 @@ read the architecture, not the SRS table.
 |---|---|---|
 | e.g. NFR-1 | e.g. «список площадок — один запрос с индексом по `venue_id`, без N+1» | e.g. сценарии `venues`: `VenueQueries.list`; индекс в схеме |
 | e.g. NFR-2 | e.g. «вне архитектуры — `deploy-topology`: две реплики, ежедневный бэкап» | — |
-| e.g. NFR-12 | e.g. «цель сборки — Baseline «широко доступно»; более новые возможности браузера — только с проверкой поддержки и запасным вариантом» | e.g. настройка сборки фронтенда (`frontend` → Browser support) |
+| e.g. NFR-12 | e.g. «цель сборки — Chrome и Edge 125, Firefox 127, Safari 17.5 (компьютер и iPhone): Baseline «широко доступно» на <дата из SRS>; новее — только с проверкой поддержки и запасным вариантом. Тесты: Chrome и Edge — движок chromium, Firefox — firefox, Safari — webkit; Safari на iPhone — проверить вручную» | e.g. настройка сборки фронтенда (`frontend` → Browser support), настройка Playwright |
 
 - **Требование** follows the same rule as the security table: copied from
   the SRS, continuous numbering, never invented.
@@ -89,10 +89,18 @@ read the architecture, not the SRS table.
   next pipeline transition — that stays in `pipeline`.
 - No quality tree and no scenarios table: the SRS already states the
   measure.
-- **Browsers.** The SRS «Поддерживаемые браузеры» row becomes the frontend's build target, written as the row says it
-  (Baseline «широко доступно» or the named browsers), and points at the frontend build config. An SRS written before
-  this row existed has none: the decision says «Baseline «широко доступно» — по умолчанию, в SRS строки нет» and a
-  row in `open-questions.md` asks `srs-writer` to add it, instead of the frontend guessing.
+- **Browsers.** The SRS «Поддерживаемые браузеры» row becomes the frontend's build target, named as versions, and
+  points at the frontend build config. A word in place of versions means another set each year, and old devices drop
+  out with nobody deciding it. Browsers the row names are written as it says. For «Baseline «широко доступно» на
+  <дата>» the versions are those of that date, not of today — the lowest `chrome`, `edge`, `firefox`, `safari` and
+  `ios_saf` (Safari on an iPhone) in the output of
+  `npx --yes browserslist@4.29.6 "baseline widely available on 2026-12-22"`. With no network the decision keeps the
+  date and says the versions are still to be written. It also names the engine the tests run each promised browser on
+  (`playwright-cli` → `references/test-config.md` → Browsers); a promised browser no engine can stand for is marked
+  «проверить вручную». An SRS with no such row, or with the default and no date, has never put
+  the choice to the user: the session asks it first (The question about browsers, below), and the answer is a changed
+  decision for the SRS. Nobody to ask → the decision takes the default on today's date and says which it is, «в SRS
+  строки нет» or «в SRS нет даты», and the row «(спросить пользователя, …)» goes into the SRS's `open-questions.md`.
 - **Replicas decide where state lives.** A service is expected to run in several replicas, so sessions, rate-limit
   counters, locks, caches and queues go to an external store, and a store this adds is in «Хранилища» (which store —
   the next item). A service that
@@ -138,5 +146,39 @@ read the architecture, not the SRS table.
 
   For example: «3 копии × 2 процесса × пул 10 = 60, при обновлении до 4 копий — 80, migrate — 1; предел базы 100, из
   них 3 служебных → хватает». The limit of somebody else's server is not known — a row in `open-questions.md` to its
-  DBA, and the row says what the system asks for. `deploy-topology` takes the numbers into DEPLOY.md, and each replica
+  DBA, marked «(спросить пользователя, YYYY-MM-DD)», and the row says what the system asks for. `deploy-topology` takes the numbers into DEPLOY.md, and each replica
   checks its share of the connections at startup.
+
+## The question about browsers
+
+For the session, before the writer's dispatch: the SRS default was nobody's choice, so its row stands in
+`open-questions.md` as «(спросить пользователя, …)» (`open_questions.py --for "архитектура"`). The same
+question is due with no such row there, when the product has a web interface and the SRS has no browsers row or its default
+has no date; then the example's first sentence says that: «В требованиях не записано, какие браузеры поддерживаются» or
+«…не записано, на какую дату». Find the versions
+first, as «Browsers» above says: the user decides about browsers and phones, not about the word Baseline.
+
+```text
+**Вопрос N из M. Какие браузеры поддерживает приложение?**
+
+В исходных материалах браузеры не названы, поэтому в требования записано обычное правило: возможности, которые к 22.12.2026
+работают во всех основных браузерах не меньше 2,5 лет (Baseline «широко доступно», NFR-12). Это Chrome и Edge 125, Firefox 127,
+Safari 17.5 и новее, то есть всё, что обновлялось после середины 2024 года. У человека с более старым браузером страница
+может не открыться или часть кнопок не сработает: например, iPhone 8 остался на iOS 16.
+
+  A. Оставить так. (рекомендую)
+  B. Поддержать и более старые. Напишите какие: «iPhone 8», «Chrome 109 на Windows 7». Страницы станут немного тяжелее, а
+     часть новых возможностей придётся заменить более простыми.
+  C. Только определённые браузеры, например корпоративный Яндекс Браузер. Напишите какие: в остальных работа не обещана и
+     не проверяется.
+
+Рекомендую A: браузеры на компьютерах и телефонах обновляются сами, и старые остаются у немногих. Если вашим сотрудникам
+обновления запрещены, выбирайте B или C.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+The date, the versions and «после середины 2024 года» (the date less 2,5 years) are this project's; the example
+device is one that the versions really leave out. A closes the row, `Решено: architecture.md §1`; B and C change the
+requirement: the SRS row gets the user's browsers (`pipeline` → `references/decision-changes.md`), and the decision
+follows it.

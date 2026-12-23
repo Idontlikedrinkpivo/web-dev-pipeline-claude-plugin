@@ -44,8 +44,10 @@ Name the `S-n` in the page file's first comment line, the page's own screen firs
   is server-rendered; after a write, refresh the server data as the installed version prescribes.
 - Server-only code (secrets, the internal backend URL) never imports into a client component.
 - Hydration: an input with `value` has `onChange`, or uses `defaultValue`
-  when uncontrolled; a date or time that differs between server and client
-  (time zone, `Date.now()`) renders from a value the server passes or on
+  when uncontrolled; a date or time is formatted with an explicit `timeZone`
+  (the zone the SRS named) and locale, so the server and the browser print the
+  same text; what still differs between them (`Date.now()`, the device's own
+  zone) renders from a value the server passes or on
   the client after mount, so the HTML matches; `suppressHydrationWarning`
   only on the one element that must differ, never to silence a real
   mismatch (`web-design-guidelines` → Next.js hydration).
@@ -57,7 +59,7 @@ Name the `S-n` in the page file's first comment line, the page's own screen firs
 | dev / build | `<pm> run dev` / `<pm> run build` — build also catches server/client boundary errors |
 | typecheck | `<pm> run typecheck` (or `tsc --noEmit`) |
 | lint | `<pm> run lint` |
-| test | `<pm> run test` / `<pm> exec playwright test` |
+| test | `<pm> run test` / `<pm> run test:e2e` |
 | API codegen | `<pm> run api:gen` — add it if missing |
 
 Version-sensitive points of this profile: `version-checks.md` → «Profile: Next.js».

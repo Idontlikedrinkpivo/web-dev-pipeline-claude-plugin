@@ -49,7 +49,8 @@ frame on the page that is in no row).
 - A new state or nested-step frame → its line in the row's cell (`M<n>` takes the next free number); a new
   narrow size → `<Ш×В> → nodeId`.
 - A renamed frame → the register keeps the S-id and takes the new nodeId or name where it changed.
-- A removed frame → a row in `open-questions.md` with the facts of the question below, classed
+- A removed frame → a row in `open-questions.md` with the facts of the question below and the mark
+  «(спросить пользователя, YYYY-MM-DD)», classed
   `Блокирует старт` when a use-case flow or a role is left with no frame, otherwise `Отложено`; the register
   line stays until the answer. Never a silent deletion: the spec and the cases cite that frame.
 - A new frame that is a new screen → the next free `S-n` only when it serves an SRS use case; otherwise it is
@@ -80,7 +81,7 @@ It names what was on the frame, so that the user can answer without opening the 
 A `Блокирует старт` row is asked in the chat before Step 3, one frame per message:
 
 ```text
-**S-4 «Переговорные»: из файла удалён кадр Error (16:7). Что с ним делать?**
+**Вопрос N из M. S-4 «Переговорные»: из файла удалён кадр Error (16:7). Что с ним делать?**
 - На нём были элементы 6 и 9.
 - Он показывал сценарий UC-7 Exc-1: переговорную с будущими бронями нельзя удалить. Другого кадра для этого нет.
 
@@ -95,9 +96,9 @@ frame, that line is left out; a role left with no frame is named instead of a sc
 - **A** → the register line goes, the row becomes `Решено: frames-register.md`, the screen counts as
   `изменён`. When the SRS still has that flow or that action of the role, the answer changes what the
   product does — Step 3.
-- **B** → the new nodeId goes into the register line, the row is `Решено`, the screen counts as `изменён`:
+- **B** → the new nodeId goes into the register line, the row is `Решено: frames-register.md`, the screen counts as `изменён`:
   its spec and cases cite the old id.
-- **C** → draw it again (mode draw, mark `правка`), the new nodeId into the line, the row is `Решено`. When
+- **C** → draw it again (mode draw, mark `правка`), the new nodeId into the line, the row is `Решено: frames-register.md`. When
   **Кадры рисует** is a designer, the answer reads «Удалён по ошибке — попрошу дизайнера вернуть» and the row
   stays open, addressed to them.
 

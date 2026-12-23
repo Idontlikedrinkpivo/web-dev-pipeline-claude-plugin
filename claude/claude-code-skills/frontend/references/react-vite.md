@@ -48,7 +48,7 @@ screens that import it, and an id later on that line is a note.
 | dev / build | `<pm> run dev` / `<pm> run build` |
 | typecheck | `<pm> run typecheck` (or the `tsc` step inside `build`) |
 | lint | `<pm> run lint` |
-| test | `<pm> run test` / `<pm> exec playwright test` |
+| test | `<pm> run test` / `<pm> run test:e2e` |
 | API codegen | `<pm> run api:gen` — add it if missing |
 
 Version-sensitive points of this profile: `version-checks.md` → «Profile: React + Vite».

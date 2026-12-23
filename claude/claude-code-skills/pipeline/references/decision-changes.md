@@ -181,28 +181,54 @@ A question deferred in one document's `open-questions.md` names, in its
 «Класс», the stage that can settle it — a deferred question nobody reads is a
 decision made by nobody, and every stage reads only its own documents.
 
-- **Классы.** `Блокирует старт`; `Решить при: <этап>` (<этап>: схема БД, API,
+- **Классы.** `Блокирует старт`, with the stage that settles it when it is
+  named — `Блокирует старт · решает: <этап>`; `Решить при: <этап>` (<этап>: схема БД, API,
   архитектура, макеты, ТЗ на экраны, тест-кейсы, план, разработка, релиз,
   эксплуатация); `Отложено`; `Решено: <где>` — the row stays, <где> the
   document and section, or the commit, that settled it. Whoever defers picks
   the addressee: the user's «уточним при архитектуре» names it; with no stage
   named, `Отложено`. The legacy `Можно решить при архитектуре` is still read
   as `Решить при: архитектура`, never written.
+- **A ban on starting outlives the deferral.** It holds for every stage until the
+  question is answered or the user lets the work go on up to the stage that
+  settles it; only then does the class become `Решить при: <этап>`. A stage the user
+  named without forbidding the start is that permission already.
 - **At the stage's input**, the step that gathers its documents:
   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "<этап>"`
   prints `<file>\t<question>` per row from every question file of the project,
-  blocks first, the count last (`--pending`: counts per addressee). Each row
-  goes to the writer's packet under `QUESTIONS TO SETTLE` — as it is, not
-  asked of the user first: the writer settles what the documents and its
-  judgement settle, records each as a decision or an assumption, and returns
-  BLOCKED only for what the user alone can decide. What comes back is asked
-  **one per message**, per `references/question-format.md` — the example,
+  in groups, the count last (`--pending`: counts per addressee). Take the groups in the order printed:
+  1. **«класс не распознан»** — rows that reach no stage at all until their class is corrected: fix each at its
+     `<файл>:<строка>` first and run the command again.
+  2. **«спросить пользователя»** — rows the user put off, or theirs alone to decide (the mark: `doc-versioning` → Открытые вопросы).
+     «Потом» meant «ask me later», not «decide for me», so the session asks them **before the writer's dispatch** and the
+     answers go into the packet's `ANSWERS`; they are not listed under `QUESTIONS TO SETTLE`. For a row that bans the start
+     and names a later stage, going on up to that stage is one of the options. «Реши сам» is an answer too: the row
+     joins the next group, its source replaced by «(решает плагин: так сказал пользователь, YYYY-MM-DD)». Put off once
+     more → the class names the new stage, the source stays.
+     **Write each answer into its row before the next question**: «Класс» becomes `Решено: ответ пользователя YYYY-MM-DD —
+     <ответ>`. An answer that lives only in the chat is lost at a compaction and asked again, here or in a parallel stage.
+     `ANSWERS` is filled from these rows; the close replaces the text after «Решено:» with the place in the document.
+  3. **«Блокирует старт» and «Решить при: <этап>»** — rows the plugin wrote itself. They go to the writer's packet under
+     `QUESTIONS TO SETTLE` as they are, not asked first: the writer settles what the documents and its
+     judgement settle, records each as a decision or an assumption, and returns
+     BLOCKED for what the user alone can decide — one question in BLOCKER, the others «открыт» in its QUESTIONS. The
+     session asks all of these, then sends the answers back together. One the user puts off is now theirs: add
+     «; отложил пользователь, YYYY-MM-DD» to the brackets at the end of its question, or the next stage settles it alone. A ban on the start that nobody could settle is a
+     stop: ask the user, as the stage's other stops.
+- **Every question to the user is asked one per message**, per `references/question-format.md` — the example,
   the options, a recommendation — never as a numbered list with «принимаю
   всё»: one word answered eight decisions nobody read, and «только номера с
-  поправками» cannot be parsed. A stage
-  with no writer does the same: settles what it can, asks the rest one at a
-  time. A `Блокирует старт` row the stage cannot settle is a stop: ask the
-  user, as the stage's other stops.
+  поправками» cannot be parsed.
+- **The tally.** Every row of `QUESTIONS TO SETTLE` ends as one line of the writer's QUESTIONS:
+  `<файл> · <вопрос> — решено | допущение | открыт · <почему> · <где>`. «Решено» rests on a document or on the stage's own
+  judgement; «допущение» is a guess the document marks as one; «открыт» is the user's to decide and is never turned into an
+  assumption, because an assumption reads downstream as settled. <где> is where the outcome is written, or for an open one
+  the stage it waits for.
+- **A stage with no writer** — макеты, релиз, эксплуатация, разработка — does the same in the session: asks group 2, settles
+  what it can of group 3, asks the rest, and keeps the same tally for its close.
+- **With the user away** nobody can be asked, so the standing answer on a gap in the documents decides
+  (`references/gates.md` → What is always asked): the recommended option, recorded as a changed decision and shown in the
+  list below, or that iteration stops with the question. No such answer → it stops.
 - **When an increment picks its stages**, an open row is a reason to offer the stage it names, beside those the
   downstream verdict named (`open_questions.py --pending` counts them): a stage the version skips never reads its rows,
   and a row nobody reads waits for one more version.
@@ -211,7 +237,23 @@ decision made by nobody, and every stage reads only its own documents.
   belongs to the other document: stage it in the close commit as a changed-
   decision edit — no version, changelog or pin change (step 5 above). A row
   not settled is readdressed (`Решить при: <следующий этап>`) or stays, with a
-  line in the report; the report names the questions settled.
+  line in the report.
+- **Then the user is shown what was settled without them** — each «решено» and «допущение» of the tally, in the chat, before
+  the stage's next question (the review, the next stage): they learn of these decisions nowhere else, and an objection is
+  cheapest now. What they answered themselves is not in it; nothing left → no list. An objection is a changed decision
+  (The steps, above). The text:
+
+  ```text
+  **Решено без вас: 2 вопроса**
+
+  Эти вопросы остались открытыми в документах, и на этапе «Схема БД» плагин ответил на них сам. Если с чем-то не согласны,
+  напишите номер и как должно быть: документ будет исправлен.
+
+  1. **Сколько хранить отменённые брони?** Решение: 12 месяцев, потом они удаляются. Почему: такой же срок в требованиях
+     у журнала действий (NFR-7). Записано: `documentation/db/schema.md`, «Решения по базе».
+  2. **Может ли у переговорной быть два адреса?** Допущение: нет, адрес один. Почему: требования везде говорят об одном
+     адресе, но прямо этого не обещают. Записано: `documentation/db/schema.md`, таблица `rooms`.
+  ```
 
 ## Under a parent session
 

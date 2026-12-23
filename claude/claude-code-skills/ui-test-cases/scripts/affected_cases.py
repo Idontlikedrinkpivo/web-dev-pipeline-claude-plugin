@@ -7,7 +7,8 @@ usage: python3 affected_cases.py <project dir> [--since <tag or ref>] [--plan <p
 Prints one line per case in scope, `TC-<n><TAB><reason>[; <reason>…]`, then `затронуто: …` (the touched surface,
 for the chat line) and last `всего: N из M`. A case is in scope when its «Экран» line or «Трассировка» names a
 screen `S-n` (directly, by a frame nodeId of that screen, or by a modal `M-n` of it) or an operationId touched since
-`--since`, when the case itself is new or changed since then, or when it failed (❌, ⛔) in the last run of `--failed`.
+`--since`, when the case itself is new or changed since then, or when it failed (❌, ⛔) in the last run of `--failed`
+in any browser and has not passed in that same browser later: a pass in one browser never hides a failure in another.
 Touched: screen specs and frames-register rows changed in `git diff <since>..HEAD -- documentation`; operations whose
 block or `operationId:` line the diff of `documentation/api` changes; SRS headings and lines naming UC-/BR-/FR- ids
 (matched to the cases' «Проверяет» line); `--plan`: S-ids, screen-spec paths and operationIds in each unit's
@@ -20,6 +21,13 @@ cross-cutting case comes back after any change of the program (after_work.change
 tests beside the code). What is not automated comes back only when its text changed. A section with no commit, or with one git
 does not know, proves nothing: its cases are named with the reason. «Полный набор перед меткой — заменён …» is the user's no to
 running again what passed and what no run took: both count from that section's commit.
+Every browser is counted apart: a case has passed when it has in each chosen one, and each result keeps its own commit, so after
+a change of the code a repeat in one browser leaves the case waiting for the other («не прогонялся в <браузер>» — no result there).
+A mode run in one browser and not in another counts the same way. Chosen: the names on the report's «Браузеры:» line up to its
+first « · » (none there — the list under it); with no such line, the browsers of its tables. The results of a browser taken off the
+line hold nothing. A report with no «Браузер» column anywhere is from before it and is read as it was; where there are several
+browsers, a pass with none in its row says nothing of any of them. A row still waiting (⏳, 🔄, 🔍) never clears a failure.
+A case passed in some of the browsers only is named once more on the line «не во всех выбранных браузерах: …».
 `--until <commit>`: the version as it is in that commit, not as it lies on the disk — the changes up to it, and the cases, the
 frames register, the specs and the imports read from it.
 The code changed since `--since` (outside documentation/) touches too, in every mode: an operation, when a changed
@@ -60,6 +68,9 @@ REGISTER = re.compile(r"/frames-register\.md$")
 SPEC = re.compile(r"/screen-specs/S-\d+\b[^/]*\.md$")
 RUN = re.compile(r"## (Прогон \d+|Полный набор)\b(.*)")
 NARROWED = re.compile(r"замен[её]н")
+BROWSERS = (("Chrome", r"chrom|edge|яндекс"), ("Firefox", r"firefox"), ("Safari", r"safari|webkit"))   # one per engine
+UNNAMED = "браузер не записан"
+WAITS = ("", "⏳", "🔄", "🔍")   # the first sign of a status that is no result yet
 COMMIT = re.compile(r"\bкоммит\w*\s+`?([0-9a-f]{7,40})\b")
 
 
@@ -161,11 +172,67 @@ def passed(status: str) -> bool:
     return "✅" in status or bool(re.match(r"\W*прош[её]л\b", status, re.I))
 
 
-def results(text: str) -> dict[str, dict[tuple, tuple[str, str, str]]]:
-    """TC -> {its row: (latest status, the section that gave it, that section's commit)}. A case run in several modes has a row for
-    each and is through when all are; a section that names the case otherwise answers for all of its rows."""
-    out: dict[str, dict] = {}
+def failed(status: str) -> bool:
+    return "❌" in status or "⛔" in status
+
+
+def browsers_in(text: str) -> list[str]:
+    """The browsers a cell or a line names, one per engine («webkit» and «Safari» are the same)."""
+    return [name for name, pattern in BROWSERS if re.search(pattern, text, re.I)]
+
+
+def tables(part: str) -> list[tuple[str, dict[str, str]]]:
+    """(the first cell, {column: cell}) of every row of a section's tables that gives a case its status."""
+    out, cols = [], None
+    for ln in part.splitlines()[1:]:
+        if not ln.lstrip().startswith("|"):
+            cols = None
+            continue
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", ln.strip()[1:])]
+        if cols is None:   # the table's first line
+            cols = cells
+        elif "Статус" in cols and len(cells) > cols.index("Статус") and re.match(r"\W*TC-\d", cells[0]):
+            out.append((cells[0], dict(zip(cols, cells))))
+    return out
+
+
+def ran_in(text: str) -> list[str]:
+    """The browsers the rows of the report's runs name."""
+    ran = {b for part in re.split(r"^(?=## )", text, flags=re.M) if RUN.match(part) for _, row in tables(part)
+           for b in browsers_in(row.get("Браузер", ""))}
+    return [name for name, _ in BROWSERS if name in ran]
+
+
+def chosen_browsers(text: str) -> tuple[list[str], bool]:
+    """(the browsers the version's runs go in, whether the report's own line names them)."""
+    line = re.search(r"^\W*Браузеры[*_ ]*:(.*)\n?((?:\s*[-*+] .*\n?)*)", text, re.M)
+    if not line:
+        return ran_in(text), False
+    named = browsers_in(re.sub(r"\([^)]*\bне\b[^)]*\)", "", line.group(1).split(" · ")[0]))
+    if not named:   # the names stand only in the list under the line
+        items = [x for x in line.group(2).splitlines() if not re.search(r"не провер|вручную", x, re.I)]
+        named = browsers_in("\n".join(re.split(r" [—–-] ", x.strip()[2:])[0] for x in items))
+    return named or ran_in(text), bool(named)
+
+
+def mode(row: tuple) -> str:
+    """The mode or the role a row of results is of; "" — it names none."""
+    return ", ".join(x for x in (row[0].strip("() "), *row[2:]) if x)
+
+
+def modes(rows: dict) -> set[str]:
+    """The modes a case has rows for; nothing when a row does not say its mode: it may be any."""
+    said = {mode(r) for r in rows}
+    return set() if "" in said else said
+
+
+def results(text: str, browsers: list[str]) -> dict[str, dict[str, dict[tuple, tuple[str, str, str, bool]]]]:
+    """TC -> browser -> {its row: (latest status, the section that gave it, that section's commit, whether the row named its browser)}.
+    The browser is "" when the report names none at all. In a browser, a case run in several modes has a row for each and is through
+    when all are; a section that names the case otherwise answers for all of its rows there, but for a mode it does not have."""
+    out: dict[str, dict[str, dict]] = {}
     commits: dict[str, str] = {}
+    several = len(browsers) > 1
     for part in re.split(r"^(?=## )", text, flags=re.M):
         m = RUN.match(part)
         if not m:
@@ -177,37 +244,38 @@ def results(text: str) -> dict[str, dict[tuple, tuple[str, str, str]]]:
         if not inner:
             commits[name] = sha
         if not inner and name == "Полный набор" and NARROWED.search(more):
-            out = {tc: {row: (st, at, sha if passed(st) else was) for row, (st, at, was) in rows.items()} for tc, rows in out.items()}
+            out = {tc: {b: {row: (st.replace(UNNAMED + ": ", ""), at, sha if passed(st) else was, known) for row, (st, at, was, known) in rows.items()}
+                        for b, rows in by.items()} for tc, by in out.items()}
         label = name + (" · " + re.split(r" — | · ", more[inner.end():])[0].strip() if inner else "")
-        fresh: dict[str, dict] = {}
-        cols: list[str] | None = None
-        for ln in part.splitlines()[1:]:
-            if not ln.lstrip().startswith("|"):
-                cols = None
-                continue
-            cells = [c.strip() for c in re.split(r"(?<!\\)\|", ln.strip()[1:])]
-            if cols is None:   # the table's first line
-                cols = cells
-                continue
-            if "Статус" not in cols or len(cells) <= cols.index("Статус") or not re.match(r"\W*TC-\d", cells[0]):
-                continue
-            status = cells[cols.index("Статус")]
-            row = (re.sub(r"TC-\d+", "", cells[0]).strip(" ,*"), *(c for c, h in zip(cells, cols) if h in ("Кейс", "Режим", "Роль", "Браузер")))
-            for tc in re.findall(r"TC-\d+", cells[0]):
-                rows = fresh.setdefault(tc, {})
-                if row not in rows or passed(rows[row][0]):   # two rows under one name: the worse one speaks
-                    rows[row] = (status, label, sha)
-        for tc, rows in fresh.items():
-            was = out.get(tc, {})
-            out[tc] = {**was, **rows} if rows.keys() <= was.keys() else rows
+        fresh: dict[tuple[str, str], dict] = {}
+        for first, cells in tables(part):
+            status, named = cells["Статус"], browsers_in(cells.get("Браузер", ""))
+            row = (re.sub(r"TC-\d+", "", first).strip(" ,*"), *(cells.get(h, "") for h in ("Кейс", "Режим", "Роль")))
+            if not named and several and passed(status):
+                status = f"{UNNAMED}: {status}"
+            for tc in re.findall(r"TC-\d+", first):
+                for b in named or browsers or [""]:
+                    was = out.get(tc, {}).get(b, {})
+                    if not named and several and not failed(status) and any(known for *_, known in was.values()):
+                        continue   # which browser it speaks of is not said: a named result stands
+                    rows = fresh.setdefault((tc, b), {})
+                    if row not in rows or passed(rows[row][0]):   # two rows under one name: the worse one speaks
+                        rows[row] = was[row] if status[:1] in WAITS and row in was and failed(was[row][0]) else (status, label, sha, bool(named))
+        for (tc, b), rows in fresh.items():
+            was = out.setdefault(tc, {}).get(b, {})
+            if not rows.keys() <= was.keys():
+                was = {r: v for r, v in was.items() if modes(rows) and modes(was) and mode(r) not in modes(rows)}
+            out[tc][b] = {**was, **rows}
     return out
 
 
-def last_failed(report: Path) -> set[str]:
-    """The cases that failed in the report's last run: from its last «## Прогон <n> —» heading to the end."""
+def last_failed(report: Path) -> dict[str, list[str]]:
+    """{a case that failed in the report's last run: the browsers it failed in}: from its last «## Прогон <n> —» heading to the end."""
     text = report.read_text(errors="replace") if report.exists() else ""
     starts = [m.start() for m in re.finditer(r"^## Прогон \d+ —", text, re.M)]
-    return {c for c, rows in results(text[starts[-1]:] if starts else "").items() if any("❌" in r[0] or "⛔" in r[0] for r in rows.values())}
+    got = results(text[starts[-1]:] if starts else "", chosen_browsers(text)[0])
+    bad = {c: [b for b, rows in by.items() if any(failed(r[0]) for r in rows.values())] for c, by in got.items()}
+    return {c: bs for c, bs in bad.items() if bs}
 
 
 def scope(root: Path, cases: dict, order: list[str], since: str, until: str | None, a: argparse.Namespace,
@@ -287,7 +355,7 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         t = t.strip()
         if t:
             (screens if SID.fullmatch(t) else ops)[t] = "названо вручную"
-    failed = last_failed(Path(a.failed)) if a.failed else set()
+    fell = last_failed(Path(a.failed)) if a.failed else {}
 
     old = cases_of(documents(root, since, CASE_FILE))
     for c in order:
@@ -309,8 +377,8 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         checks = re.search(r"Проверяет:\**(.*)", head)
         for r in sorted(set(REQ.findall(checks.group(1) if checks else "")) & reqs.keys()):
             reasons[c].append(f"{r} ({reqs[r]})")
-        if c in failed:
-            reasons[c].append("упал в прошлом прогоне")
+        if c in fell:
+            reasons[c].append("упал в прошлом прогоне" + (f" ({', '.join(fell[c])})" if any(fell[c]) else ""))
     surface += [f"экран {s}" for s in sorted(screens)] + [f"операция {o}" for o in sorted(ops)]
     for label, fs in (("каркас приложения", shell), ("код вне экранов", other)):
         if fs:
@@ -319,44 +387,68 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         surface.append(f"сквозных кейсов: {len(smoke)}")
     elif not smoke and (shell or other):
         surface.append("сквозных кейсов в наборе нет — каркас и код вне экранов этим прогоном не проверены")
-    surface += [f"{r} изменено" for r in sorted(reqs)] + ([f"упали в прошлый раз: {len(failed)}"] if failed else [])
+    surface += [f"{r} изменено" for r in sorted(reqs)] + ([f"упали в прошлый раз: {len(fell)}"] if fell else [])
     return reasons, surface
 
 
-def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | None, a: argparse.Namespace) -> tuple[dict, list, list]:
-    """({case: why it has not passed on the code as it is}, the touched surface, what could not be compared)."""
+def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | None, a: argparse.Namespace) -> tuple[dict, list, list, dict]:
+    """({case: why it has not passed on the code as it is}, the touched surface, what could not be compared, {case: the browsers it
+    lacks} for one that some of the chosen browsers have and some do not)."""
     sys.path.append(str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
     import after_work   # noqa: E402  only here: the other modes need nothing of the pipeline
     text = report.read_text(errors="replace") if report.is_file() else ""
-    got, version = results(text), report.resolve().parent.name
-    state, chosen, _ = after_work.report(report.resolve().parent, "ui")
+    browsers, by_line = chosen_browsers(text)
+    got, version = results(text, browsers), report.resolve().parent.name
+    state, picked, _ = after_work.report(report.resolve().parent, "ui")
     fulls = [h for h in re.findall(r"^## Полный набор перед меткой(.*)$", text, re.M) if not re.match(r"\s*·\s*(?:разбор|повтор)", h)]
     narrowed = "".join(COMMIT.findall(fulls[-1])[:1]) if fulls and NARROWED.search(fulls[-1]) else None
     reasons: dict[str, list[str]] = {c: [] for c in order}
     surface: list[str] = []
     unseen: list[str] = []
-    since: dict[str, list] = {}   # commit of the report -> (case, only its text matters, section)
+    since: dict[str, list] = {}   # commit of the report -> (case, only its text matters, section, browser)
+    lacks: dict[str, set] = {c: set() for c in order}
+    uneven: set[str] = set()   # lacks a browser whatever the others say: never run there, or it is not written where
     for c in order:
         if c not in got and narrowed is None:
             reasons[c].append("не входил ни в один прогон")
             continue
-        for status, label, sha in got[c].values() if c in got else [("✅", "Полный набор", narrowed)]:
-            left = "⏭" in status or not passed(status) and (state == "оставлена" or state == "исправить" and c not in chosen)
+        by = {b: group for b, group in got.get(c, {}).items() if not by_line or b in browsers}   # a browser taken off the line is out
+        left_failed = any(failed(r[0]) and (state == "оставлена" or state == "исправить" and c not in picked) for g in by.values() for r in g.values())
+        absent = [] if left_failed else [b for b in browsers if b not in by]   # the user's no is to the case, in every browser
+        # the user's no to more runs is about browsers they had seen, not about one put on the line later
+        never = [b for b in absent if c in got and (narrowed is None or b not in ran_in(text))]
+        named = {b: modes(g) for b, g in by.items()}
+        short = {b: sorted(set().union(*named.values()) - m) for b, m in named.items()} if all(named.values()) and narrowed is None else {}
+        for b, gone in [*((b, []) for b in never), *((b, m) for b, m in short.items() if m)]:
+            reasons[c].append(f"не прогонялся в {b}" + (f": {', '.join(gone)}" if gone else ""))
+            lacks[c].add(b)
+            uneven.add(c)
+        absent = [b for b in absent if b not in never]
+        rows = [(b, *row[:3]) for b, group in by.items() for row in group.values()]
+        for b, status, label, sha in rows + ([("", "✅", "Полный набор", narrowed)] if narrowed is not None and (absent or c not in got) else []):
+            if status.startswith(UNNAMED):
+                reasons[c].append(f"{UNNAMED} — {label}: допишите столбец «Браузер» или прогоните в каждом выбранном")
+                lacks[c].add(b)
+                uneven.add(c)
+                continue
+            left = "⏭" in status or not passed(status) and status[:1] not in WAITS and (state == "оставлена" or state == "исправить" and c not in picked)
             if left or passed(status):
-                since.setdefault(sha, []).append((c, left, label))
+                since.setdefault(sha, []).append((c, left, label, b))
             else:
-                reasons[c].append(f"не прошёл — {label}: {status or 'результата нет'}")
+                lacks[c].add(b)
+                reasons[c].append(f"не прошёл — {label}{', ' + b if b else ''}: {status or 'результата нет'}")
     for sha, rows in since.items():
         base = after_work.compared(root, version, "ui", sha, until or "HEAD")
         files = after_work.changed(root, base, until or "HEAD")
-        named = list(dict.fromkeys(f"«{label}»" for _, _, label in rows))
+        named = list(dict.fromkeys(f"«{label}»" for _, _, label, _ in rows))
         labels = ", ".join(named[:3]) + (f" и ещё {len(named) - 3}" if len(named) > 3 else "")
         if files is None:
             unseen.append(f"в заголовке раздела {labels} нет коммита — допишите «· коммит <номер>», тот, на котором шёл прогон" if not sha else
                           f"коммита {sha} из заголовка раздела {labels} здесь нет — выполните git fetch")
-            for c, left, _ in rows:
+            for c, left, _, b in rows:
                 if not left:
-                    reasons[c].append("не видно, на каком коде прошёл")
+                    lacks[c].add(b)
+                    reasons[c].append("не видно, на каком коде прошёл" + (f" ({b})" if b else ""))
             continue
         if base != sha:
             unseen.append(f"коммита {sha} из заголовка раздела {labels} здесь нет, сверено с коммитом отчёта {base[:8]}: код коллег, который "
@@ -365,11 +457,17 @@ def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | N
         files = [f for f in files if not f.startswith(".") and not code_reach.is_test(f)]
         touched, where = scope(root, cases, order, base, until, a, files)
         surface += where
-        for c, left, _ in rows:
+        stale: dict[tuple, list] = {}
+        for c, left, _, b in rows:
             why = ["кейса в том коммите нет" if r == "новый кейс" else r for r in touched[c] if not left or r == "кейс изменён"]
             if why:
-                reasons[c].append(f"после прогона на {sha[:8]}: {', '.join(dict.fromkeys(why))}")
-    return reasons, surface, unseen
+                lacks[c].add(b)
+                stale.setdefault((c, ", ".join(dict.fromkeys(why))), []).append(b)
+        for (c, why), bs in stale.items():
+            at = ", ".join(b for b in dict.fromkeys(bs) if b)
+            reasons[c].append(f"после прогона на {sha[:8]}{f' ({at})' if at else ''}: {why}")
+    part = {c: [b for b in browsers if b in lacks[c]] for c in order if len(browsers) > 1 and (c in uneven or 0 < len(lacks[c] & {*browsers}) < len(browsers))}
+    return reasons, surface, unseen, part
 
 
 def main() -> None:
@@ -390,12 +488,14 @@ def main() -> None:
     cases = cases_of(now)
     order = sorted(cases, key=lambda c: int(c[3:]))
 
-    def out(reasons: dict[str, list[str]], surface: list[str], unseen: list[str] = []) -> None:
+    def out(reasons: dict[str, list[str]], surface: list[str], unseen: list[str] = [], part: dict[str, list[str]] = {}) -> None:
         hit = [c for c in order if reasons[c]]
         for c in hit:
             print(f"{c}\t{'; '.join(dict.fromkeys(reasons[c]))}")
         for line in unseen:
             print("не видно: " + line)
+        if part:
+            print("не во всех выбранных браузерах: " + "; ".join(f"{c} — {', '.join(bs)}" for c, bs in part.items()))
         if surface:
             print("затронуто: " + " · ".join(dict.fromkeys(surface)))
         print(f"всего: {len(hit)} из {len(order)}")

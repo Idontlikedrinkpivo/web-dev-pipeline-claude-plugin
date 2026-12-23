@@ -26,6 +26,10 @@ UI SPEC         documentation/ui/screen-specs/   FIGMA FILE  <fileKey> | none
 VERIFY          .claude/skills/verify/SKILL.md — launch, ready, doctor,
                  roles, evidence, cleanup and the stand's traps; follow it
 APP START       <anything VERIFY does not cover yet, or: see VERIFY>
+BROWSERS        <the browsers of the report's «Браузеры:» line, the main one
+                 first, each with its Playwright project: Chrome — chromium,
+                 Safari — webkit; beside a case of CASES that names a
+                 browser it still lacks, only that one>
 STANDS          <N stands, each: its addresses, its checkout or worktree, and
                  its test files — or: one stand>
 E2E FOLDER      <existing folder> | e2e/
@@ -86,13 +90,35 @@ RULES
   does not drop the case: build every step it gives and mark only the
   missing one (`test.fixme` on a split-off part, or a skipped step with the
   reason), so the rest still checks.
+- A case whose «Подготовка» puts the user in another zone runs under
+  `test.use({ timezoneId: '<IANA name>' })` in its own `test.describe`: the
+  browser then has that zone, and the rest of the file keeps its own; a zone the
+  product takes from the profile is seeded as well. A field case asserts
+  `aria-invalid` at every moment it walks: `true` while its error is shown, not
+  `true` before entry and once the value is corrected.
 - Keep or add the `test:e2e` script. A new playwright.config.ts follows
   playwright-cli → references/test-config.md (one worker, baseURL from
   E2E_BASE_URL, testDir the E2E FOLDER, no webServer); an existing one keeps
   its settings unless it breaks a stand rule, which you name in the report.
   Install Playwright non-interactively (`npm install -D @playwright/test`,
-  `npx playwright install chromium`); never `npm init playwright`, which
-  waits for answers nobody gives.
+  `npx playwright install <the engines of BROWSERS, and chromium for the
+  sign-in>`); never `npm init playwright`, which waits for answers nobody
+  gives. The config has a project for every browser the product promises: add
+  the missing ones, and `--project=chromium` to `test:e2e`, both as
+  test-config.md → Browsers says.
+- Every browser of BROWSERS gets every case of CASES, in pass 1 and in a
+  run after fixes; none is left out or added on your own. A repeat takes the
+  rows that failed, each in its own browser; after a changed test, in all of
+  them. Always name the project in the command. Two browsers never share data:
+  the stand is cleaned between them (ui-test-cases →
+  references/parallel-stands.md → Several browsers).
+- A case that fails in one browser and passes in another: look first at the
+  data the earlier browser left, then at what the engine does by its own
+  convention (WebKit on macOS skips links on Tab and reaches them with
+  Option+Tab) — those are the stand's and the test's. Anything else is an app
+  defect of that browser: it is promised, so «работает в Chrome» closes
+  nothing. The same failure in every browser is triaged once, and the other
+  rows say «та же причина, что в <браузер>».
 - The case and the screen spec are right, the app is what is checked: a
   test asserts what the case expects, never what the app happens to do. A
   failing test for an app defect stays failing — no `test.fixme`, no
@@ -107,28 +133,45 @@ RULES
   with the app at the first case that reaches that screen and state, for
   layout, texts and states — not pixels; later cases citing the same
   nodeId reuse the result (a read per case is hundreds of Figma calls
-  against the seat's limit and as many images in your context). A
-  mismatch fails that first case and gets its line in «Сверка с макетом».
+  against the seat's limit and as many images in your context). Only in the
+  main browser: how the others lay the screen out, «Просмотр размеров» shows
+  with no Figma calls. A mismatch fails that first case and gets its line in
+  «Сверка с макетом».
   No Figma access: skip the comparison and say so.
-- The cases run once, in a window of the main size (the first of the
-  register's «Размеры»). Then **«Просмотр размеров»**: each screen, once, in
-  a window of every other size — no sideways page scroll, nothing clipped or
+- The cases run once in each browser, in a window of the main size (the first
+  of the register's «Размеры»). Then **«Просмотр размеров»**: each screen, once
+  in each browser, in a window of every other size — and of the main size too in
+  the browsers the frames were not compared in. Layout is where engines differ
+  most, and a look costs one opening of the screen, not its cases again. What to
+  look for: no sideways page scroll, nothing clipped or
   overlapping, the title, the filters and the main table or chart visible
   without scrolling, nothing stretched into thin lines on an ultrawide one
   (UX-74). A case is never re-run at another size: behaviour does not
   depend on it, and the suite would run three times as long.
 - On the same screens, check the `ux-patterns` → «Проверка экрана перед
-  сдачей» items a browser can show: the case's path by keyboard with
-  visible focus (UX-63, UX-64) — walk it once more with forced colours
+  сдачей» items a browser can show: in each browser, the case's path by
+  keyboard with visible focus (UX-63, UX-64); in the main one alone, since the
+  engine changes nothing there, the same path once more with forced colours
   (`page.emulateMedia({ forcedColors: 'active' })`), which drops shadows and
   rings, and every element the path stops on must still show focus
   (`page.emulateMedia({ forcedColors: null })` after it), no motion with
   reduced motion emulated (UX-61), icons from one set and no emoji (UX-57), Russian typography in
   the texts (UX-78). A breach goes into the «Проверка экрана» list under
-  the verdict with its screen and UX-n; it does not change the case's
+  the verdict with its screen, browser and UX-n; it does not change the case's
   status.
+- Only where the SRS or the screen spec wants the browser's search to find
+  text in a closed section (an accordion, «Читать дальше»): in each browser,
+  open the screen, leave the section closed and go to the same address with an
+  anchor inside it (`#<id>` of an element there). The section opens, its button
+  says `aria-expanded="true"`, and both stay so after the screen redraws (a
+  filter, a refetch); otherwise it is an app defect. The search itself (Ctrl+F)
+  is outside the page, so no test reaches it: one line in «Проверить вручную»
+  naming the promised browsers. A `beforematch` event the test dispatches
+  proves nothing about the search. A browser outside BROWSERS is «не проверен»
+  here too.
 - Two passes (ui-test-cases → Mode run → Two passes). Pass 1 — the set in
-  scope: run every case of CASES once (each case × mode its own row) — ✅ прошёл /
+  scope: run every case of CASES once in each browser (each case × browser, and
+  × mode where there are modes, its own row) — ✅ прошёл /
   ❌ не прошёл (seen vs expected) / ⛔ заблокирован (a missing stub that can
   be added) / ⏭ не автоматизирован (needs a failure that would break the
   shared stand, an app restart with other settings, or a state the stand
@@ -145,8 +188,8 @@ RULES
   each case's result of that run; the new result goes into the repeat's
   table. While anything runs, «Сейчас: …» sits under «Общий итог»
   (run-report.md → Where and what).
-- Run the cases one at a time on each stand (npx playwright test --grep
-  "TC-<n>\b"), not the whole suite in one command, so each result lands as
+- Run the cases one at a time on each stand (npx playwright test
+  --project=<project> --grep "TC-<n>\b"), not the whole suite in one command, so each result lands as
   it happens; the stands in STANDS run their files side by side, one worker
   each, every row naming its stand (ui-test-cases →
   references/parallel-stands.md). REPORT PATH is the one report: a stand's
@@ -166,7 +209,7 @@ RULES
   progress scripts, and refuses other shell writes to it. Set the Verdict only after the
   run's разбор; when anything runs again (a repeat, a run after fixes),
   first turn it to «идёт перепрогон · прошлый: <verdict>, коммит <sha>».
-  «Общий итог» counts each case by its latest result in any section.
+  «Общий итог» counts each case in each browser by its latest result there.
 - Your own browser only: launch it with its own profile on a free port; never connect to a
   debugging port or take «the first tab» of a browser you did not start — another runner's or
   the user's. Close the browser and any launcher script (`node launch.mjs`) when you finish and
@@ -179,11 +222,13 @@ Report — last message, exactly:
 ```
 STATUS        DONE | BLOCKED
 VERDICT       PASS | DEFECTS | BLOCKED
+BROWSERS      each: engine version (`browser.version()`) · rows passed / failed;
+              or why it could not run
 COUNTS        pass 1: N rows · passed · failed · blocked · not automated · pauses for shared fixes
               pass 2: test fixed · tests not fixed · app defects · mockup mismatches · spec gaps
 MANUAL        one line per not-automated case: TC | why | how to check by hand
-DEFECTS       one line per defect: TC | screen/unit | seen | expected
-SCREEN CHECK  one line per screen-check breach: screen | what | UX-n (or: none)
+DEFECTS       one line per defect: TC | browsers | screen/unit | seen | expected
+SCREEN CHECK  one line per screen-check breach: screen | browser | what | UX-n (or: none)
 FRAMES        frames compared: N nodeIds · get_screenshot calls N · mismatches N (or: not compared — why)
 FILES         spec files written, report path
 BLOCKER       only for BLOCKED: what is missing to start or sign in

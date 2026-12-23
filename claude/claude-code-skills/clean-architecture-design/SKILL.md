@@ -81,8 +81,8 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    - Edited `.d2`: one the user asked to apply goes into the foundation packet with
      `references/architecture-diagram.md` (diagram → architecture); a `.d2` and its document that disagree
      with no word on which is newer: ask once.
-   - Questions addressed here: `open_questions.py "$PWD" --for "архитектура"` (`doc-versioning/scripts/`) →
-     `QUESTIONS TO SETTLE`, not to the user first; a BLOCKED the writer returns is asked one per message
+   - Questions addressed here: `open_questions.py "$PWD" --for "архитектура"` (`doc-versioning/scripts/`): the group
+     «спросить пользователя» is asked now, into ANSWERS (browsers: `references/nfr-decisions.md` → The question about browsers); the rest → `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
      (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
 2. **Pick the modes.** Greenfield runs all three in this stage, in
    order: `foundation` → `domain` → `scenarios:<area>` for every area
@@ -143,7 +143,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    changed and goes to the same `doc-review` question.
    Commit what the writer returned at once, before any gate (`pipeline` → Commit each document).
 7. **Close.** Report which documents were written or changed, which
-   were untouched and why, the level, and the questions settled (each row marked `Решено: <где>`). Then ask,
+   were untouched and why, the level, and the list «Решено без вас» (step 1's section; each settled row marked `Решено: <где>`). Then ask,
    per `pipeline` → "Asking before a transition": first about `doc-review` on each
    document written or changed in this sitting (one gate question that
    names them; a run reviews each), then the next stage per `pipeline` →

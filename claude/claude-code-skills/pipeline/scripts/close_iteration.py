@@ -50,9 +50,9 @@ One line per step, ✅ done or ✗ what is missing, in order:
               test-run.md, it holds «## Полный набор перед меткой» finished («· завершён» ends the heading) or with a
               line «Пропущен — <причина>» — the close's full set ran, or was declined on the record, never left out
               (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone). In the new
-              order a finished section is not enough: every case has passed on the code that goes out (affected_cases.py --rest
-              says 0; with 0 the section itself is not asked for); a small iteration has none, nor one whose acceptance the
-              summary says was refused (full_set)
+              order a finished section is not enough: every case has passed on the code that goes out in every browser the user
+              chose (affected_cases.py --rest says 0; with 0 the section itself is not asked for); a small iteration has none —
+              only the cases it ran must have each of those browsers — nor one whose acceptance the summary says was refused (full_set)
   5 reflect   for everyone: documentation/plans/lessons.md names <version> in «Последний разбор» and is committed. For the plugin's
               author (project_memory.plugin_author) also:
               <project>.md in the folder of reports (project_memory.reports) has a section of <version> whose «Окно»
@@ -326,10 +326,32 @@ def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Pa
 DONE = re.compile(r"·\s*заверш[её]н(?:[\s·,(\d.:+–)-]|обновлено|в\b|UTC|МСК)*$")   # the time may follow, another word may not
 
 
+def cases_left(root: Path, folder: Path, ref: str) -> subprocess.CompletedProcess:
+    tool = Path(__file__).resolve().parents[2] / "ui-test-cases" / "scripts" / "affected_cases.py"
+    return subprocess.run([sys.executable, str(tool), str(root), "--rest", str(folder / "test-run.md"), "--until", ref], capture_output=True, text=True)
+
+
+def only_stale(why: str) -> bool:
+    """Whether a case is named only because the code changed after it passed: that is what «без перепроверки» takes off, not a run it never had."""
+    return all(re.match("после прогона на |не видно, ", x) for x in why.split("; "))
+
+
+def one_browser(root: Path, folder: Path, ref: str) -> str:
+    """A small iteration owes no full set, but a case it did run counts only when every browser the user chose has it, on the code
+    that goes out; "" — each has. What no browser has is the verdict's matter, as with one browser."""
+    out = cases_left(root, folder, ref).stdout
+    part = re.search(r"^не во всех выбранных браузерах: (.*)$", out, re.M)
+    some = set(re.findall(r"TC-\d+", part.group(1))) if part else set()
+    again = excused(stage_cell(folder, "UI-тесты"), "без перепроверки")
+    gaps = [f"{tc} ({why})" for tc, why in (x.split("\t", 1) for x in out.splitlines() if "\t" in x) if tc in some and not (again and only_stale(why))]
+    return gaps and ("полный набор здесь не нужен («Полный набор» — для обычной итерации), но прогнанные кейсы есть не во всех выбранных браузерах: "
+                     + ", ".join(gaps[:12]) + (f" и ещё {len(gaps) - 12}" if len(gaps) > 12 else "") + " — прогоните их там, а если пользователь "
+                     "отказался от браузера, исправьте строку «Браузеры:» в test-run.md") or ""
+
+
 def unproven(root: Path, folder: Path, ref: str, docs: Path) -> str | None:
     """The cases that have not passed on the code that goes out and what to do; "" — each has; None — the project has no cases."""
-    tool = Path(__file__).resolve().parents[2] / "ui-test-cases" / "scripts" / "affected_cases.py"
-    p = subprocess.run([sys.executable, str(tool), str(root), "--rest", str(folder / "test-run.md"), "--until", ref], capture_output=True, text=True)
+    p = cases_left(root, folder, ref)
     total = re.search(r"^всего: \d+ из (\d+)$", p.stdout, re.M)
     if "нет папки" in p.stdout or total and total.group(1) == "0":
         lying = any(re.search(r"^## TC-\d", w.read(f), re.M) for f in (docs / "documentation").glob("ui/**/*.md") if "test-cases" in f.as_posix())
@@ -338,7 +360,7 @@ def unproven(root: Path, folder: Path, ref: str, docs: Path) -> str | None:
         return "не посчитать, какие кейсы прошли на итоговом коде: " + ((p.stdout + p.stderr).strip().splitlines() or ["affected_cases.py не ответил"])[-1]
     rows = [x.split("\t", 1) for x in p.stdout.splitlines() if "\t" in x]
     if excused(stage_cell(folder, "UI-тесты"), "без перепроверки"):   # the user's no to a second look at what has passed; what never ran stays
-        rows = [r for r in rows if not all(re.match("после прогона на |не видно, ", x) for x in r[1].split("; "))]
+        rows = [r for r in rows if not only_stale(r[1])]
     if not rows:
         return ""
     blind = [x.partition(": ")[2] for x in p.stdout.splitlines() if x.startswith("не видно: ")]
@@ -351,13 +373,15 @@ def unproven(root: Path, folder: Path, ref: str, docs: Path) -> str | None:
 
 def full_set(folder: Path, new: bool, root: Path | None = None, ref: str = "HEAD", docs: Path | None = None) -> str:
     """Why the full set before the tag does not count, by the report of this version's folder; "" — it does, or none is asked: no
-    acceptance ran, the user refused it, or the iteration is a small one. The last section answers: after fixes the set is run once
+    acceptance ran, the user refused it, or the iteration is a small one (one_browser alone holds it). The last section answers: after fixes the set is run once
     more. Each answer has the words «Полный набор» — tag_iteration.py holds the tag by them. root — the project, when the folder
     is not its own but a copy; ref — the code that goes out; docs — as in checked."""
     root, cell = root or folder.parents[2], stage_cell(folder, "UI-тесты")
     docs = docs or root
     if not (folder / "test-run.md").is_file() or new and (small_row(folder) or excused(cell, "^пропущен[а-я]*") or
                                                           re.match("нет экранов", cell, re.I) and not w.drawn(docs / "documentation")):
+        if new and (folder / "test-run.md").is_file() and small_row(folder) and not excused(cell, "^пропущен[а-я]*"):
+            return one_browser(root, folder, ref)
         return ""
     parts = [x for x in re.split(r"^(?=## )", w.read(folder / "test-run.md"), flags=re.M) if x.startswith("## Полный набор перед меткой")]
     parts = [x for x in parts if not re.match(r"[^·\n]*· (?:разбор|повтор)", x)] if new else parts[:1]

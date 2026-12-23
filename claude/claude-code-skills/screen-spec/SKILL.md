@@ -233,15 +233,18 @@ The writer runs it while writing, not afterwards; each miss is a Разрывы 
    status — is copied from `documentation/api/openapi.yaml`, case and
    spelling included; grep each before writing it. A status or code the API
    does not declare is not written as declared; it is a Разрыв (`API`).
-9. Every date or time the screen shows or takes names, in its element row,
-   its kind (`srs-writer` → Dates and times) and, for a time at a place, the
-   zone it is shown in and the field it comes from («время офиса, пояс —
-   `room.time_zone`»). The kind comes from the SRS; an SRS written before
-   kinds existed has none, and then it is read from the API: `format: date`
-   — дата без времени; `date-time` with a zone field beside it or on its
-   place — время в месте; `date-time` alone — момент. Only a kind neither
-   gives, or the two contradicting, is a Разрыв (`SRS`); a time at a place
-   whose zone no response returns → `API`.
+9. Every date or time the screen shows or takes names, in its element row or
+   in the derived value that row cites, its kind (`srs-writer` →
+   `references/dates-and-times.md` → The three kinds) and, unless it is a
+   дата без времени, whose clock it is on and where the zone comes from
+   («время офиса, пояс — `room.time_zone`»). `format: date` is a дата без
+   времени and needs no more. For the rest the SRS says it, and where it is
+   silent, the `description` of the API field; a zone field beside a
+   `date-time` proves nothing — it may be the user's zone or another place's.
+   Neither says, or the two contradict → one Разрыв (`SRS`) per group of
+   fields with the same meaning, its elements listed in «Где», not a row per
+   field. The clock is known, its zone is not the device's own, and no
+   response returns it → `API`.
 
 Before a Разрыв says something is missing («нет кадра», «нет текста»),
 search the annotation's «Элементы» and «Тексты» and the register's states
@@ -267,9 +270,10 @@ and writes the files itself; there is no `doc-typist` on this stage.
    `/mcp` instruction. The SRS path comes from the register's `sources:`; a
    pin behind the SRS's current `version` is said in the chat (`doc-versioning`
    → Staleness) — the frames may lag the SRS. Questions addressed here:
-   `open_questions.py "$PWD" --for "ТЗ на экраны"` (`doc-versioning/scripts/`): each goes into the packet of the
-   screen it names as a question to settle, or the session asks it (`pipeline` →
-   `references/decision-changes.md` → Questions addressed to a stage).
+   `open_questions.py "$PWD" --for "ТЗ на экраны"` (`doc-versioning/scripts/`), taken in the order of `pipeline` →
+   `references/decision-changes.md` → Questions addressed to a stage. A row under «спросить пользователя» is asked
+   before the dispatch and its answer goes into `ANSWERS` of the packet of the screen it names; the other rows go into
+   `QUESTIONS TO SETTLE` of that packet. A row that names no screen the session settles or asks itself.
 3. **Pick the screens.**
    - No screen file exists yet → every ready screen.
    - Screen files exist (an increment) → a screen is in scope when its frame
@@ -344,8 +348,13 @@ and writes the files itself; there is no `doc-typist` on this stage.
    yourself.
    `BLOCKED` with a question only the user can answer: ask it in the chat
    (`executor-catalog` → Escalation), paste the answer into `ANSWERS` and
-   dispatch the same screen again. Any other `BLOCKED` is reported as is;
+   dispatch the same screen again. A row its `QUESTIONS` report leaves
+   «открыт» is asked the same way, one per message, with or without a BLOCKED. Any other `BLOCKED` is reported as is;
    there is no escalation row.
+   A Разрыв of check 9 about whose clock a time is on is asked at once too, not left for the SRS stage: nobody but the
+   user knows it, and every later screen meets the same times. One question per group for all screens of the run, in the
+   text of `srs-writer` → `references/dates-and-times.md` → The question. The answer goes into the SRS as a changed
+   decision and into `ANSWERS` of the screens still to write and of those that have the row; put off → the row stays.
 7. **Close** (below), then ask the gate and the next stage.
 
 ## Writer (dispatched)
@@ -430,7 +439,8 @@ Report in the chat:
 - each file written or rewritten, with its element and Разрывы counts;
 - screens left out: `черновик` in the register, or untouched on an increment;
 - Разрывы grouped by owner, with the stage that fixes them — `design` →
-  `ui-design`, `API` → `openapi-spec-generator`, `SRS` → `srs-writer`. This
+  `ui-design`, `API` → `openapi-spec-generator`, `SRS` → `srs-writer` (whose
+  clock a time is on was already asked, Orchestrator step 6). This
   skill fixes none of them; a fix there re-runs this stage for the affected
   screens. A Разрыв with owner `API` or `SRS` that the user settles in the
   chat is a changed decision: a line edit lands in that document at once,
@@ -439,7 +449,8 @@ Report in the chat:
   `references/decision-changes.md`);
 - the executor rows dispatched (`screen-writer` × N) and any re-dispatch;
 - the test cases' trace: broken before the run, rewritten, still open;
-- the addressed questions settled, each row marked `Решено: <где>`.
+- the list «Решено без вас», each settled row marked `Решено: <где>` (`pipeline` →
+  `references/decision-changes.md` → Questions addressed to a stage).
 
 Then read `pipeline` and ask per "Asking before a transition": first the
 gate `doc-review` on the files just written (one review over the set — its

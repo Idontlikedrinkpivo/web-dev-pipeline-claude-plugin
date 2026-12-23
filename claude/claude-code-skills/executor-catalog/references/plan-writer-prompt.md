@@ -97,9 +97,13 @@ ANSWERS         <pasted: the user's answer to each question an earlier
 QUESTIONS TO SETTLE <the rows `open_questions.py --for "план"` printed,
                  `<file>\t<question>` each (pipeline →
                  references/decision-changes.md → Questions addressed to a
-                 stage). Settle each in the plan, or return it as an
-                 assumption `(ДП-n)`, or BLOCKED when only the user can
-                 decide; name each in your report. A row of
+                 stage). Settle each in the plan, as a decision or an
+                 assumption `(ДП-n)`. What only the user can decide stays
+                 open, never an assumption: BLOCKED with one such
+                 question, the others «открыт» in QUESTIONS, and the
+                 session asks them one at a time. The rows the user put
+                 off are not here: their answers are in ANSWERS. Name
+                 each row in QUESTIONS. A row of
                  operations/open-questions.md is taken into a unit or
                  deferred with a reason (plan/references/modes.md →
                  Gaps the operations stage left). Otherwise: none>
@@ -141,8 +145,9 @@ RULES
   without more than that is STATUS HARDER_THAN_EXPECTED — the
   orchestrator escalates; do not widen the edit yourself.
 - A decision only the user can make is STATUS BLOCKED with that one
-  question in BLOCKER, prefixed `ВОПРОС:`; the session asks it and sends
-  the answer back.
+  question in BLOCKER, prefixed `ВОПРОС:`, any further ones in QUESTIONS
+  as «открыт»; the session asks them one at a time and sends the answers
+  back. None of them becomes an assumption: `work` would build it.
 
 REPORT (last message, exactly these fields)
 ```
@@ -154,8 +159,12 @@ STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 FILE WRITTEN      the output path, or none
 COUNTS            units, grade spread, wave count, blocking questions
 NEW UNITS         fix, revise, an open plan: the U-ids added or changed; otherwise all
-QUESTIONS         each row of QUESTIONS TO SETTLE: settled — where (U<n>, §),
-                  or deferred — the reason and the stage it waits for; or none
+QUESTIONS         one line per row of QUESTIONS TO SETTLE:
+                  `<файл> · <вопрос> — решено | допущение | открыт ·
+                  <почему> · <где>`; <где> is U<n> or §, for a row
+                  deferred («открыт») the stage it waits for; on BLOCKED
+                  also every question for the user beside the BLOCKER's,
+                  «открыт», «—» for a file it did not come from; or none
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED
 DELEGATED         doc-typist (PRINT doc-typist), or none

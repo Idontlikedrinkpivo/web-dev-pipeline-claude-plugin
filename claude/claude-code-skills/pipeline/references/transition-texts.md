@@ -332,7 +332,7 @@ have named it in a chat the closing session never saw. So for a new project:
   than it knows: «API готов. Дальше — архитектура, в сессии «1.0.0 · 05 архитектура»: если стек ещё не назван, там спрошу,
   на чём писать систему. Остановить можно в любой момент: напишите «стоп» в той сессии.» A stack the user named in its own
   chat it leaves in a file, as any decision before a close: a row «Решить при: архитектура» in its `open-questions.md`
-  with their words;
+  with their words and the source «(просьба пользователя, YYYY-MM-DD)», so it is not asked again;
 - **the architecture's session**, on «начинай»: the stack is open — the stack question; it is a fact — nobody has said yes to
   this stage yet, so with «на каждом этапе» it asks «Проектируем архитектуру?» itself, and with «только на развилках и
   остановках» it starts.

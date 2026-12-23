@@ -24,7 +24,9 @@ one project the user answered «ничего не понял» four times runnin
    question is «Вопрос 1 из 1». When an answer opens new questions, `M`
    grows on the next title and one line under it says why («вопросов
    стало 6: ответ открыл ещё один»); when an answer closes some, it
-   shrinks the same way. Findings and upgrade changes keep their own
+   shrinks the same way. Clarifying the same question, or returning to it
+   after a pause, keeps its N; the numbers a document gives its questions
+   (`OQ-7`) and the count of options set neither N nor M. Findings and upgrade changes keep their own
    word with the same «N из M» (`Замечание N из M`, `Изменение N из M`).
 2. **What a person will see, or what breaks — one sentence in plain
    words, with a concrete example**: an input and what comes out

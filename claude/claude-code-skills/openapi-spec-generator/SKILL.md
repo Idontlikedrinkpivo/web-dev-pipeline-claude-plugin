@@ -29,8 +29,8 @@ dispatches the typist only for a print defect or a check's lines (step 4).
    project calls the API (Step 2, Contract version).
    One question per message (`pipeline/references/question-format.md`);
    each answer goes into the packet's ANSWERS. The questions addressed to this stage —
-   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "API"` — go into
-   `QUESTIONS TO SETTLE`, not to the user first; what the writer returns BLOCKED is asked one per message
+   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "API"`: the group
+   «спросить пользователя» is asked now, into ANSWERS; the rest go into `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
    (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
    A single-file spec is split here, before dispatch (writers and the
    typist do not commit): run
@@ -71,8 +71,8 @@ dispatches the typist only for a print defect or a check's lines (step 4).
    `HARDER_THAN_EXPECTED` escalates one design row (`executor-catalog` →
    Escalation); every round goes on while it makes progress (`pipeline` →
    `references/convergence.md`).
-5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each question the writer settled `Решено: <где>` in its `open-questions.md` (same section; the report
-   names them). Close the stage by asking, per `pipeline` → "Asking before a
+5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each settled question `Решено: <где>` in its `open-questions.md` and show the
+   user the list «Решено без вас» (same section). Close the stage by asking, per `pipeline` → "Asking before a
    transition". First ask about `doc-review`. Run: run it; it returns
    without asking the next stage. Skip: name it in the report. Stop:
    stop. After a run or a skip, ask the next stage per `pipeline` → "What to offer at a close" (several
@@ -285,10 +285,12 @@ contract.
 - Mark required fields with the `required` array.
 - Use `nullable: true` on a single `type` for a field that may be absent as JSON null. Do not use `type: [string, "null"]`: that is OpenAPI 3.1, and this spec is 3.0.
 - Prefer `format` keywords: `int32`, `int64`, `float`, `date`, `date-time`, `uuid`, `email`, `uri`, `byte`, `binary`.
-- **Dates by their SRS kind** (`srs-writer` → Dates and times): a moment is `date-time` with an offset
-  (`2026-11-12T07:00:00Z`); a calendar day is `date` (`2026-11-12`), never a `date-time` at midnight; a time at a place
-  is `date-time` too, and the place's zone is a property beside it or on the place (`time_zone`, an IANA name, example
-  `Europe/Moscow`), so the client shows the place's clock without guessing.
+- **Dates by their SRS kind** (`srs-writer` → `references/dates-and-times.md`): a moment is `date-time` with an offset
+  (`2026-11-12T07:00:00Z`); a calendar day is `date` (`2026-11-12`), never a `date-time` at midnight; a one-off time at a
+  place is `date-time` too. The `description` of each `date-time` says whose clock shows it and which property holds its
+  zone («время офиса, пояс — `office.time_zone`»; an IANA name, example `Europe/Moscow`), because a zone property that only
+  stands nearby may belong to something else. Only a repeating schedule carries local time: `start_time` a string
+  «09:00», `start_date` a `date`, the rule and `time_zone`; each computed occurrence is a `date-time`.
 - **Property casing is the column casing.** A stored property is the column
   name verbatim (`snake_case`, e.g. `starts_at`). Wrapper, computed, and query
   and path parameter names use the same casing (`page_size`, `next_cursor`,

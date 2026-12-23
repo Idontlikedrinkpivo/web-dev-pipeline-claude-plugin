@@ -66,7 +66,7 @@ Keep the authoritative text in adjacent open-questions.md. Each long question
 has a ce-question marker followed immediately by its heading and full text:
 
 ```markdown
-<!-- ce-question: OQ-7; class: Отложено; source: discussion, YYYY-MM-DD -->
+<!-- ce-question: OQ-7; class: Отложено; source: отложил пользователь, YYYY-MM-DD -->
 ## Вопрос 7. Какие данные использовать для пересчёта сроков?
 
 Процент выполнения не показывает, остался один день или две недели.
@@ -77,6 +77,12 @@ has a ce-question marker followed immediately by its heading and full text:
 **B. Строить прогноз по прогрессу.** Потребуется согласовать правило расчёта;
 при неравномерной работе прогноз может заметно меняться.
 ```
+
+`source` says who left the question open, and a later stage acts on it: «отложил пользователь» or «допрос» — the
+customer was asked and put it off; «спросить пользователя» — nobody asked them yet, and the choice is theirs, as it is
+whenever the block offers options. That stage asks them all three. Any other source names where you noticed the gap («разбор
+письма заказчика, YYYY-MM-DD») and hands it to the stage to settle and report, so it fits only a technical detail the
+customer would not choose (`doc-versioning` → Открытые вопросы).
 
 A material choice explains: what needs deciding, a concrete situation, options
 and the practical consequences of each. Add a recommendation only when there

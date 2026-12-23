@@ -29,6 +29,8 @@ This file is written for a person at the keyboard who owns the app's behaviour. 
 - **A known app defect stays a failing test** — no `test.fixme` (§3.5): the fix plan turns it green.
 - **No interactive install.** Not `npm init playwright` (§1.1), which waits for answers: `npm install -D @playwright/test` and `npx playwright install chromium`, with the config from [test-config.md](test-config.md).
 
+In every command below `chromium` stands for the project the script `test:e2e` names ([playwright-tests.md](playwright-tests.md)).
+
 ---
 
 ## 0. How generation works
@@ -225,7 +227,7 @@ If no seed exists, create one that at least navigates to the app.
 Launch the app via the seed in the background and attach:
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium tests/seed.spec.ts --debug=cli
 # wait for "Debugging Instructions" and the session name tw-XXXX
 playwright-cli attach tw-XXXX
 ```
@@ -313,7 +315,7 @@ Goal: take a spec file and produce Playwright test files. Optionally update the 
 For each target scenario, in sequence (never in parallel — scenarios share the seed session):
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli   # background
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium <seed-file> --debug=cli   # background
 playwright-cli attach tw-XXXX
 # resume
 ```
@@ -376,7 +378,7 @@ Loop 2.2 over the targeted scenarios one at a time, restarting the seed between 
 After generation, run the new tests once:
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium tests/<group>/<scenario>.spec.ts
 ```
 
 Any failure goes to Section 3.
@@ -392,7 +394,7 @@ Healing edits test files and specs only, never application code. A failing E2E t
 ### 3.1 Find failing tests
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium
 ```
 
 Record the list of failing `<file>:<line>` entries and process them one at a time. Do not attempt parallel fixes — shared state and the single CLI session make that fragile.
@@ -402,7 +404,7 @@ Record the list of failing `<file>:<line>` entries and process them one at a tim
 Run the single failing test in debug mode in the background, then attach:
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts:<line> --debug=cli
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium tests/<group>/<scenario>.spec.ts:<line> --debug=cli
 # wait for "Debugging Instructions" and the tw-XXXX session name
 playwright-cli attach tw-XXXX
 ```

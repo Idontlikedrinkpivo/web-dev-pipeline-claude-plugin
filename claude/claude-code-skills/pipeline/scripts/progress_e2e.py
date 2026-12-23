@@ -5,7 +5,8 @@
 The log is the output of `npx playwright test --reporter=list` (or `list,json`) redirected to a file. Each finished
 test is one line: a mark (✓ / ok passed, ✘ / x failed, - skipped, ± flaky), its number, `[project] › <file>:<line>:<col> ›
 <title> (<duration>)`. A retried test counts once, by its last result. --total is the suite's size from
-`npx playwright test --list` («Total: N tests in M files»). Run it every minute or two while the suite runs — a
+`npx playwright test --list` («Total: N tests in M files»); it counts the sign-in tests of `*.setup.ts` too, so they
+are counted here as well. Both commands take the same `--project`. Run it every minute or two while the suite runs — a
 loop or a watch — and once more with --done when it ends.
 
 It rewrites only the «## e2e» section of the file (created when missing, at the end), then rebuilds the page beside
@@ -25,7 +26,7 @@ sys.path.insert(0, str(HERE))
 
 LINE = re.compile(
     r"^\s*(?P<mark>✓|✔|ok|✘|✗|x|-|±)\s+\d+\s+(?:\[(?P<project>[^\]]+)\]\s+›\s+)?"
-    r"(?P<file>[^\s:›]+\.(?:spec|test)\.[cm]?[jt]sx?):(?P<pos>\d+:\d+)\s+›\s+(?P<title>.*?)"
+    r"(?P<file>[^\s:›]+\.(?:spec|test|setup|teardown)\.[cm]?[jt]sx?):(?P<pos>\d+:\d+)\s+›\s+(?P<title>.*?)"
     r"(?:\s+\((?P<dur>[\d.]+m?s|[\d.]+m)\))?\s*$"
 )
 STATE = {"✓": "pass", "✔": "pass", "ok": "pass", "✘": "fail", "✗": "fail", "x": "fail", "-": "skip", "±": "flaky"}

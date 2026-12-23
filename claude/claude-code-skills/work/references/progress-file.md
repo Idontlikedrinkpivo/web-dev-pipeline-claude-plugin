@@ -134,15 +134,17 @@ shape, over its blocking findings (`✅ готово` of the rows that block).
 
 A browser suite in Step 7 (the критерии готовности) runs for an hour or more;
 the user follows it in the same file. **Run it through `run_check.py`** (`run_check.py e2e -- npx playwright
-test …`): in a project with an open iteration it counts the suite (`--list`), adds the section with nothing
+test --project=chromium …`): in a project with an open iteration it counts the suite (`--list`), adds the section with nothing
 checked yet, and keeps it current every minute from the streamed log through
 `pipeline/scripts/progress_e2e.py` — the one writer of a progress file allowed outside Edit/Write, since hundreds
 of tests cannot be followed one Edit at a time — with a last pass at the end. Post the progress line when it
-starts. By hand, outside `run_check`, the same takes three commands:
+starts. The project is always named, in the counting too: the config has one per promised browser, and without it the
+suite and its total are that many times bigger (which one — `playwright-cli` → `references/test-config.md` → Browsers).
+By hand, outside `run_check`, the same takes three commands:
 
 ```bash
-npx playwright test --list | tail -1          # «Total: 616 tests in 28 files» → --total
-npx playwright test --reporter=list > "$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e.log" 2>&1   # in the background
+npx playwright test --project=chromium --list | tail -1   # «Total: 616 tests in 28 files» → --total
+npx playwright test --project=chromium --reporter=list > "$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e.log" 2>&1   # in the background
 python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_e2e.py" <that log> documentation/plans/<version>/progress.md \
   --total 616 --stand "<режим входа · образы · стенд>"   # every minute or two; once more with --done
 ```

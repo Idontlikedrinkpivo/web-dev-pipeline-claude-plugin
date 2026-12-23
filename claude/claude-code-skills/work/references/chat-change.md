@@ -50,7 +50,8 @@ The texts are in `pipeline/references/transition-texts.md` → A small change:
 
 - **An iteration is open** → the line «Hotfix не подойдёт: …», no question. `plan.md` exists → `plan` (`increment`) appends the
   unit to it (`plan/references/modes.md` → An open plan takes new units), then `work`. No plan yet → a row in the
-  `open-questions.md` beside the SRS, the user's words, class `Решить при: план`: the version's own plan reads it there.
+  `open-questions.md` beside the SRS, the user's words, class `Решить при: план`, source `(просьба пользователя, YYYY-MM-DD)`: the
+  version's own plan reads it there as a wish already stated and does not ask about it again (`doc-versioning` → Открытые вопросы).
 - **No iteration is open** → the same reason above the options of the question about the new version's number, which has to be
   asked anyway; then `plan` (`increment`) and `work`. Its packet carries the user's words: no document of this version
   changed, and nothing else tells the writer what to cut.

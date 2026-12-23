@@ -43,10 +43,11 @@ STACK REVIEW RULES
    that «Sections by subject» of `work/references/stack-skills.md` lists
    (so not `frontend` or `web-design-guidelines`: they have no section to
    read): the absolute path of its SKILL.md — the path alone, no summary of the rules; for Go, the
-   `references/…` paths its section there names; or: none — no picked skill has
-   review checks>
+   `references/…` paths its section there names; and the paths «Dates and browsers
+   in the review» of that file gives; or: none — neither gives a path>
   Before judging, read the section «The reviewer checks» of each file, whole;
-  a `references/…` file has no such section — read all of it.
+  a `references/…` file has no such section — read all of it, and of a path with
+  `— sections: <name>` after it read that section.
   These are the rules a linter cannot see. Which of them the diff touches is
   yours to decide, not the caller's: check it against each of those.
 

@@ -126,8 +126,9 @@ units, so `todo` does not show them.
   first run); record it in the run report before the first dispatch. It bounds
   Step 7's diff and nothing else.
 - **Questions addressed to this stage** — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
-  "$PWD" --for "разработка"`: before the first dispatch the session settles each from the documents or asks it, an
-  answer landing as a changed decision (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+  "$PWD" --for "разработка"`: before the first dispatch the session asks the group «спросить
+  пользователя», then settles the rest from the documents or asks them, an answer landing as a changed decision
+  (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
 
 **The run's state besides the commits** — the run report (`plans/<version>/run-report.md`) with its «В работе»
 line, the resume note, the task list, and the progress file with its line — is `references/run-state.md`: read
@@ -386,7 +387,7 @@ round's fix commits until `PASS`, while each round makes progress.
 
 **Close.** Write the verdict path into the «Состояние:» line's «финальное ревью»
 (`RETURN_TO_UNIT → исправлено → PASS`, or plain `PASS`), write the run
-report (`references/run-report.md` — read it now) with the addressed questions settled (each row marked
+report (`references/run-report.md` — read it now) with the list «Решено без вас», shown in the chat too (each settled row marked
 `Решено: <где>`), stop every watcher the run started, and delete `resume.md`. Then **send the branch**, so the code and
 its reports do not live on this machine alone: commit the iteration's reports by their paths («chore: отчёты итерации
 <version>») and run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"`. A stop of the run

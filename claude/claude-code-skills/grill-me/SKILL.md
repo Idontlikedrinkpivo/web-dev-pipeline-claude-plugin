@@ -52,10 +52,10 @@ As `pipeline` → `references/question-format.md` says — read it before the fi
 Answers held only in context are lost with a compaction or a cut-off session, so every round goes to a file outside the repo, kept by `scripts/ledger.py`, run from the project's root (`L` below is `python3 "${CLAUDE_SKILL_DIR}/../grill-me/scripts/ledger.py"` — the path holds when another stage loaded this file; the script's docstring holds the file's name and header):
 
 - **Before round 1, and first thing in a resumed or compacted session:** `L open --kind grill --doc <document's main file>` — subject only in the chat: `--chat <topic-slug>`, slug fixed on round 1. `state: resumed` or `changed` prints the logged lines: read them before recomputing the frontier and never re-ask a logged decision. `changed` means the document moved under the grill (a decision changed elsewhere): keep the decisions and re-check the frontier against the new text. `restarted` means the old ledger was a past iteration's grill, now deleted: round 1.
-- **After each round:** `L add <the same selector> "<line>"`, one line per decision: `Раунд N · qK · <decision> · reverses <id or —>`, or `Раунд N · qK · отложено · <этап or —> · <the question in one line>` — `<этап>` the stage the user named to settle it («уточним при архитектуре» → архитектура).
+- **After each round:** `L add <the same selector> "<line>"`, one line per decision: `Раунд N · qK · <decision> · reverses <id or —>`, or `Раунд N · qK · отложено · <этап or —> · <the question in one line>` — `<этап>` the stage the user named to settle it («уточним при архитектуре» → архитектура). End the line with ` · блокирует` when work must not start without the answer: the user says so («без этого не начинаем»), or the next stage would have to guess it and the user named no later stage to wait for.
 - **At the close,** apply reversals from `L show …`, not from memory, then `L close …` once they landed — a ledger left behind is read by the next grill of the same document as its own.
 
-**Do not touch `open-questions.md` before the close.** At any path, that file holds open questions and nothing else, and a round in progress has none yet. Do not create it, append to it, or edit anything in it during the rounds, whatever is already there. A grill round, `Гриль закрыт?`, and `ответьте в чате` never belong there. **At the close**, each deferred decision in the ledger becomes one row in `open-questions.md` beside the document (`doc-versioning` → Открытые вопросы), class = its addressee — `Решить при: <этап>` for the stage logged, `Отложено` for `—` — with the source `(допрос, YYYY-MM-DD)` — written by whoever applies the reversals, in the same pass, so a deferred question is kept rather than lost with the ledger. The class names the stage because a deferred question nobody reads is a decision made by nobody: that stage reads it at its input (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage; the old «Можно решить при архитектуре» is still read, never written).
+**Do not touch `open-questions.md` before the close.** At any path, that file holds open questions and nothing else, and a round in progress has none yet. Do not create it, append to it, or edit anything in it during the rounds, whatever is already there. A grill round, `Гриль закрыт?`, and `ответьте в чате` never belong there. **At the close**, each deferred decision in the ledger becomes one row in `open-questions.md` beside the document (`doc-versioning` → Открытые вопросы), class = its addressee — `Решить при: <этап>` for the stage logged, `Отложено` for `—`; a line ending in «блокирует» keeps its ban, `Блокирует старт · решает: <этап>`, without a stage `Блокирует старт` — with the source `(допрос, YYYY-MM-DD)`, which tells the stage to ask the user and not to settle it alone — written by whoever applies the reversals, in the same pass, so a deferred question is kept rather than lost with the ledger. The class names the stage because a deferred question nobody reads is a decision made by nobody: that stage reads it at its input (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage; the old «Можно решить при архитектуре» is still read, never written).
 
 ## Facts
 
@@ -65,10 +65,10 @@ Finding _facts_ is your job, never the user's. When a frontier question needs a 
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. That holds on the first round too — an empty first frontier is a pass, not a skip, so never invent questions to look thorough. Do not act on it until the user confirms you have reached a shared understanding.
 
-The close is a question too, shown the same way: this block, then stop.
+The close is a question too, shown the same way: this block, then stop. It is the last one, so N is the grill's questions counted with it.
 
 ```
-**Гриль закрыт?**
+**Вопрос N из N. Гриль закрыт?**
 
 Нерешённых вопросов не осталось: всё, что меняет документ, решено с вами.
 Подтверждение записывает согласованные правки в документ и закрывает

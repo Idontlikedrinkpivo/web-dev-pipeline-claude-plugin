@@ -825,7 +825,10 @@ def session_rows(folder: Path | None, states: tuple = ("идёт", "переда
     return out
 
 
-BROWSERS = re.compile(r"^\s*\|.*Поддерживаемые браузеры.*", re.I | re.M)   # the SRS row every product gets since 1.2.289
+# the SRS row every product gets since 1.2.289: an NFR row whose category names browsers, however it is worded — another
+# fixed category («Производительность (браузер)») is not it, nor is an actor or a term «Браузер»
+BROWSERS = re.compile(r"^\s*\|(?:[ \t*_`]*NFR-[^|\n]*\|(?![ \t*_]*(?:Производительност|Над[её]жност|Безопасност|Масштабируемост|Соответстви|Наблюдаемост))[^|\n]*браузер"
+                      r"|(?:[^|\n]*\|)?[ \t*_]*Поддерживаемые браузеры)[^|\n]*\|.*", re.I | re.M)
 NO_WEB = re.compile(r"Не применимо.*нет веб-интерфейса", re.I)
 # What a product may do without: the key in "capabilities" of documentation/.dev-pipeline.json → the stages it leaves out, why
 LACKS = {"storage": ((3,), "нет хранилища"), "http": ((4,), "нет HTTP"), "screens": ((7, 8, 9), "нет экранов")}

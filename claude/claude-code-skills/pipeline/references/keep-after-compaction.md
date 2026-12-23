@@ -27,7 +27,8 @@ The «every-stage» section is printed after the stage's own.
   (`references/question-format.md`).
 - A decision made in the chat goes into its document before the stage closes (`references/decision-changes.md`).
 - At a stage's input, the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for
-  "<этап>"`) go to its writer or are settled; at its close each settled row is marked «Решено: <где>»
+  "<этап>"`) are taken by group: «спросить пользователя» is asked of the user first, the rest go to its writer or are
+  settled; at its close each settled row is marked «Решено: <где>» and the user is shown the list «Решено без вас»
   (`references/decision-changes.md` → Questions addressed to a stage).
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
@@ -120,7 +121,8 @@ The «every-stage» section is printed after the stage's own.
 
 - Write: `check_trace.py` and `check_coverage.py` run at the close, then `doc-review` is asked; its fixes go to
   `ui-test-writer` (`TO FIX`), never by hand; a section's row changes with Edit.
-- Run: the runner uses only its own browser and closes it; `test-run.md` is the runner's; a `DEFECTS` verdict
+- Run: the runner uses only its own browser and closes it; `test-run.md` is the runner's, the browsers are on its
+  «Браузеры:» line, and a run after fixes or the full set asks about them no second time; a `DEFECTS` verdict
   asks what to fix, and the answer goes under the verdict, «Исправить: <row numbers>»; in one session with the audit still ahead,
   only after the audit. The fix plan is one with the audit's and starts when both
   have ended (`references/two-checks.md`) — under a parent session «ИСПРАВИТЬ · …» to the parent, then wait: the plan and

@@ -128,7 +128,9 @@ and again when you judge the findings (Step 4).
   the config layer reads but nothing uses (a pool size the pool ignores, a
   worker count that starts no worker), or a limit the document states and
   the server never sets (a body limit left at the framework default), is
-  not applied. Rows outside this run's scope are `OPEN`, not findings.
+  not applied. Rows outside this run's scope are `OPEN`, not findings. When the
+  run touches them, the lens also holds the promised browsers and the dates; what
+  does not apply is a line with the reason.
 - **Security** — two modes, both bounded by this run's diff. *Declared
   baseline*: each SRS Security NFR row and architecture security decision,
   verified as cross-unit — the check lives in one unit, the route that
@@ -228,6 +230,8 @@ each with its traced path and severity, plus the SRS or architecture row that
 should have forbidden it. `none` when there are none.
 **Критерии готовности** — each §5 item, met or not, with what was actually run
 to check it.
+**Браузеры и даты** — each of the two: where the run keeps it, or the finding;
+if it does not apply, why.
 **Code health** — each row of the «Здоровье кода» table, BASE → HEAD: not
 worse, or worse with its finding or the run report's reason.
 **Dead code** — each detector entry this diff added or left unreferenced, with
@@ -250,6 +254,7 @@ A filled report, for calibration — match its density, not its domain:
 **Security baseline** — D-4 владелец ресурса: не enforced (#1). NFR-Sec-2 хэш токенов: enforced в `src/adapters/token-repo.ts:hashToken`.
 **Undeclared surface** — none.
 **Критерии готовности** — по выводу команд из `work` Step 7: lint-контракты met (`npm run lint:deps`, код 0). E2E UC-2 met (`npm run test:e2e -- pay-order`, код 0). Покрытие BR-1…BR-5: met.
+**Браузеры и даты** — браузеры: неприменимо, в прогоне нет кода интерфейса; даты: срок счёта — дата без времени от миграции до ответа API (`src/adapters/invoice-repo.ts:toDto`).
 **Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; мутации: 214 мутантов в разборе ответа Jaga, поймано 196, выжило 18, тестов добавлено 3, 40 минут (коммит упрощения `4c2d8e1`).
 **Dead code** — отчёт knip: `src/app/health-stub.ts` не используется (#2); остальное — до этого прогона.
 **Dismissed** — «даты в двух форматах в U4 и U7»: foundation §1 задаёт ISO для API и epoch для событий (правило 2).

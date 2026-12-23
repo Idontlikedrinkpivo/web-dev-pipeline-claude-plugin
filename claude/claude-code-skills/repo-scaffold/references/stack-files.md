@@ -78,13 +78,13 @@ follow it, do not restate it here. Create:
   the `quality-gates.md` rules and React hooks rules + `dependency-cruiser`
   over the frontend's layers + `knip` + `jscpd`), `typecheck` (`tsc --noEmit`,
   tests included), `test` (Vitest + Testing Library),
-  `test:e2e` (Playwright), and `api:gen` — the OpenAPI client generator over
+  `test:e2e` (Playwright, one project: `playwright-cli` → `references/test-config.md` → Browsers), and `api:gen` — the OpenAPI client generator over
   `documentation/api/openapi.yaml`, writing to the folder the profile names
 - `tsconfig.json` with the compiler flags of `quality-gates.md` → By
   stack, the bundler / framework config, ESLint config (ESLint 10.7 or
   later), the Vitest config with `coverage.thresholds` (as for the
-  backend), `playwright.config.ts` with `baseURL` and `webServer` pointing
-  at the dev server
+  backend), `playwright.config.ts` with `baseURL`, `webServer` pointing
+  at the dev server and a project per promised engine (the same Browsers section)
 - the app shell from the profile (root layout or `main.tsx` + router) with
   one placeholder route; no screens, no API client yet — the first screen
   unit runs `api:gen` and builds the app-wide error handler (`frontend`)

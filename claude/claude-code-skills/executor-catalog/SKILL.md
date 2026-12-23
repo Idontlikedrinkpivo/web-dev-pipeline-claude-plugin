@@ -266,8 +266,9 @@ or `plan-*` row, `screen-writer`, `ui-test-writer` — that returns `BLOCKED`
 with a question only the user can answer (an engine, a status the SRS left
 open, a classification) is not escalated: a higher tier would answer it by
 guessing, and the user would never see it. Ask it in the chat, one question
-per message (`pipeline/references/question-format.md`), add the answer to
-the packet's answers slot, and dispatch the same row again. Only a
+per message (`pipeline/references/question-format.md`), do the same
+with the further ones its QUESTIONS names «открыт», add the answers to the
+packet's answers slot, and dispatch the same row again, once. Only a
 `BLOCKED` without such a question, or `HARDER_THAN_EXPECTED`, moves up a
 tier.
 

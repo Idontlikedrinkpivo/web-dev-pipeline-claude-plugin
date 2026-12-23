@@ -124,7 +124,7 @@ substitute possible — is rare and worth asking about explicitly rather than
 guessing.
 
 Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
-"$PWD" --for "релиз"` — the session settles or asks as its own, before Step 2 (`pipeline` →
+"$PWD" --for "релиз"` — the session asks the group «спросить пользователя» and settles or asks the rest, before Step 2 (`pipeline` →
 `references/decision-changes.md` → Questions addressed to a stage).
 
 ### Step 2. Images
@@ -425,7 +425,7 @@ staged by name, never `git add .`. Nothing under `release/` or
 its own commit (Step 7a); an architecture fix has its own (Guardrails). Each
 addressed question settled is marked `Решено: <где>` in its `open-questions.md`, staged in this commit. Then
 close: the report — for the stands by `references/stands-mode.md` → Commit and close; for the kit the release folder, the
-tar size, the image tags, the scan, the questions settled — and the next stage, per `pipeline` → "Asking before a transition".
+tar size, the image tags, the scan, the list «Решено без вас» — and the next stage, per `pipeline` → "Asking before a transition".
 
 ## Guardrails
 

@@ -108,9 +108,9 @@ written in each source file.
    and two reviews on a label. The steps below are for the rows that stay, and with none left this stage closes. Read the inputs
    far enough to run the grade below: level, risk, and the counts in the
    cascade. Do not slice. The questions addressed to this stage —
-   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "план"` — go into
-   the packet's `QUESTIONS TO SETTLE`; a `Блокирует старт` row the plan cannot settle is asked before dispatch
-   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). Rows of
+   `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "план"`: the group
+   «спросить пользователя» and a `Блокирует старт` row the plan cannot settle are asked before dispatch, the answers into the packet's
+   `ANSWERS`; the rest go into `QUESTIONS TO SETTLE` (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). Rows of
    `operations/open-questions.md` are work an earlier version left undone, not questions of wording: the writer takes
    each into the plan or defers it with a reason (`references/modes.md` → Gaps the operations stage left). Three kinds
    stay out of the packet:
@@ -199,7 +199,8 @@ written in each source file.
      decision: it lands in its document (`pipeline` →
      `references/decision-changes.md`) before the revise round that follows.
    - `PASS` — mark each question the writer settled `Решено: <где>` in its `open-questions.md`, staged with
-     the plan, and name them in the report. The operations gaps are two lists there, «взято в план» with the units
+     the plan, and show the user the list «Решено без вас» (`pipeline` → `references/decision-changes.md` → Questions addressed
+     to a stage). The operations gaps are two lists of their own, not in that one: «взято в план» with the units
      and «отложено» with the reason of each, read from §1's line «Пробелы эксплуатации» — after a `revise` the writer's
      report no longer has them. Their rows are noted, not marked `Решено`: `references/modes.md` → Gaps the operations
      stage left. Repeat §1's line «Уроки прошлых версий» whole, with those that do not concern this version: the user cannot tell a lesson set aside from one nobody read. Only then ask, per `pipeline` → "Asking before a

@@ -302,7 +302,8 @@ STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 NEEDS FROM ORCHESTRATOR  a decision or an action only the orchestrator can take — or: нет
 FILES CHANGED     every path you actually touched
 TESTS             how many added / changed / reused, and the test files; for
-                  e2e, the command that runs only yours (`-g` with your TC ids)
+                  e2e, the command that runs only yours (`-g` with your
+                  TC ids, `--project=` the one `test:e2e` names)
 RED OBSERVED      one line: the failing test and the first line of the failure you
                   saw before the implementation, or the exception the strategy
                   allows (baseline captured / smoke check / none — reason)

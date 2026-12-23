@@ -70,7 +70,7 @@ Preview the planned action per finding (`Apply` / `Defer` / `Skip` from
 `recommended_action`), one line each, then one question:
 
 ```text
-**Применить рекомендованное?**
+**Вопрос 1 из 1. Применить рекомендованное?**
 
 <the preview: «1. Применить — …», «2. Отложить — …»>
 
@@ -133,10 +133,16 @@ not only when they pick A–D. There is no shared
 3. Append one row to the file's table (`Вопрос | Класс`). `Вопрос` is
    the finding's title, its section, and why it matters, with the source
    in brackets: `{title} — {section}: {why_it_matters} (ревью
-   {reviewed-path}, YYYY-MM-DD, {severity})`. `Класс` is `Блокирует старт`
-   for a P0; otherwise the addressee — `Решить при: <этап>` when the user
-   named the stage that settles it («уточним при API»), `Отложено` when
-   none was named. A deferred question nobody reads is a decision made by
+   {reviewed-path}, YYYY-MM-DD, {severity})`. `Класс` is `Решить при: <этап>`
+   when the user named the stage that settles it («уточним при API»); with
+   no stage named, `Блокирует старт` for a P0 and `Отложено` for the rest.
+   A P0 the user moved to a named stage keeps its weight in the source —
+   `(ревью {reviewed-path}, YYYY-MM-DD, P0, перенос: {причина})`, the reason
+   in their words, «причина не названа» when they gave none — so the stage
+   that asks them sees what was put off. A P0 they named a stage for but
+   forbade starting without is `Блокирует старт · решает: <этап>`
+   (`pipeline` → `references/decision-changes.md` → Questions addressed to a
+   stage). A deferred question nobody reads is a decision made by
    nobody; the named stage reads it (`pipeline` →
    `references/decision-changes.md` → Questions addressed to a stage; the
    old «Можно решить при архитектуре» is still read, never written).

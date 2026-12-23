@@ -192,10 +192,16 @@ Fixed category checklist — every category gets a row or an explicit «Не п�
 - **Поддерживаемые браузеры** — a product with a web interface always gets this row, because the frontend picks its
   build target and decides which platform features need a fallback from it. A row about backward compatibility of an
   API («Совместимость — партнёрский API») is another requirement and does not count for this one. When the source
-  names no browsers, write «Поддерживаются браузеры уровня Baseline «широко доступно»: возможности, которые не меньше
-  2,5 лет работают в последних версиях Chrome, Edge, Firefox и Safari»; a named browser or version («Safari 16»,
-  «Яндекс Браузер в закрытом контуре») replaces the default and is copied as said. «Как проверяется»: «цель сборки фронтенда
-  совпадает с этой строкой». A product with no web interface (an API,
+  names no browsers, write «Поддерживаются браузеры уровня Baseline «широко доступно» на <дата, когда написана строка>:
+  возможности, которые к этой дате не меньше 2,5 лет работали в последних версиях Chrome, Edge, Firefox и Safari». The
+  date stays as written in later versions: moving by itself, it would drop old devices with nobody deciding it. Nobody
+  asked for this default, so it gets a row in `open-questions.md`, class `Решить при: архитектура` — that stage asks
+  the user: «Какие браузеры поддерживать? В источнике они не названы, записано Baseline «широко доступно» на <дата>
+  (NFR-n) (спросить пользователя, YYYY-MM-DD)». A named browser or version («Safari 16»,
+  «Яндекс Браузер в закрытом контуре») replaces the default, is copied as said and needs no such row. Phones and
+  browsers inside other apps (a messenger's window, WebView) are named when the source speaks of them: Baseline
+  promises nothing about the latter. «Как проверяется»: «цель сборки фронтенда совпадает с этой строкой; отчёт
+  UI-тестирования называет проверенные и непроверенные браузеры». A product with no web interface (an API,
   a job) writes «Не применимо — нет веб-интерфейса».
 
 Stack constraints belong here only as limits, not as a chosen framework:
@@ -294,26 +300,18 @@ Taken from whatever the source marks as out of scope. If the source has a Scope 
 
 Anything load-bearing that isn't itself a requirement: an external system's guaranteed behavior, a library assumed available, a decision deferred to another team.
 
-The SRS has no open-questions section. Gaps this SRS could not settle, and a finding the user deferred, are rows in `open-questions.md` in this file's folder. Class each row `Блокирует старт`, `Решить при: <этап>` (the stage that can settle it, as the one who deferred named it: схема БД, API, архитектура, макеты, ТЗ на экраны, тест-кейсы, план, разработка, релиз, эксплуатация) or `Отложено` (no stage named); `Решено: <где>` is written later by the stage that settled it. The class is the addressee because a deferred question nobody reads is a decision made by nobody — that stage reads it at its input (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). The old `Можно решить при архитектуре` is still read, never written. Never leave a row unclassified.
+The SRS has no open-questions section. Gaps this SRS could not settle, and a finding the user deferred, are rows in `open-questions.md` in this file's folder. Class each row `Блокирует старт` (`Блокирует старт · решает: <этап>` when the stage is named), `Решить при: <этап>` (the stage that can settle it, as the one who deferred named it: схема БД, API, архитектура, макеты, ТЗ на экраны, тест-кейсы, план, разработка, релиз, эксплуатация) or `Отложено` (no stage named); `Решено: <где>` is written later by the stage that settled it. The class is the addressee because a deferred question nobody reads is a decision made by nobody — that stage reads it at its input (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). The old `Можно решить при архитектуре` is still read, never written. Never leave a row unclassified.
 
 ## Writing Discipline
 
 - **Russian.** Write the SRS in Russian, including every section heading and every table column in Document Structure. Do not translate ids (`A-`, `FR-`, `NFR-`, `BR-`, `UC-`, `AC-`, `Alt-`, `Exc-`). Frontmatter keys stay English.
 - **Readable** (`doc-versioning` → `references/readable.md`). An FR row is one requirement: a row that needs more than two sentences is two requirements, the second a dotted id under the first. An NFR's «Как проверяется» is one sentence — the measure and how it is taken. Section 1 «Кратко» is a few short paragraphs, not one.
 - **Plain language.** Write requirements and acceptance criteria so a new team member understands them without a glossary lookup — jargon that isn't already a defined domain term (per section 1.1) gets spelled out once.
-- **Dates and times.** Every date or time the product keeps or shows is one of three kinds, and the Glossary row
-  of its term (or the FR that introduces it) says which, because each is stored, sent and shown differently and a
-  wrong guess moves a value by hours or a day:
-  - **момент** — when something happened or must happen everywhere at once («создана», «оплачено», «срок
-    оплаты»): shown in the user's time zone;
-  - **дата без времени** — a calendar day with no zone («дата рождения», «день брони», «срок договора»): the same
-    day for everyone, never shifted;
-  - **время в месте** — a time on the clock of a place («бронь с 10:00 до 11:00 в переговорной офиса в
-    Новосибирске»): shown in that place's zone, and the SRS names where the zone comes from (the place's attribute,
-    a setting of the organisation).
-
-  A zone is named as in the IANA list (`Europe/Moscow`), never as an offset («UTC+3»). When the source does not say
-  whose clock a time is on, that is a row in `open-questions.md`, not a guess.
+- **Dates and times.** Every date or time the product keeps or shows is a **момент** («создана», «оплачено»), a **дата
+  без времени** («дата рождения», «срок договора») or a **время в месте** («бронь с 10:00 в переговорной офиса в
+  Новосибирске»). When the source has any, read `references/dates-and-times.md` first and settle, once per group of like
+  events: the kind, whose clock shows and counts it, and where the zone comes from; for «сегодня», «до конца дня» and
+  repeats — their boundaries too. A choice the source does not make is a question to the user, not a guess.
 - **Cite, don't restate.** A rule that lives in a Business Rule or a Non-Functional Requirement is referenced by ID in a Use Case step's «Требования» cell (`BR-3`), never copy-pasted into the flow text — one owner per rule, same discipline as the business-requirements document.
 - **No process exhaust.** No "captured at step X" notes, no italic provenance lines. Metadata lives in the frontmatter only.
 

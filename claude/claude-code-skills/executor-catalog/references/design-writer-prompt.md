@@ -134,11 +134,13 @@ ANSWERS         <pasted — the only text here: each answer the user gave in
 QUESTIONS TO SETTLE <the rows `open_questions.py --for "<этап>"` printed
                 for this stage, `<file>\t<question>` each (pipeline →
                 references/decision-changes.md → Questions addressed to a
-                stage). Settle each in the document, or return it as an
-                assumption `(ДП-n)`, or BLOCKED when only the user can
-                decide — one question per BLOCKED, the rest recorded as
-                assumptions so the session asks the user one at a time;
-                name each in your report. Or: none>
+                stage). Settle each in the document, as a decision or an
+                assumption `(ДП-n)`. What only the user can decide stays
+                open, never an assumption: BLOCKED with one such question,
+                the others «открыт» in QUESTIONS, and the session asks
+                them one at a time. Name each row in QUESTIONS. The rows
+                the user put off are not here: they were asked, their
+                answers are in ANSWERS. Or: none>
 
 POPULATED       <db-schema-design on an increment: one line per existing
                 table the slice changes — `rows: yes` (its creating
@@ -225,8 +227,10 @@ RULES
   key scenario. No Mermaid.
 - DESIGN in the inputs wins over your preferences.
 - A decision only the user can make and that ANSWERS lacks is STATUS
-  BLOCKED with that one question in BLOCKER, worded for the user. The
-  session asks it and sends you the answer; do not guess it.
+  BLOCKED with that one question in BLOCKER, worded for the user, and
+  any further ones in QUESTIONS as «открыт». The session asks them and
+  sends you the answers; do not guess, and do not pass one off as an
+  assumption — later stages would read it as decided.
 - Do not invoke grill-me, doc-review, or pipeline.
 - Do not commit, do not stage.
 
@@ -256,6 +260,11 @@ DOWNSTREAM        increment only: each change with its type (ломает /
                   documents too), must update or unaffected with the
                   reason; for a «добавляет», where the new thing lands.
                   Omit on greenfield.
+QUESTIONS         one line per row of QUESTIONS TO SETTLE:
+                  `<файл> · <вопрос> — решено | допущение | открыт ·
+                  <почему> · <где>`; on BLOCKED also every question for
+                  the user beside the BLOCKER's, «открыт», «—» for a file
+                  it did not come from; or none
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED; a question for
                   the user is one question, prefixed `ВОПРОС:`

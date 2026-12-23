@@ -76,8 +76,8 @@ Commit each document) — and the stage closes as usual, its stamp included.
 Not inputs: `documentation/api/openapi.yaml` and the DB schema. A frame
 never cites an `operationId` or a column; errors are drawn per SRS exception
 flow (`UC-3 Exc-1`), and `screen-spec` maps them to status codes later.
-Questions addressed here: `open_questions.py "$PWD" --for "макеты"` (`doc-versioning/scripts/`) — the session
-settles or asks each before the builder's dispatch (`pipeline` → `references/decision-changes.md` → Questions
+Questions addressed here: `open_questions.py "$PWD" --for "макеты"` (`doc-versioning/scripts/`) — before
+the builder's dispatch the session asks the group «спросить пользователя» and settles or asks the rest (`pipeline` → `references/decision-changes.md` → Questions
 addressed to a stage).
 
 ## Order of a run
@@ -390,7 +390,7 @@ missing. It does not draw over a designer's work.
    keeps its names.
 4. Run `ux-patterns` → Полнота макета against what is drawn. Every miss is a
    question to the designer: a row in `open-questions.md` («Дизайнеру: нет
-   кадра для UC-3 Exc-2 — бронь уже отменена»), classed `Блокирует старт`
+   кадра для UC-3 Exc-2 — бронь уже отменена (спросить пользователя, YYYY-MM-DD)»), classed `Блокирует старт`
    when a use-case flow or a role has no frame, otherwise `Отложено`. List
    them in the chat too, grouped by screen.
 5. Layers named by action (`действие: отмена брони`) and an `S-n · Аннотация`
@@ -453,7 +453,7 @@ skill's own; `ui-wishes.md` is never grounds for a finding in any of them.
 Report, in Russian: the register path, the mode, `S-1–S-n` with each
 screen's mark for this run (`новый экран`, `правка`, `редизайн`, `без
 изменений`), which executor drew (or that none did), the open rows by
-class, and the addressed questions settled (each row marked `Решено: <где>`).
+class, and the list «Решено без вас» (`decision-changes.md`; each settled row marked `Решено: <где>`).
 
 When frames were drawn, list the Figma sections whose name now ends in
 `готово к разработке` and ask the user to mark them **Ready for dev** in Dev

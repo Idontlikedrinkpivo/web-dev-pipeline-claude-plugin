@@ -212,6 +212,10 @@ outcome. Cover every invariant row this unit enforces (`covers BR-3`), the
 AC of each flow it serves, its error paths, and its boundary crossings.
 A unit with no behavior writes `none — <reason>` instead.
 
+A unit that stores, computes, sends or shows a date or a time that means something to the user takes scenarios from
+`srs-writer` → `references/dates-and-times.md` → Boundary examples: one line for each row the unit touches, in the
+product's zones, with the computed instant or day. A value at noon passes with the wrong clock too.
+
 A screen unit's scenarios walk its spec's two tables that plans forget. The specs had the rows and the plans did not
 (of one iteration's 9 screen units three named a 404 or 422, two named focus), and 18 of 33 blocking
 findings on screens were about errors, refetches and focus:

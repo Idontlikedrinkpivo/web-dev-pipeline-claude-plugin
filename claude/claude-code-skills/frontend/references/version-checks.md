@@ -22,11 +22,15 @@ lockfile); an answer written beside a point is a dated hint, so confirm it again
   the project's theme gives them an outline that only forced colours show (Tailwind v4: `outline-hidden` instead of
   `outline-none`, or `forced-colors:outline`) — `web-design-guidelines` → Focus.
 - **Collapsed content found by search** — whether the installed kit's accordion and collapsible can keep closed
-  content as `hidden="until-found"` (a prop of the primitive, if any); if not, the rule in `web-design-guidelines` →
+  content as `hidden="until-found"` (a prop of the primitive, if any), and take the browser's own opening
+  (`beforematch`) into its open state; if not, the rule in `web-design-guidelines` →
   Long content is not applied, and the report says so.
-- **Build target** — how the installed bundler takes the browsers row (Browser support in `SKILL.md`): Vite —
-  `build.target` and its default in the installed major; Next.js — `browserslist` in `package.json` and its default
-  when there is none.
+- **Build target** — how the installed bundler takes the versions of the browsers row (Browser support in `SKILL.md`):
+  Vite — `build.target`, a list (`['chrome125', 'edge125', 'firefox127', 'safari17.5', 'ios17.5']`); its default
+  `baseline-widely-available` is fixed to a date in each major (Vite 7 — `2025-05-01`, from Chrome 107; Vite 8 — `2026-01-01`,
+  from Chrome 111). Next.js — `browserslist` in `package.json`, a list too (`chrome >= 125`), and its default when there
+  is none. The versions of Baseline on a date, when the architecture does not name them: the browserslist query
+  `baseline widely available on YYYY-MM-DD` (browserslist 4.26 or newer).
 
 Of the two profile sections below, ask only the one the architecture's §1 «Стек» names (`SKILL.md` → Pick the stack
 profile).

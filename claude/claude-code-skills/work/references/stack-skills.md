@@ -36,6 +36,8 @@ names each by its real path from the disk's root, never by a placeholder the age
 | code that works with Redis and its tests — a cache, a counter in a shared store, a lock, a session, a queue or live updates through it; by its files, its «Цель» or an import of the client | `redis` and the reference of its stack: `references/python.md`, `references/typescript.md` or `references/go.md` |
 | any `.go` | no skill: the samples — «Go» below |
 | Playwright specs and config | `playwright-cli`, but not its `SKILL.md` (the browser-driving loop): list `references/test-config.md` and `references/playwright-tests.md`; add `references/test-generation.md` when the unit records specs from the running app or heals failing ones — of it only its «Inside dev-pipeline» block, §0 and §3.1–3.3 apply, and the packet says so |
+| code of any language that stores, computes, sends or shows a date or a time that means something to the user — a server, a hook, a schema, a test; by its files or its «Цель», not for a log line's stamp | `srs-writer` → `references/dates-and-times.md`, without that skill's `SKILL.md` |
+| the frontend's build target or the Playwright browser projects — the build config, `browserslist`, `playwright.config.ts`; by its files or its «Цель» | `frontend` with `— sections: Browser support` (a unit that already gets `frontend` whole gets nothing extra) and `playwright-cli` → `references/test-config.md` |
 | any — its `Подход` starts with «Причина не установлена», or it is a defect asked in chat whose cause is not obvious | also `references/diagnose.md` of `work` itself, read whole: reproduce, the cause, three attempts |
 
 A unit that touches several kinds gets every skill that applies. A stack the table does not name gets no invented
@@ -44,6 +46,10 @@ code was written and reviewed without the plugin's rules for its stack.
 
 The reviewer of the unit reads «The reviewer checks» of each of these skills that has one — every language and library
 skill above does — so the review looks at what the linter cannot. How the packet names them: `code-review-unit` → Inputs.
+
+**Dates and browsers in the review.** The files of the two rows about dates and browsers are rules to review by as
+well: `STACK REVIEW RULES` gets them under the same conditions, for any stack, Go included. They have no «The reviewer
+checks»: a `references/…` file is read whole, and `frontend`'s `SKILL.md` is named with `— sections: Browser support`.
 
 ## Go
 

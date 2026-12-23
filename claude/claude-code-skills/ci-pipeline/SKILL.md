@@ -202,8 +202,9 @@ env:check as a step of the backend job, after the install: `npm run env:check` i
 `uv run python scripts/env_doc.py --check` (a Go project from the skeleton has the test).
 
 **Browser e2e** (a frontend with a `test:e2e` target — `repo-scaffold`,
-`frontend`): add it as its own job, `e2e`, that installs the browsers the
-Playwright config names, starts the app the way the config's `webServer`
+`frontend`): add it as its own job, `e2e`, that installs the engine
+`test:e2e` runs and Chromium for the sign-in (the config names more: `playwright-cli` → `references/test-config.md` →
+Browsers), starts the app the way the config's `webServer`
 does, and runs `npm run test:e2e` — the same command a developer runs. A
 suite of several test files is split into shards by file — a matrix of
 `--shard=<i>/<N>` jobs, each with its own stand, and a last job that merges

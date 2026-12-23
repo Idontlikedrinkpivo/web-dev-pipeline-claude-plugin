@@ -61,9 +61,10 @@ asking which model. The session writes no case; it only moves an old
 single file first (Artifact below). A `BLOCKED` with a question only the
 user can answer: ask it in the chat (`executor-catalog` → Escalation),
 paste the answer into the packet's `ANSWERS` and dispatch the writer again. The questions addressed to this stage
-(`open_questions.py "$PWD" --for "тест-кейсы"`, `doc-versioning/scripts/`) go into `QUESTIONS TO SETTLE`, and
-each one settled is marked `Решено: <где>` at the close (`pipeline` → `references/decision-changes.md` → Questions
-addressed to a stage).
+(`open_questions.py "$PWD" --for "тест-кейсы"`, `doc-versioning/scripts/`): the group «спросить
+пользователя» is asked before the dispatch, into `ANSWERS`; the rest go into `QUESTIONS TO SETTLE`, and at the close
+each settled one is marked `Решено: <где>` and the user is shown the list «Решено без вас» (`pipeline` →
+`references/decision-changes.md` → Questions addressed to a stage).
 
 **Progress file.** Before the dispatch, create
 `documentation/plans/<version>/progress-test-cases.md` per
@@ -287,6 +288,15 @@ than one test file, ask once before the run — make it copyable now and run
 on N, or one stand (`references/parallel-stands.md` → A stand that cannot
 be copied yet).
 
+**Browsers: the user picks.** The requirements promise browsers, and each one
+more repeats the whole run, so before the first dispatch of a version ask «В
+каких браузерах проверить приложение?» — whether to ask, the text and what an
+older choice means: `references/which-browsers.md`. The answer stands on the
+report's «Браузеры:» line and in the packet's `BROWSERS`; every chosen
+browser gets every case of the run, and the runs after fixes and the full set
+before the tag take the same ones with no question. A browser not chosen is
+named unchecked in the report and stops nothing.
+
 **A frontend repo without its backend** (the API is a separate service): the
 runner mocks the API at the network boundary (Playwright `page.route`) with
 responses shaped by `documentation/api/openapi.yaml` — each case's
@@ -301,8 +311,8 @@ regression outside the touched surface is caught once at the close (below)
 and by CI's `test:e2e`. A case is affected when its «Экран» line or
 «Трассировка» names a screen (`S-n`, a frame `nodeId` or a modal of that
 screen), an element or an `operationId` the iteration touched, when the
-case itself is new or changed, or when it failed (`❌`, `⛔`) in the last run
-of the previous iteration. Every `**Сквозной:** да` case is in scope too, always.
+case itself is new or changed, or when it failed (`❌`, `⛔`) in any browser in
+the last run of the previous iteration. Every `**Сквозной:** да` case is in scope too, always.
 «Touched» is read from git and the files, never
 from memory — the code changed since the tag (an operationId in its lines;
 a screen whose page the frontend's imports lead up to from a changed file —
@@ -334,8 +344,9 @@ the code only a few); a small iteration
 has no plan and names its unit's screens and operations with `--touch
 S-n,<operationId>`. **The close's full set** (`pipeline` → End of the
 pipeline, before the tag): the same runner on the final code over
-`--rest documentation/plans/<version>/test-run.md` — the cases no run took and those that have not passed since their
-code last changed — in its own section «Полный набор перед меткой» (`всего: 0` — nothing to run, no section); a failure there
+`--rest documentation/plans/<version>/test-run.md` — the cases no run took and those that have not passed in every
+chosen browser since their code last changed (the line says why: «не прогонялся в Safari» — run it there) — in its own section
+«Полный набор перед меткой» (`всего: 0` — nothing to run, no section); a failure there
 is a defect like any other (a fix plan), never a reason to skip the tag silently.
 
 **Two passes.** The run is two passes with a bar each, so the user always
@@ -352,9 +363,9 @@ sees how far the full picture is:
    it by hand). No test is
    fixed and nothing is triaged in this pass — the point is the set in scope at
    100% first, so repeated causes show up as repeats instead of being fixed
-   one case at a time. When the cases run in several modes (two sign-in
-   modes, two roles of one case), each case × mode is its own row and its
-   own unit of the bar.
+   one case at a time. Each case × browser is its own row and its own unit
+   of the bar; when the cases run in several modes (two sign-in modes, two
+   roles of one case), each mode of it too.
 2. **The one exception — a shared break.** When several cases in a row fail
    for one cause in shared test code (sign-in under a role, data setup,
    opening a section), the pass pauses: the shared helper is fixed and the
@@ -451,7 +462,8 @@ fix plan must turn green.
   pass 1 reached 100% and every failed case went through pass 2; no
   application file changed; the `Verdict:` line under the last table is the
   verdict; the run's «Объём» line names the scope `affected_cases.py`
-  printed, and at the close `--rest` says 0.
+  printed, the head under «Браузеры:» names every promised browser, checked or
+  not, and at the close `--rest` says 0.
 
 ## References
 
@@ -468,8 +480,10 @@ fix plan must turn green.
   `affected_cases.py`.
 - `references/parallel-stands.md` — several identical stands for a long
   run: what makes a stand copyable, how many the machine holds, the split.
+- `references/which-browsers.md` — the question which browsers a run takes;
+  read before the first dispatch of a version.
 - `playwright-cli` — `references/test-config.md` (the stand-ready
-  config) and the parts of `references/test-generation.md` that
+  config, a project per browser) and the parts of `references/test-generation.md` that
   `references/runner-prompt.md` names; locators, traces, screenshots.
 - `ux-patterns` — what a frame comparison may flag besides the spec.
 - `pipeline` — where both modes sit.

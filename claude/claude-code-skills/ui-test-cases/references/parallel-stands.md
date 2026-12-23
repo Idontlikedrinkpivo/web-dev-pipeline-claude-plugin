@@ -36,7 +36,7 @@ many stands) and the run has more than one test file, ask once, before the
 run, per `grill-me` → "How a question is shown":
 
 ```text
-**Прогнать тесты на нескольких копиях приложения или на одной**
+**Вопрос 1 из 1. Прогнать тесты на нескольких копиях приложения или на одной**
 
 Тестовое приложение (стенд) пока нельзя запустить в нескольких копиях:
 <что мешает — фиксированные порты, container_name, нет scripts/e2e-stands.sh>.
@@ -78,7 +78,7 @@ Measure, do not estimate time:
 
 ```text
 stands = min(
-  test files,                                     — a stand needs at least one file
+  test files × browsers,                          — a stand needs at least one file in one browser
   performance cores − 1,                          — one core for the OS, the editor and the session
   ⌊ free Docker memory / (one stand × 2) ⌋,       — one stand measured with docker stats after start
   ⌊ free host memory / 0.6 GB ⌋,                  — a browser per stand runs on the host
@@ -99,6 +99,15 @@ result, not a failure.
 - **Split by files**, into groups of about equal test count; each stand
   runs one group, in its own checkout or worktree, so test artifacts and
   reports do not mix.
+- **Several browsers** (`references/which-browsers.md`) go one after another,
+  the main one first: the stands split the files for it, get clean data and
+  take the next one. The same case in a second browser would find what the
+  first created or deleted. A stand no file was left for takes the next browser
+  at once, it is clean already. Clean data: `scripts/e2e-stands.sh down`, then
+  `up N`; on the main stand, which cannot be copied yet, the project's seed
+  script by the verify skill — never `down -v`, that data is not the run's. No
+  way to clean it → the second browser's cases are `⛔ заблокирован: данные
+  стенда не сбросить`, not a list of false failures.
 - **One worker per stand** while the tests share data; more only when
   every test works in its own data namespace.
 - **Cases that touch the whole stand go last, alone.** Cases that call the
@@ -175,7 +184,7 @@ A run removes what it started, and nothing else.
 ## In CI
 
 `ci-pipeline` splits the e2e job the same way: a matrix of shards
-(`npx playwright test --shard=<i>/<N>`, by file), each shard with its own
+(`npm run test:e2e -- --shard=<i>/<N>`, by file), each shard with its own
 stand inside its own job, the reports merged in a last job
 (`npx playwright merge-reports`). N follows the runner's size, not the
 formula above.

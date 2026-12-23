@@ -35,8 +35,8 @@ stand — neither a verify skill nor `deploy-topology`'s test compose: stop
 and name `deploy-topology` (`MODE stands`), because step 4 proves every query on a stand.
 No storage: the journals section says so and the rest still applies.
 Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
-"$PWD" --for "эксплуатация"` — the session settles in the document or asks as its own, before step 1 (`pipeline`
-→ `references/decision-changes.md` → Questions addressed to a stage).
+"$PWD" --for "эксплуатация"` — the session asks the group «спросить пользователя», settles the rest
+in the document or asks them, before step 1 (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
 
 ## Steps
 
@@ -111,7 +111,7 @@ result goes into the chat in a line.
    the document as a link, a required record the system does not keep or
    keeps shorter than its basis first, how many records, jobs, events and alarms it
    covers, the queries proven, every gap from step 2 and every difference
-   from step 1, which of them are now rows for the next version and for which stage, the questions settled. This is the chain's last
+   from step 1, which of them are now rows for the next version and for which stage, the list «Решено без вас». This is the chain's last
    stage, so the iteration's close follows at once, unasked — `pipeline` → End of the pipeline, with
    `pipeline/scripts/close_iteration.py` showing the step; stopping at «документ готов» leaves the version open. In an
    iteration of the old order (`scripts/where_am_i.py` says «Порядок этапов — прежний») CI is offered first. Report the
@@ -143,7 +143,8 @@ and classes: `doc-versioning` → Открытые вопросы):
 - **What becomes a row:** a required record not kept, or kept shorter or longer than its basis; a record only SQL shows
   to a role that should see it; a routine fix that needs a write by hand; code that contradicts a document and was not
   fixed here. Seen only in the code and not on the stand, it is still a row — the row says «по коду, на стенде не
-  проверено». A question the documents are silent on becomes one when the user leaves it for later.
+  проверено». A question the documents are silent on becomes one when the user leaves it for later, and its brackets end
+  with «; отложил пользователь, YYYY-MM-DD», so the next stage asks them.
 - **Whom it is addressed to** decides whether the next version can close it, because each stage reads its own rows at
   its input and the plan comes after all the design stages:
   - the documents already say how it should be, only the code departs → `план`;

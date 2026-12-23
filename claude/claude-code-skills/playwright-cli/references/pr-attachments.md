@@ -43,7 +43,7 @@ Do not use the workflow's `GITHUB_TOKEN` for this: it is an installation token, 
 
 ```yaml
 steps:
-  - run: npx playwright test
+  - run: npm run test:e2e
   - name: Attach failure screenshots and videos to the PR
     if: failure() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     env:

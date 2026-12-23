@@ -319,7 +319,7 @@ worse than omitting it.
 
 - **Unresolved items** do not get a section in this document. Write them in
   `open-questions.md` in the same folder. Class a row `Блокирует старт`
-  when planning cannot start, `Решить при: <этап>` when a named later stage
+  (`· решает: <этап>` when the stage is named) when planning cannot start, `Решить при: <этап>` when a named later stage
   settles it (SKILL.md rule 8), or `Отложено` when no stage is named.
 
 - **Sources / Research** — surface research that orients the SRS writer or

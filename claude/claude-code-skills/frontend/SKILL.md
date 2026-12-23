@@ -71,11 +71,13 @@ checkbox.
 ## Browser support
 
 The target is the browsers row of the architecture's §1 «Решения по NFR» (the SRS «Поддерживаемые браузеры»); with no row, it is
-Baseline «широко доступно» — what has worked for 2.5 years in current Chrome, Edge, Firefox and Safari — and the report
-says the row is missing.
+Baseline «широко доступно» on the day the config is written — what has worked for 2.5 years in current Chrome, Edge,
+Firefox and Safari — and the report says the row is missing.
 
 - The build config states the target, so the bundler transpiles to it (how the installed version takes it —
-  `references/version-checks.md` → Build target).
+  `references/version-checks.md` → Build target). It is the list of versions the row names (`chrome125`, `safari17.5`),
+  with the date in a comment, not a name like `baseline-widely-available`: the name means a newer set in each major version
+  of the bundler, so an ordinary update would switch off old devices with nobody deciding it.
 - A platform feature inside the target is used as is, with no polyfill. Whether it is inside: its Baseline status on
   MDN or webstatus.dev, compared with the target.
 - A feature outside the target only behind a check (`@supports`, `'showPicker' in input`) with a fallback that keeps

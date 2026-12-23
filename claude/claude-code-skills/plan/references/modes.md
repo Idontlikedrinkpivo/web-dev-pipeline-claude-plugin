@@ -90,7 +90,7 @@ reads them, so one passed over in silence is lost for another version. Each ends
 §1 gets one line — «Пробелы эксплуатации: взято — срок хранения писем (U7); отложено — снять блокировку с экрана:
 операции нет в API» — where `plan-review` reads it, and the writer's report repeats it in QUESTIONS.
 
-After `PASS` the session edits the rows by that line of §1. A row carries **one note** at its end, replaced each time, so a
+After `PASS` the session edits the rows by that line of §1. A row carries **one note** at the end of its «Вопрос» cell, replaced each time, so a
 row put off twice does not grow:
 
 - taken — «— взято в план <version>, U<n>»; the class stays. A plan is a promise, not the code: the row becomes `Решено`

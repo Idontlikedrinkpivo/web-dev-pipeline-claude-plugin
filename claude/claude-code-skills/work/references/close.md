@@ -26,8 +26,11 @@ it), run these yourself and save each output under
       check and ask «Тестового стенда нет…» (`pipeline` → `references/transition-texts.md` → No stand): on a yes the
       stands stage builds it (`deploy-topology`, `MODE stands`; under a parent session, its session) and the run comes back
       here; on a no the suite goes into the run report as not run, with that reason.
-   3. Run the suite on parallel stands and clean up per `ui-test-cases` → `references/parallel-stands.md`. A stand
-      not yet copyable is a question there, not a silent single stand; making it copyable is its own commit with
+   3. Run the suite in one browser, `--project=chromium` or the project `test:e2e` names (`playwright-cli` →
+      `references/test-config.md` → Browsers), without asking: the acceptance asks in which browsers to test, and
+      here the code is checked. A bare `npx playwright test` would run every browser of the config. Take parallel
+      stands and clean up per `ui-test-cases` → `references/parallel-stands.md`. A stand not yet copyable is a
+      question there, not a silent single stand; making it copyable is its own commit with
       `Plan-Unit: <version>/stand`.
 4. **Health, mutants and dead code** — `references/health.md` → Measure: duplicates, complexity and sizes against
    BASE, mutants — only in the units the plan marks «Мутации», once, or none at all — and the dead-code report. A simplifier pass lands what grew before the

@@ -147,7 +147,9 @@ The motion tokens — one set for every product, defined once in the theme (CSS 
 - The screen holds short, average and very long values → UX-71
 - Text inside a closed accordion, a collapsed block or «Читать дальше» is found by the browser's find-in-page: it is
   kept as `hidden="until-found"` (the kit's prop for it, where the kit has one — `frontend` →
-  `references/version-checks.md`), not removed from the page; never for data the user must not see → UX-71
+  `references/version-checks.md`), not removed from the page; never for data the user must not see. The browser opens
+  such a block by itself, on a found word or a link to an anchor inside, so the component listens for `beforematch` and turns its
+  own state and `aria-expanded` to open: otherwise the next render closes the text again → UX-71
 
 ### Images
 
@@ -219,10 +221,10 @@ so the rest is held by these rules, and the screen is checked in a window of eac
 ### Locale
 
 - Dates and times through `Intl.DateTimeFormat`, not hand-made formats → UX-77
-- A date or time is shown as its kind (`srs-writer` → Dates and times): a moment in the user's time zone; a calendar
-  date as is, never through `new Date('2026-11-12')` (midnight UTC, the day before west of Greenwich) or a string
-  built as `` `${date}T00:00:00Z` ``; a time at a place in that place's zone (`timeZone: 'Europe/Moscow'`), with the
-  zone named when it can differ from the user's → UX-77
+- A date or time is shown as its kind (`srs-writer` → `references/dates-and-times.md`): a moment in the zone the SRS named
+  (the user's, the organisation's), a time at a place in that place's zone, both with an explicit `timeZone` and with the
+  zone named when it can differ from the user's; a calendar date as is, never through `new Date('2026-11-12')` (midnight
+  UTC, the day before west of Greenwich) or a string built as `` `${date}T00:00:00Z` `` → UX-77
 - A time zone is an IANA name (`Europe/Moscow`), never an offset («UTC+3»), which changes with daylight saving and
   law → UX-77
 - Numbers and money through `Intl.NumberFormat` → UX-77

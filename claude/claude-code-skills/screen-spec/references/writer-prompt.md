@@ -51,7 +51,13 @@ INPUTS (read in full)
 
 ANSWERS
   <pasted: the user's answer to each question an earlier dispatch of these
-   screens returned as BLOCKED, with the question — or: none>
+   screens returned as BLOCKED or «открыт», and to each row the user had put
+   off that names these screens, with the question — or: none>
+
+QUESTIONS TO SETTLE
+  <the rows `open_questions.py --for "ТЗ на экраны"` printed that name these
+   screens, `<file>\t<question>` each, without the rows under «спросить
+   пользователя» (their answers are in ANSWERS) — or: none>
 
 GENERAL HANDLER
   <the `общий обработчик` rows from an existing screen file of this product,
@@ -79,6 +85,12 @@ RULES
 - Never in words: colours, sizes, icons, borders, positions, hover, cursor,
   focus ring, progress on a running request, backend services or SQL, a
   column name, the text of a business rule (cite its SRS id).
+- Settle each row of QUESTIONS TO SETTLE from the inputs: «решено», with
+  where. «допущение» is only for a detail of the screen file that changes
+  nothing the user gets, marked so where it is written. What only the user
+  can decide stays open, never an assumption: «открыт» in QUESTIONS with a
+  Разрывы row, and STATUS BLOCKED with that one question when the screen
+  cannot be written without it. Name each row in QUESTIONS.
 - Run every check of "The sync check"; each miss is one Разрывы row with one owner.
   Grep every operationId, field path, error code and status in
   documentation/api/openapi.yaml before writing it. Every placeholder in a
@@ -114,6 +126,11 @@ FILES WRITTEN   one line per screen:
 SYNC CHECK      per screen: all its checks — ok | the count of misses
 FIGMA READS     per screen: get_metadata N · get_screenshot N · get_design_context on <nodeIds>
 GENERAL HANDLER the общий обработчик rows as written (only when derived here) | copied
+QUESTIONS       one line per row of QUESTIONS TO SETTLE:
+                `<файл> · <вопрос> — решено | допущение | открыт ·
+                <почему> · <где>`; on BLOCKED also every question for
+                the user beside the BLOCKER's, «открыт», «—» for a file
+                it did not come from; or none
 CONCERNS        one line each, or none
 BLOCKER         only for BLOCKED: what is missing (MCP, register row, operation),
                 or the one question only the user can answer

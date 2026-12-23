@@ -57,13 +57,15 @@ DEFERRED        <grill-reversal only: each question the grill deferred
                 («потом», «отложим»), one line each, from the ledger,
                 with its addressee: `Решить при: <этап>` when the user
                 named the stage («уточним при архитектуре»), else
-                `Отложено`. Otherwise: none>
+                `Отложено`; a ledger line ending in «блокирует» —
+                `Блокирует старт · решает: <этап>`, without a stage
+                `Блокирует старт`. Otherwise: none>
 QUESTIONS TO SETTLE <rows another document's `open-questions.md` addressed
                 to this SRS, `<file>\t<question>` each (pipeline →
                 references/decision-changes.md → Questions addressed to a
                 stage). Settle each in the SRS, or return it BLOCKED when
                 only the user can decide — the SRS guesses no product
-                decision; name each in your report. Otherwise: none>
+                decision; name each in QUESTIONS. Otherwise: none>
 
 LANGUAGE        Russian prose, including section headings and table
                 columns from the skill template. Do not translate ids
@@ -78,13 +80,17 @@ RULES
   A generic actor, or any question the skill says to ask before writing
   the row, is STATUS BLOCKED with that one question in BLOCKER — do not
   guess and do not ask the user yourself; the session asks it and sends
-  the answer back to you.
+  the answer back to you. When several such questions stand, the others
+  go to QUESTIONS as «открыт», so the session asks them all, one at a
+  time, before it sends you back.
 - On grill-reversal: the settlement lists each contradicted line and
   its replacement. Replace it in place. Each DEFERRED line
   becomes one `open-questions.md` row beside the SRS, class = its
   addressee from the line, source `(допрос, YYYY-MM-DD)` — a deferred
   question is kept, not lost with the ledger, and the stage named in the
-  class reads it. Do not bump version. Do not add a changelog row.
+  class asks the user. A question the user put off in SOURCE TEXT is a
+  row too, source `(отложил пользователь, YYYY-MM-DD)`. Do not bump
+  version. Do not add a changelog row.
 - Frontmatter is only `title`, `date`, `updated`, `version`. Do not
   write `status`, `grilled`, `reviewed`, or `sources`.
 - On increment: follow srs-writer/references/srs-template.md → Artifact
@@ -118,6 +124,11 @@ CHANGES           every new or changed id with its change type —
                   greenfield.
 DOWNSTREAM        increment only: one line per consumer, must bump or
                   unaffected with the reason. Omit on greenfield.
+QUESTIONS         one line per row of QUESTIONS TO SETTLE:
+                  `<файл> · <вопрос> — решено | допущение | открыт ·
+                  <почему> · <где>`; on BLOCKED also every further
+                  question that stops you beside the BLOCKER's,
+                  «открыт», «—» for a file it did not come from; or none
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED
 DELEGATED         none

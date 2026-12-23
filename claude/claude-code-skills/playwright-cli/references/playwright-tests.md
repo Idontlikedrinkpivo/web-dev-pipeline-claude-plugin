@@ -2,9 +2,11 @@
 
 To run Playwright tests, use the `npx playwright test` command, or a package manager script. To avoid opening the interactive html report, use `PLAYWRIGHT_HTML_OPEN=never` environment variable.
 
+Name the project: a config describes every promised engine, and a run without `--project` goes through all of them and fails where one is not installed. `chromium` below stands for the project the script `test:e2e` names; a config with no `projects` is run without the flag ([test-config.md](test-config.md) → Browsers).
+
 ```bash
 # Run all tests
-PLAYWRIGHT_HTML_OPEN=never npx playwright test
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium
 
 # Run all tests through a custom npm script
 PLAYWRIGHT_HTML_OPEN=never npm run special-test-command
@@ -20,7 +22,7 @@ Once instructions containing a session name are printed, use `playwright-cli` to
 
 ```bash
 # Run the test
-PLAYWRIGHT_HTML_OPEN=never npx playwright test --debug=cli
+PLAYWRIGHT_HTML_OPEN=never npx playwright test --project=chromium --debug=cli
 # ...
 # ... debugging instructions for "tw-abcdef" session ...
 # ...

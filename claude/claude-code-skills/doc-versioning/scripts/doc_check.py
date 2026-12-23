@@ -22,9 +22,15 @@ OpenAPI, the three architecture documents, the screen specs — and the open-que
                 `migration:` is not the newest file's number.
   openapi       an operationId used twice; a `$ref` to a file that does not exist or to a component no file
                 defines; an operation without a 500 (or 5XX / default) response.
-  questions     an open-questions.md without `# Открытые вопросы` or the «Вопрос | Класс» table, or with a Класс
-                other than Блокирует старт / Решить при: <этап из списка open_questions.py> / Отложено /
-                Решено: <где> (the legacy «Можно решить при архитектуре» still passes); an empty one.
+  questions     every open-questions.md, `plans/<version>/` included, read by open_questions.py (one reading for
+                both): a Класс other than Блокирует старт (its «· решает:» naming a stage) / Решить при: <этап из списка> /
+                Отложено / Решено: <где> (the legacy «Можно решить при архитектуре» still passes), an empty one, a row
+                shorter than that column, a «Вопрос» table without it, a ce-question marker without class, source,
+                OQ-id or text — each with its line; an empty file. Outside plans/, in a file with no markers: no
+                `# Открытые вопросы` heading, no table at all (a plan's file is headed by its version and may say
+                there are no questions). In a closed version's folder (summary.md written, or plans/archive/) the same
+                lines are printed with «·» and are not counted: the row is worth fixing, a push does not wait for it.
+                So is a «Вопрос» table without Класс that stands beside a right one.
 
 Exit 0 — clean; 1 — a line per problem. Run at a stage's close before the stamp commit (pipeline → Commit each
 document); push_branch.py and docs-consistency run it too. Standard library only.
@@ -49,11 +55,6 @@ COLUMNS = ["Версия", "Дата", "Изменение", "Тип", "Кого
 TYPES = {"ломает", "добавляет", "уточняет"}
 
 
-def class_ok(cell: str) -> bool:
-    """A Класс the pipeline can route: a stage outside the list reaches no stage (doc-versioning → Открытые вопросы)."""
-    if cell.startswith(oq.AT):
-        return oq.stage_name(cell[len(oq.AT):]) is not None
-    return cell.startswith((oq.BLOCKS, oq.LATER, oq.SOLVED, oq.LEGACY_ARCH))
 SRS_ID = re.compile(r"(?<![\w-])((?:FR|NFR|BR|UC|A)-\d+(?:\.\d+)?)(?![\w.-]*\d)")
 
 
@@ -255,45 +256,53 @@ def check_openapi(root: Path, out: list) -> None:
             out.append(f"documentation/api: у операции `{op}` нет ответа 500 (есть: {', '.join(sorted(codes))})")
 
 
-def check_questions(root: Path, out: list) -> None:
-    for f in sorted((root / "documentation").rglob("open-questions.md")):
-        if "plans" in f.parts or "_web-docs" in f.parts:
+CLOSED = " (закрытая версия: проверку не останавливает)"
+
+
+def closed_plan(doc: Path, where: tuple) -> bool:
+    """A question file of a version already closed (its summary.md is written) or moved to plans/archive/."""
+    return where[0] == "plans" and len(where) > 2 and (where[1] == "archive" or (doc / "plans" / where[1] / "summary.md").is_file())
+
+
+def check_questions(root: Path, problems: list, notes: list | None = None) -> None:
+    """Problems of the question files; those of a closed version go to notes: history does not stop today's push."""
+    doc = root / "documentation"
+    for f in sorted(doc.rglob("open-questions.md")):
+        where = f.relative_to(doc).parts
+        if "_web-docs" in where:
             continue
         t = w.read(f)
-        rel = f.relative_to(root)
+        rel = f.relative_to(root).as_posix()
+        old = notes is not None and closed_plan(doc, where)
+        out: list[str] = []
         if not t.strip():
-            out.append(f"{rel}: пустой — файл создаётся с первым вопросом")
+            (notes if old else problems).append(f"{rel}: пустой — файл создаётся с первым вопросом" + CLOSED * old)
             continue
-        blocks = re.findall(r"<!--\s*ce-question:\s*([^;>]+?)\s*(?:;([^>]*))?-->", t)
-        if blocks:   # the business audience's form: a heading and a full text per question, the class in its marker
-            for q, attrs in blocks:    # (brainstorm → references/business-audience.md); the title is the customer's
-                m = re.search(r"\bclass:\s*([^;]+)", attrs or "")
-                if not m or not class_ok(m.group(1).strip()):
-                    out.append(f"{rel}: {q} — в метке ce-question " + (f"класс «{m.group(1).strip()[:40]}»" if m else
-                               "нет класса") + f" — Блокирует старт, Решить при: <этап> ({', '.join(oq.STAGE_NO)}), "
-                               "Отложено или Решено: <где>")
-            continue
-        if not re.search(r"^# Открытые вопросы(?: и допущения)?(?:\s+—.*)?\s*$", t, re.M):   # architecture: «и допущения»
-            out.append(f"{rel}: заголовок не «# Открытые вопросы»")
-        lines = t.splitlines()
-        at = next((i for i, l in enumerate(lines) if l.startswith("|") and "Вопрос" in l), None)
-        if at is None:
-            if not any(l.startswith("|") for l in lines):
+        parsed = oq.parse(t, rel)
+        # the business audience's blocks carry the customer's title and no table (brainstorm → business-audience.md)
+        if where[0] != "plans" and not parsed.markers:
+            if not re.search(r"^# Открытые вопросы(?: и допущения)?(?:\s+—.*)?\s*$", parsed.text, re.M):
+                out.append(f"{rel}: заголовок не «# Открытые вопросы»")          # architecture: «и допущения»
+            if not parsed.tables:   # only other tables (the architecture's assumptions ДП-n) — allowed
                 out.append(f"{rel}: нет таблицы «| Вопрос | Класс |»")
-            continue                  # only other tables (the architecture's assumptions ДП-n) — allowed
-        cols = [c.strip() for c in lines[at].strip().strip("|").split("|")]
-        if "Класс" not in cols:
-            out.append(f"{rel}: в таблице вопросов нет столбца «Класс»")
-            continue
-        k = cols.index("Класс")
-        for line in lines[at + 2:]:
-            if not line.startswith("|"):
-                break
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if len(cells) > k:
-                if cells[k] and not class_ok(cells[k]):
-                    out.append(f"{rel}: Класс «{cells[k][:40]}» — Блокирует старт, Решить при: <этап> "
-                               f"({', '.join(oq.STAGE_NO)}), Отложено или Решено: <где>")
+        for n in parsed.no_class:
+            what = f"{rel}:{n}: в таблице вопросов нет столбца «Класс»"
+            if parsed.tables and notes is not None and not old:   # beside a right table: often answers already given
+                notes.append(what + " (её вопросы не увидит ни один этап; проверку не останавливает)")
+            else:
+                out.append(what)
+        for r in parsed.rows:
+            if not r.error:
+                continue
+            what = f"{rel}:{r.line}: {r.question[:60] or '(без текста)'} — {r.error}"
+            if re.search("класс|этап|[Рр]ешено|class", r.error):
+                what += (f" — нужно: Блокирует старт, Решить при: <этап> ({', '.join(oq.STAGE_NO)}), Отложено или "
+                         "Решено: <где>")
+            out.append(what)
+        if old:
+            notes += [x + CLOSED for x in out]
+        else:
+            problems += out
 
 
 def main() -> None:
@@ -315,9 +324,12 @@ def main() -> None:
     check_ids(root, ref, out)
     check_migrations(root, ref, by_path.get("documentation/db/schema.md"), out)
     check_openapi(root, out)
-    check_questions(root, out)
+    notes: list[str] = []
+    check_questions(root, out, notes)
     for line in out:
         print("✗", line)
+    for line in notes:
+        print("·", line)
     print(f"doc_check: документов {len(docs)}, проблем {len(out)}")
     sys.exit(1 if out else 0)
 
