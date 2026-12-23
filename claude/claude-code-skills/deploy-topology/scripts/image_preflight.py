@@ -16,15 +16,26 @@
              neither exits nor is restarted by Docker, liveness is 200, readiness 503, a restarted backend stays up;
              the frontend starts with no backend and /metrics is
              not reachable through it; probes and scrapes leave no line in the backend's log; /metrics is Prometheus
-             text; `docker stop` ends each app service with code 0. --secret-free <image> also runs the image with
-             APP_ENV=prod and no secret: it must exit non-zero with a message. Takes the stand down at the end.
+             text; `docker stop` ends each app service with code 0. Takes the copy down at the end.
+             The copy is named `<stand>-preflight-<6 hex>` and labelled dev-pipeline.project / .stage, so an interrupted
+             run is found by the clean-up; nothing is built or pulled, and its images are compared with the running
+             stand's. Refused before it starts, as the copy would write into the stand or take its place: an external or
+             `name:`d volume or network, a writable bind mount, container_name, the host's or another container's network.
+             --secret-free <image> also runs the image alone, APP_ENV=prod, no network. With every variable of
+             deploy/prod.env.example filled with made-up values no refusal may name one; then with each
+             `[required] [secret]` empty in turn it must exit non-zero and name that one — a refusal for another reason
+             does not count. Neither the values nor the container's output is printed.
 
 Exit 0 — clean; 1 — a line per problem; 2 — it could not run (no Docker, no compose file). Standard library only.
 """
 from __future__ import annotations
 
+import base64
 import json
+import os
 import re
+import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -39,7 +50,7 @@ FOREIGN_UID = "5000:5000"
 DOCKER_DNS = "127.0.0.11"
 SKIP_TREES = ("node_modules/", ".venv/", "site-packages/", "/python/")
 FORBIDDEN = [
-    (re.compile(r"(^|/)docker-compose[^/]*\.ya?ml$"), "compose-файл"),
+    (re.compile(r"(^|/)(docker-compose[^/]*|compose(\.[^/]*)?)\.ya?ml$"), "compose-файл"),
     (re.compile(r"(^|/)\.env(\.[^/]*)?$"), "файл переменных"),
     (re.compile(r"(^|/)Dockerfile[^/]*$|(^|/)\.dockerignore$"), "файл сборки"),
     (re.compile(r"(^|/)\.git(/|$)"), "папка .git"),
@@ -53,6 +64,9 @@ FORBIDDEN = [
 CDN = re.compile(r"https?://(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|"
                  r"unpkg\.com|ajax\.googleapis\.com|code\.jquery\.com|cdn\.tailwindcss\.com)")
 STATIC_DIRS = ("usr/share/nginx/html/", ".next/static/")
+ENV_FILE = "deploy/prod.env.example"
+PREFLIGHT_STAGE = "preflight"  # no stage of the chain runs under it: what is left of a copy is nobody's live stand
+SECRET_WAIT = 20  # seconds to refuse in; the run with every variable filled, the control, waits as long
 
 
 def run(cmd: list[str], timeout: int = 300) -> subprocess.CompletedProcess:
@@ -143,16 +157,19 @@ def wait_for(url: str, status: int, seconds: int = 40) -> bool:
 
 class Stand:
     def __init__(self, root: Path, file: str) -> None:
-        self.root, self.file, self.project = root, file, f"{re.sub(r'[^a-z0-9]', '', root.name.lower())}-preflight"
+        self.root, self.file = root, file
+        self.project: str | None = None  # unset: the stand's own name, as the compose file gives it
         self.override: Path | None = None
 
     def compose(self, *args: str, timeout: int = 600) -> subprocess.CompletedProcess:
-        cmd = ["docker", "compose", "--project-directory", str(self.root), "-p", self.project]
+        cmd = ["docker", "compose", "--project-directory", str(self.root)]
+        if self.project:
+            cmd += ["-p", self.project]
         # The stand's own .local file, as `make up-test` passes it (docker-compose.test.yml -> .env.test.local).
         stand_env = re.match(r"docker-compose\.([a-z]+)\.ya?ml$", Path(self.file).name)
         if stand_env and (self.root / f".env.{stand_env.group(1)}.local").is_file():
             cmd += ["--env-file", str(self.root / f".env.{stand_env.group(1)}.local")]
-        cmd += ["-f", self.file]
+        cmd += ["-f", str(self.root / self.file)]  # -f is read from the current folder, --project-directory aside
         if self.override:
             cmd += ["-f", str(self.override)]
         return run(cmd + list(args), timeout=timeout)
@@ -181,9 +198,25 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def override_text(services: dict, apps: list[str]) -> str:
+def copy_name(stand_project: str) -> str:
+    """`<the stand's name>-preflight-<6 hex>`: new each time, and by its start the clean-up (leftovers.py) knows a volume
+    an interrupted run left."""
+    base = re.sub(r"-(?:test|dev|demo|prod|e2e|live|local)$", "", stand_project)
+    return f"{base}-preflight-{secrets.token_hex(3)}"
+
+
+def copy_labels(root: Path) -> dict:
+    return {"dev-pipeline.project": str(root), "dev-pipeline.stage": PREFLIGHT_STAGE}
+
+
+def override_text(services: dict, apps: list[str], labels: dict | None = None, images: dict | None = None,
+                  volumes: tuple = (), networks: tuple = ()) -> str:
     """The copy's differences from the stand's file: the foreign UID for the app's containers, a free host port for every
-    published one — the stand itself holds the ports the file names (`!override`: compose 2.24.4 or newer)."""
+    published one — the stand itself holds the ports the file names (`!override`: compose 2.24.4 or newer), the stand's
+    image where the file names none (compose would call it after the copy), the labels of the clean-up, merged with the
+    file's own."""
+    marks = ["    labels:"] + [f"      {json.dumps(key)}: {json.dumps(value.replace('$', '$$'), ensure_ascii=False)}"
+                               for key, value in labels.items()] if labels else []
     lines, used = ["services:"], set()
     for name, service in services.items():
         ports = []
@@ -194,10 +227,74 @@ def override_text(services: dict, apps: list[str]) -> str:
             used.add(port)
             ports.append(f'"127.0.0.1:{port}:{entry["target"]}"')
         own = ([f'    user: "{FOREIGN_UID}"'] if name in apps else []) + (
-            [f"    ports: !override [{', '.join(ports)}]"] if ports else [])
+            [f"    image: {json.dumps(images[name])}"] if images and name in images else []) + (
+            [f"    ports: !override [{', '.join(ports)}]"] if ports else []) + marks
         if own:
             lines += [f"  {name}:", *own]
+    for group, keys in (("volumes", volumes), ("networks", networks)):
+        if marks and keys:
+            lines.append(f"{group}:")
+            for key in keys:
+                lines += [f"  {key}:", *marks]
     return "\n".join(lines) + "\n"
+
+
+def isolation_problems(config: dict) -> list[str]:
+    """Why a copy of this file would not be a separate stand. `config` is resolved under the copy's random name, so a
+    volume or network whose name does not carry it has a name of its own — the same one for every copy."""
+    found, project = [], config["name"]
+    groups = (("volumes", "том", "писала бы в данные стенда"), ("networks", "сеть", "вошла бы в чужую сеть"))
+    for group, what, harm in groups:
+        for key, settings in (config.get(group) or {}).items():
+            settings = settings or {}
+            device = (settings.get("driver_opts") or {}).get("device")
+            if settings.get("external") or project not in settings.get("name", f"{project}_{key}"):
+                found.append(f"{what} {key}: внешний или со своим `name:` — копия {harm}; уберите `external` и `name`")
+            elif group == "volumes" and device and settings["driver_opts"].get("type") != "tmpfs":
+                found.append(f"том {key}: лежит в {device} — копия писала бы в данные стенда; нужен обычный том")
+    for name, service in config["services"].items():
+        if service.get("container_name"):
+            found.append(f"{name}: container_name «{service['container_name']}» — копия столкнётся со стендом; уберите")
+        foreign = [v for v in service.get("volumes_from") or [] if str(v).startswith("container:")]
+        if str(service.get("network_mode")).startswith(("host", "container:")) or service.get("external_links") or foreign:
+            found.append(f"{name}: network_mode, external_links или volumes_from выводят копию за пределы её сети и томов")
+        for mount in service.get("volumes") or []:
+            if mount.get("type") == "bind" and not mount.get("read_only"):
+                found.append(f"{name}: {mount.get('source')} смонтирован на запись — копия писала бы туда же, куда и стенд; "
+                             "данные держите в томе, а что сервис только читает, монтируйте с :ro")
+    return found
+
+
+def stand_images(root: Path, file: str, project: str, services: dict) -> dict:
+    """{service: (image ID, image name)} of the stand this very file brought up; empty when none of it runs."""
+    wanted, found, running = os.path.realpath(root / file), {}, False
+    for name in services:
+        listed = run(["docker", "ps", "-aq", "--filter", f"label=com.docker.compose.project={project}",
+                      "--filter", f"label=com.docker.compose.service={name}",
+                      "--filter", "label=com.docker.compose.oneoff=False"]).stdout.split()
+        for cid in listed:
+            info = json.loads(run(["docker", "inspect", cid]).stdout)[0]
+            files = (info["Config"].get("Labels") or {}).get("com.docker.compose.project.config_files", "")
+            if wanted in [os.path.realpath(each) for each in files.split(",") if each]:
+                found[name] = (info["Image"], info["Config"]["Image"])
+                running = running or info["State"]["Running"]
+    return found if running else {}
+
+
+def compare_images(stand: Stand, running: dict, apps: list[str], out: list[str]) -> None:
+    """The copy must have checked what the stand runs, not what a later build left under the same tag."""
+    if not running:
+        print(f"  стенд из {stand.file} не поднят — сверить образы копии не с чем: проверены те, что есть локально")
+        return
+    other = [name for name, (image, _) in running.items()
+             if run(["docker", "inspect", "--format", "{{.Image}}", stand.container(name)]).stdout.strip() != image]
+    out.extend(f"копия проверила не тот образ: {name} — у работающего стенда другой (пересобран после `make up-test`?); "
+               "поднимите стенд заново и повторите" for name in other)
+    if not other:
+        print(f"  образы копии те же, что у работающего стенда: {', '.join(running)}")
+    absent = [name for name in apps if name not in running]
+    if absent:
+        print(f"  на стенде нет контейнеров сервисов {', '.join(absent)} — их образы не сверены")
 
 
 def up_problem(error: str) -> str:
@@ -220,22 +317,50 @@ def check_stand(root: Path, file: str, secret_free: str | None, out: list[str]) 
     if config.returncode != 0:
         out.append(f"{file}: compose не читается: {config.stderr.strip()[-200:]}")
         return
-    services = json.loads(config.stdout)["services"]
+    stand_project = json.loads(config.stdout)["name"]
+    stand.project = copy_name(stand_project)
+    check_copy(stand, stand_project, out)
+    if secret_free:
+        check_no_secrets(secret_free, root, stand.project, out)
+
+
+def check_copy(stand: Stand, stand_project: str, out: list[str]) -> None:
+    resolved = stand.compose("config", "--format", "json")  # again, under the copy's name
+    if resolved.returncode != 0:
+        out.append(f"{stand.file}: compose не читается: {resolved.stderr.strip()[-200:]}")
+        return
+    config = json.loads(resolved.stdout)
+    services = config["services"]
     apps = [name for name, svc in services.items() if svc.get("build")]
     stores = [name for name, svc in services.items()
               if not svc.get("build") and re.search(r"postgres|mysql|mariadb", str(svc.get("image")), re.I)]
     if not apps:
-        out.append(f"{file}: нет сервисов с build — проверять нечего")
+        out.append(f"{stand.file}: нет сервисов с build — проверять нечего")
         return
-    with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as handle:
-        handle.write(override_text(services, apps))
+    shared = isolation_problems(config)
+    if shared:
+        out.extend(f"{stand.file}: {line}" for line in shared)
+        return
+    running = stand_images(stand.root, stand.file, stand_project, services)
+    images = {name: running[name][1] if name in running else f"{stand_project}-{name}"
+              for name in apps if not services[name].get("image")}
+    missing = [(name, ref) for name, ref in ((n, images.get(n) or s.get("image")) for n, s in services.items())
+               if run(["docker", "image", "inspect", ref]).returncode != 0]
+    if missing:
+        out.extend(f"нет образа {ref} (сервис {name}) — копия ничего не собирает и не скачивает: поднимите стенд "
+                   "`make up-test` и повторите" for name, ref in missing)
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".yml", encoding="utf-8", delete=False) as handle:
+        handle.write(override_text(services, apps, copy_labels(stand.root), images,
+                                   tuple(config.get("volumes") or {}), tuple(config.get("networks") or {})))
     stand.override = Path(handle.name)
     try:
-        up = stand.compose("up", "-d", "--wait", timeout=1200)  # the images up-test built, never a rebuild
+        up = stand.compose("up", "-d", "--wait", "--no-build", "--pull", "never", timeout=1200)
         if up.returncode != 0:
             out.append(up_problem(up.stderr))
             return
         print(f"  стенд поднят под UID {FOREIGN_UID}: {', '.join(apps)}")
+        compare_images(stand, running, apps, out)
         backend, frontend = services.get("backend"), services.get("frontend")
         target = first_target(backend) if backend else None
         base = stand.url("backend", target, "") if target else None
@@ -253,10 +378,10 @@ def check_stand(root: Path, file: str, secret_free: str | None, out: list[str]) 
             if code != "0":
                 out.append(f"остановка: {name} завершился с кодом {code}, нужен 0")
     finally:
-        stand.compose("down", "-v", "--remove-orphans")
+        down = stand.compose("down", "-v", "--remove-orphans")
         stand.override.unlink(missing_ok=True)
-    if secret_free:
-        check_no_secrets(secret_free, out)
+        if down.returncode != 0:
+            out.append(f"копия не убрана: docker compose -p {stand.project} down -v — {down.stderr.strip()[-160:]}")
 
 
 def check_backend(stand: Stand, base: str, stores: list[str], out: list[str]) -> None:
@@ -315,25 +440,203 @@ def check_frontend(stand: Stand, target: int | None, out: list[str]) -> None:
     stand.compose("start", "backend")
 
 
-def check_no_secrets(image: str, out: list[str]) -> None:
-    name = "image-preflight-no-secrets"
-    run(["docker", "rm", "-f", name])
-    started = run(["docker", "run", "-d", "--name", name, "--user", FOREIGN_UID, "--read-only", "--tmpfs", "/tmp",
-                   "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "-e", "APP_ENV=prod", image])
-    if started.returncode != 0:
-        out.append(f"без секретов: контейнер не создан: {started.stderr.strip()[-160:]}")
+def env_variables(text: str) -> list[dict]:
+    """The backend's variables of the kit file, in its order; a commented-out line declares its variable too. The
+    frontend's block is nginx's: the backend does not read it."""
+    found: dict = {}
+    block, marks = "", ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        head = re.match(r"#\s*=====\s*(.*?)\s*=====$", line)
+        pair = re.match(r"([A-Za-z_]\w*)=(.*)$", line) or re.match(r"#\s*([A-Z_][A-Z0-9_]*)=(<.*>|\S*)$", line)
+        if head:
+            block, marks = head.group(1), ""
+        elif pair:
+            live = not line.startswith("#")
+            name, value = pair.group(1), pair.group(2).strip().strip("\"'")
+            if block != "frontend" and (live or name not in found):
+                found[name] = {"name": name, "value": value, "purpose": marks,
+                               "required": "[required]" in marks, "secret": "[secret]" in marks}
+            marks = "" if live else marks
+        elif line.startswith("#"):
+            marks += " " + line.lstrip("# ")
+        else:
+            marks = ""
+    return list(found.values())
+
+
+URL_SHAPES = (  # a connection string by the store its name tells, for a URL variable with no shape in the file
+    (r"REDIS", "redis://:{}@redis.invalid:6379/0"),
+    (r"AMQP|RABBIT", "amqp://app:{}@mq.invalid:5672/"),
+    (r"MONGO", "mongodb://app:{}@db.invalid:27017/app"),
+    (r"MYSQL", "mysql://app:{}@db.invalid:3306/app"),
+    (r"DATABASE|POSTGRES|(^|_)DB_", "postgresql://app:{}@db.invalid:5432/app"),
+)
+NAMED_VALUES = (  # what a variable's name says its value looks like; the first that fits
+    (r"(^|_)(URL|URI|ENDPOINT|DSN|WEBHOOK|ORIGIN)S?(_|$)", "https://app.example.com"),
+    (r"(TIMEOUT|WORKERS|RETRIES|INTERVAL|_(SEC|SECONDS|MS|MB|SIZE|COUNT|LIMIT|TTL|DAYS|HOURS|MINUTES))$", "10"),
+    (r"(^|_)PORT$", "8080"),
+    (r"(^|_)(HOST|SERVER)$", "db.invalid"),
+    (r"CIDR|PROXIES|SUBNET", "10.0.0.0/8"),
+    (r"_ENABLED?$|^ENABLE_|_SSL$|_TLS$|DEBUG$", "false"),
+)
+
+
+def fake_part(word: str) -> str:
+    """One `<…>` of a value's shape."""
+    word = word.lower()
+    if re.search(r"парол|секрет|ключ|токен|password|secret|key|token", word):
+        return secrets.token_hex(32)
+    if re.search(r"порт|port", word):
+        return "5432"
+    return "db.invalid" if re.search(r"хост|адрес|сервер|host", word) else "app"
+
+
+def fake_value(name: str, value: str, purpose: str) -> str:
+    """A made-up value that looks right. What the file states (the schema's default) stays; `<…>` and an empty value are
+    filled, by the shape given or else by the name and the description."""
+    if value and "<" not in value:
+        return value
+    if value and not re.fullmatch(r"<[^<>]*>", value):  # postgresql://<пользователь>:<пароль>@<хост>…
+        return re.sub(r"<([^<>]*)>", lambda part: fake_part(part.group(1)), value)
+    upper, hint = name.upper(), f"{purpose} {value}".lower()
+    if "fernet" in hint or "FERNET" in upper:
+        return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+    if "base64" in hint:
+        return base64.b64encode(secrets.token_bytes(32)).decode()
+    if re.search(r"\bhex\b", hint):
+        return secrets.token_hex(32)
+    if re.search(r"EMAIL|MAIL_FROM|SENDER", upper) and not re.search(r"URL|TOKEN|KEY|PASSWORD|SECRET", upper):
+        return "admin@example.com"
+    if re.search(r"URL|URI|DSN", upper):
+        for kind, scheme in URL_SHAPES:
+            if re.search(kind, upper):
+                return scheme.format(secrets.token_hex(16))
+    for kind, made in NAMED_VALUES:
+        if re.search(kind, upper):
+            return made
+    if re.search(r"SECRET|TOKEN|KEY|PASSWORD|PASSWD|SALT|PEPPER", upper):
+        return secrets.token_hex(32)
+    return "app-" + secrets.token_hex(4)
+
+
+def named(text: str, names: list[str]) -> list[str]:
+    """The variables the text names. pydantic prints a field in lower case, so a name with `_` is found in any case; a
+    one-word name only as written — «debug» or «port» are ordinary words of a log."""
+    return [n for n in names if re.search(rf"(?<![A-Za-z0-9_]){n}(?![A-Za-z0-9_])", text, re.I if "_" in n else 0)]
+
+
+def refusal_run(image: str, env: dict, name: str, labels: dict) -> tuple[dict | None, str]:
+    """The image's container with these variables and no network: (its State, its output) once it has exited or
+    SECRET_WAIT seconds have passed; (None, docker's error) when it did not start."""
+    cmd = ["docker", "run", "-d", "--name", name, "--network", "none", "--user", FOREIGN_UID, "--read-only", "--tmpfs",
+           "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"]
+    for key, value in labels.items():
+        cmd += ["--label", f"{key}={value}"]
+    for key, value in env.items():
+        cmd += ["-e", f"{key}={value}"]
+    try:
+        started = run(cmd + [image])
+        if started.returncode != 0:
+            return None, started.stderr.strip()[-160:]
+        end = time.monotonic() + SECRET_WAIT
+        while True:
+            state = json.loads(run(["docker", "inspect", name]).stdout)[0]["State"]
+            if not state["Running"] or time.monotonic() >= end:
+                break
+            time.sleep(0.5)
+        logs = run(["docker", "logs", name])
+        return state, logs.stdout + logs.stderr
+    finally:
+        run(["docker", "rm", "-f", "-v", name])
+
+
+def secret_problem(state: dict | None, text: str, secret: str, names: list[str], rejected: list[str]) -> str:
+    """What is wrong with the start that had only `secret` empty; "" when it refused and named it."""
+    if state is None:
+        return f"— контейнер не запущен: {text}"
+    if state["Running"]:
+        return f"продолжает работать {SECRET_WAIT} с — должен отказать и назвать переменную"
+    if state["ExitCode"] == 0:
+        return "завершился с кодом 0 — отказ должен быть ненулевым"
+    seen = named(text, names)
+    if secret in seen:
+        return ""
+    others = [name for name in seen if name not in rejected]
+    if others:
+        return f"отказал, но назвал {', '.join(others)}, а не её"
+    if seen:
+        return "отказал из-за значений, что не удалось подобрать, — не проверено"
+    if not text.strip():
+        return "завершился без сообщения — назовите переменную"
+    return "отказал, не назвав её: причина отказа другая или имя не названо"
+
+
+def check_no_secrets(image: str, root: Path, prefix: str, out: list[str]) -> None:
+    """A prod start must refuse without each required secret, by its name. First everything is filled with made-up values
+    and no refusal may name a variable — the control, without which any crash would pass for the right refusal. Then one
+    start per `[required] [secret]` with only that one empty."""
+    path = root / ENV_FILE
+    if not path.is_file():
+        out.append(f"без секретов: нет {ENV_FILE} — проверить отказ нечем: соберите файл генератором проекта (env:doc)")
         return
-    time.sleep(10)
-    state = json.loads(run(["docker", "inspect", name]).stdout)[0]["State"]
-    logs = run(["docker", "logs", name])
-    run(["docker", "rm", "-f", name])
-    if state["Running"] or state["ExitCode"] == 0:
-        out.append(f"без секретов: {image} запустился с APP_ENV=prod и без обязательных переменных — должен отказать")
-    elif not (logs.stdout + logs.stderr).strip():
-        out.append(f"без секретов: {image} завершился без сообщения — назовите переменную")
+    variables = env_variables(path.read_text(encoding="utf-8"))
+    required = [v["name"] for v in variables if v["required"] and v["secret"]]
+    if not required:
+        print(f"  без секретов: в {ENV_FILE} нет обязательных секретов — проверять нечего")
+        return
+    names = [v["name"] for v in variables]
+    optional = [v["name"] for v in variables if not v["required"]]
+    env = {v["name"]: fake_value(v["name"], v["value"], v["purpose"]) for v in variables}
+    env["APP_ENV"] = "prod"
+
+    def start(values: dict) -> tuple[dict | None, str]:
+        return refusal_run(image, values, f"{prefix}-secret-{secrets.token_hex(3)}", copy_labels(root))
+
+    while True:
+        state, text = start(env)
+        if state is None:
+            out.append(f"без секретов: контейнер {image} не запущен: {text}")
+            return
+        rejected = named(text, names) if not state["Running"] and state["ExitCode"] != 0 else []
+        guessed = [name for name in rejected if name in optional and env[name]]
+        if not guessed:
+            break
+        env.update(dict.fromkeys(guessed, ""))  # unset is allowed for them: a rejected guess proves nothing
+    for name in rejected:
+        out.append(f"без секретов: не смог подобрать значение для {name} — {image} называет её и при заполненных "
+                   "переменных; проверьте вручную")
+    proven = []
+    for secret in (name for name in required if name not in rejected):
+        state, text = start({**env, secret: ""})
+        problem = secret_problem(state, text, secret, names, rejected)
+        if problem:
+            out.append(f"без секретов: {image} с пустой {secret} {problem}")
+        else:
+            proven.append(secret)
+    if proven:
+        print(f"  без секретов: {image} отказывается стартовать и называет переменную, когда пуста: {', '.join(proven)}")
+
+
+def stand_args(rest: list[str]) -> tuple[str, str, str | None] | None:
+    """(the project's folder, --file, --secret-free); None when an option has no value. An option's value is never the
+    folder, although an image may be named like one (`backend`)."""
+    options: dict = {"--file": "docker-compose.test.yml", "--secret-free": None}
+    folders = []
+    words = iter(rest)
+    for word in words:
+        if word in options:
+            options[word] = next(words, None)
+            if options[word] is None:
+                return None
+        elif not word.startswith("--"):
+            folders.append(word)
+    return (folders[0] if folders else "."), options["--file"], options["--secret-free"]
 
 
 def main() -> int:
+    # stopped from outside — a caller's time limit sends SIGTERM: an exit, so that the copy of the stand is still taken down
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     args = sys.argv[1:]
     if not args or args[0] not in ("contents", "stand"):
         print(__doc__)
@@ -348,10 +651,12 @@ def main() -> int:
             check_image(image, out)
         title = f"образов {len(images)}"
     else:
-        rest = args[1:]
-        file = rest[rest.index("--file") + 1] if "--file" in rest else "docker-compose.test.yml"
-        secret_free = rest[rest.index("--secret-free") + 1] if "--secret-free" in rest else None
-        root = Path(next((a for a in rest if not a.startswith("--") and Path(a).is_dir()), ".")).resolve()
+        parsed = stand_args(args[1:])
+        if parsed is None:
+            print(__doc__)
+            return 2
+        folder, file, secret_free = parsed
+        root = Path(folder).resolve()
         if not (root / file).exists():
             print(f"{root / file}: файла нет")
             return 2

@@ -26,14 +26,20 @@ when the first release, `1.0.0`, is.
 
 ### A rebuilt kit
 
-A number names what the operators received. Once a release was handed over or tagged `v<version>`, a kit rebuilt
-with other behaviour of an image or of the kit — a variable, nginx's config, the files in `release/<version>/`, a
-command — takes a new number, at least a PATCH up, through a new iteration (a small one when that is all it
-changes). Rebuilding the same version is allowed only when nothing but the base packages change (security updates):
-the tag's date tells the builds apart, and DEPLOY.md's «Что изменилось для развёртывания» gets one line for it. A
-version was once rebuilt with a new nginx under the same number, only the tag's date differing; the operators
+A number names what the operators received. Once a version's kit was handed over (`release/<version>/ПЕРЕДАН`) or
+the version tagged `v<version>`, it is never built again, not for the base packages' security updates either: the
+build script refuses. A change of the program, its settings, nginx's config or anything else the operators run takes
+a new number, at least a PATCH up, through a new iteration (a small one when that is all it changes). A document
+alone is added to the same version, with its date in the kit's list and nothing rebuilt (`operations-doc`, step 6).
+A version was once rebuilt with a new nginx under the same number, only the tag's date differing; the operators
 took the new kit for the old one and debugged the earlier image (`deploy-topology` → `references/images.md` →
 Version, date, tag).
+
+**The mark of the handover is written on the user's word alone** — «отдал комплект», «передал версию», or their
+answer to the question that ends `MODE kit`:
+`python3 "<pipeline skill folder>/scripts/kit_handed.py" . [<version>]` puts the date (UTC) and the image tag into
+`release/<version>/ПЕРЕДАН`. `release/` is out of git, so on another machine the tag `v<version>` is what says the
+kit is out.
 
 ## Opening the iteration
 

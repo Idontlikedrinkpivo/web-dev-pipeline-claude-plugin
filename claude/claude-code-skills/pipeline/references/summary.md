@@ -32,7 +32,7 @@ in a small iteration «UI-тесты: не затронуты» in its own row.
 | Стенды | готовность · чем проверено (doctor); или «без изменений, подтверждено в <версия>»; или «не собирались — <причина>» | тестовый и разработки подняты · doctor READY | deploy-topology |
 | CI | проверки · пробный прогон здесь · запуск на сервере; или «не подключался — <причина>» | backend, frontend, security · зелёный · ещё не было | ci-pipeline |
 | Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита; код изменился, а аудит не повторяли — в конце «· без перепроверки — <причина>» | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
-| Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался; комплект с CRITICAL, который пользователь решил отдать, — ещё и «принятый риск — <CVE>, <причина>» | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
+| Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался; комплект с CRITICAL, который пользователь решил отдать, — ещё и «принятый риск — …» со сроком и сборкой (вид — под таблицей) | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
 | Эксплуатация | пробелов записано следующей версии, главный первым; или «новых нет», «пропущена — <причина>» | 2: журнал просмотров ПДн не ведётся; кто закрыл переговорную — только SQL | operations/open-questions.md |
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»>; полный набор не запускался | chat-change |
 | Прошлый итог | обещано и взято из «Найдено после выпуска» → сделано; каждое обещание — по номеру: сделано, нет и почему, больше не нужно | 4 → 2 · О-1 сделано · О-2 нет: ждём образец файла, обещано снова · О-3 больше не нужно · Н-1 сделано | plans/2.3.2/summary.md, after-release.md |
@@ -69,9 +69,27 @@ proof → «без изменений, подтверждения нет». A CI
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
 question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on
 another machine this row is the only trace of the kit: `scripts/close_iteration.py` step 0 wants
-`release/<version>/` with its tar, or this row filled (several versions in a row closed with no kit and nothing said). A kit the
-scanner stopped (a CRITICAL or a secret in its `scan/summary.txt`) is not a kit yet, however the row is filled: a CRITICAL passes with
-«принятый риск — …» in the row, a secret never does — rebuild, or «не собирался — …».
+`release/<version>/` with its tar, or this row filled (several versions in a row closed with no kit and nothing said). With
+no kit folder on the machine the row counts only as «не собирался — <причина>», or as `release/<version>/` with the image
+tag `<version>-YYYYMMDD-HHMM`. A kit the
+scanner stopped is not a kit yet, however the row is filled: rebuild, or «не собирался — …». Only a CRITICAL has a third way, the
+user's permission below; a secret never does. Nor does a kit count whose check stopped or belongs to another build
+(`deploy-topology` → `references/images.md` → What stops the hand-over).
+
+**«Принятый риск» в строке «Релиз».** The permission stands at the end of the cell, after « · ». The user gave it when the kit was built,
+before this summary: the ready text waits in `progress-deploy.md`, row 8 — carry it over as it is:
+
+```text
+release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ · принятый риск — CVE-2026-1234, до 2027-01-15, сборка 2.3.3-20261123-1210: исправления ещё нет, приложение этот пакет не вызывает
+```
+
+- **The numbers** — of every CRITICAL in the reports, as the scanner writes them (CVE-…, GHSA-…); one without a number goes by its package.
+  Several with one term and reason go by commas; another term or reason — one more « · принятый риск — …».
+- **The date** — the last day it holds, `ГГГГ-ММ-ДД` (`ДД.ММ.ГГГГ` is read too): today or later at the close; a version already closed is
+  compared with the day of its tag, so a term that ran out afterwards reopens nothing.
+- **The build** — the kit's image tag, named here although the row has it already: a rebuilt kit changes the row's tag, and the
+  permission must not follow it by itself. After a rebuild the user is asked again.
+- **The reason** — the user's, after a colon behind the date and the build, without «·». Date and reason come from the user's answer, never from you.
 
 The «Эксплуатация» row counts the rows this version's operations stage added to
 `documentation/operations/open-questions.md` («эксплуатация <version>» in the row's brackets): the stage ran after the plan,

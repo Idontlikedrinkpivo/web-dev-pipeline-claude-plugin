@@ -102,7 +102,9 @@ never dropped silently as «containers are already there» (several versions in 
 list dropped it as done). First the question (`pipeline` → `references/question-format.md`), unless the user's own
 words already asked for the kit: «Собрать комплект поставки `release/<version>/`? A. Собрать B. Не нужен — в итоге
 запишется «не собирался»». B ends the stage: the summary's «Релиз» row «не собирался — не нужен». A runs the short list
-of `references/kit-mode.md` → A repeat release.
+of `references/kit-mode.md` → A repeat release. A version that is out — `release/<version>/ПЕРЕДАН` or the tag
+`v<version>` — is never built again (`references/images.md` → Version, date, tag); «отдал комплект», «передал версию»
+is no run of this stage, only the mark (`pipeline` → `references/service-version.md` → A rebuilt kit).
 
 ### Step 1. Inventory before writing anything
 
@@ -168,10 +170,10 @@ project already pins digests); `latest` or a bare major makes two builds
 of the same commit differ. Use a multi-stage build when the toolchain is
 not needed at runtime.
 
-Write `.dockerignore` in the same step, the whole list of `references/images.md` → `.dockerignore`: `.env*`
-with no exception, `.git`, compose files, Dockerfiles, tests, documents and keys. Without it a `COPY . .` bakes
-a `.env.*.local`'s real secrets into a build layer. Each Dockerfile sets `APP_VERSION` and `CI_COMMIT_SHORT_SHA`
-from build arguments, and the client loads nothing from a public CDN: a closed network has none.
+Write `.dockerignore` in the same step, the whole list of `references/images.md` → `.dockerignore` in its order:
+Docker obeys the last line that matches, so secrets and keys, closed in every folder, come last. Without it a
+`COPY . .` bakes a `backend/.env`'s real secrets into a build layer. Each Dockerfile sets `APP_VERSION` and
+`CI_COMMIT_SHORT_SHA` from build arguments, and the client loads nothing from a public CDN: a closed network has none.
 
 ### Step 3. The mock/live gate lives in the app, not in compose
 
@@ -292,7 +294,7 @@ writing them:
 - the build script and the release folder;
 - `deploy.md` agrees with the test stand's kit containers, the Dockerfiles and the schema ("The sync test" in
   `references/deploy-doc.md`);
-- `.dockerignore` hides `.env.*.local`;
+- `.dockerignore` hides secrets and keys in every folder, the migrations' too, and neither migrations nor code;
 - `backend`'s healthcheck and stop grace period;
 - the env files: env:check clean, their layout, the schema entries, `.env.example` lists only the `.local` keys and
   none a compose file fixes, the kit's secrets empty or `<заглушка>`, the build stopped by a failing env:check
@@ -328,8 +330,9 @@ the stand its proof brought up, before the cleanup — or alone
    probes, metrics, JSON logs and the SIGTERM exit under the read-only root
    and the image's `USER`; then start `backend` again.
 2. **The platform's preflight.** `python3 "${CLAUDE_SKILL_DIR}/scripts/image_preflight.py" stand . --secret-free <project>-backend:test`:
-   its own copy of the stand on free ports, so the one that is up stays up; UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, the refusal without
-   secrets. Each line is a defect of the image or the app, fixed before the hand-over.
+   its own copy of the stand on free ports; UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, a refusal
+   that names each required secret left empty. It takes minutes: give the call a time limit of 10 minutes. Keep the stand up: the copy's images are compared with it. Each line is a defect of the image, the
+   app or the compose file, fixed before the hand-over; «не смог подобрать значение» is checked by hand.
 3. **Resources.** Idle, typical at a fixed request rate, peak under the
    fullest load, each app container's time to ready, on an image of this
    machine's architecture (or marked as emulated) — DEPLOY.md's «Ресурсы»
@@ -401,7 +404,7 @@ from the project's own Dockerfiles and compose files as they are
 
 `release/`, not `dist/`: `clean` scripts and bundlers empty `dist/` before a
 build, and the hand-over archive would go with it. A folder per version
-keeps the previous release for a rollback; a rebuild replaces its own.
+keeps the previous release for a rollback; a new build replaces its own only while that version is not out.
 Then run `python3 "${CLAUDE_SKILL_DIR}/scripts/deploy_check.py" .` and fix every line before Step 9's commit; the stands run
 it with `--stands`, which leaves the release and the deploy document out.
 
@@ -425,7 +428,8 @@ staged by name, never `git add .`. Nothing under `release/` or
 its own commit (Step 7a); an architecture fix has its own (Guardrails). Each
 addressed question settled is marked `Решено: <где>` in its `open-questions.md`, staged in this commit. Then
 close: the report — for the stands by `references/stands-mode.md` → Commit and close; for the kit the release folder, the
-tar size, the image tags, the scan, the list «Решено без вас» — and the next stage, per `pipeline` → "Asking before a transition".
+tar size, the image tags, the scan, the questions settled, the list «Решено без вас», then `references/kit-mode.md` →
+The last message — and the next stage, per `pipeline` → "Asking before a transition".
 
 ## Guardrails
 

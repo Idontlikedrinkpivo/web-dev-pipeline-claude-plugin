@@ -14,13 +14,16 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
               both files binds loopback; only dev may bind `${DEV_BIND:-127.0.0.1}`. A Redis (or Valkey) service has a
               password in its `command` and never takes the dev site's bind address.
   images      every Dockerfile the compose files build: the stage they build ends with a numeric USER other than 0
-              and sets APP_VERSION and CI_COMMIT_SHORT_SHA; a .dockerignore in the build context hides .env*,
-              compose files, Dockerfiles, .git, tests and keys, and leaves no exception for .env.example.
+              and sets APP_VERSION and CI_COMMIT_SHORT_SHA; the build's .dockerignore (<Dockerfile>.dockerignore where
+              there is one), tried on example paths as Docker reads it, hides .env*, keys, compose files and Dockerfiles
+              in any folder, .git, the root's tests/ and release/, and hides neither the migrations nor the code.
   nginx       a client's nginx/: no <<…>> left, no `upstream` block, /etc/nginx/conf.d in no tmpfs of an image with a
               shell (rendered into /tmp).
   network     nothing about a network built into an image: no literal 127.0.0.11 (Docker's DNS) in a client's nginx/,
               a Dockerfile or the kit's build/; every proxy_pass goes to $backend_upstream, never a written address;
               the resolver is ${NGINX_LOCAL_RESOLVERS}; no Dockerfile renders BACKEND_SERVICE at build time.
+  nginx-log   in the same nginx files, no log_format in force writes $http_authorization, $http_cookie, $request,
+              $request_uri, $args, $query_string or $http_referer, and no access_log is left to the built-in combined.
   code        no switched-off TLS check in the project's source; no public CDN in a client's index.html.
   source      every `build:` of the test stand carries the stamp of what it is built from (IMAGE_SOURCE), up-test fills it
               and scripts/image_source.py is there: without it the doctor never says READY. When two services build one
@@ -34,12 +37,22 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
               scripts/build-images.sh ends with the scan (scripts/trivy_images.py beside it) — a kit is never built
               without one — at every level, and writes the summary (scripts/scan_summary.py); scan/ holds
               trivy-<container>.json (no project, no tag) and summary.txt in the registry's form; the project's
-              trivy_images.py pins the same scanner, VERSION and DIGEST, as the plugin's;
-              build/ holds the client's nginx/; a project with a first-administrators variable fills it by
-              scripts/fill-kit-env.sh.
+              trivy_images.py pins the same scanner, VERSION and DIGEST, as the plugin's. With scan/images.json (a kit
+              built before it is not compared): no image's check stopped; summary.txt is byte for byte what
+              scan_summary.py builds from the list and the reports; no report beside them outside the list; the list's
+              images are the tar's, by name and config digest; each build/<container>.Dockerfile has its image scanned.
+              build/ holds the client's nginx/. A call in scripts/build-images.sh is a command that runs the script: a
+              comment, an echo, a file test or a copy is not one. The one <project>.env.example is deploy/prod.env.example
+              line by line — from the tag v<version> where there is one — apart from the administrators' value and
+              fill-kit-env.sh's note under it; values are never printed. The first-administrators variable is known by
+              its description («администратор» and a mail address, no [secret]), not by its name, and an unclear one is
+              named; with one, the build calls scripts/fill-kit-env.sh, its VAR= is that name and the kit's DEPLOY.md
+              names it in «Первый запуск».
   deploy-doc  DEPLOY.md (the kit's copy, else documentation/deploy/deploy.md): no word compose and no repository
               path; the sections «Состав комплекта и проверки образов», «Что изменилось для развёртывания», «С <прошлая>
               на <эта>»; with a frontend — BACKEND_SERVICE's full name (svc.cluster.local) and /health/ready through 8080.
+              In the kit's copy no <версия>, <тег> or <коммит> is left, every image of the tar is named with its tag,
+              and no image of this version is named that the tar does not hold.
   env-file    deploy/prod.env.example and .env.example look as the registry's: `# ===== <block> =====`, one comment
               line over each variable, pairs apart by an empty line, a description starting with a capital letter;
               the frontend's BACKEND_SERVICE, BACKEND_PROTOCOL, SECURE_MODE marked [required].
@@ -51,11 +64,17 @@ Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import image_source  # noqa: E402
+import scan_summary  # noqa: E402
+import trivy_images  # noqa: E402
 
 STATEFUL = re.compile(r"\b(postgres|postgis|mysql|mariadb|mongo|redis|valkey|minio|rabbitmq|kafka|elasticsearch|"
                       r"opensearch|clickhouse|cassandra)\b", re.I)
@@ -63,9 +82,15 @@ STATEFUL = re.compile(r"\b(postgres|postgis|mysql|mariadb|mongo|redis|valkey|min
 REDIS = re.compile(r"(?:^|/)(?:redis|valkey)(?:[:@]|$)", re.I)
 
 
-DOCKERIGNORE = {".env": r"^\.env\s*$", ".env.*": r"^\.env\.\*", "docker-compose*": r"^docker-compose\*",
-                "Dockerfile*": r"^(\*\*/)?Dockerfile\*", ".git": r"^\.git/?\s*$", "tests/": r"^(\*\*/)?tests?/?\s*$",
-                "*.pem": r"^(\*\*/)?\*\.pem\s*$", "*.key": r"^(\*\*/)?\*\.key\s*$"}
+# what no build may see, in any folder: the line of images.md → .dockerignore that hides it, example names
+NOT_IN_BUILD = {"**/.env": (".env",), "**/.env.*": (".env.example", ".env.dev.local"), "**/*.pem": ("server.pem",),
+                "**/*.key": ("server.key",), "**/*.crt": ("server.crt",), "**/*.p12": ("server.p12",),
+                "**/*.pfx": ("server.pfx",), "**/docker-compose*.y*ml": ("docker-compose.test.yml", "docker-compose.yaml"),
+                "**/compose*.y*ml": ("compose.yaml", "compose.dev.yml"), "**/Dockerfile*": ("Dockerfile", "Dockerfile.dev")}
+# the application's own files that a line meant for the kit, the tests or the documents may hide by their folder's name
+APP_CODE = re.compile(r"((?:[^/]+/)*?(?:src|app|internal|pkg|cmd|lib)/)((?:.*/)?(?:release|coverage|test)/.*\.(?:[jt]sx?|mjs|py|go)|"
+                      r"(?:.*/)?(?:templates?|prompts?|e?mails?|content)/.*\.md)$")
+TEST_FILE = re.compile(r"(?:^|[._-])(?:tests?|spec|setup|conftest|fixtures?|mocks?|helpers?)(?:[._-]|$)", re.I)
 TLS_OFF = re.compile(r"verify\s*=\s*False|rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|ssl\s*=\s*False|"
                      r"InsecureRequestWarning|CERT_NONE|InsecureSkipVerify\s*:\s*true")
 CDN = re.compile(r"https?://(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|"
@@ -203,11 +228,29 @@ def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
     return builds
 
 
+def instructions(dockerfile: str) -> str:
+    """A Dockerfile with each instruction on one line: `\\` at the end joins the next, comment lines drop out."""
+    out, joining = [], False
+    for line in dockerfile.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        part = line[:-1] if line.endswith("\\") else line
+        if joining:
+            out[-1] += " " + part
+        else:
+            out.append(part)
+        joining = line.endswith("\\")
+    return "\n".join(out)
+
+
 def check_images(root: Path, builds: list, out: list) -> None:
-    seen, seen_ctx = set(), set()
+    seen, seen_lists = set(), set()
     for context, dockerfile, target in builds:
         ctx = (root / context).resolve()
         df = (ctx / dockerfile).resolve()
+        if df.exists():
+            check_dockerignore(root.resolve(), ctx, df, seen_lists, out)
         if (df, target) in seen:
             continue
         seen.add((df, target))
@@ -215,10 +258,7 @@ def check_images(root: Path, builds: list, out: list) -> None:
         if not df.exists():
             out.append(f"{rel}: Dockerfile, который собирает compose, не найден")
             continue
-        if ctx not in seen_ctx:
-            seen_ctx.add(ctx)
-            check_dockerignore(root, ctx, out)
-        stages = re.split(r"(?im)^FROM\s+", df.read_text(encoding="utf-8", errors="replace"))[1:]
+        stages = re.split(r"(?im)^FROM\s+", instructions(df.read_text(encoding="utf-8", errors="replace")))[1:]
         chosen = None
         for st in stages:
             name = re.match(r"(?:--\S+\s+)*\S+(?:\s+AS\s+(\S+))?", st, re.I)
@@ -238,18 +278,78 @@ def check_images(root: Path, builds: list, out: list) -> None:
             out.append(f"{label}: в образе не задана версия — ENV APP_VERSION и CI_COMMIT_SHORT_SHA из аргументов сборки")
 
 
-def check_dockerignore(root: Path, ctx: Path, out: list) -> None:
-    label = ctx.relative_to(root.resolve()) if ctx != root.resolve() else "."
-    f = ctx / ".dockerignore"
-    if not f.exists():
-        out.append(f"{label}: нет .dockerignore в контексте сборки")
+def brought_back(ctx: Path, text: str) -> tuple[list[str], list[str]]:
+    """(folders, files) the list's «!» lines let in again: a «!» below the line about secrets lets a secret in too."""
+    folders, files = [], []
+    for line in text.splitlines():
+        if line.strip().startswith("!"):
+            name = line.strip()[1:].strip().strip("/")
+            named = re.split(r"[*?\[]", name)[0]
+            if named != name:
+                folders.append(named[:named.rfind("/") + 1])
+            elif (ctx / name).is_dir():
+                folders.append(name + "/")
+            files.append(name.replace("**/", "").replace("*", "x"))
+    return folders, files
+
+
+def hidden_code(ctx: Path, rules: list) -> list[str]:
+    """Real source files a line hides only for the name of their folder: src/release/ is code, release/ is the kit."""
+    listed = image_source.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], ctx)
+    files, out = listed.stdout.split("\0") if listed.returncode == 0 else [], []
+    for path in files:
+        m = APP_CODE.match(path)
+        if not m:
+            continue
+        renamed = m.group(1) + re.sub(r"\.md$", ".x", re.sub(r"(^|/)(?:release|coverage|test)(?=/)", r"\1x", m.group(2)))
+        if not image_source.hidden(path, rules) or image_source.hidden(renamed, rules):
+            continue
+        tests = re.match(r"(?:.*?/)??test/", m.group(2))
+        folder = m.group(1) + tests.group(0) if tests else ""
+        if not folder or not any(f.startswith(folder) and TEST_FILE.search(f.rsplit("/", 1)[1]) for f in files):
+            out.append(path)
+    return out
+
+
+def check_dockerignore(root: Path, ctx: Path, df: Path, seen: set, out: list) -> None:
+    own = df.with_name(df.name + ".dockerignore")   # Docker takes it in place of the context's list
+    f = own if own.is_file() else ctx / ".dockerignore"
+    if (ctx, f) in seen:
         return
+    seen.add((ctx, f))
+    if not f.is_file():
+        out.append(f"{os.path.relpath(ctx, root)}: нет .dockerignore в контексте сборки")
+        return
+    label, home = os.path.relpath(f, root), "(references/images.md → .dockerignore)"
     text = f.read_text(encoding="utf-8", errors="replace")
-    for name, pattern in DOCKERIGNORE.items():
-        if not re.search(pattern, text, re.M):
-            out.append(f"{label}/.dockerignore: не закрывает {name} (references/images.md → .dockerignore)")
-    if re.search(r"^!.*\.env", text, re.M):
-        out.append(f"{label}/.dockerignore: исключение для .env* — в образ не попадает ни один такой файл")
+    rules = image_source.ignore_rules(ctx, df)
+    let_in, named = brought_back(ctx, text)
+    own_folders = sorted(d.name + "/" for d in ctx.iterdir() if d.is_dir() and d.name not in SKIP_DIRS and d.name[0] != ".")
+    samples = {line: [folder + name for folder in ["", *own_folders, *let_in, "config/local/"] for name in names]
+               for line, names in NOT_IN_BUILD.items()}
+    for line in samples:
+        samples[line] += [n for n in named if image_source.pattern(line).fullmatch(n)]
+    samples["**/.git"] = [".git/config"]
+    samples["tests/"] = ["tests/a.test.ts"]
+    if (ctx / "test").is_dir():
+        samples["test/"] = ["test/a.test.ts"]
+    if ctx == root:
+        samples["release/"] = ["release/1.0.0/images.tar"]
+    passed = {line: next((p for p in paths if not image_source.hidden(p, rules)), "") for line, paths in samples.items()}
+    passed = {line: path for line, path in passed.items() if path}
+    if passed:
+        paths = list(dict.fromkeys(passed.values()))
+        out.append(f"{label}: пропускает в сборку, например, {', '.join(paths[:4])}"
+                   + (f" и ещё {len(paths) - 4} — запишите список целиком {home}" if len(paths) > 4 else
+                      f"; нужны строки (ниже всех строк с «!»): {', '.join(passed)} {home}"))
+    sql = "documentation/db/migrations/"
+    needs = f != own or sql.rstrip("/") in df.read_text(encoding="utf-8", errors="replace")
+    if needs and (ctx / sql).is_dir() and image_source.hidden(sql + "0001_init.sql", rules):
+        out.append(f"{label}: прячет {sql} — миграции не попадут в образ; нужна строка !{sql}** ниже documentation/** {home}")
+    code = hidden_code(ctx, rules)
+    if code:
+        out.append(f"{label}: прячет код: {', '.join(code[:3])}{f' и ещё {len(code) - 3}' if len(code) > 3 else ''}; release/, "
+                   f"test/, coverage/ и *.md пишут от корня, без **/ {home}")
 
 
 def check_nginx(root: Path, out: list) -> None:
@@ -295,10 +395,46 @@ def network_problems(label: str, text: str, nginx: bool) -> list[str]:
     return found
 
 
+# what of a request carries a password or a token; $request_method, $request_time, $uri and the like stay
+LOG_LEAKS = re.compile(r"\$\{?(?:http_authorization|http_cookie|request_uri|request|query_string|args|http_referer)"
+                       r"(?![A-Za-z0-9_])\}?", re.I)
+NGINX_TOKEN = re.compile(r"""(?P<comment>(?<![^\s;{}])\#[^\n]*)|"(?P<double>(?:\\.|[^"\\])*)"|'(?P<single>(?:\\.|[^'\\])*)'|
+                             (?P<end>[;{}])|(?P<word>(?:\$\{\w+\}|\\.|[^\s;{}"'])+)""", re.X | re.S)
+
+
+def nginx_log_problems(label: str, text: str) -> list[str]:
+    """What the log formats in force write of a request's secrets; `access_log <path>;` alone means combined."""
+    found, words, blocks, logs = [], [], set(), False
+    for token in NGINX_TOKEN.finditer(text):
+        if token.lastgroup in ("double", "single", "word"):
+            words.append(token.group(token.lastgroup))
+        if token.lastgroup != "end":
+            continue
+        logs = logs or words[:1] == ["access_log"]
+        if token.group() == "{" and words:
+            blocks.add(words[0])
+        if words[:1] == ["log_format"] and len(words) > 2:
+            leaks = dict.fromkeys(LOG_LEAKS.findall("".join(words[2:])))
+            if leaks:
+                found.append(f"{label}: log_format {words[1]} пишет {', '.join(leaks)} — токены и пароли из запроса "
+                             "останутся в журнале; пишите $request_method $uri $status (assets/nginx → nginx.conf)")
+        elif words[:1] == ["access_log"] and words[1:2] not in ([], ["off"], ["/dev/null"]) \
+                and words[2:3] in ([], ["combined"]):
+            found.append(f"{label}: access_log {words[1]} без своего формата — это combined: строка запроса с параметрами "
+                         "и Referer целиком; назовите формат (assets/nginx → json_combined)")
+        words = []
+    if "http" in blocks and not logs:
+        found.append(f"{label}: нет access_log — nginx пишет журнал в своём виде combined: строка запроса с параметрами и Referer целиком; "
+                     "задайте формат (assets/nginx → json_combined)")
+    return found
+
+
 def check_network(root: Path, builds: list, out: list) -> None:
     for folder in nginx_folders(root):
         for f in sorted(p for p in folder.rglob("*") if p.is_file()):
-            out += network_problems(str(f.relative_to(root)), f.read_text(encoding="utf-8", errors="replace"), True)
+            text = f.read_text(encoding="utf-8", errors="replace")
+            out += network_problems(str(f.relative_to(root)), text, True)
+            out += nginx_log_problems(str(f.relative_to(root)), text)
     dockerfiles = {(root / c / d).resolve() for c, d, _t in builds}
     dockerfiles |= {p.resolve() for p in [*root.glob("*Dockerfile*"), *root.glob("*/*Dockerfile*")]
                     if p.is_file() and not p.name.endswith(".dockerignore")}
@@ -391,6 +527,153 @@ def check_code(root: Path, out: list) -> None:
                            "лежать в образе")
 
 
+SHELL_TOKEN = re.compile(r"""(?P<join>\\\r?\n)|(?P<escaped>\\.)|'(?P<single>[^']*)'|"(?P<double>(?:\\.|[^"\\])*)"|
+    (?P<comment>(?<![^\s;&|()<>])\#[^\n]*)|(?P<heredoc><<-?[ \t]*\\?(?P<q>["']?)(?P<stop>[A-Za-z_]\w*)(?P=q))|
+    (?P<redirect><<<|[<>])|(?P<separator>[\n;&|()])|(?P<space>[ \t\r]+)|(?P<char>.)""", re.X | re.S)
+SHELL_PREFIX = {"if", "then", "else", "elif", "while", "until", "do", "!", "{", "time", "exec", "command", "env",
+                "nohup", "nice"}
+SHELLS = {"sh", "bash", "dash", "ash", "zsh", ".", "source"}
+
+
+def shell_script(text: str) -> tuple[str, list[list[str]]]:
+    """A sh script as (its code, its commands as lists of words): comments and here-documents' bodies are not code.
+    As much of sh as tells a call from a mention: quotes, `\\` continuations, `#` a comment only where a word starts."""
+    code, commands, words, word, stops, pos = [], [], [], None, [], 0
+    while pos < len(text):
+        token = SHELL_TOKEN.match(text, pos)
+        kind, pos = token.lastgroup, token.end()
+        if kind == "comment":
+            continue
+        code.append(token.group())
+        if kind in ("single", "double", "char", "escaped"):
+            word = (word or "") + (token.group(kind)[1:] if kind == "escaped" else token.group(kind))
+        if kind in ("join", "single", "double", "char", "escaped"):
+            continue
+        if word is not None:
+            words, word = words + [word], None
+        if kind == "heredoc":
+            stops.append(token.group("stop"))
+        if kind != "separator":
+            continue
+        if words:
+            commands, words = commands + [words], []
+        if token.group() == "\n":
+            for stop in stops:
+                end = re.compile(rf"(?m)^\t*{stop}\r?$").search(text, pos)
+                pos = end.end() if end else pos
+            stops = []
+    words += [] if word is None else [word]
+    return "".join(code), commands + ([words] if words else [])
+
+
+def runs(commands: list[list[str]], script: str) -> bool:
+    """Some command runs the script — itself or through its interpreter; `echo`, `[ -f … ]` and `cp` only name it."""
+    for words in commands:
+        start = next((i for i, w in enumerate(words) if w not in SHELL_PREFIX and not re.match(r"\w+=", w)), len(words))
+        words = words[start:]
+        if words[:1] == ["timeout"]:
+            words = words[next((i for i, w in enumerate(words) if i and not re.match(r"-|\d", w)), len(words)):]
+        names = [w.rsplit("/", 1)[-1] for w in words]
+        if names[:1] == [script]:
+            return True
+        if script not in names[1:]:
+            continue
+        if script.endswith(".sh"):
+            interpreter, not_running = names[0] in SHELLS, {"-n", "-c"}
+        else:
+            interpreter = re.search(r"(?i)python|^\$\{?py\w*\}?$", words[0]) or names[0] in ("uv", "poetry", "pipenv", "pdm")
+            not_running = {"-m", "-c"}
+        if interpreter and not not_running & set(words[1:names.index(script, 1)]):
+            return True
+    return False
+
+
+KIT_SAMPLE = "deploy/prod.env.example"
+# the line scripts/fill-kit-env.sh writes under the administrators: from the dev stand, or given to the build
+ADMIN_NOTES = ("# Администраторы строкой выше: список стенда dev — проверьте",
+               "# Администраторы строкой выше: список задан при сборке")
+
+
+def admin_variables(sample: str) -> tuple[list[str], list[str]]:
+    """(the first-administrators variables of a variables file, names that look like one whose description does not
+    say): the line over the variable decides, not its name — ADMIN_PORT is no list, BOOTSTRAP_USERS may be one. Sure only
+    when it speaks of the first administrators or of a list, with mail addresses: one address for alerts is neither."""
+    listed, unclear, above = {}, [], ""
+    for line in sample.splitlines():
+        m = re.match(r"([A-Z][A-Z0-9_]*)=", line)
+        if m and "[secret]" not in above and not re.search(r"PASS|TOKEN|SECRET|KEY|(^|_)PORT(_|$)", m[1]):
+            desc = above.lower()
+            mail = re.search(r"e-?mail|\bmail\b|почт(а|ы|у|е|ой)\b", desc) or (
+                "адрес" in desc and not re.search(r"\bip\b|cidr|\burl\b|панел|сервер|узел|узл|хост", desc))
+            if "администратор" in desc and mail and re.search(r"перв|через запятую", desc):
+                listed[m[1]] = desc
+            elif re.search(r"логин|учётн|уведомл|оповещ|письм|писем|поддержк", desc):
+                pass   # it says what else it is: logins, or who gets the letters
+            elif re.search(r"ADMIN\w*(MAIL|USERS|LOGINS)|MAIL\w*ADMIN|(^|_)ADMINS(_|$)", m[1]) \
+                    or re.search(r"перв(ые|ых)\s+администратор", desc):
+                unclear.append(m[1])
+        above = line if line.startswith("#") else ""
+    first = [name for name, desc in listed.items() if "перв" in desc]   # other letters' recipients are not the first
+    return (first if len(first) == 1 else list(listed)), unclear
+
+
+def version_sample(root: Path, v: str) -> tuple[str | None, str]:
+    """(deploy/prod.env.example as version v shipped it, what that is): the tag's file once v<v> is set — the next
+    version's sample already differs — else today's; None when there is no such file."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "--no-literal-pathspecs", *args], cwd=root, capture_output=True,
+                              encoding="utf-8", errors="replace")
+    try:
+        if git("rev-parse", "-q", "--verify", f"refs/tags/v{v}").returncode == 0:
+            shown = git("show", f"v{v}:./{KIT_SAMPLE}")
+            return (shown.stdout if shown.returncode == 0 else None), f"{KIT_SAMPLE} из метки v{v}"
+    except OSError:
+        pass  # no git here: today's file
+    f = root / KIT_SAMPLE
+    return (f.read_text(encoding="utf-8", errors="replace") if f.is_file() else None), KIT_SAMPLE
+
+
+def variables(lines: list[str]) -> dict[str, list[tuple[str, str]]]:
+    """NAME -> [(value, the comment over it)] of a variables file's lines."""
+    found: dict[str, list] = {}
+    for i, line in enumerate(lines):
+        m = re.match(r"\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=(.*)", line)
+        if m:
+            above = lines[i - 1] if i and lines[i - 1].startswith("#") else ""
+            found.setdefault(m[1], []).append((m[2], above))
+    return found
+
+
+def kit_env_differences(sample: str, kit: str, admins: list[str]) -> list[str]:
+    """How the kit's variables file differs from the project's sample, by names and line numbers only — a value may be
+    a secret or an address. The administrators' value and the note under it are the agreed substitution."""
+    want, have = sample.splitlines(), list(enumerate(kit.splitlines(), 1))
+    for name in admins:
+        at = next((i for i, (_n, line) in enumerate(have) if line.startswith(name + "=")), None)
+        ours = next((line for line in want if line.startswith(name + "=")), None)
+        if at is not None and ours is not None:
+            have[at] = (have[at][0], ours)
+            if at + 1 < len(have) and have[at + 1][1] in ADMIN_NOTES:
+                del have[at + 1]
+    lines = [line for _n, line in have]
+    if lines == want:
+        return []
+    old, new = variables(want), variables(lines)
+    found = [f"нет переменной {n}" for n in old if n not in new] + [f"лишняя переменная {n}" for n in new if n not in old]
+    for n in (n for n in old if n in new):
+        if len(new[n]) > len(old[n]):
+            found.append(f"повтор {n}")
+        if new[n][0][0] != old[n][0][0]:
+            found.append(f"другое значение {n}")
+        if new[n][0][1] != old[n][0][1]:
+            found.append(f"другое описание {n}")
+    if not found:
+        i = next((i for i, (a, b) in enumerate(zip(want, lines)) if a != b), min(len(want), len(lines)))
+        number = have[i][0] if i < len(have) else len(kit.splitlines()) + 1
+        found.append(f"отличаются комментарии, пустые строки или порядок строк — начиная со строки {number}")
+    return found
+
+
 def scanner_pin(script: Path) -> tuple:
     """(VERSION, DIGEST) a trivy_images.py pins, None for a missing one; any other difference of a copy is not ours."""
     text = script.read_text(encoding="utf-8", errors="replace")
@@ -398,18 +681,133 @@ def scanner_pin(script: Path) -> tuple:
     return tuple(m.group(1) if m else None for m in found)
 
 
+def kit_scan_problems(folder: Path, v: str) -> list[str]:
+    """The kit's summary, reports and tar against the scan's list, scan/images.json."""
+    scan, label = folder / "scan", f"release/{v}/scan"
+    listing = scan_summary.read_listing(scan)
+    text, stopped = scan_summary.build_summary(scan, v)
+    found = []
+    if stopped:
+        found.append(f"{label}: {scan_summary.STOPPED} — {'; '.join(stopped)}; комплект не проверен и не передаётся")
+    summary = scan / "summary.txt"
+    if summary.exists() and summary.read_bytes() != text.encode("utf-8"):
+        found.append(f"{label}/summary.txt: не совпадает со сводкой по images.json и отчётам — правка руками или прежняя "
+                     "копия scan_summary.py: скопируйте его из deploy-topology/scripts/ и выполните заново")
+    named = {image["report"] for image in listing["images"]}
+    for extra in sorted(p.name for p in scan.glob("trivy-*.json") if p.name not in named):
+        found.append(f"{label}/{extra}: этого отчёта нет в images.json — он от другого прогона")
+    if listing["failed"]:
+        return found
+    scanned = {image["name"]: image["id"] for image in listing["images"]}
+    shipped = {}
+    for tar in sorted(folder.glob("*.tar")):
+        try:
+            shipped.update({name: config for name, config, _listed in trivy_images.archive_images(tar)})
+        except trivy_images.UNREADABLE:
+            found.append(f"release/{v}/{tar.name}: архив не читается — отчёты не с чем сверить")
+            return found
+    if shipped:
+        for name in sorted(set(shipped) - set(scanned)):
+            found.append(f"{label}: образ {name} из архива не сканировался")
+        for name in sorted(set(scanned) - set(shipped)):
+            found.append(f"{label}: проверен образ {name}, а в архиве его нет")
+        for name in sorted(n for n in set(scanned) & set(shipped) if scanned[n] != shipped[n]):
+            found.append(f"{label}: {name} проверен из другой сборки, чем лежит в архиве, — соберите комплект заново")
+    containers = {trivy_images.container_of(name) for name in scanned}
+    for dockerfile in sorted((folder / "build").glob("*.Dockerfile")):
+        container = dockerfile.name[:-len(".Dockerfile")]
+        if container not in containers:
+            found.append(f"release/{v}/build/{dockerfile.name}: образ контейнера {container} не сканировался")
+    return found
+
+
+KIT_PLACEHOLDERS = ("<версия>", "<тег>", "<коммит>")   # scripts/build-images.sh fills them; <namespace> is the operators'
+IMAGE_TAG = re.compile(r"[a-z0-9][a-z0-9._-]*:(\d+(?:\.\d+)*)-\d{8}-\d{4}\b")
+
+
+def kit_doc_problems(label: str, text: str, folder: Path, version: str) -> list[str]:
+    """What only the kit's copy of DEPLOY.md owes: the build's values filled in, the tar's images named by their tags."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    found = [f"{label}: не заполнено {mark} — подставляет scripts/build-images.sh (images.md → Hand-over, пункт 4)"
+             for mark in KIT_PLACEHOLDERS if mark in text]
+    shipped = set()
+    for tar in folder.glob("*.tar"):
+        try:
+            shipped |= {name.rsplit("/", 1)[-1] for name, _config, _listed in trivy_images.archive_images(tar)}
+        except trivy_images.UNREADABLE:
+            return found
+    if shipped:
+        named = {m.group(0) for m in IMAGE_TAG.finditer(text) if m.group(1) == version}   # an older tag is a rollback's
+        for ref in sorted(named - shipped):
+            found.append(f"{label}: называет образ {ref}, а в архиве комплекта такого нет")
+        for ref in sorted(shipped):
+            if ref not in text:
+                found.append(f"{label}: не называет образ {ref} из архива — теги в DEPLOY.md должны совпадать с архивом")
+    return found
+
+
+def check_admins(root: Path, commands: list, out: list) -> None:
+    """The first administrators reach the kit: the sample says which variable, the build calls the script with it."""
+    f = root / KIT_SAMPLE
+    listed, unclear = admin_variables(f.read_text(encoding="utf-8", errors="replace") if f.is_file() else "")
+    for name in unclear:
+        out.append(f"{KIT_SAMPLE}: {name} похожа на список первых администраторов, а описание этого не говорит — если это "
+                   "он, напишите «Email первых администраторов через запятую», если нет — переименуйте переменную")
+    if len(listed) > 1:
+        out.append(f"{KIT_SAMPLE}: на список первых администраторов похожи {', '.join(listed)} — решите, какая из них: в "
+                   "её описании напишите «первых администраторов», из остальных уберите «администратор»")
+    if not listed:
+        return
+    names = ", ".join(listed)
+    if not runs(commands, "fill-kit-env.sh"):
+        out.append(f"scripts/build-images.sh: {names} не вписывается в файл комплекта — нет вызова sh "
+                   "scripts/fill-kit-env.sh (deploy-topology/assets/, images.md → Hand-over, пункт 4)")
+    fill = root / "scripts" / "fill-kit-env.sh"
+    if not fill.is_file():
+        out.append(f"scripts/fill-kit-env.sh: нет — скопируйте из deploy-topology/assets/ и задайте VAR={listed[0]}")
+        return
+    var = re.search(r"""(?m)^VAR=["']?(\w+)""", fill.read_text(encoding="utf-8", errors="replace"))
+    if not var or var[1] not in listed:
+        out.append(f"scripts/fill-kit-env.sh: VAR={var[1] if var else '<не задана>'}, а первые администраторы по описанию "
+                   f"в {KIT_SAMPLE} — {names}")
+
+
+def check_kit_env(root: Path, folder: Path, v: str, samples: list, out: list) -> None:
+    """The kit's variables file and DEPLOY.md against the sample this version was built from."""
+    if len(samples) > 1:
+        out.append(f"release/{v}: несколько файлов .env.example — {', '.join(samples)}; оставьте один "
+                   "<project>.env.example, сверить их не с чем по отдельности")
+        return
+    sample, what = version_sample(root, v)
+    listed, unclear = admin_variables(sample or "")
+    if samples and sample is None:
+        out.append(f"release/{v}/{samples[0]}: нет {what} — файл комплекта сверить не с чем")
+    elif samples:
+        kit = (folder / samples[0]).read_text(encoding="utf-8", errors="replace")
+        found = kit_env_differences(sample, kit, listed + unclear)
+        if found:
+            out.append(f"release/{v}/{samples[0]}: не как {what} — {'; '.join(found)}; отличаться могут только адреса "
+                       "администраторов и пометка о них (images.md → Hand-over, пункт 4)")
+    deploy = folder / "DEPLOY.md"
+    if listed and deploy.exists():
+        part = re.search(r"(?ms)^## Первый запуск[ \t]*$(.*?)(?=^## |\Z)", deploy.read_text(encoding="utf-8", errors="replace"))
+        if not part or not any(re.search(rf"\b{n}\b", part[1]) for n in listed):
+            out.append(f"release/{v}/DEPLOY.md: в «Первом запуске» не названа переменная первых администраторов "
+                       f"{', '.join(listed)} (deploy-doc.md → What it holds)")
+
+
 def check_release(root: Path, version: str | None, out: list) -> None:
     build = root / "scripts" / "build-images.sh"
-    if build.exists() and "trivy_images.py" not in build.read_text(encoding="utf-8", errors="replace"):
-        out.append("scripts/build-images.sh не вызывает scripts/trivy_images.py — скан последним шагом сборки "
-                   "(images.md → Hand-over, пункт 6)")
-    if build.exists() and not (root / "scripts" / "trivy_images.py").exists():
-        out.append("scripts/trivy_images.py: нет — скопируйте из deploy-topology/scripts/")
     if build.exists():
-        script = build.read_text(encoding="utf-8", errors="replace")
-        if "trivy_images.py" in script and "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" not in script:
+        script, commands = shell_script(build.read_text(encoding="utf-8", errors="replace"))
+        if not runs(commands, "trivy_images.py"):
+            out.append("scripts/build-images.sh не вызывает scripts/trivy_images.py — скан последним шагом сборки "
+                       "(images.md → Hand-over, пункт 6)")
+        elif "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" not in script:
             out.append("scripts/build-images.sh: скан не всех уровней — --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL")
-        if "scan_summary.py" not in script:
+        if not (root / "scripts" / "trivy_images.py").exists():
+            out.append("scripts/trivy_images.py: нет — скопируйте из deploy-topology/scripts/")
+        if not runs(commands, "scan_summary.py"):
             out.append("scripts/build-images.sh не пишет scan/summary.txt — scripts/scan_summary.py после скана, и "
                        "когда скан остановил сборку тоже (images.md → Hand-over, пункт 6)")
         elif not (root / "scripts" / "scan_summary.py").exists():
@@ -419,11 +817,7 @@ def check_release(root: Path, version: str | None, out: list) -> None:
             out.append(f"scripts/trivy_images.py: сканер {scanner_pin(copy)[0] or 'без точной версии'}, а в плагине "
                        f"{scanner_pin(Path(__file__).resolve().parent / 'trivy_images.py')[0]} — скопируйте заново "
                        "trivy_images.py и scan_summary.py из deploy-topology/scripts/ и пересоберите комплект")
-        kit_env = root / "deploy" / "prod.env.example"
-        admin = re.search(r"(?m)^(\w*ADMIN\w*)=", kit_env.read_text(encoding="utf-8")) if kit_env.exists() else None
-        if admin and "fill-kit-env.sh" not in script:
-            out.append(f"scripts/build-images.sh: {admin.group(1)} не вписывается в файл комплекта — "
-                       "scripts/fill-kit-env.sh (deploy-topology/assets/, images.md → Hand-over, пункт 4)")
+        check_admins(root, commands, out)
     rel = root / "release"
     if not rel.is_dir():
         out.append("release/: нет папки релиза — её собирает scripts/build-images.sh")
@@ -451,17 +845,24 @@ def check_release(root: Path, version: str | None, out: list) -> None:
             out.append(f"release/{v}/scan/{r.name}: отчёт называется по контейнеру — trivy-backend.json, "
                        "trivy-frontend.json, без имени проекта и тега")
     summary = folder / "scan" / "summary.txt"
-    if reports and not summary.exists():
+    listed = (folder / "scan" / scan_summary.LISTING).is_file()   # a kit built before the list has nothing to compare
+    if (reports or listed) and not summary.exists():
         out.append(f"release/{v}/scan: нет summary.txt — scripts/scan_summary.py")
     elif summary.exists() and not summary.read_text(encoding="utf-8").startswith(f"Проверка образов комплекта {v} — "):
         out.append(f"release/{v}/scan/summary.txt: не в виде эталона — первая строка «Проверка образов комплекта {v} — <дата>»")
+    if listed:
+        out += kit_scan_problems(folder, v)
     if nginx_folders(root) and not list((folder / "build").rglob("nginx.conf")):
         out.append(f"release/{v}/build: нет настройки nginx фронта — build/frontend/nginx/")
     for f in sorted(p for p in (folder / "build").rglob("*") if p.is_file()):
-        out += network_problems(str(f.relative_to(root)), f.read_text(encoding="utf-8", errors="replace"),
-                                "nginx" in f.parts)
-    if not any(n.endswith(".env.example") for n in names):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        out += network_problems(str(f.relative_to(root)), text, "nginx" in f.parts)
+        if "nginx" in f.relative_to(folder).parts:
+            out += nginx_log_problems(str(f.relative_to(root)), text)
+    samples = sorted(n for n in names if n.endswith(".env.example"))
+    if not samples:
         out.append(f"release/{v}: нет <project>.env.example")
+    check_kit_env(root, folder, v, samples, out)
     deploy = folder / "DEPLOY.md"
     if deploy.exists():
         cited = set(re.findall(r"`([\w.-]+\.(?:yml|yaml|tar|sh|example|json))`", deploy.read_text(encoding="utf-8")))
@@ -483,6 +884,9 @@ def check_deploy_doc(root: Path, version: str | None, out: list) -> None:
     if doc.exists():
         out += deploy_doc_problems(str(doc.relative_to(root)), doc.read_text(encoding="utf-8", errors="replace"),
                                    bool(nginx_folders(root)))
+    if kit and doc == kit:
+        out += kit_doc_problems(str(kit.relative_to(root)), kit.read_text(encoding="utf-8", errors="replace"),
+                                kit.parent, v)
 
 
 def env_check_command(root: Path) -> tuple[list[str], Path] | None:
@@ -551,8 +955,8 @@ def check_env(root: Path, out: list) -> None:
                        "(compose-shape.md → Make/task-runner targets)")
     build = root / "scripts" / "build-images.sh"
     if build.exists():
-        lines = [l for l in build.read_text(encoding="utf-8", errors="replace").splitlines()
-                 if l.strip() and not l.lstrip().startswith("#")]
+        code, _commands = shell_script(build.read_text(encoding="utf-8", errors="replace"))
+        lines = [l for l in code.splitlines() if l.strip()]
         check = next((i for i, l in enumerate(lines) if "env:check" in l or "env_doc.py" in l and "--check" in l
                       or re.search(r"cmd/envdoc\s+-check|\bmake\b.*\benv-check\b", l)), None)
         docker = next((i for i, l in enumerate(lines) if re.search(r"\bdocker\s", l)), None)

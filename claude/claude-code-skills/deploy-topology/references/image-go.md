@@ -37,7 +37,8 @@ CMD ["/app/server"]
   `time.LoadLocation("Europe/Moscow")` works on the developer's machine and fails in the container.
 - **Only the two binaries** and the migrations: no Go sources, no `go.mod`. `image_preflight.py contents` finds them.
 - The app's files belong to root and the process only reads them; the numeric user needs no entry in `/etc/passwd`.
-- `.dockerignore` gets three lines more than the common ones: `**/*_test.go`, `**/.gen`, `**/bin`.
+- `.dockerignore` gets three lines more than the common ones, above the secrets, which stay last: `**/*_test.go`,
+  `**/.gen`, `**/bin`.
 
 ## The version
 

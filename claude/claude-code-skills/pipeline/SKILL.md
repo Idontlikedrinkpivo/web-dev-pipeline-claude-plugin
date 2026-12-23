@@ -3,7 +3,7 @@ name: pipeline
 description: >-
   Stage order from idea to release: gates, next step, iteration close, changed decisions into documents. Use for «где
   я», «что дальше», «продолжим», «закрой итерацию», «итог», «сводка», «что осталось до релиза», «поменяли правило —
-  обнови документы».
+  обнови документы», «отдал комплект», «передал версию».
 ---
 
 # Pipeline
@@ -39,7 +39,9 @@ runs the stages itself.
 
 A request that names no stage is sized before its first step: a small fix, a fix to release, a new function and a new
 product pass different parts of this chain. The table, and the one question that confirms the route, are in
-`references/entry.md`; it also says what «где я» answers when no iteration is open.
+`references/entry.md`; it also says what «где я» answers when no iteration is open. «Отдал комплект», «передал
+версию» is no stage: run `python3 "${CLAUDE_SKILL_DIR}/scripts/kit_handed.py" . [<version>]` and say its line
+(`references/service-version.md` → A rebuilt kit).
 
 ## Two kinds of transition
 
@@ -160,7 +162,7 @@ missing. This file decides order, not whether an input is present.
 One number, `MAJOR.MINOR.PATCH`, names the release: the manifest's `version`, the folder
 `documentation/plans/<version>/`, the branch `iteration/<version>`, and the tag `v<version>` that closes the
 iteration. MAJOR is the owner's call on a big new capability; MINOR and PATCH are computed from the iteration's typed
-changes; a kit rebuilt with other behaviour after the hand-over or the tag is a new number, at least PATCH
+changes; a kit handed over or tagged is never built again — only documents are added, any other change is a new number
 (`references/service-version.md` → A rebuilt kit).
 
 **The iteration opens at its first stage that commits anything or writes

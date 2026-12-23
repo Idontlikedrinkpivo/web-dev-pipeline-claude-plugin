@@ -92,21 +92,31 @@ result goes into the chat in a line.
    document against the test database, so a renamed column fails the build,
    not the operator at night. Copy it from `assets/` (pytest or vitest) and
    adapt the lines marked `ADAPT`; do not rebuild it from the prose.
-6. **Hand it over.** When `release/<version>/` exists, copy the document
-   there as `OPERATIONS.md`; `scripts/build-images.sh` copies it on every
-   rebuild (`deploy-topology` → Step 8). When the folder does not exist
-   yet, say that the next build carries it. The first time, the deploy document was written before this file
-   existed, so the «Комплект» line at its top does not name it and the project's sync test fails
-   (`deploy-topology` → `references/deploy-doc.md` → The sync test, 7): add `OPERATIONS.md` to that line in
-   `documentation/deploy/deploy.md` and in the kit's `DEPLOY.md`, then run the sync test. That one line is this
+6. **Hand it over.** A document is added to its version's kit without a build, also after the version was closed or
+   its kit handed over: no new number for it, and none to wait for (`pipeline` → `references/service-version.md` → A
+   rebuilt kit). `<version>` is this iteration's, after the close the released one. When `release/<version>/` exists,
+   copy the document there as `OPERATIONS.md`; `scripts/build-images.sh` copies it on every later build
+   (`deploy-topology` → Step 8). No folder and the version not closed yet: say that the build carries it. The first
+   time, the deploy document was written before this file existed, so the «Комплект» line at its top does not name it
+   and the project's sync test fails (`deploy-topology` → `references/deploy-doc.md` → The sync test, 7): add
+   `OPERATIONS.md` to that line in `documentation/deploy/deploy.md` and in the kit's `DEPLOY.md`, then run the sync
+   test. In the kit's `DEPLOY.md` alone write after the name «(добавлен <ДД.ММ.ГГГГ>)», so the operators see what
+   came after the archive; in the source the date would go on into the next version's kit. That one line is this
    stage's to edit, under a parent session too (`pipeline` → `references/decision-changes.md` → Under a parent
-   session): it lists this stage's file; `deploy.md` goes into step 7's commit, the images are not
-   rebuilt.
+   session): it lists this stage's file; `deploy.md` goes into step 7's commit.
+
+   Then name the file to send on, when the folder was there: «В комплект release/<версия>/ добавлен `OPERATIONS.md`,
+   образы не пересобирались. Если комплект уже у администраторов, дошлите им `OPERATIONS.md`» — and `DEPLOY.md`, when
+   its line changed. A closed version with no folder on this machine: «Папки release/<версия>/ здесь нет. Если
+   комплект уже у администраторов, дошлите им documentation/operations/operations.md под именем OPERATIONS.md».
 7. **Commit** the document and the test on the iteration's branch
    (`docs: эксплуатация`); when the project has a documentation site, wait
    for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage
    `documentation/_web-docs` too, and each addressed question settled, its row marked `Решено: <где>`. In the same
-   commit go the gaps, written down for the next version (What the stage found missing, below). Then close
+   commit go the gaps, written down for the next version (What the stage found missing, below). In a version already
+   closed (its tag stands) the test is committed on its own first, and the last line of the documents' commit message
+   is `Kit-Document: <version>` (only the session's attribution lines may follow it): by it the close asks for no new
+   tag (`close_iteration.py` step 4). A commit that carries anything but documents is not counted so. Then close
    per `pipeline` → "Asking before a transition": the report first —
    the document as a link, a required record the system does not keep or
    keeps shorter than its basis first, how many records, jobs, events and alarms it

@@ -9,6 +9,11 @@ anything else check `docker-compose.test.yml` and the verify skill. They are mis
 тестовом стенде, его ещё нет: сначала соберу стенд», and run the steps of `references/stands-mode.md` first, as rows of this
 mode's progress file.
 
+**A version that is out is not built.** Before any step, for the manifest's version: `release/<version>/ПЕРЕДАН` or the
+tag `v<version>` (here or on `origin`) — build nothing, the build script would refuse too, and say so: «Комплект
+<версия> не собираю: версия уже передана или помечена меткой. Изменение программы, настроек или nginx выпускается
+новой версией; документ добавлю в эту без сборки». `images.md` → Version, date, tag.
+
 ## The steps of the first kit
 
 | Row of `progress-deploy.md` | What |
@@ -29,8 +34,7 @@ repeat release. On a yes:
 2. Step 1 as a diff only: `git diff v<previous>..HEAD` over the env schema, the compose files, `build/`, the migrations. A
    changed schema reaches the kit file and `deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step
    8.2, «Что изменилось для развёртывания» and «С <прошлая> на <эта>»); nothing changed leaves them.
-3. The manifest's `version` is this iteration's (`pipeline` → Service version). A kit handed over or tagged `v<version>`
-   is never rebuilt with other behaviour under its number (`images.md` → Version, date, tag).
+3. The manifest's `version` is this iteration's (`pipeline` → Service version).
 4. Steps 8.4–8.5 — the build, which scans.
 5. Step 7a's refresh when a screen or an operation changed; `deploy_check.py`; Step 9.
 
@@ -50,3 +54,29 @@ steps for it first (`references/stands-mode.md` → On an increment).
 - The verify skill agrees with the application as it is now.
 - `deploy_check.py .` exits 0; everything is committed after the site rebuild; of what the stage started only
   the main test stand is left.
+
+## The last message
+
+The report (`SKILL.md` → Step 9) and, when a kit was built and its scan passed, this one question — nothing after it.
+Only the user knows whether the operators have the kit, and `release/` alone does not show it:
+
+```text
+**Вопрос 1 из 1. Комплект <версия> уже передан администраторам?**
+
+Пока комплект никому не отдан и версия не закрыта, его можно собрать заново под тем же номером: поправили настройку —
+архив заменился. Отданный комплект не заменяют: администраторы уже знают под этим номером один архив.
+
+  A. Ещё не передан — ничего не отмечаю; когда отдадите, напишите «отдал комплект». (рекомендую)
+  B. Уже передан — отмечу это в release/<версия>/ПЕРЕДАН с датой и тегом образов; собрать эту версию заново будет
+     нельзя, документы добавлять можно.
+
+Рекомендую A: комплект только что собран.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+On B run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/kit_handed.py" . <version>` and say its line; on A, or with
+no word of it, write nothing. The next stage is asked in the message after the answer (`pipeline` → Asking before a
+transition): two questions in one message would each get half an answer. In a run without the user (`pipeline` →
+`references/unattended.md`) ask nothing: the report says «Когда отдадите комплект администраторам, напишите „отдал
+комплект“».

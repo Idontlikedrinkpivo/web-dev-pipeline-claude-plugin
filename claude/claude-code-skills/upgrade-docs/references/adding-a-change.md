@@ -34,6 +34,9 @@ themselves.
   runs after the fix, so it must turn false when the fix is done, and stay false on a project written by the new
   release. Try it on a project written before the change and on one written after (the room-booking fixtures, a
   real project).
+- `always` — `true` when what the project must hold changes with the plugin itself: a script the project keeps a copy of, with
+  values the plugin moves on (the scanner's version and digest). A stamp closes every change up to its version, so without
+  this mark the project is told once and never again. Pair it with a `differs` check: no row to add at the next move.
 - A later change that supersedes an earlier one replaces it: one row, the later version, a check for the final
   form, the earlier id in `aliases`.
 
@@ -52,5 +55,17 @@ A sign of the new form that every part must have (each Dockerfile, each linter c
 while any of the files lacks the pattern, and the script names them. Leave out the parts the rule does not suit
 (`where` and `except` by the file's text, `part` by a check on its folder, `{dir}`), or the change stays pending forever; try it on a mixed project — one part new, one old, one of
 another kind (a database image, a worker). The options are in the docstring of `project_format.py`.
+
+A copy of the plugin's script that must hold the plugin's values is a `differs` check: `{"differs": {"path": <the
+project's copy>, "from": "deploy-topology/scripts/trivy_images.py", "names": ["VERSION", "DIGEST"]}}` is true while a
+line `NAME = "…"` of the project's copy says something else than the plugin's file (`from` starts at the skills folder), or is not
+there. Name the values that matter, not the whole file: other differences of a copy are not the project's debt. No copy — false.
+
+**A command that must run** is not proved by its name: `trivy_images\.py` also matches a commented-out call. Ask for the call on
+a line with no `#` before it and an interpreter in front, a `\` line break allowed:
+`(?i)^(?!\s*(?:echo|cp)\b)[^#\n]*(?:\bpython|\$\{?py)(?:[^#\n]|\\\n)*trivy_images\.py`.
+
+**A stricter check of an old row** keeps its `id` — a refusal stays a refusal — and takes the new release's `version`, or the
+projects stamped since would never be asked. One that already meets it is told nothing.
 
 Check by hand: `python3 upgrade-docs/scripts/project_format.py list <project>` on both projects.

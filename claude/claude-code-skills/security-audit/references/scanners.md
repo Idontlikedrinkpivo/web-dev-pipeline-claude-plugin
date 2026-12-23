@@ -117,11 +117,13 @@ python3 <plugin>/deploy-topology/scripts/scan_summary.py "$OUT" <version>
 ```
 
 It writes one report per image, named by its container — `$OUT/trivy-backend.json`, `$OUT/trivy-frontend.json` —
-at every level, as the registry's kit; `scan_summary.py` adds `$OUT/summary.txt`. The script keeps the
-`pipeline-trivy-cache` volume and scans by image name through the docker
+at every level, as the registry's kit, and `$OUT/images.json` — which images were checked and which scan
+failed; `scan_summary.py` builds `$OUT/summary.txt` from them. Only these files of its own are removed before a
+scan. The script keeps the `pipeline-trivy-cache` volume and scans by image name through the docker
 socket, because `trivy image --input` over a multi-image archive gives
-nothing and no error — a false «0 findings». An empty report is a failed scan.
-It looks for secrets as well, at any severity. Exit 2 means a CRITICAL or a secret; `deploy-topology` →
+nothing and no error — a false «0 findings». An empty report is a failed scan, and so is one that ran out of 15 minutes.
+It looks for secrets as well, at any severity: the files, the environment and the build history. A report names the rule, the file
+and the lines; the values are cut before it is written, and only the owner can read it. Exit 2 means a CRITICAL or a secret; `deploy-topology` →
 `references/images.md` → What stops the hand-over says what follows.
 
 ## When a scanner cannot run

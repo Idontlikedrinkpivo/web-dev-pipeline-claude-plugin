@@ -32,9 +32,15 @@ One line per step, ✅ done or ✗ what is missing, in order:
               from the row too (ai-initiatives 2.2.0 went to the release
               without it; the owner's question found a P1)
   0 release   in every version (in an iteration of the old order: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
-              reports, or the summary's «Релиз» row is filled (the kit's folder and tags, or «не собирался —
-              <причина>», the user's no): a kit whose scan/summary.txt names a CRITICAL or a secret — what stops the build itself —
-              needs «принятый риск — …» in the row (a secret: never): every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done)
+              reports, or the summary's «Релиз» row is filled: every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done).
+              In the new order, until the version is closed, the kit here counts only when scan/images.json vouches for every image of its
+              archive (deploy_check.kit_scan_problems: a stopped, missing, foreign or older report does not) and the scan stops nothing: a
+              secret always does, a CRITICAL until the row permits it by number — «принятый риск — <CVE>, до <дата>, сборка <тег>: <причина>»
+              (summary.md): the date not past, the build this kit's. A closed version and one of the old order: by scan/summary.txt, where the words
+              «принятый риск» are enough; but a permission that has a date and a build is held to them, on the day the version was closed
+              With no kit folder here the row is all that is left (release/ is out of git), so in the new order, until the version is
+              closed, it counts only as «не собирался — <причина>», the user's no, or as release/<version>/ with the image tag; a permission in it is
+              held to the same rule
   1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
               the stamp itself makes; the commits' subjects alone missed ten changed documents)
   2 site      documentation/ (the site included) has nothing uncommitted
@@ -46,7 +52,8 @@ One line per step, ✅ done or ✗ what is missing, in order:
               this one: a filled «| Прошлый итог |» row, and no row left «взято в <version>» in that file (the done ones
               stand in its «Сделано»); each numbered promise («О-2») is named in that row, or stands among this version's own
               as «О-2 из <that version>» (pipeline → references/project-memory.md, summary.md)
-  4 tag       v<version> exists, or the user said the version stays without one — and points at a commit that has steps 1–3 in it; when the iteration has a
+  4 tag       v<version> exists, or the user said the version stays without one — and points at a commit that has steps 1–3 in it
+              (but for a document added to the released version, forgot); when the iteration has a
               test-run.md, it holds «## Полный набор перед меткой» finished («· завершён» ends the heading) or with a
               line «Пропущен — <причина>» — the close's full set ran, or was declined on the record, never left out
               (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone). In the new
@@ -72,7 +79,7 @@ from collections import Counter
 import os
 import re
 import shutil
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import subprocess
 import sys
 import tempfile
@@ -87,6 +94,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "work" / "scripts")
 import plan_state  # noqa: E402 — the main branch and its name: one answer for a fix, an iteration and its close
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
 import doc_state  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy-topology" / "scripts"))
+import deploy_check  # noqa: E402 — the kit against its scan: one comparison for the build and the close
+import scan_summary  # noqa: E402
 
 
 def git(root: Path, *args: str) -> tuple[int, str]:
@@ -116,6 +126,174 @@ def excused(cell: str, words: str) -> bool | None:
     pattern is no reason."""
     said = re.search(words + r"([^·]*)", cell, re.I)
     return bool(re.search(r"[^\W\d_]{2}", re.sub(r"<[^>]*>", "", said.group(1)))) if said else None
+
+
+def release_row(folder: Path, version: str) -> dict:
+    """What the summary's «Релиз» row says about the version's kit, read apart; a new thing the row has to say is read here."""
+    cell = stage_cell(folder, "Релиз")
+    low, v = cell.lower(), re.escape(version)
+    return {"filled": cell not in ("", "—", "-"),
+            "refused": low.startswith("не собирался"),                 # the user's no, whatever follows
+            "reason": bool(excused(cell, "^не собирался")),            # … and why
+            # the trace of a kit: its folder and the image tag, nothing left of the pattern
+            "built": bool(re.search(rf"release/{v}(?![\w.-])", cell) and re.search(rf"(?<![\d.]){v}-\d{{8}}-\d{{4}}(?!\d)", cell)
+                          and not re.search(r"<[^>]*>", cell)),
+            "risk": "принятый риск" in low}
+
+
+RISK = re.compile(r"принятый риск([^·]*)", re.I)   # each permission of the «Релиз» row, up to the next «·»
+DAY = re.compile(r"(?<!\w)до\s+(?:(\d{4})-(\d\d)-(\d\d)|(\d{1,2})\.(\d{1,2})\.(\d{4}))(?!\d)")
+BUILD = re.compile(r"(?<![\w.-])\d+(?:\.\d+)*-\d{8}-\d{4}(?!\d)")
+NUMBER = re.compile(r"(?<![\w-])[A-Za-z][A-Za-z0-9]*-[\w-]*\d[\w-]*|(?<![\w-])GHSA(?:-\w+)+", re.I)
+
+
+def permissions(cell: str) -> list[dict]:
+    """The row's «принятый риск — <номера>, до <дата>, сборка <тег>: <причина>» (pipeline → references/summary.md), read apart; what
+    is left of the pattern in <…> says nothing. The reason is what stands after a colon behind the date and the build: the
+    words around them («тег сборки», a package, a size) are none."""
+    out = []
+    for said in RISK.findall(re.sub(r"<[^>]*>|[*`]", "", cell)):
+        if re.fullmatch(r"\W*нет\W*", said, re.I):
+            continue
+        day = DAY.search(said)
+        until = None
+        if day:
+            y, m, d, d2, m2, y2 = day.groups()
+            with contextlib.suppress(ValueError):   # 31 февраля
+                until = date(int(y or y2), int(m or m2), int(d or d2))
+        ends = [m.end() for m in (day, BUILD.search(said)) if m]
+        _, _, why = said[max(ends, default=0):].partition(":")
+        out.append({"about": said[:day.start()] if day else said, "until": until, "said": said,
+                    "builds": BUILD.findall(said), "reason": bool(re.search(r"[^\W\d_]{2}", why)),
+                    "day": day.group(0) if day else ""})
+    return out
+
+
+def lacks(one: dict, tags: set, day: date) -> list[str]:
+    """What keeps a permission from covering the kit with these image tags on this day."""
+    out = [] if one["until"] else [f"такой даты нет: {one['day'][2:].strip()}" if one["day"] else "не сказано, до какой даты"]
+    if one["until"] and one["until"] < day:
+        out.append(f"срок прошёл {one['until']}")
+    if not any(re.search(rf"(?<![\w.-]){re.escape(tag)}(?![\w-])", one["said"]) for tag in tags):
+        kit = ", ".join(sorted(tags)) or "неизвестна"
+        out.append(f"разрешена сборка {', '.join(one['builds'])}, а в комплекте {kit} — после пересборки разрешение подтверждают снова"
+                   if one["builds"] else f"не названа сборка {kit}")
+    return out + ([] if one["reason"] else ["нет причины — она стоит после срока и сборки, через двоеточие"])
+
+
+def unaccepted(cell: str, critical: dict | None, tags: set, day: date) -> list[str]:
+    """Each critical vulnerability the row does not permit, with what is missing; critical None — the kit is not here, so the
+    permissions themselves are looked at."""
+    given = permissions(cell)
+    if critical is None:
+        return [f"{name.group(0) if name else 'разрешение без номера уязвимости'}: {'; '.join(short) or 'нужен номер CVE-…'}" for one in given
+                for name in [NUMBER.search(one["about"])] if (short := lacks(one, tags, day)) or not name]
+    out = []
+    for number, label in critical.items():
+        mine = [lacks(one, tags, day) for one in given if re.search(rf"(?<![\w-]){re.escape(number)}(?![\w-])", one["about"], re.I)]
+        if not mine or min(mine, key=len):
+            out.append(f"{label}: {'; '.join(min(mine, key=len)) if mine else 'в строке не названа'}")
+    return out
+
+
+def scanned(scan: Path) -> tuple[dict, int, set]:
+    """({number: how to name it} of the CRITICALs, secrets, image tags) by the reports the scan's list vouches for."""
+    critical, secrets, tags = {}, 0, set()
+    for image in scan_summary.read_listing(scan)["images"]:
+        tags.add(image["name"].rsplit(":", 1)[-1])
+        for result in (scan_summary.checked_report(scan, image)[0] or {}).get("Results") or []:
+            secrets += len(result.get("Secrets") or [])
+            for found in result.get("Vulnerabilities") or []:
+                if found.get("Severity") == "CRITICAL":
+                    package = found.get("PkgName") or "неизвестный"
+                    number = found.get("VulnerabilityID")
+                    critical[number or package] = number or f"{package} (в отчёте без номера, назвать по пакету)"
+    return critical, secrets, tags
+
+
+def refusal(version: str, short: list, tags: set) -> str:
+    return (f"критическая уязвимость в комплекте release/{version}/ не разрешена — {' · '.join(short)}. Исправьте и пересоберите (deploy-topology → "
+            "references/images.md → What stops the hand-over), а если пользователь решил отдать как есть, спросите, до какой даты и почему, и допишите в строку "
+            f"«Релиз» итога «принятый риск — <номера через запятую>, до <ГГГГ-ММ-ДД>, сборка {next(iter(sorted(tags)), '<тег образов>')}: <причина>»")
+
+
+def kit_unfit(home: Path, version: str, cell: str, day: date) -> str:
+    """Why the kit on the disk does not count, "" — it does: every image of the archive was checked, from this very build, the summary
+    is the one the reports give, there is no secret, and every CRITICAL is permitted."""
+    where, scan = f"release/{version}", home / "scan"
+    tar = next(iter(sorted(home.glob("*.tar"))), None)
+    again = (f"python3 scripts/trivy_images.py {where}/{tar.name} {where}/scan; python3 scripts/scan_summary.py {where}/scan {version}" if tar else
+             "архива нет, соберите комплект заново")
+    try:
+        wrong = deploy_check.kit_scan_problems(home, version)
+        critical, secrets, tags = scanned(scan)
+    except ValueError:   # a kit of an earlier plugin, or one built without the scan
+        return (f"в {where}/scan нет images.json — перечня, по которому видно, какие образы проверены. Образы не пересобирайте: скопируйте "
+                f"trivy_images.py и scan_summary.py из deploy-topology/scripts/ в scripts/ проекта и повторите скан того же архива: {again}")
+    if not (scan / "summary.txt").is_file():
+        wrong.append(f"{where}/scan: нет summary.txt")
+    if wrong:
+        return f"комплект не засчитан — {'; '.join(wrong)}. Повторить скан того же архива: {again}"
+    if secrets:
+        return (f"сканер нашёл в образах секреты ({secrets}, {where}/scan) — уберите их, замените на новые и пересоберите; отдать как есть "
+                "нельзя (deploy-topology → references/images.md → What stops the hand-over)")
+    short = unaccepted(cell, critical, tags, day)
+    return refusal(version, short, tags) if short else ""
+
+
+def stopped_scan(home: Path, version: str) -> str:
+    """What the scan's list says was not checked, "" — nothing, or there is no list: a kit of an earlier plugin."""
+    try:
+        stopped = scan_summary.build_summary(home / "scan", version)[1]
+    except ValueError:
+        return ""
+    where, tar = f"release/{version}", next((p.name for p in sorted(home.glob("*.tar"))), "<архив>.tar")
+    return stopped and (f"комплект не засчитан, проверка образов остановлена — {'; '.join(stopped)}. Повторить скан того же архива: python3 "
+                        f"scripts/trivy_images.py {where}/{tar} {where}/scan; python3 scripts/scan_summary.py {where}/scan {version}") or ""
+
+
+def kit_step(root: Path, version: str, folder: Path, strict: bool, closed: bool, day: date) -> tuple[bool, str]:
+    """Step «0 релиз»: (done, what is missing). strict — an iteration of the new order not closed yet; closed — the version is, in
+    either order; day — the one a permission must reach: today, or the day the version was closed."""
+    home = root / "release" / version
+    kit = list(home.glob("*.tar")) and list((home / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
+    row = release_row(folder, version)
+    cell = stage_cell(folder, "Релиз")
+    if strict:
+        if not (row["refused"] and row["reason"]) and (list(home.glob("*.tar")) or (home / "scan").is_dir()):
+            if why := kit_unfit(home, version, cell, day):
+                return False, why
+    else:   # by the rules the version was closed with: a permission had no date or build then, and one that has them is held to them
+        if not closed and not row["refused"] and (why := stopped_scan(home, version)):
+            return False, why
+        critical, secrets = stopped_by_scan(home / "scan")
+        if not row["refused"] and (secrets or critical and not row["risk"]):
+            return False, (f"сканер остановил комплект release/{version}/: CRITICAL {critical}, секретов {secrets} (scan/summary.txt) — исправьте и "
+                           "пересоберите (deploy-topology → references/images.md → What stops the hand-over)" + ("" if secrets else
+                           ", а если пользователь решил отдать как есть, допишите в строку «Релиз» итога «принятый риск — <CVE>, <причина>»"))
+        if critical and not row["refused"] and any(one["until"] and one["builds"] for one in permissions(cell)):
+            with contextlib.suppress(ValueError):   # no list of the scan: a kit of an earlier plugin
+                named, _, tags = scanned(home / "scan")
+                if short := unaccepted(cell, named, tags, day):
+                    return False, refusal(version, short, tags)
+    if kit:
+        return True, ""
+    if row["filled"] and not strict:   # strict: a folder without the archive is no kit, whatever else lies in it, so the row answers
+        return True, ""
+    if row["filled"]:
+        if row["built"] and row["risk"] and not row["refused"]:   # built on another machine: its reports are not here, the row is
+            tags = set(BUILD.findall(re.split("принятый риск", cell, flags=re.I)[0]))
+            if short := unaccepted(cell, None, tags, day):
+                return False, refusal(version, short, tags)
+        if row["refused"] and row["reason"] or row["built"]:
+            return True, ""
+        if row["refused"]:
+            return False, "отказ от комплекта записан без причины — допишите в строку «Релиз» итога «не собирался — <причина>»"
+        return False, (f"строка «Релиз» итога не говорит, что стало с комплектом, а его архива в release/{version}/ здесь нет — если от него "
+                       f"отказались, запишите «не собирался — <причина>», а если собирали на другой машине — «release/{version}/ · <тег образов "
+                       f"{version}-ГГГГММДД-ЧЧММ>» (тег взять из DEPLOY.md комплекта, не придумывать)")
+    return False, (f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), "
+                   "а если пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»")
 
 
 def small_row(folder: Path) -> str:
@@ -510,6 +688,25 @@ def unreviewed(root: Path, version: str, folder: Path, ref: str, closed: bool) -
                    "(review-medium) · тесты: …»; у коммита без Plan-Unit первым в строке — его номер")
 
 
+def forgot(root: Path, version: str) -> list[str]:
+    """The commits after the tag that change documents the tag should have carried. A document added to the released version
+    is none of them: its commit's last block of lines holds «Kit-Document: <version>» (the session's attribution may stand
+    there too, or in a block of its own below) and it changes documents alone — anything of the program (after_work.is_code, or outside documentation/) is a new
+    version's."""
+    def added(sha: str) -> bool:
+        parents, _, said = git(root, "log", "-1", "--format=%P%x00%B", sha)[1].partition("\0")
+        blocks = [block.splitlines() for block in re.split(r"\n\s*\n", said.strip())]
+        while len(blocks) > 1 and f"Kit-Document: {version}" not in blocks[-1] and all(re.match(r"[A-Za-z][\w-]*: \S", x) for x in blocks[-1]):
+            blocks.pop()
+        if " " in parents or f"Kit-Document: {version}" not in blocks[-1]:
+            return False
+        files = after_work.raw(root, "show", "--relative", "--no-renames", "--name-only", "--format=", "-z", sha)
+        return files is not None and all(f.startswith("documentation/") and not after_work.is_code(f)
+                                         for f in (x.strip("\n") for x in files.split("\0")) if f)
+    found = git(root, "log", "--format=%H", f"v{version}..HEAD", "--", "documentation", ":!documentation/plans")[1].split()
+    return [sha for sha in found if not added(sha)]
+
+
 def carried(row: list, old: str) -> str:
     """The whole table row that promises once more what <old>, the last version, did: a new number in the first column, the old
     name in words. A second carrying replaces the note of the first."""
@@ -564,23 +761,13 @@ def main() -> None:
         # possible; now it comes with the first kit, so waiting for it would let the first version close unasked
         script = git(root, "cat-file", "-e", f"{kept}:./scripts/build-images.sh")[0] == 0 if kept else \
             (root / "scripts" / "build-images.sh").exists()
-        if new_order(root, docs, version) or script:
-            kit = list((root / "release" / version).glob("*.tar")) and \
-                list((root / "release" / version / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
-            rel = re.search(r"^\| Релиз \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
-                            if (folder / "summary.md").exists() else "", re.M)
-            cell = rel.group(1).strip() if rel else ""
-            noted = cell not in ("", "—", "-")
-            critical, secrets = stopped_by_scan(root / "release" / version / "scan")
-            refused = cell.lower().startswith("не собирался")
-            halted = not refused and (secrets or critical and "принятый риск" not in cell.lower())
-            steps.append(("0 релиз", (bool(kit) or noted) and not halted,
-                          f"сканер остановил комплект release/{version}/: CRITICAL {critical}, секретов {secrets} (scan/summary.txt) — исправьте и "
-                          "пересоберите (deploy-topology → references/images.md → What stops the hand-over)" + ("" if secrets else
-                          ", а если пользователь решил отдать как есть, допишите в строку «Релиз» итога «принятый риск — <CVE>, <причина>»")
-                          if halted else "" if kit or noted else
-                          f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), а если "
-                          "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
+        new = new_order(root, docs, version)
+        if new or script:
+            # a version already closed is not opened again over what its row says, nor when a permission runs out later
+            shut = git(root, "for-each-ref", "--format=%(creatordate:short)", sealed)[1] if sealed else \
+                git(root, "log", "-1", "--format=%cs", kept)[1] if kept else ""
+            steps.append(("0 релиз", *kit_step(root, version, folder, new and not sealed and not later, bool(sealed) or later,
+                                               date.fromisoformat(shut) if shut else date.today())))
 
         open_docs = [d[0].label for d in doc_state.differing(root, [])[0]]
         theirs = "отличия в documentation/ — уже следующей работы, эту версию сверили при закрытии"
@@ -629,9 +816,8 @@ def main() -> None:
                 steps[-1] = ("3 итог", True, "открытые вопросы (назвать в итоге): " + "; ".join(left))
         late = ""
         if tagged and not later:   # until the next work starts, a commit here is one the close forgot
-            _, after = git(root, "log", "--format=%s", f"v{version}..HEAD", "--", "documentation", ":!documentation/plans")
-            if after:
-                late = f"после метки ещё коммиты в документах ({len(after.splitlines())}) — метка не несёт их"
+            if after := forgot(root, version):
+                late = f"после метки ещё коммиты в документах ({len(after)}) — метка не несёт их"
         full = full_set(folder, new_order(root, docs, version), root, ref, docs)
         steps.append(("4 метка", (tagged or bool(untagged)) and not late and not full,
                       full or late or (f"без метки: {untagged}" if untagged else "" if tagged else

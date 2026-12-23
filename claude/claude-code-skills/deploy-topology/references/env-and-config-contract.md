@@ -182,7 +182,9 @@ comment asking someone to remember:
 3. **Security flags that assume a network topology contradict, not just default.** «Cookies require HTTPS» being true
    is not proof a TLS terminator exists — but that flag true while a paired «we are behind TLS» flag is false (or vice
    versa) is a contradiction worth crashing on, where the app can express one.
-4. **No default for a prod/dev secret.** A missing required secret is a startup crash naming the variable — an empty
+4. **No default for a prod/dev secret.** A missing required secret is a startup crash naming the variable
+   (`image_preflight.py stand --secret-free` empties each one in turn: a refusal that does not name it is no
+   pass, or any crash would count) — an empty
    string that silently «works» until the first real call fails is worse. So is one too short for its use (a signing
    or encryption key under 32 characters) or a known placeholder (`change-me`, `secret`, `admin`, `<заглушка>`).
 5. **Resource-budget arithmetic.** With several replicas the architecture's «Решения по NFR» has the sum «replicas ×

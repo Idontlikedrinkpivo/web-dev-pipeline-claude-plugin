@@ -34,12 +34,17 @@ pattern may stand in any file of the same folder; "part": check — the file cou
 and `check` name the files left: «Не обновлены: …»; a `behind` that is one grep names the files it is found in: «Где: …»
 (`not_updated` in --json, all of them). A rule about one file holding one line and not another is one pattern with \\A and
 lookaheads: two checks on a folder may be answered by two different files.
+For a script a project keeps a copy of — {"differs": {"path": the copy, "from": the plugin's file by its path from the skills folder,
+"names": [NAME, …]}}: true while a line `NAME = "…"` of the copy says something else than the plugin's, or is not there; no copy, or
+no such file in the plugin — false.
+"always": true on a change — it is checked under any stamp, for its check follows what the plugin holds now and falls behind again
+with a later version, when the stamp has long counted the change as done.
 A change that got a new id keeps the former ones, and the id the Codex edition gave the same change, in "aliases": every command
 takes them, a refusal recorded under one holds, and skip records them all.
 The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
 "skipped": [ids], "accepted": [the code audit's kept deviations while the project has no architecture: {"id", "audit",
 "rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents. Changes up to the
-stamped version count as done; a project without a stamp is checked against all, and so is one whose stamp is the other
+stamped version count as done, but for the "always" ones; a project without a stamp is checked against all, and so is one whose stamp is the other
 plugin's (stamped_version below). The refusals hold under any stamp.
 Read-only except skip, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
 """
@@ -218,9 +223,20 @@ def left(root: Path, c: dict, indent: str = "") -> str:
     return f"\n{indent}Где: {', '.join(where[:SHOWN])}{more}" if where else ""
 
 
+def differs(root: Path, rule: dict) -> bool:
+    """Whether the project's copy of a plugin's script names other values than the plugin's own file."""
+    copy, own = read(root / rule["path"]), read(HERE.parents[1] / rule["from"])
+    if copy is None or own is None:
+        return False
+    said = lambda text: [re.findall(rf"^{re.escape(name)}\s*=\s*[\"']([^\"'\n]*)", text, re.M)[:1] for name in rule["names"]]
+    return said(copy) != said(own)
+
+
 def holds(root: Path, c: dict) -> bool:
     if "lacks" in c:
         return bool(lacking(root, c["lacks"]))
+    if "differs" in c:
+        return differs(root, c["differs"])
     if "exists" in c:
         return present(root, c["exists"])
     if "missing" in c:
@@ -255,7 +271,7 @@ def all_changes() -> list[dict]:
 def pending(root: Path, only: str | None = None) -> list[dict]:
     st = stamp_of(root)
     since, skipped = ver(stamped_version(st) or "0"), set(st.get("skipped", []))
-    return [c for c in all_changes() if ver(c["version"]) > since and not names(c) & skipped
+    return [c for c in all_changes() if (c.get("always") or ver(c["version"]) > since) and not names(c) & skipped
             and (only is None or kind(c) == only) and holds(root, c["applies"]) and holds(root, c["behind"])]
 
 

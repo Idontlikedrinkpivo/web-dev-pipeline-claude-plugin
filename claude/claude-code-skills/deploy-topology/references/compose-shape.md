@@ -198,8 +198,8 @@ volumes:
 ```
 
 **Invariants for this file:**
-- Copyable: no `container_name`, no volume `name:`, no fixed host path for
-  data, every published host port a `${VAR:-default}`, the application
+- Copyable: no `container_name`, no volume or network `name:` or `external`, no writable bind mount, no fixed host
+  path for data, every published host port a `${VAR:-default}`, the application
   services carry `image:` with `${IMAGE_TAG:-test}`.
 - Every `build:` carries the label `stand.source: ${IMAGE_SOURCE:-}`: `scripts/image_source.py` — copied as it is from
   this skill — hashes the files the images are built from, `make up-test` puts the hash into them, and the verify skill's
@@ -534,9 +534,11 @@ CI instead of shipping:
   «Безопасность пода» agree with the build script, the Dockerfiles, the
   migrations, `roles.sql` and the config layer — "The sync test" in
   `references/deploy-doc.md`.
-- `.dockerignore` exists and holds `images.md` → `.dockerignore`: `.env`, `.env.*`, `docker-compose*.yml`,
-  `Dockerfile*`, `.git`, tests and keys (a build context that can see `.env.dev.local` or a `.pem` fails the
-  test), with no exception for `.env.example`.
+- `.dockerignore` (`images.md` → `.dockerignore`) is tried on example paths, not searched for lines: a list can hold
+  `.env` and still pass `backend/.env`. Hidden, in the root, in a subfolder and beside the migrations: `.env`,
+  `.env.dev.local`, `.env.example`, a `.pem`, `.key` and `.pfx`, a compose file, a `Dockerfile`; hidden in the root:
+  `.git`, `tests/`, `release/`. Seen: the migrations and code such as `src/release/service.ts`. The last matching line
+  decides, as in `scripts/image_source.py` → `hidden()`.
 - `backend` in every compose file has a `healthcheck` that asks
   `/health/ready` through the runtime (`node`/`python`, a Go binary's `healthcheck`, not `wget`/`curl`) —
   it is what makes `up --wait` mean "the app can serve", not "the container

@@ -1234,10 +1234,10 @@
   },
   {
     "id": "build-scans-images",
-    "version": "1.2.304",
+    "version": "1.2.341",
     "title": "Скрипт сборки сам сканирует образы",
     "kind": "code",
-    "what": "scripts/build-images.sh последним шагом проверяет собранные образы сканером trivy и кладёт отчёты в release/<версия>/scan. Найден CRITICAL или секрет — скрипт завершается ошибкой, и комплект не передаётся. Раньше сканирование было отдельным шагом, и комплект, собранный вручную, уходил без проверки.",
+    "what": "scripts/build-images.sh последним шагом проверяет собранные образы сканером trivy и кладёт отчёты в release/<версия>/scan. Найден CRITICAL или секрет — скрипт завершается ошибкой, и комплект не передаётся. Раньше сканирование было отдельным шагом, и комплект, собранный вручную, уходил без проверки. Закомментированный вызов сканером не считается.",
     "applies": {
       "exists": "scripts/build-images.sh"
     },
@@ -1245,7 +1245,7 @@
       "not": {
         "grep": {
           "path": "scripts/build-images.sh",
-          "pattern": "trivy_images\\.py"
+          "pattern": "(?i)^(?:(?:[^\\n#]|(?<![\\s;&|()])#)*?[;&|(])?[ \\t]*(?:(?:then|else|elif|if|while|until|do|!|\\{|time|exec|command|env|nohup|nice|timeout(?:[ \\t]+(?:-\\S+|\\d\\w*))*|\\w+=(?:\"[^\"\\n]*\"|[^\\s;&|#\"])*)(?:[ \\t]|\\\\\\n)+)*(?:(?:[^\\s;&|#]*(?:python|\\$\\{?\\w*py)[^\\s;&|#]*|uv|poetry|pipenv|pdm)(?:[ \\t]|\\\\\\n)+(?:(?!-[mcn][ \\t])(?:\"[^\"\\n]*\"|[^\\s;&|#\"])+(?:[ \\t]|\\\\\\n)+)*?)?[\"']?[^\\s;&|#\"']*(?<![\\w.-])trivy_images\\.py"
         }
       }
     },
@@ -1403,10 +1403,10 @@
   },
   {
     "id": "scan-summary",
-    "version": "1.2.307",
+    "version": "1.2.341",
     "title": "Скан всех уровней, отчёты trivy-backend.json и trivy-frontend.json, итог summary.txt",
     "kind": "code",
-    "what": "Скрипт сборки сканирует образы на всех уровнях (UNKNOWN…CRITICAL), как в комплекте реестра; останавливает по-прежнему только CRITICAL или секрет. Отчёты называются scan/trivy-backend.json и scan/trivy-frontend.json, без имени проекта и тега; scan/summary.txt — итог в виде эталона: версия Trivy, дата базы, ОС и число пакетов каждого образа, уязвимости по уровням и секреты. Итог пишется и тогда, когда скан остановил сборку.",
+    "what": "Скрипт сборки сканирует образы на всех уровнях (UNKNOWN…CRITICAL), как в комплекте реестра; останавливает по-прежнему только CRITICAL или секрет. Отчёты называются scan/trivy-backend.json и scan/trivy-frontend.json, без имени проекта и тега; scan/summary.txt — итог в виде эталона: версия Trivy, дата базы, ОС и число пакетов каждого образа, уязвимости по уровням и секреты. Итог пишется и тогда, когда скан остановил сборку. Закомментированный вызов не считается.",
     "applies": {
       "exists": "scripts/build-images.sh"
     },
@@ -1416,7 +1416,7 @@
           "not": {
             "grep": {
               "path": "scripts/build-images.sh",
-              "pattern": "scan_summary\\.py"
+              "pattern": "(?i)^(?:(?:[^\\n#]|(?<![\\s;&|()])#)*?[;&|(])?[ \\t]*(?:(?:then|else|elif|if|while|until|do|!|\\{|time|exec|command|env|nohup|nice|timeout(?:[ \\t]+(?:-\\S+|\\d\\w*))*|\\w+=(?:\"[^\"\\n]*\"|[^\\s;&|#\"])*)(?:[ \\t]|\\\\\\n)+)*(?:(?:[^\\s;&|#]*(?:python|\\$\\{?\\w*py)[^\\s;&|#]*|uv|poetry|pipenv|pdm)(?:[ \\t]|\\\\\\n)+(?:(?!-[mcn][ \\t])(?:\"[^\"\\n]*\"|[^\\s;&|#\"])+(?:[ \\t]|\\\\\\n)+)*?)?[\"']?[^\\s;&|#\"']*(?<![\\w.-])scan_summary\\.py"
             }
           }
         },
@@ -1424,7 +1424,7 @@
           "not": {
             "grep": {
               "path": "scripts/build-images.sh",
-              "pattern": "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+              "pattern": "^[^#\\n]*UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             }
           }
         },
@@ -1445,7 +1445,7 @@
     "version": "1.2.307",
     "title": "Первые администраторы вписываются в файл переменных комплекта",
     "kind": "code",
-    "what": "Шаг сборки scripts/fill-kit-env.sh вписывает переменную первых администраторов (ADMIN_EMAILS) в копию deploy/prod.env.example внутри release/<версия>/: из переменной окружения или из .env.dev.local. Печатает только число адресов и источник; из .env.dev.local напоминает, что это список стенда dev. Нет значения — остаётся заглушка и warn. deploy/prod.env.example в git не меняется. В DEPLOY.md «Первый запуск» — «Проверьте ADMIN_EMAILS».",
+    "what": "Шаг сборки scripts/fill-kit-env.sh вписывает переменную первых администраторов (ADMIN_EMAILS) в копию deploy/prod.env.example внутри release/<версия>/: из переменной окружения или из .env.dev.local. Переменную определяет описание над ней («первых администраторов» или их список через запятую, почта или адрес, без [secret]), а не имя. Печатает только число адресов и источник; из .env.dev.local напоминает, что это список стенда dev. Нет значения — остаётся заглушка и warn. deploy/prod.env.example в git не меняется. В DEPLOY.md «Первый запуск» — «Проверьте ADMIN_EMAILS».",
     "applies": {
       "all": [
         {
@@ -1454,27 +1454,34 @@
         {
           "grep": {
             "path": "deploy/prod.env.example",
-            "pattern": "^\\w*ADMIN\\w*="
+            "pattern": "(?i)^#(?![^\\n]*\\[secret\\])(?=[^\\n]*администратор)(?=[^\\n]*(?:перв|через запятую))(?:(?=[^\\n]*(?:e-?mail|\\bmail\\b|почт(?:а|ы|у|е|ой)\\b))|(?=[^\\n]*адрес)(?![^\\n]*(?:\\bip\\b|cidr|\\burl\\b|панел|сервер|узел|узл|хост)))[^\\n]*\\n(?!\\w*(?:PASS|TOKEN|SECRET|KEY))[A-Z][A-Z0-9_]*="
           }
         }
       ]
     },
     "behind": {
-      "not": {
-        "grep": {
-          "path": "scripts/build-images.sh",
-          "pattern": "fill-kit-env\\.sh"
+      "any": [
+        {
+          "missing": "scripts/fill-kit-env.sh"
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "^(?:(?:[^\\n#]|(?<![\\s;&|()])#)*?[;&|(])?[ \\t]*(?:(?:then|else|elif|if|while|until|do|!|\\{|time|exec|command|env|nohup|nice|timeout(?:[ \\t]+(?:-\\S+|\\d\\w*))*|\\w+=(?:\"[^\"\\n]*\"|[^\\s;&|#\"])*)(?:[ \\t]|\\\\\\n)+)*(?:(?:[^\\s;&|#]*/)?(?:sh|bash|dash|ash|zsh|\\.|source)(?:[ \\t]|\\\\\\n)+(?:(?!-[nc][ \\t])(?:\"[^\"\\n]*\"|[^\\s;&|#\"])+(?:[ \\t]|\\\\\\n)+)*?)?[\"']?[^\\s;&|#\"']*(?<![\\w.-])fill-kit-env\\.sh"
+            }
+          }
         }
-      }
+      ]
     },
-    "fix": "deploy-topology → references/images.md → Hand-over, пункт 4: скопировать deploy-topology/assets/fill-kit-env.sh в scripts/ проекта, строку VAR= — имя переменной из схемы; в build-images.sh вызвать после копирования файла переменных; строка в «Первом запуске» DEPLOY.md по references/deploy-doc.md; тест проекта по compose-shape.md. Проверка: deploy_check.py."
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 4: скопировать deploy-topology/assets/fill-kit-env.sh в scripts/ проекта, строку VAR= — имя переменной из схемы; в build-images.sh вызвать после копирования файла переменных (командой sh, не в комментарии); строка в «Первом запуске» DEPLOY.md по references/deploy-doc.md; тест проекта по compose-shape.md. Проверка: deploy_check.py."
   },
   {
     "id": "kit-registry-look",
-    "version": "1.2.307",
+    "version": "1.2.341",
     "title": "Файл переменных и DEPLOY.md — в виде комплекта реестра",
     "kind": "code",
-    "what": "Описания в deploy/prod.env.example и .env.example начинаются с заглавной (генератор делает это сам); BACKEND_SERVICE, BACKEND_PROTOCOL и SECURE_MODE помечены [required], значение BACKEND_SERVICE — умолчание образа. DEPLOY.md: «Комплект» называет build/ и scan/, «Состав комплекта и проверки образов», «Что изменилось для развёртывания» (каждый пункт — «Источник: <версия>»), «С <прошлая> на <эта>»; ни Compose, ни путей репозитория. Пересобранный комплект с другим поведением после передачи — новая версия.",
+    "what": "Описания в deploy/prod.env.example и .env.example начинаются с заглавной (генератор делает это сам); BACKEND_SERVICE, BACKEND_PROTOCOL и SECURE_MODE помечены [required], значение BACKEND_SERVICE — умолчание образа. DEPLOY.md: «Комплект» называет build/ и scan/, «Состав комплекта и проверки образов», «Что изменилось для развёртывания» (каждый пункт — «Источник: <версия>»), что лежит в scan/ и в сводке скана summary.txt, «С <прошлая> на <эта>»; ни Compose, ни путей репозитория. Пересобранный комплект с другим поведением после передачи — новая версия.",
     "applies": {
       "exists": "deploy/prod.env.example"
     },
@@ -1499,6 +1506,22 @@
             "grep": {
               "path": "documentation/deploy/deploy.md",
               "pattern": "^### Состав комплекта и проверки образов"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/deploy/deploy.md",
+              "pattern": "summary\\.txt"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/deploy/deploy.md",
+              "pattern": "^### С \\S+ на \\S+"
             }
           }
         }
@@ -1527,17 +1550,26 @@
   },
   {
     "id": "scanner-pinned",
-    "version": "1.2.313",
-    "title": "Сканер образов — точная версия с контрольной суммой",
+    "version": "1.2.341",
+    "title": "Сканер образов — та же версия, что в плагине",
     "kind": "code",
-    "what": "Скрипт скана образов запускал сканер trivy по метке latest, с доступом к Docker на машине. В марте 2026 года под этой меткой несколько дней раздавали вредоносный образ. Теперь версия и контрольная сумма записаны в scripts/trivy_images.py и меняются только с обновлением плагина; scan/summary.txt пишет, когда вышла новая версия.",
+    "what": "Скрипт скана образов запускал сканер trivy по метке latest, с доступом к Docker на машине. В марте 2026 года под этой меткой несколько дней раздавали вредоносный образ. Теперь версия и контрольная сумма записаны в scripts/trivy_images.py и меняются только с обновлением плагина: копия скрипта в проекте сверяется с плагином при каждом обновлении. scan/summary.txt пишет, когда вышла новая версия.",
+    "always": true,
     "applies": {
-      "exists": "scripts/trivy_images.py"
+      "all": [
+        {
+          "exists": "scripts/trivy_images.py"
+        },
+        {
+          "exists": "scripts/build-images.sh"
+        }
+      ]
     },
     "behind": {
-      "grep": {
+      "differs": {
         "path": "scripts/trivy_images.py",
-        "pattern": "aquasec/trivy:latest"
+        "from": "deploy-topology/scripts/trivy_images.py",
+        "names": ["VERSION", "DIGEST"]
       }
     },
     "fix": "deploy-topology → references/images.md → The scanner's version: заново скопировать deploy-topology/scripts/trivy_images.py и scan_summary.py в scripts/ проекта как есть. Проверка: deploy_check.py."
@@ -2733,5 +2765,240 @@
       ]
     },
     "fix": "repo-scaffold → assets/go: перенести из internal/bootstrap проверку ответов и маршрутов (contract_test.go: answers, ContractAnswers, strays и их тесты; service_test.go: поле check у client и тест на 405) и wrongMethod из handler.go; из Makefile — RACE; в .golangci.yml — строку database/sql правила inner. Код проекта сохранить. Затем make check. Упавший тест означает расхождение ответа с контрактом: решить, что неверно — код или контракт; контракт меняется отдельным коммитом. Маршрут мимо контракта сначала описать в контракте."
+  },
+  {
+    "id": "dockerignore-nested",
+    "version": "1.2.341",
+    "title": ".dockerignore закрывает секреты во вложенных папках",
+    "kind": "code",
+    "what": "Строка .env в .dockerignore действует только в корне, а разрешения документов стояли последними и отменяли запреты. Поэтому в сборку попадали backend/.env, ключ рядом с миграциями, файлы .pfx и compose.yaml. Теперь секреты и ключи закрыты в любой папке последними строками, а release/, tests/ и *.md — только в корне, чтобы не спрятать код вроде src/release/.",
+    "applies": {
+      "any": [
+        {
+          "exists": ".dockerignore"
+        },
+        {
+          "exists": "*/.dockerignore"
+        },
+        {
+          "exists": "*Dockerfile*.dockerignore"
+        },
+        {
+          "exists": "*/*Dockerfile*.dockerignore"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              ".dockerignore"
+            ],
+            "part": {
+              "any": [
+                {
+                  "exists": "Dockerfile"
+                },
+                {
+                  "grep": {
+                    "path": "*compose*.y*ml",
+                    "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[\"']?(?:\\./)?\\./?[\"']?(?=[\\s,}#]|$)"
+                  }
+                },
+                {
+                  "not": {
+                    "grep": {
+                      "path": "*compose*.y*ml",
+                      "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[^\\s#&{]"
+                    }
+                  }
+                }
+              ]
+            },
+            "pattern": "\\A(?=[\\s\\S]*^\\*\\*/\\.env\\*?[ \\t]*$(?![\\s\\S]*^!))(?=[\\s\\S]*^\\*\\*/\\*\\.pfx[ \\t]*$(?![\\s\\S]*^!))"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "*/.dockerignore"
+            ],
+            "part": {
+              "any": [
+                {
+                  "grep": {
+                    "path": "*compose*.y*ml",
+                    "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[\"']?(?:\\./)?{dir}/?[\"']?(?=[\\s,}#]|$)"
+                  }
+                },
+                {
+                  "all": [
+                    {
+                      "any": [
+                        {
+                          "exists": "{dir}/Dockerfile"
+                        },
+                        {
+                          "exists": "{dir}/*.Dockerfile"
+                        }
+                      ]
+                    },
+                    {
+                      "not": {
+                        "grep": {
+                          "path": "*compose*.y*ml",
+                          "pattern": "^[^#\\n]*\\bdockerfile:[ \\t]*[\"']?(?:\\./)?{dir}/"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "pattern": "\\A(?=[\\s\\S]*^\\*\\*/\\.env\\*?[ \\t]*$(?![\\s\\S]*^!))(?=[\\s\\S]*^\\*\\*/\\*\\.pfx[ \\t]*$(?![\\s\\S]*^!))"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "*Dockerfile*.dockerignore",
+              "*/*Dockerfile*.dockerignore"
+            ],
+            "pattern": "\\A(?=[\\s\\S]*^\\*\\*/\\.env\\*?[ \\t]*$(?![\\s\\S]*^!))(?=[\\s\\S]*^\\*\\*/\\*\\.pfx[ \\t]*$(?![\\s\\S]*^!))"
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → .dockerignore: заменить список целиком, с тем же порядком строк, в каждом контексте сборки и в каждом <Dockerfile>.dockerignore. Свои строки проекта, в том числе с «!», вписать выше секретов. Проверка: scripts/deploy_check.py навыка — ни одной строки о .dockerignore; затем make up-test: образы один раз соберутся заново. Если во вложенной папке проекта лежит .env или ключ, проверить готовый образ: scripts/image_preflight.py contents <образ:тег>; секрет нашёлся — сказать пользователю, что его пора сменить."
+  },
+  {
+    "id": "scan-listing",
+    "version": "1.2.341",
+    "title": "Сорванная проверка на уязвимости видна в сводке, а не выглядит как ноль находок",
+    "kind": "code",
+    "what": "Скан образов пишет scan/images.json: какие образы из архива проверены, из какой сборки и у каких проверка сорвалась. Сводка scan/summary.txt строится только по этому перечню и отчётам: у непроверенного образа — «проверка остановлена: <причина>», сверху — «КОМПЛЕКТ НЕ ПРОВЕРЕН». Старые отчёты перед сканом удаляются. Раньше упавший скан в сводке не был виден, а отчёт от прошлой сборки читался как свежий. Найденный пароль или ключ в отчёт больше не записывается — только какой он и где лежит; отчёты читает лишь владелец файлов, а зависший сканер останавливается через 15 минут.",
+    "applies": {
+      "exists": "scripts/trivy_images.py"
+    },
+    "behind": {
+      "any": [
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/trivy_images.py",
+              "pattern": "images\\.json"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/scan_summary.py",
+              "pattern": "images\\.json"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 6: заново скопировать deploy-topology/scripts/trivy_images.py и scan_summary.py в scripts/ проекта как есть (свой scan_summary проекта заменить); вызовы в build-images.sh прежние. Уже выданные комплекты не переделывать: проверка новая только для следующей сборки. Проверка: deploy_check.py."
+  },
+  {
+    "id": "kit-build-commands",
+    "version": "1.2.341",
+    "title": "В DEPLOY.md — команда сборки каждого образа, коммит подставлен",
+    "kind": "code",
+    "what": "В разделе «Сборка образа» — таблица «образ · Dockerfile · коммит · команда сборки» по всем образам и команда, которая подключает .dockerignore из папки build/: раньше команда была только для бэкенда, файл исключений при сборке из комплекта не читался, а <коммит> скрипт сборки не подставлял.",
+    "applies": {
+      "exists": "scripts/build-images.sh"
+    },
+    "behind": {
+      "any": [
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "<коммит>"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/deploy/deploy.md",
+              "pattern": "Dockerfile\\.dockerignore"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/deploy-doc.md → What it holds, «Сборка образа»: в documentation/deploy/deploy.md — таблица по всем образам и строки cp для build/*.dockerignore; references/images.md → Hand-over, пункты 1, 2 и 4: в scripts/build-images.sh коммит берётся один раз и подставляется в DEPLOY.md вместо <коммит>, как <версия> и <тег>. Проверка: deploy_check.py после сборки комплекта."
+  },
+  {
+    "id": "kit-admins-checked",
+    "version": "1.2.341",
+    "title": "Адреса первых администраторов проверяются при сборке комплекта",
+    "kind": "code",
+    "what": "scripts/fill-kit-env.sh не принимает список с неверным или пустым адресом и переменную, заданную дважды, читает строку с export и под вписанными адресами оставляет в файле комплекта пометку, откуда список: стенд dev или задан при сборке.",
+    "applies": {
+      "all": [
+        {
+          "exists": "scripts/build-images.sh"
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "deploy/prod.env.example",
+                "pattern": "(?i)^#(?![^\\n]*\\[secret\\])(?=[^\\n]*администратор)(?=[^\\n]*(?:перв|через запятую))(?:(?=[^\\n]*(?:e-?mail|\\bmail\\b|почт(?:а|ы|у|е|ой)\\b))|(?=[^\\n]*адрес)(?![^\\n]*(?:\\bip\\b|cidr|\\burl\\b|панел|сервер|узел|узл|хост)))[^\\n]*\\n(?!\\w*(?:PASS|TOKEN|SECRET|KEY))[A-Z][A-Z0-9_]*="
+              }
+            },
+            {
+              "exists": "scripts/fill-kit-env.sh"
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/fill-kit-env.sh",
+              "pattern": "список задан при сборке"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "^(?:(?:[^\\n#]|(?<![\\s;&|()])#)*?[;&|(])?[ \\t]*(?:(?:then|else|elif|if|while|until|do|!|\\{|time|exec|command|env|nohup|nice|timeout(?:[ \\t]+(?:-\\S+|\\d\\w*))*|\\w+=(?:\"[^\"\\n]*\"|[^\\s;&|#\"])*)(?:[ \\t]|\\\\\\n)+)*(?:(?:[^\\s;&|#]*/)?(?:sh|bash|dash|ash|zsh|\\.|source)(?:[ \\t]|\\\\\\n)+(?:(?!-[nc][ \\t])(?:\"[^\"\\n]*\"|[^\\s;&|#\"])+(?:[ \\t]|\\\\\\n)+)*?)?[\"']?[^\\s;&|#\"']*(?<![\\w.-])fill-kit-env\\.sh"
+            }
+          }
+        }
+      ]
+    },
+    "fix": "Скопировать заново deploy-topology/assets/fill-kit-env.sh в scripts/ проекта, сохранив в строке VAR= имя переменной из схемы; в build-images.sh — вызов sh scripts/fill-kit-env.sh после копирования файла переменных. Тест проекта по compose-shape.md, затем deploy_check.py (references/images.md → Hand-over, пункт 4)."
+  },
+  {
+    "id": "kit-given-out",
+    "version": "1.2.341",
+    "title": "Выданный комплект не пересобирается",
+    "kind": "code",
+    "what": "Раньше ту же версию комплекта разрешалось пересобрать ради обновлений безопасности, и архив с тем же номером заменялся, даже если его уже отдали администраторам. Теперь скрипт сборки отказывает, когда у версии есть отметка о передаче release/<версия>/ПЕРЕДАН или метка v<версия>: изменения программы и настроек выпускаются новым номером, а документы добавляются в ту же версию без сборки.",
+    "applies": {
+      "exists": "scripts/build-images.sh"
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "scripts/build-images.sh",
+          "pattern": "ПЕРЕДАН"
+        }
+      }
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 1: вставить в scripts/build-images.sh фрагмент с отказом сразу после того, как прочитана версия из манифеста, до первой сборки и записи в release/. Если комплект текущей выпущенной версии уже у администраторов — спросить пользователя и по «да» отметить: python3 <pipeline>/scripts/kit_handed.py <проект> <версия>. Проверка: bash scripts/build-images.sh на версии с меткой отказывает и ничего не собирает."
   }
 ]

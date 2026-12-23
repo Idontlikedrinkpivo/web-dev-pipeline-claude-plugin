@@ -202,21 +202,34 @@ The scanner runs with access to the machine's Docker, so it is pinned as a base 
 ## What stops the hand-over (Step 8, item 5)
 
 **A secret in an image** always stops it: `trivy_images.py` exits 2. Remove it from the image, rotate it (a key
-that reached an image counts as compromised) and rebuild. There is no «pass as is» here.
+that reached an image counts as compromised) and rebuild. There is no «pass as is» here. The report says where to
+look — the rule, the file and the lines, never the value or the lines' text: the reports go to the operators. The image's own name in
+place of a file means the image's environment or build history: `docker image inspect <image>`,
+`docker history --no-trunc <image>`.
 
-**Any CRITICAL** stops it until it is fixed or accepted with a date: in the base image, in a dependency, with a
-fix or without one.
+**A check that did not run** stops it as well: a scan that failed or ran out of its 15 minutes, a report that is gone, changed or
+another run's, a tar built after its scan. `close_iteration.py` compares the kit the same way as `deploy_check.py` and
+does not count it. The images are not rebuilt for that — the same tar is scanned again, from the tar itself when docker no longer
+has them:
 
-- In a dependency: update it to the fixed version, rebuild, rescan. No fix exists — ask A. replace the dependency,
-  B. pass as is, written into «Принятый риск» with the date.
-- In the base image — below.
+```bash
+python3 scripts/trivy_images.py release/<version>/<project>-<version>.tar release/<version>/scan; python3 scripts/scan_summary.py release/<version>/scan <version>
+```
 
-The scan finds a CRITICAL in a package of the base image. First try what changes nothing in the app: a fresh digest
-of the same tag, then the newest Debian branch (distroless) or a newer
-patch tag; rebuild and rescan. Still there — the hand-over stops with one
-question per `pipeline` → `references/question-format.md`. Its text is the
-same whether Step 8 runs in this stage or inside `upgrade-code`, which has
-no audit question of its own to share:
+A kit without `scan/images.json` was scanned by an earlier copy of the two scripts: copy both from
+`deploy-topology/scripts/` first, then the same command.
+
+**Any CRITICAL** stops it until it is fixed or the user permits it by number, until a date and for this one build: in the base
+image, in a dependency, with a fix or without one.
+
+- In a dependency: update it to the fixed version, rebuild, rescan. No fix exists — the question below, its A
+  being «Заменить `<пакет>` на `<другой пакет>` и пересобрать».
+- In the base image: first try what changes nothing in the app — a fresh digest of the same tag, then the newest
+  Debian branch (distroless) or a newer patch tag; rebuild and rescan. Still there — the question below.
+
+The hand-over stops with one question per `pipeline` → `references/question-format.md`; several CRITICALs of one package
+go into one question, all their numbers named. Its text is the same whether Step 8 runs in this stage or inside
+`upgrade-code`, which has no audit question of its own to share:
 
 ```text
 **Вопрос 1 из M. Критическая уязвимость в базовом образе**
@@ -228,17 +241,30 @@ no audit question of its own to share:
 
   A. Перейти на базу `<чистая база>` и пересобрать — сканер её проверил.
   B. Подождать исправленную базу — комплект не передаём, пока сканер не чист.
-  C. Передать как есть — риск записывается в «Принятый риск» с датой.
+  C. Передать как есть — на срок и только эту сборку (`<тег образов>`).
+     Напишите рядом с буквой, до какой даты и почему, например: «C, до
+     2027-01-15, приложение этот пакет не вызывает». Если образы соберём
+     заново или срок пройдёт до закрытия версии, решать придётся снова.
 
 Рекомендую A: <почему>.
 
 Ответьте сообщением: буква или свой текст.
 ```
 
-A appears only when the tries above found a clean base. C goes into
-«Принятый риск» of `documentation/plans/<version>/security-audit.md`, or
-into the closing report when there is no audit — and into the summary's «Релиз» row as «принятый риск — <CVE>, <причина>»:
-the kit's `scan/summary.txt` still names the CRITICAL, and without these words `close_iteration.py` does not count the kit.
+A appears only when the tries above found a clean base. On C without a date or a reason ask for what is missing: both are the
+user's, never filled in for them — a permission with neither once covered any vulnerability of any later build.
+
+C counts in one place, the «Релиз» row of `documentation/plans/<version>/summary.md`, in the form of `pipeline` →
+`references/summary.md` → «Принятый риск» в строке «Релиз». The kit is usually built before that summary exists: write the finished
+«принятый риск — …» text into row 8 of `documentation/plans/<version>/progress-deploy.md` (inside `upgrade-code`, which has no such file, into
+the closing report), and the summary's «Релиз» row takes it from there at the close. Never create `summary.md` for this: its presence tells every
+script that the version is closed. «Образы» in `security-audit.md`, when there is an audit, points to the permission. The kit's
+`scan/summary.txt` still names the CRITICAL, and `close_iteration.py` counts the kit only when the row permits every one of them.
+**After a rebuild** the question is asked again, though the vulnerability is the same: the permission names the
+build it was given for, and never gets the new tag without the user's word.
+
+The scan's files are readable by their owner alone. An archive or a copy belongs to whoever unpacked it; from a shared folder other
+accounts cannot read them until the owner opens access.
 
 ## Backend image — with a shell (TypeScript)
 
@@ -248,7 +274,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 COPY . .
-RUN npm run build                                  # → /app/dist
+# → /app/dist
+RUN npm run build
 
 FROM node:<pinned>-alpine
 WORKDIR /app
@@ -258,10 +285,13 @@ RUN npm ci --omit=dev \
   && rm -rf /usr/local/lib/node_modules /opt/yarn-* /root/.npm \
      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /app/dist ./dist
-COPY documentation/db/migrations ./documentation/db/migrations   # same repo-relative path the runner reads
-ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown    # last, so a new version does not rebuild the layers above
+# same repo-relative path the runner reads
+COPY documentation/db/migrations ./documentation/db/migrations
+# last, so a new version does not rebuild the layers above
+ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
-USER 1000                                          # the image's `node` user, by number
+# the image's `node` user, by number
+USER 1000
 EXPOSE 3000
 CMD ["node", "dist/<entry>.js"]
 ```
@@ -315,7 +345,8 @@ WORKDIR /app
 ENV PATH=/app/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 COPY --from=build /app/.venv ./.venv
-COPY --from=build /app/<source-dir> ./<source-dir>          # and the migrate tool's config, e.g. alembic.ini
+# and the migrate tool's config, e.g. alembic.ini
+COPY --from=build /app/<source-dir> ./<source-dir>
 COPY documentation/db/migrations ./documentation/db/migrations
 ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
@@ -343,12 +374,14 @@ CMD ["python", "-m", "<package>.bootstrap.serve"]
 TypeScript:
 
 ```dockerfile
-FROM node:<pinned>-<codename>-slim AS build       # the runtime's Debian branch (trixie = 13): same glibc for native modules
+# the runtime's Debian branch (trixie = 13): same glibc for native modules
+FROM node:<pinned>-<codename>-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev           # → /app/dist and production-only node_modules
+# → /app/dist and production-only node_modules
+RUN npm run build && npm prune --omit=dev
 
 FROM gcr.io/distroless/nodejs<major>-debian<N>:nonroot@sha256:<digest>
 WORKDIR /app
@@ -361,7 +394,8 @@ ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
 USER 65532
 EXPOSE 3000
-CMD ["dist/<entry>.js"]                            # the entrypoint is node itself
+# the entrypoint is node itself
+CMD ["dist/<entry>.js"]
 ```
 
 The entrypoint is the node binary (`/nodejs/bin/node` — confirm with
@@ -373,11 +407,13 @@ healthcheck calls node by that full path: `node` is not on the image's
 Python:
 
 ```dockerfile
-FROM debian:<codename>-<pinned>-slim AS build      # the runtime's Debian branch (trixie = 13)
+# the runtime's Debian branch (trixie = 13)
+FROM debian:<codename>-<pinned>-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:<pinned> /uv /bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/python UV_PYTHON_PREFERENCE=only-managed \
     UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
-RUN uv python install <python-version>            # the project's .python-version / requires-python
+# the project's .python-version / requires-python
+RUN uv python install <python-version>
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
@@ -385,7 +421,8 @@ COPY . .
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM gcr.io/distroless/cc-debian<N>:nonroot@sha256:<digest>
-COPY --from=build /python /python                 # same path: the venv's interpreter link points here
+# same path: the venv's interpreter link points here
+COPY --from=build /python /python
 WORKDIR /app
 COPY --from=build /app/.venv ./.venv
 COPY --from=build /app/<source-dir> ./<source-dir>
@@ -419,37 +456,53 @@ one-instance component with its lock.
 
 ## `.dockerignore`
 
-One beside each build context, written whole. A final stage copies named paths, and this file keeps the rest out
-of the build context as well, so a `COPY . .` in a build stage never sees a key:
+One beside each build context, written whole, the same for the repository root and for a subfolder. A final stage
+copies named paths, and this file keeps the rest out of the build context as well, so a `COPY . .` in a build stage
+never sees a key:
 
 ```text
-.git
-.env
-.env.*
-docker-compose*.yml
-Dockerfile*
-.dockerignore
+documentation/**
+!documentation/db/migrations/**
+!documentation/api/**
 release/
-**/node_modules
-**/.venv
-**/__pycache__
-**/*.pem
-**/*.key
-**/*.crt
-**/*.p12
 tests/
 test/
 coverage/
 *.md
-documentation/**
-!documentation/db/migrations/**
-!documentation/api/**
+**/.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.dockerignore
+**/Dockerfile*
+**/*.Dockerfile
+**/docker-compose*.y*ml
+**/compose*.y*ml
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+**/*.pfx
 ```
+
+Docker reads the list by two rules, and either can let a secret into the build:
+
+- **The last line that matches wins.** The documents a build needs are let in at the top and the secrets are closed at
+  the bottom; the other way round `!documentation/db/migrations/**` brings back a `.env` or a key lying beside the
+  migrations. A project's own `!` line (`!README.md`) goes above the secrets too.
+- **A line without `**/` works in the root only.** `.env` alone passes `backend/.env`, so what is never wanted in any
+  folder has `**/`. `release/`, `tests/`, `test/`, `coverage/` and `*.md` stay without it: with it they hide code
+  such as `src/release/` or `src/templates/mail.md`, and the build misses a module. Tests of a part that lies in a
+  subfolder of the context are closed by their path: `backend/tests/`.
 
 `documentation/api/` is there only when the build generates a client from the contract; a final stage does not
 copy it; without such a build drop the line. Name no folder above the migrations (`!documentation/db/`): Docker would
-take the whole of it, and every edit of `schema.md` would rebuild the image. `documentation/db/migrations/` is the one folder of `documentation/` an image holds: migrations are
-runtime. `deploy_check.py` holds the list; `image_preflight.py contents` looks at the built image.
+take the whole of it, and every edit of `schema.md` would rebuild the image. `documentation/db/migrations/` is the one
+folder of `documentation/` an image holds: migrations are runtime. A `<Dockerfile>.dockerignore` beside a Dockerfile
+replaces this file for that Dockerfile, so it is written whole too. `deploy_check.py` tries the list on example paths,
+the way Docker reads it; `image_preflight.py contents` looks at the built image.
 
 ## Healthchecks through the runtime
 
@@ -477,7 +530,8 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 COPY . .
-RUN npm run build                                  # → /app/dist
+# → /app/dist
+RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:<version>-alpine-slim@sha256:<digest>
 # The entrypoint renders templates/*.template into /tmp at every start, from the environment; the DNS servers come
@@ -490,7 +544,8 @@ COPY nginx/ /etc/nginx/
 COPY --from=build /app/dist /usr/share/nginx/html
 ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
-USER 101                                           # the base image's user, written out for the contract test
+# the base image's user, written out for the contract test
+USER 101
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]
 ```
@@ -580,9 +635,11 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 COPY . .
-RUN npm run build                                  # → /app/dist
+# → /app/dist
+RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:<version>-alpine-slim@sha256:<digest> AS config   # only for envsubst; nothing of it ships
+# only for envsubst; nothing of it ships
+FROM nginxinc/nginx-unprivileged:<version>-alpine-slim@sha256:<digest> AS config
 ARG BACKEND_PROTOCOL=http
 ARG SECURE_MODE=plain
 ARG LOG_LEVEL=notice
@@ -592,7 +649,8 @@ RUN rm /tmp/templates/upstream.conf.template && mkdir -p /tmp/conf.d && for t in
         < "$t" > "/tmp/conf.d/$(basename "$t" .template)"; \
     done
 
-FROM cgr.dev/chainguard/nginx@sha256:<digest>      # no shell; its free tier publishes `latest` only — the digest pins it
+# no shell; its free tier publishes `latest` only — the digest pins it
+FROM cgr.dev/chainguard/nginx@sha256:<digest>
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=config /tmp/conf.d/ /etc/nginx/conf.d/
 COPY --from=build /app/dist /usr/share/nginx/html
@@ -671,12 +729,12 @@ A shell-less frontend (the owner's B) runs parts 1–3 with an `upstream.conf` m
   share it.
 - Tag: `<APP_VERSION>-<YYYYMMDD-HHMM>`, e.g. `1.4.0-20261004-0936`.
   Never `latest`.
-- **A rebuilt kit that behaves differently is a new version.** Once a release was handed over or tagged
-  `v<version>`, a change of what the operators run — a variable, nginx's config, the kit's files, a command — raises
-  the number by at least PATCH (`pipeline` → `references/service-version.md` → A rebuilt kit). Only a rebuild for the
-  base packages alone (security updates) keeps the version, with one line in DEPLOY.md's «Что изменилось для
-  развёртывания». A version was once rebuilt with a new nginx under the same number, the tag's date the only
-  difference; the operators took the new kit for the old one and debugged the earlier image.
+- **A kit that is out is never replaced.** A version marked as handed over (`release/<version>/ПЕРЕДАН`, written on
+  the user's word) or tagged `v<version>` is not built again, not for the base packages' security updates either: the
+  build script refuses (Hand-over, item 1). A change of the program, its settings or nginx takes a new number, at least
+  PATCH up; a document alone is added to the same version with its date, without a build (`pipeline` →
+  `references/service-version.md` → A rebuilt kit). A version was once rebuilt with a new nginx under the same number,
+  the tag's date the only difference; the operators took the new kit for the old one and debugged the earlier image.
 
 ## Architecture
 
@@ -703,19 +761,44 @@ Images are handed over as one file, never pushed to a registry. Write
    (cd backend && uv run python scripts/env_doc.py --check)        # Python
    (cd backend && go run ./cmd/envdoc -check)                      # Go
    ```
-1. reads the version from the manifest, takes the date once, and sets
-   `PLATFORM` from the card;
+1. reads the version from the manifest and, before it writes or builds anything, refuses a version whose kit is out —
+   marked as handed over, or tagged `v<version>` here or on `origin`: a kit that was given out is never replaced
+   (Version, date, tag). Then it takes the date and the commit (`COMMIT="$(git rev-parse --short HEAD)"`) once and sets
+   `PLATFORM` from the card:
+
+   ```bash
+   given=
+   [ -e "release/$APP_VERSION/ПЕРЕДАН" ] && given="отметка о передаче release/$APP_VERSION/ПЕРЕДАН"
+   [ -z "$given" ] && git rev-parse -q --verify "refs/tags/v$APP_VERSION" >/dev/null 2>&1 && given="метка v$APP_VERSION"
+   if [ -z "$given" ] && git remote get-url origin >/dev/null 2>&1; then   # a tag made on another machine
+     asked=0
+     GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=10 GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-$(git config core.sshCommand || echo ssh)} -o BatchMode=yes -o ConnectTimeout=5" \
+       git ls-remote --exit-code origin "refs/tags/v$APP_VERSION" >/dev/null 2>&1 || asked=$?
+     case $asked in
+       0) given="метка v$APP_VERSION в origin" ;;
+       2) ;;   # no such tag there
+       *) echo "warn: origin не ответил — есть ли там метка v$APP_VERSION, не проверено" >&2 ;;
+     esac
+   fi
+   if [ -n "$given" ]; then
+     echo "комплект $APP_VERSION не собирается: есть $given. Версию с меткой или отметкой о передаче не пересобирают: изменение программы, настроек или nginx выпускают новым номером, а документ добавляют в ту же версию без сборки" >&2
+     exit 1
+   fi
+   ```
 2. builds each image with
-   `docker buildx build --platform "$PLATFORM" --load --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$(git rev-parse --short HEAD)" -t <project>-<backend|frontend>:<tag> -f <Dockerfile> <context>`;
+   `docker buildx build --platform "$PLATFORM" --load --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$COMMIT" -t <project>-<backend|frontend>:<tag> -f <Dockerfile> <context>`;
 3. saves both into one archive named after the project and the service
    version, in that version's release folder:
    `docker save <project>-frontend:<tag> <project>-backend:<tag> -o release/<APP_VERSION>/<project>-<APP_VERSION>.tar`
    (e.g. `release/1.4.0/room-booking-1.4.0.tar`);
 4. puts every other file the operators get beside it:
    - `documentation/deploy/deploy.md` → `DEPLOY.md`, replacing `<версия>`
-     with the version and `<тег>` with the image tag;
+     with the version, `<тег>` with the image tag and `<коммит>` with `$COMMIT` — the receiver rebuilds by the
+     commands in it, and `deploy_check.py` finds a placeholder left;
    - `deploy/prod.env.example` → `<project>.env.example` — env:doc's render,
-     copied as it is (`deploy-doc.md` → The variables file);
+     copied as it is (`deploy-doc.md` → The variables file). `deploy_check.py` compares the copy with it line by line —
+     with the tag `v<version>`'s file once the version is tagged — and lets only the administrators' line and the note
+     under it differ: a value typed into the kit's copy would reach the operators with no trace in the project;
    - `documentation/api/openapi.yaml` → `openapi.yaml`, one file: a split
      contract (a `$ref` that points at another file) is bundled, a single
      file is copied —
@@ -732,22 +815,31 @@ Images are handed over as one file, never pushed to a registry. Write
      `OPERATIONS.md` (`operations-doc`);
    - each Dockerfile and its `.dockerignore` → `build/<backend|frontend>.Dockerfile`,
      `build/<backend|frontend>.dockerignore`, and the client's `nginx/` → `build/frontend/nginx/`: what the images
-     were built from, and DEPLOY.md's «Сборка образа» says how;
+     were built from, and DEPLOY.md's «Сборка образа» says how. The copies keep these names: Docker reads an ignore
+     file beside a Dockerfile only as `<Dockerfile>.dockerignore`, so that section has the receiver make such a copy
+     before building (`deploy-doc.md` → What it holds);
    - the first administrators into the kit's variables file — `scripts/fill-kit-env.sh`, copied from this skill's
      `assets/` with its `VAR=` line set to the schema's name for them (`ADMIN_EMAILS`); only when the schema has such
-     a variable:
+     a variable. `deploy_check.py` knows it by the description over its line in `deploy/prod.env.example`, not by its
+     name: «первых администраторов» or a list of them «через запятую», with an email or address, and no `[secret]` («Email
+     первых администраторов через запятую»); with several such, the one that says «первых». One address for alerts or a
+     variable of logins is not it. It holds `VAR=`, the call and the variable's name in DEPLOY.md's
+     «Первый запуск» to that:
 
      ```bash
      cp deploy/prod.env.example "release/$APP_VERSION/<project>.env.example"
      sh scripts/fill-kit-env.sh "release/$APP_VERSION/<project>.env.example" .
      ```
 
-     The value comes from the environment variable, else from its line in `.env.dev.local`; quotes and the spaces
-     around commas go. No value — the placeholder stays and a `warn:` line is printed; a value with `|`, `&` or `\`
-     stops the build. `deploy/prod.env.example` in git never changes. The addresses are personal data: the script
-     prints only `admins: N from <source>`, never an address. The closing report and the script's last lines say
-     where they came from; from `.env.dev.local` it adds «это список стенда dev; для прода задайте
-     `ADMIN_EMAILS=… make build-images`» — a user once did not recognise the list as the dev stand's;
+     The value comes from the environment variable, else from its line in `.env.dev.local` (`export` or not); quotes and
+     the spaces around commas go. No value — the placeholder stays and a `warn:` line is printed. An item that is empty
+     or no address, `|`, `&` or `\`, or the variable set twice in `.env.dev.local` or in the kit's file stops the build
+     with the file untouched: a wrong or half-read list locks the first administrator out after installation. Under the
+     filled line the script writes a comment saying where the list is from — the dev stand's («проверьте») or given to
+     the build — so the operators see it in the file itself. `deploy/prod.env.example` in git never changes. The
+     addresses are personal data: the script prints only `admins: N from <source>`, never an address. The closing report
+     and the script's last lines say where they came from; from `.env.dev.local` it adds «это список стенда dev; для
+     прода задайте `ADMIN_EMAILS=… make build-images`» — a user once did not recognise the list as the dev stand's;
 5. checks the folder against `DEPLOY.md`, so an operator never gets an
    instruction for a file they do not have. A file name is a backtick span
    with no space or `/` that ends in a known extension — a logger name
@@ -763,9 +855,8 @@ Images are handed over as one file, never pushed to a registry. Write
    [ "$missing" -eq 0 ] || exit 1
    ```
 6. scans the images it saved at every level — `scripts/trivy_images.py` and `scripts/scan_summary.py`, both copied
-   into the project from `deploy-topology/scripts/` as they are (they are not the project's own code; the summary
-   imports the scanner's image and cache from the first); a kit is not finished before its scan, and a separate step
-   got forgotten:
+   into the project from `deploy-topology/scripts/` as they are (they are not the project's own code); a kit is not
+   finished before its scan, and a separate step got forgotten:
 
    ```bash
    if [ "${SKIP_SCAN:-0}" = 1 ]; then
@@ -780,7 +871,12 @@ Images are handed over as one file, never pushed to a registry. Write
    ```
    The reports are `scan/trivy-backend.json` and `scan/trivy-frontend.json` — named by the container, without the
    project or the tag — and full, every level, as the registry's kit; `scan/summary.txt` (below) counts them. A failed
-   scan (exit 1) and a CRITICAL or a secret (exit 2) both fail the script; HIGH and lower are listed and pass;
+   scan (exit 1) and a CRITICAL or a secret (exit 2) both fail the script; HIGH and lower are listed and pass.
+
+   `scan/images.json` is what the run checked: every image of the tar with its config digest, its report and the
+   report's checksum, or why the scan of it failed. The scan first removes its own earlier files there, so neither an
+   old report nor old zeros stand in for a scan that did not happen. `deploy_check.py` builds the summary again from
+   these files and compares it, and the list with the tar and `build/`;
 7. prints the folder, the tar size, both image names with tags, the platform, and where the administrators came from
    (`fill-kit-env.sh`'s line, with the dev-stand note).
 
@@ -798,9 +894,12 @@ room-booking-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
 Полные отчёты: trivy-backend.json, trivy-frontend.json.
 ```
 
-- The database's date is `VulnerabilityDB.UpdatedAt` of `trivy version --format json`, in the same trivy image with
-  the same cache the scan used; the packages are one more call per image, `trivy image … --list-all-pkgs
-  --skip-db-update`, the OS is the report's `Metadata.OS`.
+- The text is built from `scan/images.json` and the reports alone — no Docker, no network, not today's date — so it
+  comes out the same on any day and machine, and a hand edit shows. The date, the database's date and the package
+  counts are taken at scan time (`trivy_images.py`); the OS is the report's `Metadata.OS`.
+- An image that was not checked — the scan failed, or its report is absent, broken or from another run — has
+  «проверка остановлена: <причина>» in place of the counts, and «КОМПЛЕКТ НЕ ПРОВЕРЕН» stands under the first
+  line. Such a kit is not handed over: fix the cause and build again.
 - The language follows the packages' type: `python-pkg` → Python, `node-pkg` → Node.js; Russian plural forms (пакет,
   пакета, пакетов); the image names padded to the longest.
 - «без уровня N» is added after LOW only when N > 0.
@@ -809,9 +908,9 @@ room-booking-frontend:2.3.3-20261123-1234 (alpine 3.23.4, 21 пакет ОС)
   version); nobody has to do anything about it.
 
 The file name carries the version so the releases sit side by side and an
-older one is still there for a rollback; a rebuild of the same version
-replaces its folder's contents (the build date is in the image tags inside). The scan's reports land in the same
-folder, under `scan/` (item 6), so the operators get them too.
+older one is still there for a rollback; a new build of a version that is not out yet replaces its folder's contents
+(the build date is in the image tags inside). The scan's reports land in the same folder, under `scan/` (item 6), so
+the operators get them too.
 `release/` is in `.gitignore` and `.dockerignore`.
 
 The receiver runs `docker load -i <project>-<APP_VERSION>.tar`; both images

@@ -19,7 +19,8 @@ Step 7 while writing its sync test, and in Step 7b for the stand's proof
 The operators receive one folder per release: the image archive,
 `DEPLOY.md`, the variables file `<project>.env.example`, the API contract
 `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore` and the frontend's nginx config), `scan/` (the
-scanner's two reports and `summary.txt`), and `OPERATIONS.md` when the operations document exists.
+scanner's two reports, `summary.txt` and `images.json`, the list of the images checked), and `OPERATIONS.md` when the
+operations document exists.
 The repository has no prod compose file and no prod `.local` file: the
 operators run the images their own way (their orchestrator, their secrets
 store), so they need the facts written down. So `DEPLOY.md` names no file
@@ -44,7 +45,7 @@ without asking.
   sync test — not a version number — is what keeps it true. No `version`, no changelog, no `sources:`.
 - Hand-over copy: `scripts/build-images.sh` copies it to
   `release/<version>/DEPLOY.md` beside the archive, replacing the
-  placeholders `<версия>` and `<тег>` with this build's version and image tag,
+  placeholders `<версия>`, `<тег>` and `<коммит>` with this build's version, image tag and short commit,
   so the folder carries the instructions as they were for that build. The
   source keeps the placeholders — a version written into it by hand goes
   stale with the next release.
@@ -71,7 +72,8 @@ comes from this project's files.
 `<project>-frontend:<тег>`), этот файл, `<project>.env.example` —
 переменные прода с пометками, `openapi.yaml` — контракт API, папка `build/` — Dockerfile и
 .dockerignore каждого образа и настройка nginx (`build/frontend/nginx/`), папка `scan/` — отчёты сканера
-уязвимостей и секретов `trivy-backend.json`, `trivy-frontend.json` и их итог `summary.txt` (раздел «Сборка образа»).
+уязвимостей и секретов `scan/trivy-backend.json`, `scan/trivy-frontend.json`, их итог `scan/summary.txt` и перечень проверенных
+образов `scan/images.json` (раздел «Сборка образа»).
 
 Загрузка образов: `docker load -i <project>-<версия>.tar`
 
@@ -334,26 +336,37 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
 
 ## Сборка образа
 
-Образы собраны из файлов папки `build/`. Пересборка из исходников того же коммита:
+Образы собраны из файлов папки `build/`. Пересборка — из исходников того же коммита, команды выполняются из папки
+комплекта. Список исключений Docker читает только из файла `<имя Dockerfile>.dockerignore` рядом с Dockerfile,
+поэтому сначала создайте такие копии:
 
-`docker buildx build --platform linux/amd64 --build-arg APP_VERSION=<версия> --build-arg CI_COMMIT_SHORT_SHA=<коммит> -t <project>-backend:<тег> -f build/backend.Dockerfile <корень исходников>`
+```
+cp build/backend.dockerignore build/backend.Dockerfile.dockerignore
+cp build/frontend.dockerignore build/frontend.Dockerfile.dockerignore
+```
+
+| Образ | Dockerfile | Коммит | Команда сборки |
+|---|---|---|---|
+| `<project>-backend:<тег>` | `build/backend.Dockerfile` | `<коммит>` | `docker buildx build --platform linux/amd64 --load --build-arg APP_VERSION=<версия> --build-arg CI_COMMIT_SHORT_SHA=<коммит> -t <project>-backend:<тег> -f build/backend.Dockerfile <корень исходников>` |
+| `<project>-frontend:<тег>` | `build/frontend.Dockerfile` | `<коммит>` | `docker buildx build --platform linux/amd64 --load --build-arg APP_VERSION=<версия> --build-arg CI_COMMIT_SHORT_SHA=<коммит> -t <project>-frontend:<тег> -f build/frontend.Dockerfile <корень исходников>` |
 
 Базовые образы закреплены версией или digest и обновляются при каждом выпуске.
 
 ### Состав комплекта и проверки образов
 
 В `build/` лежат Dockerfile и `.dockerignore` каждого образа и настройка nginx (`build/frontend/nginx/`). Последним
-шагом сборки оба образа проверены сканером Trivy — уязвимости пакетов ОС и Node.js всех уровней и секреты в слоях:
+шагом сборки оба образа проверены сканером Trivy — уязвимости пакетов ОС и Node.js всех уровней и секреты в файлах, переменных окружения и истории сборки образа:
 
 ```
 trivy image --scanners vuln --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --format json <project>-backend:<тег>
-trivy image --scanners secret --format json <project>-backend:<тег>
+trivy image --scanners secret --image-config-scanners secret --format json <project>-backend:<тег>
 ```
 
 (и так же `<project>-frontend:<тег>`). Отчёты — `scan/trivy-backend.json` и `scan/trivy-frontend.json`, итог —
 `scan/summary.txt`: версия сканера, дата базы уязвимостей, у каждого образа — ОС, число пакетов ОС и Node.js, число
-уязвимостей по уровням (CRITICAL, HIGH, MEDIUM, LOW) и секретов. Комплект с уязвимостью CRITICAL или с секретом не
-собирается и не передаётся. Находки HIGH и ниже сборку не останавливают — они перечислены в отчётах.
+уязвимостей по уровням (CRITICAL, HIGH, MEDIUM, LOW) и секретов. Какие образы проверены и из какой сборки —
+`scan/images.json`. Комплект с секретом или с образом, проверка которого сорвалась, не передаётся; с уязвимостью CRITICAL — только
+по решению владельца на эту сборку. Значений секретов в отчётах нет: указаны правило, файл и строки. Находки HIGH и ниже сборку не останавливают — они перечислены в отчётах.
 
 ## Что изменилось для развёртывания
 
@@ -390,7 +403,7 @@ stubs:
 
 | Section | Source |
 |---|---|
-| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports and `summary.txt`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
+| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports, `summary.txt`, `images.json`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
 | Карточка сервиса | the sections below, one line each; «Архитектура» — `PLATFORM` in the build script; «Образ» — the project's answer (`images.md` → Shell or no shell); «Пользователь» — each image's numeric `USER` |
 | Контейнеры | the test stand's kit containers, the Dockerfiles' `CMD`, the migrate command |
 | Порядок запуска | the `depends_on` conditions among the test stand's kit containers; «Если migrate остановился…» — the messages of the project's runner (`repo-scaffold/references/migrate-runner.md`), word for word; no PostgreSQL — the part goes |
@@ -407,8 +420,8 @@ stubs:
 | Трассировка | «Нет.», or the `OTEL_` variables when the project chose tracing |
 | Состояние и тома | the writable `volumes:` of the test stand's kit containers (a read-only fixture mount is the stand's, not the pod's) |
 | Первый запуск | the architecture or SRS (how the first admin or seed data appears), through variables from a Secret, never a default in code or config; ask the user when neither says. With a first-administrators variable, the «Проверьте `<переменная>`» line with the schema's name (`fill-kit-env.sh` fills it at build) |
-| Сборка образа | `PLATFORM` and the Dockerfiles from the build script; one command per image. «Состав комплекта и проверки образов»: what `build/` holds, the trivy commands with every level, what `scan/` and `summary.txt` hold — the languages from the backend's stack — and what stops the build |
-| Что изменилось для развёртывания | what this release changes for the operators — a variable, nginx's config, a port, a command, the kit's files, a migration that needs their step — each item ending «Источник: <версия>»; the older items stay below the new ones. A rebuild of the same version for the base packages alone is one line here (`images.md` → Version, date, tag) |
+| Сборка образа | `PLATFORM`, the Dockerfiles and each image's build context from the build script; the table has one row per image of the tar, so the receiver can rebuild any of them, and one `cp` line per `build/*.dockerignore` — Docker reads an ignore file only as `<Dockerfile>.dockerignore` or at the context's root, and the kit keeps the files' names. A context in a subfolder is written `<корень исходников>/<подпапка>`. «Состав комплекта и проверки образов»: what `build/` holds, the trivy commands with every level, what `scan/` and `summary.txt` hold — the languages from the backend's stack — and what stops the build |
+| Что изменилось для развёртывания | what this release changes for the operators — a variable, nginx's config, a port, a command, the kit's files, a migration that needs their step — each item ending «Источник: <версия>»; the older items stay below the new ones. |
 | Обновление | fixed text above, with the project's names; «### С <прошлая> на <эта>» per supported path: what to replace, whether migrations run, the rollback to the previous release's tags; «Когда откатывать»: the readiness wait from «Сеть и проверки», the 5xx share and the key scenario from the SRS NFRs and this release's main change — when the NFRs give no threshold, ask the user once; never left as a placeholder |
 
 **The variables tables are rendered, never typed.** Each sits between
