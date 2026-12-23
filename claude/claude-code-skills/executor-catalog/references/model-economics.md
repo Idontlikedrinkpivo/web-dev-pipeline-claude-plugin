@@ -7,9 +7,26 @@ row's model and effort are the `model:` and `effort:` lines of
 a file, check that this page still reads true and fix it in the same edit.
 
 Claude Code accepts `haiku`, `sonnet`, `opus`, `fable`, or a full model id
-such as `claude-opus-5-5`; effort is the agent file's own `effort:` field
+such as `claude-opus-5-6`; effort is the agent file's own `effort:` field
 (`low`, `medium`, `high`, `xhigh`, `max`), never a suffix on the alias.
 Re-check an alias against `claude --model` whenever you touch a `model:` line.
+
+The agent files hold aliases, not ids, so the next model of a family comes in
+without a release. Which version an alias means is Claude Code's choice:
+
+- from 2.1.354 `opus` is Opus 5.6 and `sonnet` is Sonnet 5.6; an older CLI
+  takes the previous ones;
+- the chat's own model comes first: when the chat runs on an older Opus, every
+  `opus` agent it dispatches runs on that same older Opus, and likewise for
+  Sonnet. An agent's log names the model that answered.
+
+A full id goes into an agent file only as a rollback: a row that got worse on
+the new version, and a changed effort did not help.
+
+The same effort level means a different amount of thinking on another version,
+so a measurement holds for the version it was made on. Those dated before
+2026-12-23 on this page were made on Opus 5.5 and Sonnet 5.5 (and Haiku 5.5
+where it is named); the ones on 5.6 say so.
 
 ## The three rules, in order
 
@@ -224,7 +241,15 @@ Effort buys thinking where a row decides, not where it types:
   below);
 - `max` — not used.
 
-Checked against `_agents/*.md` on 2026-10-22; when an `effort:` line moves,
+On the 5.6 models the lower level was tried on 2026-12-23 for the dearest row,
+the whole-run review and the Mid implementer (table below), and no level
+moved. The High writer and the reviewer did slightly worse on it. `impl-medium`
+met the bar set beforehand (reference tests pass, no more P0 or P1); keeping
+`high` there is a judgment on its missing tests. Two to four runs a side show only a visible difference;
+the first live iterations on 5.6 are compared with those on 5.5 through
+reflect — cost, units sent back, P0 and P1 found.
+
+Checked against `_agents/*.md` on 2026-12-23; when an `effort:` line moves,
 move its name here in the same edit.
 
 What was measured, and what was not:
@@ -232,7 +257,10 @@ What was measured, and what was not:
 | Row | Effort | Evidence |
 |---|---|---|
 | `review-full-plan` | `high` | 2026-10-01: the planted defect found 12 of 12 times at `medium`, `high`, `xhigh`, `max`, no false blockers; `xhigh` cost 1.6× `medium`, `max` 2.8×, adding only P2 notes |
+| `review-full-plan` | `high`, kept | 2026-12-23, Opus 5.6, `high` against `medium` on three planted defects, one run each, judged blind: both found all three as P0 with a blocking verdict, no false blockers. `medium` wrote fewer valid remarks (10 against 12) and saved little: $0.32 against $0.38 a review |
+| `impl-medium` | `high`, kept | 2026-12-23, Sonnet 5.6, `high` against `medium` on two Mid units, two runs each, judged blind: the reference tests passed 8 of 8, no P0 or P1 in either. On both units the two `high` runs took the first two places: the code was the same, but at `medium` rules went without a proving test (8 P2 against 1), and one of the two `medium` reports on the second unit named neither of its design gaps. `medium` cost $0.20 a unit against $0.36 |
 | `design-hard` | `xhigh`, `opus` | 2026-10-09, a Full-trigger ledger (money, partner API, tenant isolation, 54-ФЗ), two runs per arm, blind: Opus 5.5 `xhigh` against Fable 5.1 `medium`. DB schema — Opus won both pairs clearly, depth 4 against 3 (it puts tenant isolation, refund caps and audit into constraints); architecture — Opus won both clearly, depth 4–5 against 4 (Fable had a lock-order contradiction and a transaction held across a provider call); OpenAPI — one pair each, equal depth. Opus cheaper on the API and architecture ($3.5–4.9 and $14–15 against $6.2 and $17–19), dearer and about twice as slow on the schema ($7–8 against $5–6) |
+| `design-hard` | `xhigh`, kept | 2026-12-23, Opus 5.6, the architecture of the same ledger, `xhigh` against `high`, two runs each, judged blind: `xhigh` won both pairs, each time slightly, and again with the two sets shown in the other order; depth 4 in all four, no P0. What `high` left open, one in each run: a paid top-up lost when the provider's events contradict each other; a queue lease shorter than its batch (a double refund if the provider does not deduplicate). `xhigh` cost $9.0 with the printing against $7.2 and took 23 minutes against 16. `plan-hard` was not measured on 5.6: it keeps `xhigh` by assumption, to be checked on the first live version |
 | `mechanical-worker` | `low`, `haiku` | 2026-10-07: Haiku 5.5 at `low` matched Sonnet 5.5 at `low` byte for byte on a four-unit mechanical plan, two runs each |
 | `doc-typist` | `low`, `sonnet` | 2026-10-07: Haiku 5.5 equal on SRS and OpenAPI, 15 minor slips against 1 on an architecture — kept on Sonnet |
 | `plan-hard` | `xhigh`, `opus` | 2026-10-09, the same ledger, two runs per arm against Fable 5.1 `high`: equal depth (4) and assertions, Fable won both blind pairs only slightly (it closed decisions the inputs allowed; Opus raised some as blocking questions); review findings noisy both ways. Opus ~25% cheaper ($25–29 against $32–47 a plan with its review); the owner chose one model for every writer |

@@ -14,6 +14,8 @@ what a maintainer can run.
    variant (after). Fewer than 3 and the interval below is not worth reading.
 3. **Measure each run alone.** After each run:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/measure.py" <run folder> --progress <its progress.md> --json <runs>/<variant>-<task>-<n>.json`.
+   Measure both variants with the same `measure.py`: its token weights follow the price list, so a file saved by an
+   older copy holds other units — measure those runs again.
 4. **Compare by median and ratio, with an interval.**
 
    ```bash

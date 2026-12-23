@@ -32,13 +32,17 @@ reached; the flags worth a look. Read-only.
 
 A call is one model request — a unique message id, counted once even when a resumed session repeats it or the log
 writes it as several lines. Spend is in normalized units, relative to one input token, so runs and roles compare:
-output ×5, cache write ×1.25 (×2 for the one-hour cache), cache read ×0.05 on the 5.5 models (×0.1 on others). A
-unit is the model's own input-token price, so the models table turns each model's units into dollars at list price. Python 3.9+, standard library only.
+output ×5, cache write ×1.25 (×2 for the one-hour cache), cache read ×0.05 on Opus and Sonnet 5.5 and 5.6, ×0.025 on
+Fable 5.1 and 5.2, ×0.1 on the rest. A unit is the model's own input-token price, so the models table gives each
+model's dollars at list price (PRICES below); a Haiku 5.5 call with a prompt over 100,000 tokens costs five times the
+dollars, its units unchanged. A model with no row there gets no dollars, and the report says so at the top.
+Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -46,14 +50,31 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 W_IN, W_WRITE, W_WRITE_1H, W_READ, W_OUT = 1.0, 1.25, 2.0, 0.1, 5.0
-# a unit is one uncached input token's price; the 5.5 models read the cache at 0.05 of it, not 0.1
-READ_BY_MODEL = {"claude-opus-5-5": 0.05, "claude-sonnet-5-5": 0.05, "claude-haiku-5-5": 0.05}
-# dollars per million input tokens — a model's units times this is its bill (list prices; check the claude-api skill)
-USD_PER_M_IN = {"claude-opus-5-5": 4.0, "claude-sonnet-5-5": 2.0, "claude-haiku-5-5": 0.10}
+# a unit is one uncached input token's price, so writes and output weigh the same at every model; the input price and
+# the cache read differ: (dollars per million input tokens, cache read as a share of that price). A model with no row
+# reads the cache at W_READ and gets no dollars. List prices, checked 2026-12-23:
+# https://platform.claude.com/docs/en/about-claude/pricing
+PRICES = {
+    "claude-fable-5-2": (8.0, 0.025), "claude-fable-5-1": (10.0, 0.025),
+    "claude-opus-5-6": (4.0, 0.05), "claude-opus-5-5": (4.0, 0.05), "claude-opus-5": (5.0, 0.1),
+    "claude-opus-4-8": (5.0, 0.1), "claude-opus-4-7": (5.0, 0.1), "claude-opus-4-6": (5.0, 0.1),
+    "claude-opus-4-5": (5.0, 0.1),
+    "claude-sonnet-5-6": (2.0, 0.05), "claude-sonnet-5-5": (2.0, 0.05), "claude-sonnet-5": (2.0, 0.1),
+    "claude-sonnet-4-6": (3.0, 0.1),
+    "claude-haiku-5-5": (0.10, 0.1), "claude-haiku-4-5": (1.0, 0.1),
+}
+# a call whose whole prompt (input, cache writes, cache reads) is over the size costs this many times the dollars, for
+# every token kind; its units stay relative to the model's own base input token
+LONG_PROMPT = {"claude-haiku-5-5": (100_000, 5.0)}
+
+
+def model_id(model: str) -> str:
+    """The table's name for a logged id, which may carry `[1m]` or a date (`claude-haiku-4-5-20251001`)."""
+    return re.sub(r"(\[[^\]]*\]|-\d{8})+$", "", model or "")
 
 
 def w_read(model: str) -> float:
-    return READ_BY_MODEL.get((model or "").split("[")[0], W_READ)
+    return PRICES.get(model_id(model), (0.0, W_READ))[1]
 IDLE = 300            # a gap longer than this between two calls of the session is a pause, not work
 SMALL, BIG = 100_000, 250_000   # an executor that peaked below SMALL paid its cold start for little work; above BIG,
 #                                 every call re-reads a context that big (cache reads grow with the square of the work)
@@ -92,6 +113,7 @@ class Agent:
         self.first_ctx = 0
         self.t0 = self.t1 = ""
         self.models: dict = defaultdict(float)
+        self.usd: dict = defaultdict(float)     # list-price dollars by model, priced call by call
 
 
 def add_call(a: Agent, usage: dict, model: str, ts: str) -> float:
@@ -114,6 +136,9 @@ def add_counts(a: Agent, tin: int, w5: int, w1h: int, read: int, out: int, model
     a.peak = max(a.peak, ctx)
     a.first_ctx = a.first_ctx or ctx
     a.models[model or "?"] += units
+    if model_id(model) in PRICES:
+        size, times = LONG_PROMPT.get(model_id(model), (0, 1.0))
+        a.usd[model] += units * PRICES[model_id(model)][0] / 1e6 * (times if ctx > size else 1.0)
     if ts:
         a.t0 = min(a.t0, ts) if a.t0 else ts
         a.t1 = max(a.t1, ts)
@@ -287,15 +312,30 @@ def report(args: list, cwd: str, since: str | None, session, agents: list, activ
     if not total:
         sys.exit("no model calls in that window")
     stamps = [t for a in every for t in (a.t0, a.t1) if t]
+    models: dict = defaultdict(float)
+    usd: dict = defaultdict(float)
+    for a in every:
+        for m, u in a.models.items():
+            models[m] += u
+        for m, d in a.usd.items():
+            usd[m] += d
+    # «<synthetic>» is Claude Code's own placeholder, not a model
+    shown = [(m, u) for m, u in sorted(models.items(), key=lambda kv: -kv[1]) if u >= 0.5 and not m.startswith("<")]
+    unpriced = [m for m, _ in shown if model_id(m) not in PRICES]
     print(f"## Расход · {Path(cwd).name}" + (f" · с {since}" if since else ""))
     print()
     print(f"Окно: {min(stamps)[:16].replace('T', ' ')} — {max(stamps)[:16].replace('T', ' ')} · "
           f"сессий: {active} · агентов запущено: {len(agents)} · вызовов модели: {sum(a.calls for a in every)} · "
           f"всего: **{fmt(total)}** единиц · работа сессии: ~{active_minutes(beats) // 60} ч {active_minutes(beats) % 60} мин")
+    if unpriced:
+        print()
+        print(f"**Нет в таблице цен: {', '.join(unpriced)}** ({sum(models[m] for m in unpriced) / total:.0%} единиц) — "
+              "их доллары не посчитаны, чтение кэша взято по ×0,1; таблицу цен в measure.py нужно дополнить.")
     print()
     print("Единицы — токены, приведённые к цене входного токена своей модели: вывод ×5, запись в кэш ×1,25 (часовой "
-          "×2), чтение кэша ×0,05 у моделей 5.5 (×0,1 у прочих). Единица Opus дороже единицы Sonnet вдвое — деньги "
-          "по моделям в таблице «По моделям».")
+          "×2), чтение кэша ×0,05 у Opus и Sonnet 5.5 и 5.6, ×0,025 у Fable 5.1 и 5.2, ×0,1 у остальных. Единица Opus "
+          "5.6 дороже единицы Sonnet 5.6 вдвое — деньги по моделям в таблице «По моделям»; у Haiku 5.5 вызов с запросом "
+          "длиннее 100 тыс. токенов в долларах впятеро дороже, в единицах — нет.")
 
     by_group: dict = defaultdict(lambda: [0.0, 0, 0])
     for a in every:
@@ -321,22 +361,14 @@ def report(args: list, cwd: str, since: str | None, session, agents: list, activ
               f"{fmt(max(a.peak for a in xs))} | {fmt(sum(a.first_ctx for a in xs) / len(xs))} |")
     print(f"| {SESSION} | — | {fmt(session.units)} | — | max {fmt(session.peak)} | — |")
 
-    models: dict = defaultdict(float)
-    for a in every:
-        for m, u in a.models.items():
-            models[m] += u
     print("\n#### По моделям\n")
     print("| Модель | Доля | Единиц | Долларов |")
     print("|---|---|---|---|")
-    usd_total, unpriced = 0.0, []
-    for m, u in sorted(models.items(), key=lambda kv: -kv[1]):
-        if u >= 0.5 and not m.startswith("<"):  # «<synthetic>» is Claude Code's own placeholder, not a model
-            price = USD_PER_M_IN.get(m.split("[")[0])
-            usd = u * price / 1e6 if price else None
-            usd_total += usd or 0
-            if usd is None:
-                unpriced.append(m)
-            print(f"| {m} | {u / total:.0%} | {fmt(u)} | {f'{usd:,.0f}'.replace(',', ' ') if usd is not None else '—'} |")
+    usd_total = 0.0
+    for m, u in shown:
+        cost = None if m in unpriced else usd[m]
+        usd_total += cost or 0
+        print(f"| {m} | {u / total:.0%} | {fmt(u)} | {f'{cost:,.0f}'.replace(',', ' ') if cost is not None else '—'} |")
     print(f"\nВсего по списочным ценам API: ~{f'{usd_total:,.0f}'.replace(',', ' ')} $"
           + (f" (без {', '.join(unpriced)}: цены нет в скрипте)" if unpriced else "")
           + ". Подписка платит иначе — это цена той же работы через API.")

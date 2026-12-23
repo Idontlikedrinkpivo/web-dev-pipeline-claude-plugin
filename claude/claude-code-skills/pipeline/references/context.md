@@ -52,7 +52,7 @@ that run; the plugin's owner chose compacting over clearing, and no pauses.
   goes to its file at once — the progress file, `resume.md` (`references/pause-and-resume.md`), the stage's report,
   a decision into its document (`references/decision-changes.md`) — never «at the end». The hook also tells every
   compaction what its summary keeps (the stage, the item and its step, decisions not yet on disk, rules the user or
-  the parent gave this session).
+  the parent gave this session, file paths whole).
 - **After a compaction** the session-start hook prints the stage's rules (`references/keep-after-compaction.md`); the
   session takes its place from git, the progress file and `resume.md` (`references/where-am-i.md`), not from the
   summary — a unit listed in flight is still running: wait for it, never send it to a second executor.

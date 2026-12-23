@@ -49,6 +49,7 @@ KEEP = """This is a dev-pipeline project. Keep in the summary, each with its exa
   open findings, the commit hash if it is committed; the next item;
 - every decision the chat settled that no document or commit holds yet, and every rule the user or the parent gave
   this session (no pauses, what needs the user's consent);
+- every file path the session works with, verbatim and whole — never shortened to a file name;
 - the files that hold the state: documentation/plans/<version>/resume.md, the progress file, the run report.
 After the compaction the state is read from those files and git, not from this summary."""
 
