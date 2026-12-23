@@ -3,7 +3,7 @@
 """Where an iteration's close stands, step by step, in the order pipeline → End of the pipeline sets — so no step is
 skipped and none runs out of order (a tag before the last stamp, a risk recorded after the tag).
 
-    python3 close_iteration.py [<project dir>] [--version <v>]
+    python3 close_iteration.py [<project dir>] [--version <v>] [--new]
 
 A closed version stays closed: once its tag stands, or the mark of a branch that was not sent, steps 0, 3 and 4 read the
 version's folder and documentation/ from that commit and compare the code with it (as_closed) — the working files may be removed
@@ -68,14 +68,14 @@ One line per step, ✅ done or ✗ what is missing, in order:
               only the cases it ran must have each of those browsers — nor one whose acceptance the summary says was refused (full_set)
   5 reflect   for everyone: documentation/plans/lessons.md names <version> in «Последний разбор» and is committed. For the plugin's
               author (project_memory.plugin_author) also:
-              <project>.md in the folder of reports (project_memory.reports) has a section of <version> whose «Окно»
+              <project>-<number>.md in the folder of reports (project_memory.kept) has a section of <version> whose «Окно»
               ends at or after the iteration's last commit (the tag's, else the one a waiting tag belongs on, else
               HEAD's; by its author date) — a part of it does not count
   6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
               stand nor a container a stage left (leftovers.py --close; the user's own dev / live stand stays)
 
 The first ✗ is the next thing to do; a later step that is ✅ while an earlier one is ✗ is reported as out of order.
-Exit 0 — every step done; 2 — something left (the first ✗ says what). The version: --version, else the iteration branch.
+Exit 0 — every step done; 2 — something left (the first ✗ says what), or nothing checked: several projects here, and project_scope.py asks which. The version: --version, else the iteration branch.
 Standard library only.
 """
 from __future__ import annotations
@@ -95,6 +95,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import after_work  # noqa: E402
 import leftovers  # noqa: E402
 import project_memory as memory  # noqa: E402
+import project_scope  # noqa: E402
 import where_am_i as w  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "work" / "scripts"))
 import plan_state  # noqa: E402 — the main branch and its name: one answer for a fix, an iteration and its close
@@ -669,8 +670,9 @@ def brought(root: Path, sha: str) -> list[str]:
     sides = [after_work.changed(root, p, sha) or [] for p in parents or ["4b825dc642cb6eb9a060e54bf8d69288fbee4904"]]   # git's empty tree
     files = [f for f in sides[0] if all(f in s for s in sides[1:]) and not f.startswith("documentation/")]
     if files and len(parents) > 1:   # git before 2.35 does not know the option: then all of them are asked about
-        own = after_work.raw(root, "show", "--remerge-diff", "--relative", "--name-only", "--format=", "-z", sha)
-        files = files if own is None else [f for f in files if f in own.split("\0")]
+        own = after_work.raw(root, "show", "--remerge-diff", "--no-relative", "--name-only", "--format=", "-z", sha)
+        kept = set(files if own is None else map(project_scope.seen_from(root), own.split("\0")))
+        files = [f for f in files if f in kept]
     return files
 
 
@@ -699,7 +701,7 @@ def unreviewed(root: Path, version: str, folder: Path, ref: str, closed: bool) -
     prefix = git(root, "rev-parse", "--show-prefix")[1]
     field = lambda line, name: next((x.partition(":")[2] for x in line.split("·") if x.strip(" *`").lower().startswith(name)), "")
     passed = lambda line: re.match(r"\W*COMMIT\b", field(line, "ревью"))
-    names = lambda line, f: re.search(rf"(?<![\w./-])(?:\./|{re.escape(prefix)})?{re.escape(f)}(?![\w/-]|\.\w)", field(line, "файлы"))
+    names = lambda line, f: re.search(rf"(?<![\w./-])(?:(?:\.\.?/)+|{re.escape(prefix)})?{re.escape(f.rpartition('../')[2])}(?![\w/-]|\.\w)", field(line, "файлы"))
     def newer(sha: str, key: str) -> list[str]:
         """The lines of this mark that were not there before the commit, whoever added them since: a line already there is about the
         code as it was. The report as it is now is compared, so one not committed yet counts and a removed report does not."""
@@ -716,7 +718,7 @@ def unreviewed(root: Path, version: str, folder: Path, ref: str, closed: bool) -
         files = brought(root, sha)
         subject = said[sha].partition("\n")[0]
         if re.match(r"build\(deploy\)", subject) or "stand" in ids:
-            files = [f for f in files if not STAND.fullmatch(f)]
+            files = [f for f in files if not STAND.fullmatch(f.rpartition("../")[2])]
         # made on its own branch: its last commit says what the reviewer read there (plan_state.py)
         if not files or any(m.startswith("fix/") and m in marks[s] and plan_state.REVIEWED.search(said[s]) for m in ids for s in shas[n:]):
             continue
@@ -770,8 +772,8 @@ def carried(row: list, old: str) -> str:
 
 def main() -> None:
     args = sys.argv[1:]
-    root = Path(next((a for a in args if not a.startswith("--") and Path(a).is_dir()), ".")).resolve()
     version = args[args.index("--version") + 1] if "--version" in args else None
+    root = project_scope.resolve(next((a for a in args if not a.startswith("--") and not re.fullmatch(r"\d+(\.\d+)+", a)), "."), "--new" in args)
     if not version:
         _, branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
         m = re.fullmatch(r"iteration/(\d+(?:\.\d+)*)", branch)
@@ -879,7 +881,7 @@ def main() -> None:
         steps.append(("4 метка", (tagged or bool(untagged)) and not late and not full,
                       full or late or (f"без метки: {untagged}" if untagged else "" if tagged else
                                        f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку")))
-        report = memory.reports() / f"{root.name}.md"
+        report = memory.kept(memory.reports(), root, ".md", also=version)
         # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
         # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
         # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)

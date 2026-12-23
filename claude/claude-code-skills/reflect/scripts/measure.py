@@ -16,7 +16,7 @@ progress file's Ревью column — the words first, the code in brackets afte
 `FIX_THEN_COMMIT`, `×2`, «возвращ…», «эскалац…», «раунд…» mean rounds (the review cell only; an arrow alone is
 no round). Each progress file read is also saved outside
 the project — ~/.claude/dev-pipeline-feedback/.acceptance/
-<project>/<version>.txt — because reflect runs at the iteration's close before the cleanup removes the file; a
+<project>-<number>/<version>.txt (project_memory.kept) — because reflect runs at the iteration's close before the cleanup removes the file; a
 later run reads the saved numbers for a version whose file is gone. Without either, from git — a unit with more
 than one commit carrying its Plan-Unit line was fixed after its commit.
 From the progress files it also splits the units by grade — the executor cell names it (mechanical-worker 0,
@@ -197,10 +197,14 @@ def acceptance(progress: list, rng: str, cwd: str) -> tuple[int, int, int, str]:
     """(accepted, first time, sent back, source) over the plan units of the progress files, else of git."""
     import re
     import subprocess
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+    import project_memory
+    project = project_memory.of(cwd)
     accepted = first = back = 0
     BY_GRADE.clear()
     for path in progress:
-        saved = STORE / Path(cwd).resolve().name / f"{Path(path).parent.name}.txt"
+        version = Path(path).parent.name
+        saved = project_memory.kept(STORE, project, also=version) / f"{version}.txt"
         try:
             text = Path(path).read_text(encoding="utf-8")
         except OSError:
@@ -239,6 +243,7 @@ def acceptance(progress: list, rng: str, cwd: str) -> tuple[int, int, int, str]:
                 first += 1
                 row[1] += 1
         try:
+            saved = project_memory.kept(STORE, project, write=True, also=version) / f"{version}.txt"
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(f"{accepted - a0} {first - f0} {back - b0}\n"
                              + "".join(f"{g} {' '.join(map(str, n))}\n" for g, n in mine.items()))

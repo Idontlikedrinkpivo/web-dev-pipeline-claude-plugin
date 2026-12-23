@@ -27,7 +27,7 @@ The session options in `db_session` and the ASGITransport wiring in `client` are
 version-sensitive too (same file): verify them against the installed SQLAlchemy and
 httpx rather than trusting this template.
 
-Requires a reachable PostgreSQL test database (e.g. `docker run -e POSTGRES_PASSWORD=postgres
+Requires a reachable PostgreSQL test database (e.g. `docker run --rm -e POSTGRES_PASSWORD=postgres
 -e POSTGRES_DB=app_test -p 5433:5432 postgres`), named by TEST_DATABASE_URL. The schema is dropped and
 rebuilt here, so the URL is required, its database name contains «test», and outside CI it differs from
 DATABASE_URL (locally a database of its own, not the one a running stand serves): a default address once

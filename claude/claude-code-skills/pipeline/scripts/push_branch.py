@@ -1,6 +1,6 @@
 """Send the iteration branch, everything committed on it — at every stage's close and at every stop.
 
-    python3 push_branch.py [<project dir>] [--own <path>…]
+    python3 push_branch.py [<project dir>] [--own <path>…] [--new]
 
 Pushes the current branch to `origin` only when all of these hold, and says in one line what it did:
 - the branch is an iteration branch, `iteration/<version>` — never `main`, never another branch;
@@ -27,7 +27,8 @@ session's.
 
 When `origin` already has the branch, it first takes the others' commits (`git pull --rebase`); a rebase that stops
 on a conflict is undone (`git rebase --abort`) and the script stops with exit 2 — the session asks the user. So exit 2
-has two meanings, and the line says which: an operation somebody left unfinished, or others' commits that conflict. A conflict
+has three meanings, and the line says which: several projects in the repository and none named (project_scope.py), an operation
+somebody left unfinished, or others' commits that conflict. A conflict
 only in the generated site documentation/_web-docs/ is not the user's: the upstream version of those files is taken, the
 rebase goes on, the site is rebuilt once from the merged documents (docs-site/scripts/rebuild.py) and committed alone —
 a build that fails commits nothing, is said with its reason and does not stop the push; other conflicts are the
@@ -53,6 +54,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import project_scope  # noqa: E402
 
 SITE = "documentation/_web-docs"
 REPORTS = (".md", ".patch")   # what of documentation/plans/<version>/ is the iteration's reports
@@ -266,8 +269,9 @@ def main() -> None:
     ask = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
     ask.add_argument("project", nargs="?", default=".")
     ask.add_argument("--own", nargs="+", action="extend", default=[], metavar="path")
+    ask.add_argument("--new", action="store_true")
     call = ask.parse_args()
-    root = call.project
+    root = str(project_scope.resolve(call.project, call.new))
     _, branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
     stands = unfinished(root, branch)
     if stands:

@@ -60,7 +60,7 @@ SRS_ID = re.compile(r"(?<![\w-])((?:FR|NFR|BR|UC|A)-\d+(?:\.\d+)?)(?![\w.-]*\d)"
 
 
 def git(root: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=off", *args], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else ""
 
 
@@ -166,7 +166,7 @@ def srs_text(root: Path, ref: str | None) -> str:
         return "\n".join(w.read(f) for f in files)
     names = [n for n in git(root, "ls-tree", "-r", "--name-only", ref, "--", rel).splitlines()
              if n.endswith(".md") and (n.endswith("/srs.md") or "/areas/" in n)]
-    return "\n".join(git(root, "show", f"{ref}:{n}") for n in names)
+    return "\n".join(git(root, "show", f"{ref}:./{n}") for n in names)   # ./ — the project may be a folder of its repository
 
 
 def had(root: Path, fork: str, name: str, rel: str) -> bool:
@@ -188,7 +188,7 @@ def check_ids(root: Path, ref: str | None, out: list) -> None:
         for i in (x for x in lost if had(root, fork, x, "documentation/requirements/srs")):
             out.append(f"documentation/requirements/srs: {i} был в {ref}, а теперь его нет нигде и нет строки "
                        f"«удалён: {i}» — номера не меняют и не удаляют молча (doc-versioning → ID stability)")
-    api_before = "\n".join(git(root, "show", f"{ref}:{n}") for n in git(
+    api_before = "\n".join(git(root, "show", f"{ref}:./{n}") for n in git(
         root, "ls-tree", "-r", "--name-only", ref, "--", "documentation/api").splitlines() if n.endswith((".yaml", ".yml")))
     api_now = "\n".join(w.read(f) for f in (root / "documentation/api").rglob("*.y*ml"))
     if api_before and api_now:
@@ -202,7 +202,7 @@ def check_ids(root: Path, ref: str | None, out: list) -> None:
 
 def migration_changes(root: Path, base: str) -> dict[str, str]:
     """{file: A, M, D …} — the working copy's migrations against base; a rename is the old file deleted."""
-    lines = git(root, "diff", "--no-renames", "--name-status", base, "--", "documentation/db/migrations").splitlines()
+    lines = git(root, "diff", "--relative", "--no-renames", "--name-status", base, "--", "documentation/db/migrations").splitlines()
     return {name: st for st, _, name in (line.partition("\t") for line in lines)}
 
 
@@ -220,7 +220,7 @@ def check_migrations(root: Path, ref: str | None, schema: "w.Doc | None", out: l
         frozen = {name: (ref, "M" if st == "A" else st) for name, st in since.items()
                   if name in main and not st == main[name] == "A"}
         # its own file, squash-merged into main and then deleted: the fork never held it, the branch's commits did
-        wrote = git(root, "log", "--format=", "--no-renames", "--name-only", f"{fork}..HEAD", "--",
+        wrote = git(root, "log", "--format=", "--relative", "--no-renames", "--name-only", f"{fork}..HEAD", "--",
                     "documentation/db/migrations").split("\n")
         frozen.update({name: (ref, "D") for name in wrote if main.get(name) == "D"})
     else:   # no common commit: a missing file cannot be told from one that only main added

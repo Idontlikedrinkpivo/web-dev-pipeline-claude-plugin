@@ -32,7 +32,9 @@ For each share it writes, under <git dir>/pipeline-work/<version>/mutation/:
 and prints one command per share — its environment, `npx stryker run <config>`, the output to its log — to start in
 the background, then the progress command. It refuses a share whose database is shared with another share — also
 under another login or spelling of the server — or whose database name has no «test»: every share is checked before the
-first file is written. Standard library only.
+first file is written. `dir` and `base` count from the repository's root; the progress page is the
+project's, found from the folder the command runs in (pipeline/scripts/project_scope.py: several projects — exit 2 with
+the question). Standard library only.
 """
 from __future__ import annotations
 
@@ -45,6 +47,8 @@ from pathlib import Path
 
 from run_check import db_name, db_place
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+import project_scope  # noqa: E402
 
 NOT_HERE = re.compile(r"(?:^|/)(?:tests?|__tests__|e2e)/|\.(?:test|spec)\.[^/]+$|(?:^|/)test_[^/]*\.py$|\.(?:tsx|jsx|vue|svelte|s?css|less)$")
 
@@ -93,6 +97,7 @@ def main() -> None:
         sys.exit(__doc__)
     spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     root = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or ".")
+    home = project_scope.resolve()
     gitdir = Path(subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True).stdout.strip() or ".git")
     version = spec["version"]
     since = spec.get("since", "")
@@ -159,10 +164,10 @@ def main() -> None:
     for c in commands:
         print("  " + c)
     progress = Path(__file__).resolve().parents[2] / "pipeline" / "scripts" / "progress_mutation.py"
-    page = root / "documentation" / "plans" / version / "progress-mutation.md"
+    page = home / "documentation" / "plans" / version / "progress-mutation.md"
     if page.parent.is_dir():   # the page exists before the first share starts
         subprocess.run([sys.executable, str(progress), str(page), str(out / "parts.json")], capture_output=True)
-        print(f"Страница прогресса создана: {page.relative_to(root)} (ссылку в чат — progress_link.py)")
+        print(f"Страница прогресса создана: {page.relative_to(home)} (ссылку в чат — progress_link.py)")
     print("Следить за прогоном — одна команда под Monitor, она сама обновляет страницу и заканчивается с последней долей:")
     print(f"  python3 {shlex.quote(str(progress))} {shlex.quote(str(page))} {shlex.quote(str(out / 'parts.json'))} --watch 120")
 

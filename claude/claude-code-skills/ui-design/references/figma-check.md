@@ -8,12 +8,12 @@ Read in `ui-design` before a run reads how the file is built (`frontend-design` 
 Made once, before the run's first reading or screenshot:
 
 ```bash
-d="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/figma-<fileKey>"; mkdir -p "$d" && mktemp -d "$d/$(date +%Y-%m-%d-%H%M)-XXXXXX"
+d="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/figma-<fileKey>"; mkdir -p "$d" && mktemp -d "$d/$(date +%Y-%m-%d-%H%M)-XXXXXX"
 ```
 
 The printed path is the run's folder until it closes: every reading and screenshot goes into it. Put it in a
 line under the table of `progress-design.md`, so a resumed run takes the same folder instead of making another.
-Why: `pipeline-work/` is one for all worktrees of the project, and with one name for every reading a second
+Why: `pipeline-work/<version>/` is one for all worktrees of the project, and with one name for every reading a second
 product, a second session or a repeat wiped the earlier result.
 
 ## Reading and judging

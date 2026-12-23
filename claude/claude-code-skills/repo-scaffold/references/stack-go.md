@@ -276,7 +276,8 @@ a run left behind knows only it.
 - The address has the same `options=-csearch_path%3D<schema>` as the stands', and its account may create databases: on
   the test stand that is the image's own user (`POSTGRES_USER`), not the migrate account, which has no such right.
 - It never skips: without the variable, or with a database that has no «test» in its name, the test fails.
-- A database of a killed run is dropped by the next one when it is over an hour old; a younger one may be in use.
+- A database of a killed run is dropped by the next one when it is over an hour old and nobody is connected to it; a
+  younger one, or one with a connection, may be in use.
 - Run with a filter as `go test -count=1 -v -run '<name>' ./internal/<area>/...` through `run_check.py`.
 
 ## When a check fails

@@ -61,7 +61,10 @@ under the same version: rows of this version are amended, not doubled.
    review: <state>"`; `--only` keeps it empty when another session has
    files staged): it is the one record that the stage closed and what its
    gates did — `where_am_i.py` and `doc_state.py` read it from the whole
-   log, and a skipped gate has nowhere else to be written. Measured: a new
+   log, and a skipped gate has nowhere else to be written. An empty commit
+   does not say whose it is: when the repository holds several projects,
+   add this one's folder from the repository's root as the body
+   (`-m "apps/booking"`), or it closes no stage. Measured: a new
    document's stage had no close at all, and «где я» offered closed stages
    again.
 3. Read the iteration's version: the name of the open

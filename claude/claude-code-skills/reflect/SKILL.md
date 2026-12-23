@@ -153,8 +153,8 @@ the user goes on in the same session, runs no reflect — the next part or the c
    rows about one trouble. Commit the file alone, `docs: уроки проекта — <version>`, on the iteration's branch, and run
    `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/lessons.md`. On any other branch leave it uncommitted and say where it lies.
 7. **[плагин] Write the report.** Append one section to the file `window` named in «разбор плагина: да — отчёт: …»
-   (asked for where it said «нет» → `~/.claude/dev-pipeline-feedback/<project folder's basename>.md`; create the
-   folder and the file when missing; never rewrite earlier sections). Shape
+   (asked for where it said «нет» → the path the same line gives after «тогда отчёт:»; the name carries the project's
+   number, so never compose it yourself; create the folder and the file when missing; never rewrite earlier sections). Shape
    below. Nothing of it goes into the project: it quotes the user. A finding that turns up after the
    section is written (a check after the cleanup, a script run later in the same stop) goes at the end of the
    file as «### Дополнение к <the section's heading without «## »>» with the same seven lines — never into the

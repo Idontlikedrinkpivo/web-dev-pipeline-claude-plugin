@@ -43,11 +43,13 @@ is the session's own; this check is a second reader that did not write the stage
 ## The stage's leftovers
 
 **What a stage starts says whose it is.** A stand comes up by compose, under the `name:` of its file or a copy's
-`-p <name>-e2e-<n>`: compose labels it. A container started by `docker run` and left running carries
-`--name <stand>-<what>`, `--label dev-pipeline.project="<the project's folder>"` and
+`-p <name>-e2e-<n>`: compose labels it. Each container started by `docker run` or `docker create` and left behind carries
+`--name <stand>-<what>`, `--label dev-pipeline.project="<the project's folder, full path>"` and
 `--label dev-pipeline.stage=<version>/<stage>` — `stage=user` for one the user asked for themselves; a one-off
-command takes `--rm` and no `-d`. The plugin's hook refuses the rest: five nameless containers on one machine belonged to
-nobody, and a test database started by hand outlived its stage by six hours.
+command takes `--rm` and no `-d`, `docker compose run` always `--rm`. The plugin's hook refuses the rest: five nameless
+containers on one machine belonged to nobody, and a test database started by hand outlived its stage by six hours. An
+image built from the project carries `dev-pipeline.image=<the project's number>`, never `dev-pipeline.project`: every
+container inherits its image's labels, the user's own stand too (`deploy-topology` → `references/compose-shape.md`).
 
 Every stage, nested or not, before its close report — «ЭТАП … ЗАКРЫТ», `work`'s run report, a UI run's verdict:
 
@@ -61,7 +63,8 @@ Every stage, nested or not, before its close report — «ЭТАП … ЗАКР�
    the main stand, the worktrees beside the main one, and temporary databases on its postgres. What it lists is
    removed if the stage's, or named with whose it is. What belongs to another stage running now — the UI run's stand copies while the
    audit closes — it names apart, «не трогать»: the two checks work side by side (`two-checks.md`). It knows the stand by the `name:` of the compose files, never by the
-   folder's name, and says when it could not tell.
+   folder's name, and says when it could not tell. A container known by its name alone — no label, no compose folder of
+   this project — it lists apart as «чьё — не доказано» and does not count: remove it only when «Запущено» names it.
 3. Its last line goes into the close report — «стенды удалены: …», or what is left and why. A stage that skips
    this leaves the next one a slower machine: 79 dead test databases held 3.5 GB of the Docker VM, and stream
    containers outlived their streams.

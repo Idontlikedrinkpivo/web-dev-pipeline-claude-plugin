@@ -60,7 +60,7 @@ RULES
   `for i in {1..280}; do grep -qE "<passed|failed — what the tool prints at the end>" <output file> && break; sleep 2; done`.
 - One that needs over ten minutes runs with `run_in_background: true` and
   marks its own end: `<command>; echo $? > <file>`, a new file in
-  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e/`.
+  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/e2e/`.
   Wait in one call, `timeout: 600000`:
   `for i in {1..280}; do [ -e <file> ] && break; sleep 2; done`. No file after
   that — read the command's output: it still runs (wait again), or it was killed
@@ -202,7 +202,7 @@ RULES
   it happens; the stands in STANDS run their files side by side, one worker
   each, every row naming its stand (ui-test-cases →
   references/parallel-stands.md). REPORT PATH is the one report: a stand's
-  raw output goes to .git/pipeline-work/e2e/stand-<n>.log, never into
+  raw output goes to .git/pipeline-work/<version>/e2e/stand-<n>.log, never into
   documentation/, and you alone fold each result into the report as it
   arrives — one bar over all stands and a line per stand under the count.
   A timeout under load is re-run alone before it counts as a failure.

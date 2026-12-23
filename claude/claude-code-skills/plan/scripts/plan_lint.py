@@ -362,9 +362,11 @@ def main() -> None:
         sys.exit(__doc__)
     plan = Path(args[0]).resolve()
     text = plan.read_text(encoding="utf-8")
-    repo = Path(args[args.index("--repo") + 1]).resolve() if "--repo" in args else Path(
-        subprocess.run(["git", "-C", str(plan.parent), "rev-parse", "--show-toplevel"], capture_output=True,
-                       text=True).stdout.strip() or plan.parents[3])
+    top = Path(subprocess.run(["git", "-C", str(plan.parent), "rev-parse", "--show-toplevel"], capture_output=True,
+                              text=True).stdout.strip() or plan.parents[3])
+    # the plan names its project by its own place; a bigger repository may hold others
+    repo = Path(args[args.index("--repo") + 1]).resolve() if "--repo" in args else \
+        plan.parents[3] if plan.parent.match("documentation/plans/*") else top
     docs = repo / "documentation" if (repo / "documentation").is_dir() else plan.parents[2]
     skills = Path(__file__).resolve().parents[2]
     us = units(text)
@@ -439,7 +441,7 @@ def main() -> None:
         if m:
             err(u, f"в задаче названа модель «{m.group(0)}» — план называет исполнителей, не модели")
         for p in PATH.findall(f.get("Образец", "")):
-            if not known_path(repo, p, planned):
+            if not known_path(repo, p, planned) and not known_path(top, p, planned):
                 err(u, f"Образец `{p}` — такого файла нет ни в репозитории, ни в «Файлах» какой-либо задачи плана")
 
     for i, a in enumerate(us):

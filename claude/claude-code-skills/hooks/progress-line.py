@@ -23,7 +23,7 @@ trap the session.
     stdin: the Stop JSON (transcript_path, last_assistant_message, stop_hook_active, cwd). Without
     last_assistant_message the last message is the transcript's assistant text after the turn's last tool call.
 
-Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/ (as session-start.sh). Never fails on its own error.
+Acts only in a repository with a pipeline project (pipeline/scripts/project_scope.py); of several each is looked at. Never fails on its own error.
 """
 from __future__ import annotations
 
@@ -47,6 +47,8 @@ READERS = {"cat", "head", "tail", "sed", "grep", "rg", "egrep", "awk", "ls", "wc
            "sort", "uniq", "cd", "echo", "printf", "test", "[", "find", "cp", "cmp", "md5", "shasum", "for", "if", "while"}
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "scripts"))
+from project_scope import active  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import guard   # its reading of a shell command: heredocs, variables, what a Python body opens for writing
@@ -192,16 +194,20 @@ def main() -> None:
         data = json.load(sys.stdin)
     except Exception:
         return
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-    if data.get("stop_hook_active") or not (os.path.isfile(os.path.join(project, "documentation", ".dev-pipeline.json"))
-                                              or os.path.isdir(os.path.join(project, "documentation", "plans"))):
+    if data.get("stop_hook_active"):
         return
     t = data.get("transcript_path")
     if not t or not Path(t).is_file():
         return
     entries = turn(Path(t))
     since = started(str(entries[0].get("timestamp") or "")) if entries else 0.0
-    wrote, said = judge(entries, project, since)
+    if not re.search(FILE, json.dumps([entries, data.get("last_assistant_message")], ensure_ascii=False)):   # nothing to say: the project is not looked for
+        return
+    projects = active(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd())
+    if not projects:
+        return
+    seen = [judge(entries, str(p), since) for p in projects]
+    wrote, said = set().union(*(s[0] for s in seen)), seen[0][1]
     answer = data.get("last_assistant_message")
     page, md_links = links(answer if isinstance(answer, str) and answer.strip() else said)
     reasons = []

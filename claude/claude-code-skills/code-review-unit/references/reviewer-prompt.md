@@ -16,7 +16,7 @@ COMPLEXITY      <grade>  (<why>)
 THE DIFF
   <path to a file the orchestrator wrote: after `git add -N <unit «Файлы»>`
    (so untracked files in scope appear), `git diff HEAD --stat` then
-   `git diff HEAD -U10`, saved under $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/.
+   `git diff HEAD -U10`, saved under $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/.
    Read it once; do not re-run git or crawl the repo beyond it.>
 
 FILES THE UNIT WAS ALLOWED TO TOUCH

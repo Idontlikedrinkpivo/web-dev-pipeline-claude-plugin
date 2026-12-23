@@ -16,6 +16,8 @@
     python3 subsessions.py <project dir> <version> whoami <session id>
     python3 subsessions.py <project dir> <version> closing <stage key> <дальше…> [--nothing-asked | --no-transcript] [--keep=<why>]
 
+A folder that is not a project's, in a repository that holds some, is a question — exit 2; `--new` — this very folder (project_scope.py).
+
 plan    the stages kept for this iteration (keys below, any order) become rows in chain order, each with its title —
         «<version> · <its place in the chain, two digits> <word>», «1.0.0 · 02 SRS», so a sidebar sorted by name or
         by creation reads as the chain:
@@ -103,6 +105,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import project_scope  # noqa: E402
 try:
     import where_am_i as w  # the document registry and its stamps
 except Exception:  # a broken neighbour must not break the list
@@ -252,6 +255,8 @@ def record(root: Path, key: str, value: str) -> bool:
     try:
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         data[key] = value
+        if key == "chain":   # an iteration starts: the stamp gets the project's number
+            project_scope.mark_id(data, root)
     except (ValueError, TypeError):
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -611,7 +616,7 @@ def main() -> None:
     flags = {a for a in sys.argv[1:] if a.startswith("--")}
     if len(args) < 3:
         sys.exit(__doc__)
-    root, version, cmd, rest = Path(args[0]).resolve(), args[1], args[2], args[3:]
+    root, version, cmd, rest = project_scope.resolve(args[0], "--new" in flags), args[1], args[2], args[3:]
     path = root / "documentation" / "plans" / version / "sessions.md"
     parent, rows = read(path)
     broken = start_chain(root, version) if cmd == "plan" else ""
@@ -968,7 +973,7 @@ def closing(root: Path, version: str, key: str, nxt: str, flags: set[str]) -> No
             sys.exit(f"sessions: не закрываю «{word}» — отчёт проверки передачи не понять: {unclear} ({report}). Попросите "
                      "проверяющего прислать его ещё раз по форме (handover-check.md → The report)")
         check = "проверка передачи: всё на диске"
-    left = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "leftovers.py"), str(root), f"--stage={key}"],
+    left = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "leftovers.py"), str(root), "--new", f"--stage={key}"],
                           capture_output=True, text=True)
     lines = [l for l in left.stdout.splitlines() if l.strip()]
     keep = next((f.split("=", 1)[1] for f in flags if f.startswith("--keep=")), "")

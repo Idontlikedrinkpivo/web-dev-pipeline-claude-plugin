@@ -8,6 +8,7 @@
         [--allow-open]          # the user wants a second open iteration beside the one already open; refused while the open one has
                                 # files not committed outside documentation/plans/: they would come along and go out with the second
         [--carry]               # the user said the changes not committed here belong to this version: they move along
+        [--new]                 # the user said: a new project in this very folder (project_scope.py asked)
 
 What it does, in order (pipeline → references/service-version.md):
 1. With a remote: fetch it and fast-forward the local main branch (main, else master) from it.
@@ -36,7 +37,7 @@ What it does, in order (pipeline → references/service-version.md):
    committed on this branch, and the rows no version has taken are printed (pipeline → references/project-memory.md).
 
 Exit codes: 0 done; 1 error (message says why); 2 a decision for the user (message names the options, nothing
-changed); 3 not a git repository (rerun with --init after the user's yes). Python 3.9+, standard library only.
+changed) — which project of the repository is meant included; 3 not a git repository (rerun with --init after the user's yes). Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import project_memory as memory  # noqa: E402
+import project_scope  # noqa: E402
 sys.path.insert(0, str(HERE.parent.parent / "work" / "scripts"))
 import plan_state  # noqa: E402 — whether a closed version is in main: one answer for an iteration and for a fix
 PLANS_RX = re.compile(r"^/?documentation/plans/?(\*\*?)?\s*$")   # the old line: the whole folder ignored
@@ -340,6 +342,13 @@ def main() -> None:
         sys.exit(__doc__)
     version = pos[0]
     root = Path(pos[1] if len(pos) > 1 else ".").resolve()
+    if project_scope.repository(root):
+        root = project_scope.resolve(root, "--new" in flags, ahead=True)
+        if neighbour := project_scope.taken(root, version):
+            fail(f"номер {version} уже занят другим проектом этого репозитория ({project_scope.named(neighbour, project_scope.repository(root))}), ничего "
+                 f"не изменено. Ветка iteration/{version} и метка v{version} — одни на весь репозиторий, поэтому номера версий у его проектов не "
+                 f"повторяются.\nСкажите это пользователю и предложите свободный номер: {project_scope.free_version(root)}", 2)
+        root.mkdir(parents=True, exist_ok=True)   # new, or only on the branch so far; git does not see an empty folder
     branch = f"iteration/{version}"
     notes: list = []
     created = False
@@ -353,9 +362,6 @@ def main() -> None:
             git(root, "init", "-q", check=True)
             git(root, "symbolic-ref", "HEAD", "refs/heads/main", check=True)
         notes.append("created a git repository (branch main)")
-        top = git(root, "rev-parse", "--show-toplevel")
-    if not (root / "documentation").is_dir():  # a system in a subfolder keeps its own documentation/ there
-        root = Path(top.stdout.strip())
 
     plans = root / "documentation" / "plans"
     folder = plans / version
@@ -382,6 +388,10 @@ def main() -> None:
             why = ((r.stderr or r.stdout).strip().splitlines() or ["?"])[-1]
             notes.append(f"fetch from origin failed ({why}): main is as it is on this machine")
             remote = False
+        elif neighbour := project_scope.taken(root, version):   # known only now
+            fail(f"номер {version} на сервере уже занят другим проектом этого репозитория "
+                 f"({project_scope.named(neighbour, project_scope.repository(root))}), ничего не изменено.\nСкажите это пользователю и предложите "
+                 f"свободный номер: {project_scope.free_version(root)}", 2)
     unborn = git(root, "rev-parse", "-q", "--verify", "HEAD").returncode != 0
     current = out(root, "symbolic-ref", "-q", "--short", "HEAD")
     # picked up: the branch exists (here or on origin) but this machine has no folder for it — a fresh clone, or a

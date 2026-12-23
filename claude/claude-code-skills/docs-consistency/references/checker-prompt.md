@@ -22,7 +22,7 @@ DOCUMENTS (read every one in full before the first finding)
                  documentation/ui/screen-specs/S-<n>-*.md | skipped: <reason>
 
 DETAILS FILE
-  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/docs-consistency-<full|early>-<time>.md,
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/docs-consistency-<full|early>-<time>.md,
    <time> from `date +%Y%m%d-%H%M%S` — optional, for reasoning and long evidence beyond the reply's fields>
 
 AXES (run each one whose documents both exist; a skipped one gets one line)
@@ -147,7 +147,7 @@ DOCUMENTS (read every one in full before the first finding)
 SCOPE  <the use cases and screens this iteration drew or changed, or "all">
 
 DETAILS FILE
-  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/docs-consistency-<full|early>-<time>.md,
+  <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/docs-consistency-<full|early>-<time>.md,
    <time> from `date +%Y%m%d-%H%M%S` — optional, for reasoning and long evidence beyond the reply's fields>
 
 AXES

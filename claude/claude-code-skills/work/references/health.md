@@ -15,7 +15,7 @@ Over the run's diff `BASE...HEAD`, with the tools of `repo-scaffold/references/q
 | mutants — how many, killed, survived, tests added, how long; only where a mistake is silent | Stryker / `mutmut` on the changed lines of the units the plan marks — **Mutation runs** below |
 | dead code — exports, files and dependencies nothing uses | `knip` for TypeScript, `vulture` for Python, another stack's usual unused-code tool; the repo's config when it has one, otherwise defaults (say so in the run report); check the tool's current flags against the installed version |
 
-Save the table under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` and into the run report as «Здоровье кода»:
+Save the table under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/` and into the run report as «Здоровье кода»:
 each figure at BASE and at HEAD (the mutants — this run's numbers only: they have no BASE). The dead-code output is also saved whole as its own file: `code-review-full`
 takes it by path as the dead-code report, and a detector that could not run is that file's one line with the
 reason — noted, never skipped silently.

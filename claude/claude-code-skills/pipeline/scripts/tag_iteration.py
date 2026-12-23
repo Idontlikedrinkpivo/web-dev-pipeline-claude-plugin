@@ -3,7 +3,7 @@
 """Send an iteration's branch and place its tag v<version> (pipeline → End of the pipeline, step 4) — at the close, or
 later, when the branch could not be sent at the close.
 
-    python3 tag_iteration.py [<project dir>] [<version>] [--local | --forget]
+    python3 tag_iteration.py [<project dir>] [<version>] [--local | --forget] [--new]
 
 Why one command: sending may move this branch's commits on top of others', which makes new commits of them; a tag placed
 before that stays on a commit the branch no longer has. So the branch goes first (push_branch.py), the tag after it.
@@ -39,7 +39,7 @@ The branch merged and deleted: nothing is tagged, the user is asked with the com
 edit, the user fills its tables long after the release — and with the version's fixes after it, where git shows them (merged_away).
 
 Exit 0: the tag stands (--forget: the refusal is recorded); 1: not sent; 2 and 3: push_branch.py's (others' commits conflict, or a rebase
-or a merge stands halfway; a document's form is broken); 4: the close has not come to the tag, the user has something to decide, or the arguments are wrong.
+or a merge stands halfway; a document's form is broken), 2 before anything is done: project_scope.py asks which project; 4: the close has not come to the tag, the user has something to decide, or the arguments are wrong.
 Standard library only.
 """
 from __future__ import annotations
@@ -57,6 +57,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import after_work  # noqa: E402 — which files count as code, and how two commits of it differ
+import project_scope  # noqa: E402
 import subsessions  # noqa: E402 — the project's answers file
 import where_am_i as w  # noqa: E402
 sys.path.insert(0, str(HERE.parent.parent / "work" / "scripts"))
@@ -88,7 +89,7 @@ def before_tag(root: Path, where: Path, version: str) -> list[str]:
         lent.parent.mkdir(exist_ok=True)
         lent.symlink_to(kit)
     try:
-        out = subprocess.run([sys.executable, str(HERE / "close_iteration.py"), str(where), "--version", version],
+        out = subprocess.run([sys.executable, str(HERE / "close_iteration.py"), str(where), "--version", version, "--new"],
                              capture_output=True, text=True)
     finally:
         if borrow:
@@ -313,9 +314,9 @@ def refuse(root: Path, version: str) -> str:
 def main() -> None:
     args = sys.argv[1:]
     local, forget = "--local" in args, "--forget" in args
-    args = [a for a in args if a not in ("--local", "--forget")]
+    new, args = "--new" in args, [a for a in args if a not in ("--local", "--forget", "--new")]
     version = next((a for a in args if re.fullmatch(r"\d+\.\d+\.\d+", a)), "")
-    root = Path(next((a for a in args if a != version), ".")).resolve()
+    root = project_scope.resolve(next((a for a in args if a != version), "."), new)
     if not version:
         m = re.fullmatch(r"iteration/(\d+\.\d+\.\d+)", git(root, "symbolic-ref", "-q", "--short", "HEAD")[1])
         if not m:
@@ -389,7 +390,7 @@ def main() -> None:
                     place(tip, " только на этой машине, ветка не отправлена")
                 git(root, "update-ref", opened, tip)
                 checked = True
-            code = subprocess.run([sys.executable, str(HERE / "push_branch.py"), str(where)]).returncode
+            code = subprocess.run([sys.executable, str(HERE / "push_branch.py"), str(where), "--new"]).returncode
             now = git(root, "rev-parse", branch)[1]
             if not code and not marked and now != tip:
                 left = before_tag(root, where, version)

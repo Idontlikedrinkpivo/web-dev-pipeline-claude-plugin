@@ -8,7 +8,7 @@ review's verdict is not `PASS`.
 When every unit in scope is committed and `resume.md` holds no request from the chat (one left there goes into the plan
 first — `references/chat-change.md` → While a run is in progress, step 3 — so the checks and the final review cover
 it), run these yourself and save each output under
-`$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` — `code-review-full` reads them by path and does not re-run them.
+`$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/` — `code-review-full` reads them by path and does not re-run them.
 
 1. **Критерии готовности** — every command in the plan's §5, with its exit code, on HEAD after the last commit.
    A variable in the command goes before `python3`:
@@ -52,8 +52,9 @@ it), run these yourself and save each output under
 5. **CI, proven again** — only when `pipeline/scripts/where_am_i.py` prints «CI: … повторить пробный прогон»: the run changed something
    the workflow was tried with (a service in the test stand, a check command), and its first real run is on the server, after the
    push. Repeat `ci-pipeline` Step 8, fix what is red, then record the proof as an empty commit:
-   `git commit --allow-empty --only -m "ci: проверки повторены на чистой копии" -m "Stage-Closed: ci <version>"`. The script compares
-   with the last such commit, so without it the line stays. Red and not fixable here → no commit, a line in the run report.
+   `git commit --allow-empty --only -m "ci: проверки повторены на чистой копии" -m "Stage-Closed: ci <version>"`
+   (several projects in the repository — one more `-m "Проект: <its folder>"`). The script compares with the last such
+   commit, so without it the line stays. Red and not fixable here → no commit, a line in the run report.
 6. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
    removed and checked per `pipeline` → `references/handover-check.md` → The stage's leftovers; the line goes
    into the run report.

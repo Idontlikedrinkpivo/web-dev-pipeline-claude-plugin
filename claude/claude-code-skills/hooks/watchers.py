@@ -15,7 +15,7 @@ so the hook can never trap an agent.
 
     stdin: the SubagentStop JSON (transcript_path, agent_id or agent_transcript_path, stop_hook_active)
 
-Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/ (as session-start.sh). Never fails on its own error.
+Acts only in a repository with a pipeline project (pipeline/scripts/project_scope.py). Never fails on its own error.
 """
 from __future__ import annotations
 
@@ -97,15 +97,17 @@ def main() -> None:
         data = json.load(sys.stdin)
     except Exception:
         return
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-    if data.get("stop_hook_active") or not (os.path.isfile(os.path.join(project, "documentation", ".dev-pipeline.json"))
-                                              or os.path.isdir(os.path.join(project, "documentation", "plans"))):
+    if data.get("stop_hook_active"):
         return
     t = agent_transcript(data)
     if not t:
         return
     left = running(t)
-    if left:
+    if not left:   # most often: the project is not even looked for
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "scripts"))
+    from project_scope import active
+    if active(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()):
         listed = "; ".join(f"{tid} ({what})" if what else tid for tid, what in left.items())
         print(json.dumps({"decision": "block", "reason":
             f"dev-pipeline: background tasks you started are still running: {listed}. Stop each with TaskStop "

@@ -176,7 +176,7 @@ An agent's last message — its report — comes back into the dispatching
 session and stays there, paid on every later call. It is about 2,000
 characters: the packet's fields, one line each where they allow; what is long
 (lists, evidence, reasoning, a file-by-file account) goes to a details file
-under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`
+under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`
 whose path the report gives. What needs the session's decision is never only
 in that file (`pipeline` → `references/context.md`).
 

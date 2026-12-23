@@ -43,7 +43,8 @@ A change that got a new id keeps the former ones, and the id the Codex edition g
 takes them, a refusal recorded under one holds, and skip records them all.
 The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
 "skipped": [ids], "accepted": [the code audit's kept deviations while the project has no architecture: {"id", "audit",
-"rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents. Changes up to the
+"rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents; "id" — the project's
+own number (project_scope.project_id), written with the stamp once a commit can give it. Changes up to the
 stamped version count as done, but for the "always" ones; a project without a stamp is checked against all, and so is one whose stamp is the other
 plugin's (stamped_version below). The refusals hold under any stamp.
 Read-only except skip, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
@@ -58,7 +59,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent.parent / "pipeline" / "scripts"))
 import doc_set  # noqa: E402
+import project_scope  # noqa: E402
 CHANGES = HERE.parent / "changes.json"
 STAMP = "documentation/.dev-pipeline.json"
 TEXT = {".md", ".yaml", ".yml", ".json", ".txt", ".sql", ".dbml", ".html"}
@@ -111,6 +114,7 @@ def stamp_of(root: Path, write: bool = False) -> dict:
 
 
 def write_stamp(root: Path, st: dict) -> None:
+    project_scope.mark_id(st, root)
     first = {k: st[k] for k in ("plugin", "by") if k in st}
     (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
     (root / STAMP).write_text(json.dumps({**first, **st}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

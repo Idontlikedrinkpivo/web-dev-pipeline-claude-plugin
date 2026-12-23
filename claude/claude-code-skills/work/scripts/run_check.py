@@ -4,7 +4,7 @@
 
 The orchestrator and the executors read the summary, not hundreds of lines of output: the exit code, how many
 tests passed, failed and were skipped, the failing tests with the first lines of their errors, and the path of the
-full log (under `<git dir>/pipeline-work/checks/`). What is dropped is decided here, not by the reader. When the
+full log (under `<git dir>/pipeline-work/<version>/checks/` while an iteration is open, else `pipeline-work/checks/`). What is dropped is decided here, not by the reader. When the
 output cannot be parsed, or the command failed and no failing test was named, the summary prints the last 60
 lines instead — more, never less.
 
@@ -203,7 +203,7 @@ def take_lock(folder: Path, name: str) -> Path | None:
     if not url:
         return None
     locks = folder / "locks"
-    locks.mkdir(exist_ok=True)
+    locks.mkdir(parents=True, exist_ok=True)
     lock = locks / (hashlib.sha1(repr(db_place(url)).encode()).hexdigest()[:12] + ".lock")
     try:
         pid, started, who = lock.read_text().split("\t", 2)
@@ -230,6 +230,23 @@ def go_verbose(cmd: list[str]) -> list[str]:
 PIPELINE = Path(__file__).resolve().parents[2] / "pipeline" / "scripts"
 
 
+def project() -> Path | None:
+    """The project this runs in. A check never stops to ask: with several, None — no e2e section, the log outside the versions."""
+    sys.path.insert(0, str(PIPELINE))
+    import project_scope
+    mine = project_scope.active(".")
+    return mine[0] if len(mine) == 1 else None
+
+
+def logs() -> Path:
+    """The folder of the logs: the open version's, for its close removes that one whole."""
+    home, work = project(), git_dir() / "pipeline-work"
+    if not home:
+        return work / "checks"
+    import project_memory   # project() has shown where it lies
+    return work / (project_memory.current(home) or "") / "checks"
+
+
 def e2e_progress(cmd: list[str]) -> tuple | None:
     """A Playwright suite in a project with an open iteration: (the command with a list reporter, the run's
     progress.md, the suite's size, the last update) — so the «e2e» section of the progress page appears and moves
@@ -237,9 +254,8 @@ def e2e_progress(cmd: list[str]) -> tuple | None:
     line = " ".join(cmd)
     if not re.search(r"playwright\s+test\b", line) or "--list" in line:
         return None
-    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-    plans = Path(top or ".") / "documentation" / "plans"
-    vs = [p for p in plans.glob("*") if p.is_dir() and re.fullmatch(r"\d+(\.\d+)*", p.name)
+    home = project()
+    vs = [p for p in ((home / "documentation/plans").glob("*") if home else ()) if p.is_dir() and re.fullmatch(r"\d+(\.\d+)*", p.name)
           and not (p / "summary.md").exists() and (p / "progress.md").exists()]
     if not vs:
         return None
@@ -273,9 +289,9 @@ def main() -> None:
     if why:
         print(f"{name}: не запущено — {why}.")
         sys.exit(3)
-    folder = git_dir() / "pipeline-work" / "checks"
+    folder = logs()
     folder.mkdir(parents=True, exist_ok=True)
-    lock = take_lock(folder, name)
+    lock = take_lock(git_dir() / "pipeline-work" / "checks", name)   # one place for every version: the database is the same
     log = folder / f"{name}-{datetime.now():%Y%m%d-%H%M%S-%f}.log"
     line = " ".join(cmd)
     unfiltered = (re.search(r"playwright\s+test\b", line) and "--list" not in line

@@ -16,7 +16,7 @@ usage:
   sessions.py window <project-dir> [--version <v>]
                      the --since every other command takes: from the iteration's first commit on its branch (or
                      its plans/<version>/ folder's date), or later — from the end of the last «Окно: … — <end>» in
-                     ~/.claude/dev-pipeline-feedback/<project>.md when that ends after it, so no moment is read
+                     ~/.claude/dev-pipeline-feedback/<project>-<number>.md (project_memory.kept) when that ends after it, so no moment is read
                      twice. UTC, as the logs and the «Окно» line keep time. The version: --version, else the
                      iteration branch, else the newest plans/ folder without summary.md; then «часть: <n>» — this
                      iteration's sections already in that file plus one, the number the new section takes; and «разбор
@@ -504,8 +504,8 @@ def cmd_window(cwd: str, version: str | None) -> None:
         print("window: ни ветки итерации, ни папки plans/<версия> — спросите пользователя, с какой даты читать")
         sys.exit(1)
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
-    from project_memory import plugin_author, reports
-    feedback = reports() / f"{os.path.basename(cwd)}.md"
+    from project_memory import kept, of, plugin_author, reports
+    feedback = kept(reports(), of(cwd), ".md", write=True, also=version or "")
     ends = re.findall(r"^Окно: \d{4}-\d\d-\d\d \d\d:\d\d — (\d{4}-\d\d-\d\d \d\d:\d\d)",
                       feedback.read_text(encoding="utf-8", errors="replace"), re.M) if feedback.exists() else []
     later = max((e for e in ends if e > start), default=None)
@@ -519,7 +519,8 @@ def cmd_window(cwd: str, version: str | None) -> None:
                errors="replace"), re.M)) if version and feedback.exists() else 0
     print(f"часть: {done + 1}")
     print(f"разбор плагина: да — отчёт: {feedback}" if plugin_author() else
-          "разбор плагина: нет — отчётов для автора плагина здесь нет; только уроки проекта и расход, а разбор плагина — по просьбе")
+          "разбор плагина: нет — отчётов для автора плагина здесь нет; только уроки проекта и расход, а разбор плагина — по просьбе "
+          f"(тогда отчёт: {feedback})")
 
 
 if __name__ == "__main__":

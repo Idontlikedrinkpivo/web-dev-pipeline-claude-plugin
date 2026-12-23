@@ -41,7 +41,7 @@ judgment made from inside one unit's packet.
 |---|---|---|
 | Unit spec | **yes** | the `### U<n>.` block: Цель, Документы, Файлы, Подход, Тестовые сценарии, Проверка, Сложность |
 | Stack review rules | **yes** | the absolute path of each stack skill `work/references/stack-skills.md` picks for the unit's files and lists in its «Sections by subject» (a screen's `frontend` and `web-design-guidelines` are not there: they have no such section), and the dates and browsers paths `stack-skills.md` → Dates and browsers in the review gives, into the packet's `STACK REVIEW RULES`; the reviewer reads those files itself (of a skill and of `stack-go.md`, «The reviewer checks»). Not retold and not narrowed to what seems to matter here: a reviewer sees only the rules it was given, so one left out of a summary is never checked, and nobody learns of it. `none` only when neither gives a path. Go has no skill: its lines are named in `stack-skills.md` → Go |
-| The diff | **yes** | a file path under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`, built as Step 1 says (a Low batch from commits, Step 3) — not pasted: pasted text stays in the orchestrator's context for the whole run |
+| The diff | **yes** | a file path under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`, built as Step 1 says (a Low batch from commits, Step 3) — not pasted: pasted text stays in the orchestrator's context for the whole run |
 | Cited design excerpts | **yes** | the sections named in `Документы`, pasted, not linked — resolved under `documentation/` (`scenarios/orders` is the group's document under `architecture/scenarios/orders/`, `api` is `api/openapi.yaml`) |
 | Worker report | when there was one | `TESTS`, `RED OBSERVED`, `BREAK CHECK`, `CONCERNS`, `OUT OF SCOPE`; the path of its details file, from round 2 of every round's; on a High unit the «Правила» table there |
 | Returned findings | from round 2 | the path of the unit's `U<n>-returned.md` (`work/references/fix-rounds.md`) into the packet's `RETURNED FINDINGS`, the Risk pass too: only with it can the reviewer see that a finding was not fixed |
@@ -56,7 +56,7 @@ and it will invent expectations the plan never set. Say so and stop.
 
 `git add -N <unit «Файлы»>` first — `git diff HEAD` omits untracked files
 otherwise; the orchestrator commits per unit, so uncommitted work *is* this
-unit's work. The diff itself goes into one file under `pipeline-work/`
+unit's work. The diff itself goes into one file under `pipeline-work/<version>/`
 (`git diff HEAD --stat`, then `git diff HEAD -U10`; `work` Step 5.4 has
 usually written it already; a `fix/` branch's is written by `plan_state.py --review`, the whole
 branch in it — `work/references/chat-change.md`, step 4), and the reviewer is the one who reads it. Bound
@@ -150,7 +150,7 @@ the batch; an anomaly forfeits it.
 the run report's «Low-партии» line (`work` → `references/run-report.md`),
 which the caller writes once the verdicts land. Build the batch diff from the
 commits instead: for each, the commit whose `Plan-Unit: <version>/U<n>` trailer
-matches, `git show <sha>` per unit into one file under `pipeline-work/`, each
+matches, `git show <sha>` per unit into one file under `pipeline-work/<version>/`, each
 section headed by its U-id. The packet is the Low-batch variant in
 `references/reviewer-prompt.md`: one UNIT/FILES/SCENARIOS block per unit,
 THE DIFF = that file, one VERDICT line per U-id. The

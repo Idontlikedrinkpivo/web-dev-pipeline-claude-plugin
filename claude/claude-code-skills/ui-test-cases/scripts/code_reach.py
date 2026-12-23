@@ -36,6 +36,7 @@ from pathlib import Path
 
 SRC = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte")
 CODE = SRC + (".py", ".go", ".java", ".kt", ".rb", ".cs", ".php", ".rs")
+STYLES = (".css", ".scss", ".sass", ".less")
 IMPORT = re.compile(
     r"""(?:^|[;\s])(?:import|export)\s[^'";]*?\bfrom\s*['"]([^'"\n]+)['"]"""
     r"""|\bimport\s*\(\s*['"]([^'"\n]+)['"]\s*\)"""
@@ -187,7 +188,7 @@ def split(root: Path, changed: list[str]) -> tuple[dict[str, list[str]], list[st
     screens: dict[str, list[str]] = {}
     shell, other = [], []
     for f in changed:
-        if is_test(f) or f.endswith(".d.ts") or not f.endswith(CODE + (".css", ".scss", ".sass", ".less")) \
+        if is_test(f) or f.endswith(".d.ts") or not f.endswith(CODE + STYLES) \
                 or f not in g.files:
             continue
         if g.pages and g.in_front(f):

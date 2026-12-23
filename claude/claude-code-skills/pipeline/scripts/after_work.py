@@ -28,6 +28,7 @@ stand    exit 0 — free: the acceptance has ended, was refused, or nobody runs 
          should be running and is silent, or was stopped: look before waiting on. --wait asks every half a minute and ends on
          0 or 2 — run it in the background, its end wakes the session. With 0 a second line says whose the stand is: the
          addresses of this project's test stand by Docker, or that it is not up — whatever answers on its port is another's.
+Both     exit 2 also when the repository holds several projects and none was named: project_scope.py asks which.
 
 where_am_i.py, subsessions.py, leftovers.py and close_iteration.py read the checks from here. Standard library only.
 """
@@ -42,6 +43,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import project_scope
 import where_am_i as w
 
 CHECKS = {"ui": ("test-run.md", "проверка приложения", "ui-test-cases run", 13),
@@ -115,8 +117,9 @@ def report(folder: Path, key: str) -> tuple[str, list, str]:
 
 
 def is_code(path: str, key: str = "") -> bool:
-    """Whether a changed file can change what the check looked at. The path is from the project's folder."""
-    path = path.strip().strip('"')
+    """Whether a changed file can change what the check looked at. The path is from the project's folder; the code shared by the
+    projects of one repository (../../packages/ui) is judged by its place from the repository's top."""
+    path = path.strip().strip('"').rpartition("../")[2]
     if path.startswith("documentation/"):
         return path.startswith(CONTRACTS) and not path.endswith(".md") or key == "ui" and bool(CASES.fullmatch(path))
     return bool(path) and not OWN.fullmatch(path) and not (path.endswith(".md") and ("/" not in path or path.endswith("/README.md")))
@@ -177,20 +180,21 @@ def bare(path: str, text: str) -> str:
 
 
 def changed(root: Path, sha: str, ref: str | None = "HEAD", key: str = "") -> list[str] | None:
-    """The files of code that differ between two commits, from the project's folder; None — git does not know one of them (or no
-    sha was given). The contents are compared, so it does not matter who committed what and how the branch was moved since.
+    """The files of code that differ between two commits, from the project's folder: its own and the code the repository's projects
+    share, never another project's (project_scope.seen_from); None — git does not know one of them (or no sha was given). The
+    contents are compared, so it does not matter who committed what and how the branch was moved since.
     ref None — against the files as they lie here, new ones git does not know left out: they are as often notes as code.
     key "ui" — with the test cases, as the acceptance sees it."""
-    # --relative: the project may be a folder of a bigger repository; --no-renames: a file moved out of the code is named too;
-    # -z: a name with a space or in Russian comes as it is
-    out = raw(root, "diff", "--relative", "--no-renames", "--ignore-submodules=dirty", "--name-only", "-z", sha, *([ref] if ref else []), "--") if sha else None
+    # --no-renames: a file moved out of the code is named too; -z: a name with a space or in Russian comes as it is
+    out = raw(root, "diff", "--no-relative", "--no-renames", "--ignore-submodules=dirty", "--name-only", "-z", sha, *([ref] if ref else []), "--") if sha else None
     if out is None:
         return None
     def same(path: str) -> bool:
         was = raw(root, "show", f"{sha}:./{path}")
         now = raw(root, "show", f"{ref}:./{path}") if ref else w.read(root / path)
         return was is not None and now is not None and bare(path, was) == bare(path, now) != ""
-    return [f for f in out.split("\0") if is_code(f, key) and not (WRITTEN.fullmatch(f) and same(f))]
+    return [f for f in map(project_scope.seen_from(root), filter(None, out.split("\0")))
+            if f and is_code(f, key) and not (WRITTEN.fullmatch(f) and same(f))]
 
 
 def compared(root: Path, version: str, key: str, sha: str, ref: str = "HEAD") -> str:
@@ -230,9 +234,10 @@ def since(root: Path, version: str, sha: str, documents: bool = False, key: str 
     if files is None or not files and not documents:
         return files
     units, named, loose = [], set(), set()   # the marks only name a change: whether there is one, the files have said
-    for one in after(root, base, ref, "--relative", "--no-renames", "--name-only", "--format=%x1e%B%x1f"):
+    see = project_scope.seen_from(root)
+    for one in after(root, base, ref, "--no-relative", "--no-renames", "--name-only", "--format=%x1e%B%x1f"):
         said, _, touched = one.partition("\x1f")
-        mine = set(touched.split("\n")) & set(files)
+        mine = {see(f) for f in touched.split("\n") if f} & set(files)
         ids = re.findall(rf"^Plan-Unit:\s*{re.escape(version)}/(\S+)\s*$", said, re.M)
         units += [u for u in ids if mine or documents and CODE.fullmatch(u)]
         (named if ids else loose).update(mine)
@@ -434,7 +439,7 @@ def whose(root: Path) -> str:
 
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    root = Path(args[0] if args and args[0] != "stand" else ".").resolve()
+    root = project_scope.resolve(args[0] if args and args[0] != "stand" else ".", "--new" in sys.argv[1:])
     if "stand" in args:
         begun = time.time()
         code, line = stand(root)

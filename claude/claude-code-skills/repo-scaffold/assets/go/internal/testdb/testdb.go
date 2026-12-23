@@ -131,7 +131,7 @@ func host(cfg *pgx.ConnConfig) string {
 func stamp(id uuid.UUID) string { return strings.ReplaceAll(id.String(), "-", "") }
 
 // drop removes the databases of runs that were killed. A name begins with the time of its creation, so it sorts by age;
-// what is younger than an hour may belong to a run that goes on now.
+// what is younger than an hour may belong to a run that goes on now, between two connections.
 func drop() {
 	ctx, server := context.Background(), os.Getenv("TEST_DATABASE_URL")
 	conn, err := pgx.Connect(ctx, server)
@@ -154,7 +154,9 @@ func drop() {
 		return
 	}
 	for _, name := range names {
-		_, _ = conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)") // another run may be dropping it too
+		// no FORCE: a database that somebody is connected to is in use, however old, and the server refuses to drop it;
+		// another run may be dropping it too
+		_, _ = conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize())
 	}
 }
 

@@ -123,7 +123,7 @@ result, not a failure.
   suite in `work`. Several stands never mean several reports, per-stand
   files in `documentation/`, or no live report at all. A stand's raw
   Playwright output (`--reporter=list`) goes to
-  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/e2e/stand-<n>.log` — working
+  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/e2e/stand-<n>.log` — working
   output nobody opens, removed after the run; the stands never touch the
   report. The runner (the session, for `work`) is its only writer, woken by
   the journals (the Monitor tool on them, or a background

@@ -29,6 +29,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import project_scope  # noqa: E402
+
 KEY, LOCAL = "autoCompactWindow", ".claude/settings.local.json"
 DEFAULT_LIMIT, HEADROOM = 300_000, 150_000   # HEADROOM: hooks/compact-hold.py holds a compaction that far past the limit
 LEAST, WHOLE = 100_000, 1_000_000            # the smallest window the host takes; the largest — no early compaction
@@ -199,7 +202,7 @@ def write(project: Path, main: Path | None, common: Path | None, n: int) -> str:
 
 
 def main() -> int:
-    args = sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--new"]
     project = Path.cwd()
     if "--project" in args:
         i = args.index("--project")
@@ -208,9 +211,7 @@ def main() -> int:
             return 1
         project = Path(args[i + 1]).resolve()
         del args[i:i + 2]
-    top = git(project, "rev-parse", "--show-toplevel")
-    if top and not (project / "documentation").is_dir():   # called from a subfolder
-        project = Path(top)
+    project = project_scope.resolve(project, "--new" in sys.argv[1:])   # its context_limit; the window itself is one for the whole repository
     folder, common = main_folder(project)
     if not args:
         return show(project, common)

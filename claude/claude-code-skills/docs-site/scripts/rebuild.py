@@ -29,8 +29,9 @@ fingerprint stays behind and the next call tries again by itself. State in <git 
 site-build.lock (there while a build runs: an OS lock the worker and its builder hold, so a dead one blocks nothing),
 site-build.pending (a queued rebuild, «api» when the contract changed), site-build.failed (what the last build was
 when it failed), site-build.api-tried and site-build.api-said (the poorer API page this machine could not better, and
-the one the user was told of) and site-build.log (the last build's report). The site is swapped in whole at the end of a build,
-so a reader never sees half of it.
+the one the user was told of) and site-build.log (the last build's report); a project in a subfolder
+has its own set, in sites/<its folder>/, or the worker of its neighbour would take its place in the queue. The site is
+swapped in whole at the end of a build, so a reader never sees half of it.
 """
 from __future__ import annotations
 
@@ -51,12 +52,12 @@ LIMIT = float(os.environ.get("DEV_PIPELINE_SITE_LIMIT") or 600)
 
 def work_dir(root: Path, create: bool = True) -> Path:
     try:
-        git = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-dir"], capture_output=True, text=True,
-                             timeout=10).stdout.strip()
+        git, _, inner = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-dir", "--show-prefix"], capture_output=True,
+                                       text=True, timeout=10).stdout.strip("\n").partition("\n")
     except Exception:
-        git = ""
+        git = inner = ""
     base = (root / git) if git and not os.path.isabs(git) else Path(git) if git else root
-    d = base.resolve() / "pipeline-work"
+    d = base.resolve() / "pipeline-work" / ("sites/" + inner if inner else "")
     if create:
         d.mkdir(parents=True, exist_ok=True)
     return d

@@ -25,7 +25,7 @@ one commit — and most plans never need this file.
 - **Streams.** A plan's §4 may group independent chains of units into streams: a stream runs its units in order
   in one worktree, beside the others. Each stream gets, without a question to the user:
   - its own postgres container, started from the project's postgres image with the data in memory —
-    `docker run -d --name <stand>-s<k>-pg --label dev-pipeline.project="$PWD" --label dev-pipeline.stage=<version>/work --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust
+    `docker run -d --name <stand>-s<k>-pg --label dev-pipeline.project="<the project's folder>" --label dev-pipeline.stage=<version>/work --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust
     -e POSTGRES_DB=<project>_test -p <free port>:5432 <image> -c fsync=off -c synchronous_commit=off -c full_page_writes=off`, the migrations
     applied, its `TEST_DATABASE_URL` in the packet;
   - its own bucket and env when the tests need object storage, its own ports when they need a stand;

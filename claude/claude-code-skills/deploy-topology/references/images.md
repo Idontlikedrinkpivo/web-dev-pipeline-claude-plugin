@@ -700,15 +700,17 @@ checks). The script removes every container it started by a `trap … EXIT`, a f
 carries the labels `dev-pipeline.project` and `dev-pipeline.stage` (`pipeline` → `references/handover-check.md`):
 
 ```sh
+# $1 — the container's name; $ROOT — the project's folder: a run killed before its trap is found by the labels
+start() { name=$1; shift; docker run -d --name "$name" --label dev-pipeline.project="$ROOT" --label dev-pipeline.stage="$APP_VERSION/smoke" "$@"; }
 # A DNS server that knows one name: <name> -> the echo server (A, TTL 5 s); any other — NXDOMAIN. Runs in the backend
 # image's Python, so the script needs nothing but the docker CLI.
-docker run -d --name "$ECHO" $HARDENED --entrypoint python "$BACKEND" -c '<HTTPServer on 0.0.0.0:9000 echoing the path>'
+start "$ECHO" $HARDENED --entrypoint python "$BACKEND" -c '<HTTPServer on 0.0.0.0:9000 echoing the path>'
 ECHO_IP=$(docker inspect "$ECHO" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
-docker run -d --name "$DNS" --user 0 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE --entrypoint python \
+start "$DNS" --user 0 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE --entrypoint python \
   "$BACKEND" -c '<UDP :53 — A record for argv[1] → argv[2]>' echo.smoke.test "$ECHO_IP"
 DNS_IP=$(docker inspect "$DNS" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
 
-docker run -d --name "$WEB2" $HARDENED --dns "$DNS_IP" -e BACKEND_SERVICE=echo.smoke.test:9000 "$FRONTEND"
+start "$WEB2" $HARDENED --dns "$DNS_IP" -e BACKEND_SERVICE=echo.smoke.test:9000 "$FRONTEND"
 docker exec "$WEB2" grep -q '^nameserver 127\.0\.0\.11' /etc/resolv.conf && fail "resolv.conf names Docker's DNS"
 docker exec "$WEB2" grep -q "^resolver $DNS_IP " /tmp/upstream.conf || fail "the rendered resolver is not $DNS_IP"
 # a request through the frontend reaches the echo server: 200 and the path it sent
@@ -786,7 +788,8 @@ Images are handed over as one file, never pushed to a registry. Write
    fi
    ```
 2. builds each image with
-   `docker buildx build --platform "$PLATFORM" --load --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$COMMIT" -t <project>-<backend|frontend>:<tag> -f <Dockerfile> <context>`;
+   `docker buildx build --platform "$PLATFORM" --load --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$COMMIT" --label dev-pipeline.image=<number> -t <project>-<backend|frontend>:<tag> -f <Dockerfile> <context>`
+   (`<number>` — the project's own, as in the compose files: `compose-shape.md` → «Invariants for this file»);
 3. saves both into one archive named after the project and the service
    version, in that version's release folder:
    `docker save <project>-frontend:<tag> <project>-backend:<tag> -o release/<APP_VERSION>/<project>-<APP_VERSION>.tar`

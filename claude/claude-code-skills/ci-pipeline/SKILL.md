@@ -109,6 +109,13 @@ top-level keys: `name`, `on`, `jobs`. Do not leave the workflow as a
 snippet in a note. Other providers keep the same shape under their own
 path (`.gitlab-ci.yml`, etc.).
 
+The host reads workflows only at the repository's root, so for a project
+in a subfolder the file goes there, and names the project's folder in
+`defaults.run.working-directory` (a `cd` or paths on other providers).
+With several projects in the repository each has a file of its own
+(`ci-booking.yml`): the folder's name in it is how `where_am_i.py` tells
+whose CI it is.
+
 Start from `references/ci-skeleton.md` — one complete minimal workflow
 with the Step 6 hardening already in place, in a compose variant and a
 service-containers variant. Read it before writing the file; the steps
@@ -377,7 +384,8 @@ the audit target when this stage added it to the Makefile or `package.json`
 The message ends with the trailer `Stage-Closed: ci <version>`: `git commit -m "ci: …" -m "Stage-Closed: ci 1.2.0"`. It is what
 says the stage is finished, because a workflow file can be half made or belong to something else (publishing a site). So no
 commit carries it before Step 8 is done. A repeated trial run that changed no file closes with an empty commit:
-`git commit --allow-empty -m "ci: проверки повторены" -m "Stage-Closed: ci <version>"`.
+`git commit --allow-empty -m "ci: проверки повторены" -m "Stage-Closed: ci <version>"`,
+in a repository of several projects with one more `-m "Проект: <its folder>"`: nothing else tells whose the commit is.
 
 ### Step 10. Say what was tried and what the user still has to do
 

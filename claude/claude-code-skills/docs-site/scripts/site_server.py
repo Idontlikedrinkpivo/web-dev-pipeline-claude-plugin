@@ -80,12 +80,13 @@ def free(port: int) -> bool:
 
 def state_file(site: Path) -> Path:
     try:
-        git = subprocess.run(["git", "-C", str(site), "rev-parse", "--git-dir"], capture_output=True, text=True,
-                             timeout=10).stdout.strip()
+        git, _, inner = subprocess.run(["git", "-C", str(site), "rev-parse", "--git-dir", "--show-prefix"], capture_output=True, text=True,
+                                       timeout=10).stdout.strip("\n").partition("\n")
     except Exception:
-        git = ""
+        git = inner = ""
     base = (site / git) if git and not os.path.isabs(git) else Path(git) if git else site.parent
-    d = base.resolve() / "pipeline-work"
+    inner = inner.rpartition("documentation/")[0]   # a project in a subfolder: its neighbour has a site and a server of its own
+    d = base.resolve() / "pipeline-work" / (f"sites/{inner}" if inner else "")
     d.mkdir(parents=True, exist_ok=True)
     return d / "site-server"
 
@@ -100,11 +101,15 @@ def main() -> None:
         sys.exit(f"no site at {site} — build it first (build_site.py)")
     state = state_file(site)
     pid = port = None
-    if state.exists():
+    # an earlier version kept one file for the whole repository
+    for f in (state, *(p / "site-server" for p in state.parents if p.name == "pipeline-work")):
         try:
-            pid, port = (int(x) for x in state.read_text().split()[:2])
-        except ValueError:
+            pid, port = (int(x) for x in f.read_text().split()[:2])
+        except (OSError, ValueError):
             pid = port = None
+            continue
+        if serves(port, site):
+            break
     ours = bool(port) and serves(port, site)
     if not ours and pid and legacy(pid, site):
         try:
@@ -120,8 +125,8 @@ def main() -> None:
                 os.kill(pid, signal.SIGTERM)
             except OSError:
                 pass
-        state.unlink(missing_ok=True) if sys.version_info >= (3, 8) else None
-        print("stopped")
+        state.unlink(missing_ok=True)
+        print("stopped" if ours else "not running")
         return
     if ours:
         print(f"http://127.0.0.1:{port}/index.html")

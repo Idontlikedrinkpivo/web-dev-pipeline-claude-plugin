@@ -29,8 +29,8 @@ compaction's instructions). Each decision is one line in plans/<version>/.progre
 
     stdin: the PreCompact JSON (transcript_path, trigger, cwd)
 
-Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/. Never fails on its own
-error: anything unexpected lets the compaction run.
+Acts only in a repository with a pipeline project (pipeline/scripts/project_scope.py); of several the one whose
+progress.md is the newest is the one at work. Never fails on its own error: anything unexpected lets the compaction run.
 """
 from __future__ import annotations
 
@@ -41,6 +41,9 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "scripts"))
+from project_scope import active  # noqa: E402
 
 HEADROOM = 150_000
 DEFAULT_LIMIT = 300_000
@@ -62,15 +65,6 @@ KEEP = """This is a dev-pipeline project. Keep in the summary, each with its exa
 - every file path the session works with, verbatim and whole — never shortened to a file name;
 - the files that hold the state: documentation/plans/<version>/resume.md, the progress file, the run report.
 After the compaction the state is read from those files and git, not from this summary."""
-
-
-def project_dir(data: dict) -> str:
-    return os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-
-
-def is_pipeline(project: str) -> bool:
-    doc = Path(project, "documentation")
-    return (doc / ".dev-pipeline.json").is_file() or (doc / "plans").is_dir()
 
 
 class Talk:
@@ -189,8 +183,8 @@ def auto_window(project: str, model: str) -> int:
         return AUTO_WINDOW
 
 
-def newest_progress(project: str) -> Path | None:
-    files = [p for p in Path(project, "documentation", "plans").glob("*/progress.md") if p.is_file()]
+def newest_progress(projects: list[Path]) -> Path | None:
+    files = [p for project in projects for p in (project / "documentation/plans").glob("*/progress.md") if p.is_file()]
     return max(files, key=lambda p: p.stat().st_mtime) if files else None
 
 
@@ -229,11 +223,11 @@ def main() -> None:
         data = json.load(sys.stdin)
     except Exception:
         return
-    project = project_dir(data)
-    if not is_pipeline(project):
+    projects = active(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd())
+    if not projects:
         return
     trigger = data.get("trigger") or ""
-    progress = newest_progress(project)
+    progress = newest_progress(projects)
     t = data.get("transcript_path")
     if trigger == "auto" and t and Path(t).is_file() and progress is not None:
         # agent_id marks an executor; agent_type alone does not: a session started with --agent has one too
@@ -243,6 +237,7 @@ def main() -> None:
         if ran_work(Path(t)):
             units = in_flight(progress)
             what, sign = "; ".join(units), f" · agent_id {'yes' if known else 'no'}"
+            project = str(progress.parents[3])
             cap = context_limit(project) + HEADROOM
             executor = known or (bool(units) and executor_compacts(main_talk, executors(Path(t)), auto_window(project, model)))
             if units and one_million(model) and tokens < cap and not executor:

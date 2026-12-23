@@ -2,7 +2,8 @@
 # dev-pipeline: after an edit of a document under documentation/ (plans/ and the site itself left out), regenerate the
 # table documents when the schema changed (db-schema-design/scripts/table_docs.py), then rebuild the project's
 # documentation site in the background — or build it, at the project's first document (rebuild.py decides, and leaves
-# out a project that declined the site). Fires for subagents' edits too. Silent, returns at once, never fails the
+# out a project that declined the site). The project is the one the file lies in (pipeline/scripts/project_scope.py →
+# of_file), whatever folder of the repository the session is in. Fires for subagents' edits too. Silent, returns at once, never fails the
 # tool call.
 input=$(cat 2>/dev/null)
 case "$input" in
@@ -15,8 +16,12 @@ dir="${CLAUDE_PROJECT_DIR:-}"
 # Only the paths of the files the tool changed — tool_input.file_path of Edit, Write and MultiEdit, or the file
 # headers of an apply_patch (the Codex build) — never the rest of the input: the old and new text of an edit may
 # name a documentation/ path, and a code edit that mentions one must not start a rebuild with --api and npx.
-paths=$(printf '%s' "$input" | python3 -c '
+root="$(cd "$(dirname "$0")/.." && pwd)"
+changed=$(printf '%s' "$input" | python3 -c '
 import json, os, re, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[2])
+import project_scope
 try:
     data = json.load(sys.stdin)
 except Exception:
@@ -35,25 +40,28 @@ for t in texts:
     found += re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$", t, re.M)
 for p in found:
     full = os.path.realpath(p if os.path.isabs(p) else os.path.join(root, p))
-    rel = os.path.relpath(full, root)
-    if rel.startswith("documentation" + os.sep):
-        print(rel.replace(os.sep, "/"))
-' "$dir" 2>/dev/null | grep -v -e '^documentation/plans/' -e '^documentation/_web-docs/' -e '^documentation/_site/' -e '^documentation/\.' | sort -u)
-[ -n "$paths" ] || exit 0
-root="$(cd "$(dirname "$0")/.." && pwd)"
-# The schema changed: regenerate its table documents first (db-schema-design), so the site gets them too.
-case "$paths" in
-  *documentation/db/*)
-    if printf '%s\n' "$paths" | grep '^documentation/db/' | grep -v -q '^documentation/db/tables/'; then
-      tables="$root/db-schema-design/scripts/table_docs.py"
-      [ -f "$tables" ] || tables="$root/skills/db-schema-design/scripts/table_docs.py"   # the Codex layout
-      python3 "$tables" "$dir" >/dev/null 2>&1
-    fi ;;
-esac
-script="$root/docs-site/scripts/rebuild.py"
-[ -f "$script" ] || script="$root/skills/docs-site/scripts/rebuild.py"   # the Codex layout
-case "$paths" in
-  *documentation/api/*) python3 "$script" "$dir" --api >/dev/null 2>&1 ;;
-  *) python3 "$script" "$dir" >/dev/null 2>&1 ;;
-esac
+    home = project_scope.of_file(Path(full), Path(root))
+    rel = os.path.relpath(full, home).replace(os.sep, "/") if home else ""
+    # another folder than the session is in: its documentation/ may be somebody else, only the marks tell
+    if rel and not re.match(r"documentation/(?:plans/|_web-docs/|_site/|\.)", rel) and (str(home) == root or project_scope.marks(home)):
+        print(home, rel, sep="\t")
+' "$dir" "$root/pipeline/scripts" 2>/dev/null | sort -u)
+[ -n "$changed" ] || exit 0
+printf '%s\n' "$changed" | while IFS="$(printf '\t')" read -r dir paths; do
+  # The schema changed: regenerate its table documents first (db-schema-design), so the site gets them too.
+  case "$paths" in
+    *documentation/db/*)
+      if printf '%s\n' "$paths" | grep '^documentation/db/' | grep -v -q '^documentation/db/tables/'; then
+        tables="$root/db-schema-design/scripts/table_docs.py"
+        [ -f "$tables" ] || tables="$root/skills/db-schema-design/scripts/table_docs.py"   # the Codex layout
+        python3 "$tables" "$dir" >/dev/null 2>&1
+      fi ;;
+  esac
+  script="$root/docs-site/scripts/rebuild.py"
+  [ -f "$script" ] || script="$root/skills/docs-site/scripts/rebuild.py"   # the Codex layout
+  case "$paths" in
+    *documentation/api/*) python3 "$script" "$dir" --api >/dev/null 2>&1 ;;
+    *) python3 "$script" "$dir" >/dev/null 2>&1 ;;
+  esac
+done
 exit 0

@@ -39,7 +39,9 @@ The code changed since `--since` (outside documentation/) touches too, in every 
 line names its operationId; a screen, when the frontend's import graph leads from a changed file up to its page
 (`code_reach.py` — a shared button, field or hook reaches every screen that uses it, which no trace names). What the
 graph cannot tie to a screen — the app shell (the entry, the router, the root layout and what only they import) and
-code outside the screens (the server's shared code, a file nothing imports) — is named on the `затронуто:` line.
+code outside the screens (the server's shared code, a file nothing imports) — is named on the `затронуто:` line. So is, apart,
+the code of the repository outside the project's folder (packages/ui): the graph ends at that folder, and which screens it reaches
+is not known — the cross-cutting cases answer for it. Another project of the repository touches nothing here (project_scope.py).
 Every case marked `**Сквозной:** да` is in scope, always, reason «сквозной»: the few cases that walk each role's way
 in and main scenario and open each screen, so a break in the shell or the shared code shows in every run, not first
 at the close's full set. A set with no such case gets the line «сквозных кейсов в наборе нет …» when the shell or
@@ -62,6 +64,7 @@ from check_trace import CASE, TRACE, NODE, OP  # noqa: E402  the same parsing as
 import code_reach  # noqa: E402  the screens a code change reaches
 sys.path.append(str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
 import after_work  # noqa: E402  what counts as a change of the program
+import project_scope  # noqa: E402
 
 SID = re.compile(r"\bS-\d+\b")
 SMOKE = re.compile(r"^\*\*Сквозной:\*\*\s*да\b", re.M)
@@ -102,6 +105,11 @@ COMMENT = re.compile(r"^[ \t]*#(?![ \t]*(?:syntax|escape|check)[ \t]*=).*$", re.
 def git(root: Path, *args: str) -> str | None:
     r = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=false", *args], capture_output=True, text=True, errors="replace")
     return r.stdout if r.returncode == 0 else None
+
+
+def from_top(name: str) -> str:
+    """The shared code's place in the repository: ../../packages/ui/a.ts → packages/ui/a.ts."""
+    return name.rpartition("../")[2]
 
 
 def cases_of(texts: dict[str, str]) -> dict[str, tuple[str, str]]:
@@ -240,7 +248,7 @@ def built(root: Path, files: list[str], since: str, end: str | None) -> list[str
         was, now = (strip(text_at(root, ref, f)) for ref in (since, end))
         return was == now != ""
     # not code_reach.is_test: by its name docker-compose.test.yml is a test, and it is the very stand the cases run on
-    return [f for f in dict.fromkeys(files) if BUILD.fullmatch(f) and not re.search(r"(?:^|/)(?:tests?|__tests__|__mocks__)/", f) and not same(f)]
+    return [f for f in dict.fromkeys(files) if BUILD.fullmatch(from_top(f)) and not re.search(r"(?:^|/)(?:tests?|__tests__|__mocks__)/", f) and not same(f)]
 
 
 def passed(status: str) -> bool:
@@ -414,30 +422,37 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
     for o in (touched_ops(root, since, until, end) if api or not a.code_only else []):
         ops.setdefault(o, "OpenAPI изменён")
     known_ops = {o for c in cases.values() for o, _ in OP.findall(c[0])}
-    code = names(root, since, end, ".", ":(exclude)documentation") if files is None \
-        else [f for f in files if not f.startswith("documentation/")]
-    code = [f for f in code if f and not f.startswith(".")]   # .context/, .claude/: notes, not the app
+    if files is None:   # from the repository's top: the code the project shares with its neighbours lies outside its folder
+        rows = git(root, "diff", "--no-relative", "--name-only", "-z", *span(since, end)) or ""
+        rows += "" if end else git(root, "--no-literal-pathspecs", "ls-files", "-z", "--full-name", "--others", "--exclude-standard", "--", ":/") or ""
+        code = list(map(project_scope.seen_from(root), filter(None, rows.split("\0"))))
+    else:
+        code = files
+    code = [f for f in code if f and not f.startswith("documentation/") and not from_top(f).startswith(".")]   # .context/, .claude/: notes, not the app
+    shared = [f for f in code if f.startswith("../") and (files or f.endswith(code_reach.CODE + code_reach.STYLES) and not code_reach.is_test(f))]
+    code = [f for f in code if not f.startswith("../")]
     named_op = set()
-    for f in code:
+    for f in code + shared:
         lines = "\n".join(t for _, t in changed(root, since, f, end))
         for o in known_ops:
             if re.search(rf"\b{re.escape(o)}\b", lines):
-                ops.setdefault(o, f"код изменён: {f}")
+                ops.setdefault(o, f"код изменён: {from_top(f)}")
                 named_op.add(f)
     reached, shell, other = code_reach.split(root, code)
     for s, fs in reached.items():
         screens.setdefault(s, f"код: {fs[0]}" + (f" и ещё {len(fs) - 1}" if len(fs) > 1 else ""))
     if files:   # what no screen owns is named here in full: a dependency, the image, a migration
-        other = [f for f in files if f not in shell and not any(f in fs for fs in reached.values())]
+        other = [f for f in files if f not in shell and f not in shared and not any(f in fs for fs in reached.values())]
     program = files
     if program is None:
         program = (after_work.changed(root, since, end) or []) + ([] if end else [f for f in untracked(root) if after_work.is_code(f)])
     build = built(root, program, since, end)
     if build:
-        why = f"сборка: {build[0]}" + (f" и ещё {len(build) - 1}" if len(build) > 1 else "")
+        why = f"сборка: {from_top(build[0])}" + (f" и ещё {len(build) - 1}" if len(build) > 1 else "")
         for c in order:
             reasons[c].append(why)
     other = [f for f in other if f not in named_op and f not in build]
+    shared = [f for f in shared if f not in build]
     smoke = [c for c in order if SMOKE.search(cases[c][1])]
     for c in smoke if files is None or files else []:
         reasons[c].append("сквозной" if files is None else "сквозной, а код менялся")
@@ -447,7 +462,7 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
             uid = u.split(".", 1)[0]
             part = "\n".join(re.findall(r"^\|\s*\*\*(?:Документы|Файлы)\*\*\s*\|.*$|^\*\*Цель\*\*.*$", u, re.M))
             if a.code_only:   # the unit counts only when its files changed since --since
-                if not any(f in part for f in code):
+                if not any(from_top(f) in part for f in code + shared):
                     continue
             for s in SID.findall(part):
                 screens.setdefault(s, f"в плане: {uid}")
@@ -481,12 +496,12 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         if c in fell:
             reasons[c].append("упал в прошлом прогоне" + (f" ({', '.join(fell[c])})" if any(fell[c]) else ""))
     surface += [f"экран {s}" for s in sorted(screens)] + [f"операция {o}" for o in sorted(ops)]
-    for label, fs in (("сборка", build), ("каркас приложения", shell), ("код вне экранов", other)):
+    for label, fs in (("сборка", [*map(from_top, build)]), ("каркас приложения", shell), ("код вне экранов", other), ("общий код вне папки проекта", [*map(from_top, shared)])):
         if fs:
             surface.append(f"{label}: {', '.join(fs[:3])}" + (f" и ещё {len(fs) - 3}" if len(fs) > 3 else ""))
     if smoke and files is None:
         surface.append(f"сквозных кейсов: {len(smoke)}")
-    elif not smoke and not build and (shell or other):
+    elif not smoke and not build and (shell or other or shared):
         surface.append("сквозных кейсов в наборе нет — каркас и код вне экранов этим прогоном не проверены")
     surface += [f"{r} изменено" for r in sorted(reqs)] + ([f"упали в прошлый раз: {len(fell)}"] if fell else [])
     return reasons, surface
@@ -553,7 +568,7 @@ def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | N
             unseen.append(f"коммита {sha} из заголовка раздела {labels} здесь нет, сверено с коммитом отчёта {base[:8]}: код коллег, который "
                           "попал в ветку до него, так не виден")
         # a changed unit test or a session's notes (.agents/) change nothing on a screen
-        files = [f for f in files if BUILD.fullmatch(f) or not f.startswith(".") and not code_reach.is_test(f)]
+        files = [f for f in files if BUILD.fullmatch(from_top(f)) or not from_top(f).startswith(".") and not code_reach.is_test(f)]
         touched, where = scope(root, cases, order, base, until, a, files)
         surface += where
         stale: dict[tuple, list] = {}

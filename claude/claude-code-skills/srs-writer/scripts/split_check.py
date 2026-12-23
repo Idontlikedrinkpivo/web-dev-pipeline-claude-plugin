@@ -68,7 +68,7 @@ def old_text(root: Path, before: str) -> str:
     f = Path(before)
     if f.is_file():
         return f.read_text(encoding="utf-8")
-    r = subprocess.run(["git", "-C", str(root), "show", f"{before}:{SRS}/srs.md"], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), "show", f"{before}:./{SRS}/srs.md"], capture_output=True, text=True)
     if r.returncode != 0:
         print(f"split_check: no {SRS}/srs.md at {before} — give --before <ref or file>", file=sys.stderr)
         sys.exit(2)

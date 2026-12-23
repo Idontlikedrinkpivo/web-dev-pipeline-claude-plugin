@@ -31,7 +31,7 @@ SENSITIVE DATA  <the schema's sensitive columns and owner columns, or: none>
 SCANNER FINDINGS <app-wide and verify only: paths to osv.json, gitleaks.json,
                  semgrep.json, or the findings to verify, pasted>
 
-DETAILS FILE    <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/security/details-<area | app-wide | verify>.md —
+DETAILS FILE    <absolute path, this dispatch's own, its folder made before the dispatch: $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/security/details-<area | app-wide | verify>.md —
                  optional, for traces and long evidence beyond the report's fields>
 
 LENSES          <the list below for the mode>

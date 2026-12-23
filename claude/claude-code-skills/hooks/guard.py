@@ -34,12 +34,15 @@ Refused:
 - Edit of a progress file whose new text carries a bar (twenty or more █/░ cells) — the bar is set by
   progress_set.py; a hand-copied bar came out 104 cells long with no percent (pipeline → progress-keeping.md → How).
 
-- Bash `docker run` / `docker create` that leaves a container behind (no `--rm`, or `-d`, and no removal in the command) without the labels of its project and
-  stage: nobody could tell later whose it was — 61 such runs in Дашборд руководителя, a hand-started test database ran
-  six hours beside the user's stand (pipeline → references/handover-check.md → The stage's leftovers).
+- Bash `docker run` / `docker create` that leaves a container behind (no `--rm`, or `-d`, and no removal in the command) without
+  both labels of its own, the project's (a full path) and the stage's; `docker compose run` without `--rm`, whose container
+  passes for a part of the stand: nobody could tell later whose it was — 61 such runs in Дашборд руководителя, a hand-started
+  test database ran six hours beside the user's stand (pipeline → references/handover-check.md → The stage's leftovers).
 
-Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/ (as session-start.sh). Never fails the tool call on its own error. Each
-refusal is also logged outside the project (~/.claude/dev-pipeline-feedback/.guard/<project>.jsonl), and reflect
+Acts only in a repository with a pipeline project (pipeline/scripts/project_scope.py). Which one of several the call is about its
+file, its folder or a path in the command says; when nothing does, the rules that need no project hold all the same, and those
+about an open iteration look at every project. Never fails the tool call on its own error. Each
+refusal is also logged outside the project (~/.claude/dev-pipeline-feedback/.guard/<project>-<number>.jsonl), and reflect
 reports them (reflect/scripts/guard_report.py).
 `decide()` is pure, so `claude/tools/guard_replay.py` can run it over past sessions.
 """
@@ -56,6 +59,9 @@ import unicodedata
 from datetime import datetime
 from itertools import product
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "scripts"))
+import project_scope as scope  # noqa: E402
 
 # the tool as a command, not a word inside a file name: `git add vitest.config.ts` was refused as a test run
 RUNNER = re.compile(r"(?<![\w./-])(?:npm (?:run )?(?:test|lint|typecheck)|npx (?:vitest|jest|tsc|eslint|playwright test)|"
@@ -822,29 +828,124 @@ def destructive(bare: str, cwd: str = "", worktree_root: str | None = None, main
     return False
 
 
-DOCKER_RUN = re.compile(r"(?:^|[;&|(]|\bthen|\bdo)\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?docker\s+(?:container\s+)?(run|create)\b(.*)")
+# what a docker command may stand behind and still run here; `ssh host docker …` runs elsewhere, `grep docker run` runs nothing
+BEFORE = {"timeout", "env", "nohup", "sudo", "exec", "command", "nice", "caffeinate"}
+DOCKER_VALUED = {"--context", "-c", "-H", "--host", "--config", "-l", "--log-level"}
+COMPOSE_VALUED = {"-f", "--file", "-p", "--project-name", "--profile", "--env-file", "--project-directory", "--ansi", "--parallel", "--progress"}
+# the options of `docker run`, `docker create` and `docker compose run` without a value; every other one takes the next word
+RUN_FLAGS = {"--rm", "--detach", "--interactive", "--tty", "--no-tty", "--no-TTY", "--publish-all", "--init", "--privileged", "--read-only",
+             "--no-healthcheck", "--oom-kill-disable", "--sig-proxy", "--disable-content-trust", "--use-api-socket", "--quiet", "--help",
+             "--build", "--no-deps", "--service-ports", "--use-aliases", "--quiet-build", "--quiet-pull", "--remove-orphans"}
 
 
-def unlabelled_container(bare: str) -> bool:
-    """A `docker run` / `create` whose container outlives the command and does not say whose it is; one the same command
-    removes later, or by a trap, does not outlive it."""
-    stays = False
-    if re.search(r"\btrap\b[^\n]*\bdocker\s+(?:rm|stop|kill)\b", bare):
-        return False
-    for seg in CHAIN.split(paths_kept(re.sub(r"\\\n\s*", " ", bare))):
-        m = DOCKER_RUN.search(seg.strip())
-        if m and (m.group(1) == "create" or "--rm" not in m.group(2).split()
-                  or re.search(r"\s(?:-[a-zA-Z]*d[a-zA-Z]*|--detach)(?=\s)", m.group(2))):
-            stays = True
-        elif re.search(r"\bdocker\s+(?:container\s+)?(?:rm|stop|kill)\b", seg):
-            stays = False
-    return stays
+def docker_calls(bare: str, level: int = 0) -> list[tuple[str, list[str]]]:
+    """The docker commands a shell line runs, in order: ("run", "create", "rm", "compose run", …; its arguments as written).
+    Read word by word, as git_calls does: the same words in quotes, in a comment or an echo are no command."""
+    out: list[tuple[str, list[str]]] = []
+    words: list[str] = []
+    for kind, text, subs in shell_pieces(bare):
+        for sub in subs if level < DEEP else []:
+            out += docker_calls(sub, level + 1)
+        if kind == "word":
+            words += [text] if text is not None else []
+            continue
+        while words and (words[0] in LEAD or re.match(r"\w+=", words[0])):
+            words = words[1:]
+        names, words, args = [os.path.basename(w) for w in words], [], words
+        shell = next((i for i, n in enumerate(names[:-2]) if n in ("sh", "bash", "zsh") and re.fullmatch(r"-[a-z]*c", args[i + 1])
+                      and (i == 0 or names[0] in BEFORE)), None)
+        inner = args[1:2] if names[:1] in (["trap"], ["eval"]) else args[shell + 2:shell + 3] if shell is not None else []
+        if inner:
+            out += docker_calls(inner[0], level + 1) if level < DEEP else []
+            continue
+        at = next((i for i, n in enumerate(names) if n in ("docker", "docker-compose")), None)
+        if at is None or at and names[0] not in BEFORE:
+            continue
+        said = "compose" if names[at] == "docker-compose" else ""
+        i = at + 1
+        while i < len(args):
+            if args[i].startswith("-"):
+                i += 2 if args[i] in (COMPOSE_VALUED if said == "compose" else DOCKER_VALUED) else 1
+                continue
+            said, i = f"{said} {args[i]}".strip(), i + 1
+            if said not in ("container", "compose"):
+                break
+        out.append((said.replace("container ", ""), args[i:]))
+    return out
+
+
+def run_options(args: list[str], bare: str) -> tuple[dict[str, list[str]], str]:
+    """({option: its values}, the image or the service) of a `docker run`; what stands after the image goes to the container. An
+    option kept in a variable of the same line — `$L`, `"${L[@]}"` — is read there."""
+    out: dict[str, list[str]] = {}
+    args, left = list(args), 20
+    while args:
+        word = args.pop(0)
+        var = re.fullmatch(r"\$\{?(\w+)(?:\[[@*]\])?\}?", word)
+        if var and left:
+            left -= 1
+            set_ = re.search(rf"(?:^|[\s;&|(]){var[1]}=(\((?:[^()]|\$\([^()]*\))*\)|\"(?:\\.|[^\"\\])*\"|'[^']*'|[^\s;&|]+)", bare)
+            text = set_[1] if set_ else ""
+            text = text[1:-1].replace('\\"', '"') if text[:1] in ("(", '"', "'") else text
+            args = [t for kind, t, _ in shell_pieces(text) if kind == "word" and t] + args
+            continue
+        if not word.startswith("-"):
+            return out, word
+        name, eq, value = word.partition("=")
+        if not word.startswith("--"):   # -d, -dit, -dp 80:80, -p80:80, -l=a
+            flags = re.match(r"-([ditPqT]*)(.?)(.*)", word, re.S)
+            for f in flags[1]:
+                out.setdefault("-" + f, []).append("")
+            if not flags[2]:
+                continue
+            name, eq, value = "-" + flags[2], flags[3], flags[3].removeprefix("=")
+        elif not eq and name in RUN_FLAGS:
+            out.setdefault(name, []).append("")
+            continue
+        out.setdefault(name, []).append(value if eq else args.pop(0) if args else "")
+    return out, ""
+
+
+LABELS = ("dev-pipeline.project", "dev-pipeline.stage")
+
+
+def unlabelled_container(bare: str) -> str:
+    """What is wrong with the first `docker run` / `create` whose container outlives the command and does not say whose it is —
+    each is judged by its own labels; one the same command removes later, or by a trap, does not outlive it. "" — nothing."""
+    calls = docker_calls(bare) if "docker" in bare else []
+    trap = re.search(r"\btrap\b", unquoted(bare))
+    for i, (sub, args) in enumerate(calls):
+        if sub not in ("run", "create", "compose run"):
+            continue
+        given, what = run_options(args, bare)
+        if "--help" in given:
+            continue
+        once = "--rm" in given and given["--rm"][-1] != "false"
+        if sub == "compose run":
+            if not once:
+                return f"`docker compose run {what}` leaves its container beside the stand's own: add --rm"
+            continue
+        if sub == "run" and once and not {"-d", "--detach"} & set(given):
+            continue
+        name = given.get("--name", [""])[-1]
+        gone = [a for n, (s, rest) in enumerate(calls) if (trap or n > i) and (s == "rm" or once and s in ("stop", "kill"))
+                for a in rest if not a.startswith("-")]
+        if gone and (not name or "$" in name or any(a == name or "$" in a for a in gone)):   # a variable: which one, nobody can tell
+            continue
+        labels = dict(v.partition("=")[::2] for v in given.get("--label", []) + given.get("-l", []))
+        lacks = [k for k in LABELS if not labels.get(k)]
+        which = f"`docker {sub} {f'--name {name} ' if name else ''}{what}`"
+        if lacks:
+            return f"{which} has no {' and no '.join(lacks)}"
+        if labels[LABELS[0]][0] not in "/$":
+            return f"{which}: {LABELS[0]} is not the project's full path"
+    return ""
 
 
 def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: str | None = None,
            worktree_root: str | None = None, main_root: str | None = None, project: str = "",
-           worktrees: list[str] | None = None, gnu_sed: bool = False) -> str | None:
-    """A refusal text, or None to let the call through."""
+           worktrees: list[str] | None = None, inner: str = "", gnu_sed: bool = False) -> str | None:
+    """A refusal text, or None to let the call through. `inner` — the project's folder inside its repository."""
     if tool == "Bash":
         cmd = str(inp.get("command", ""))
         bare, bodies = heredocs(cmd)
@@ -861,12 +962,13 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
                         "only after Edit/Write or by the progress scripts. Change rows with Edit, the bar and count "
                         "with progress_set.py, a new section's bar with its --create "
                         "(pipeline → references/progress-keeping.md → How).")
-        if "dev-pipeline.project" not in bare and unlabelled_container(bare):
-            return deny("this container stays after the command, and nothing says whose it is, so no stage would remove it. A "
-                        "one-off command: add --rm and drop -d. One that has to stay: add --name <stand>-<what> "
-                        f"--label dev-pipeline.project=\"{project or main_root or cwd}\" --label "
+        lacks = unlabelled_container(bare)
+        if lacks:
+            return deny(f"this container stays after the command, and nothing says whose it is, so no stage would remove it: {lacks}. A "
+                        "one-off command: add --rm and drop -d. One that has to stay carries both labels, each `docker run` its own: "
+                        f"--name <stand>-<what> --label dev-pipeline.project=\"{project or main_root or cwd}\" --label "
                         f"dev-pipeline.stage=<{open_iteration or 'version'}/stage> (stage=user for a stand the user asked for), "
-                        "and write it into resume.md → «Запущено» (pipeline → references/handover-check.md → The stage's "
+                        "and is written into resume.md → «Запущено» (pipeline → references/handover-check.md → The stage's "
                         "leftovers).")
         if destructive(bare, cwd, worktree_root, main_root, worktrees):
             whose = f"Your own copy is {worktree_root}: clean only there; another agent's copy is cleaned by the agent that works in it. " \
@@ -898,7 +1000,7 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
             path = os.path.join(cwd, path)   # a relative patch path is the worktree's; an absolute one stays
             real, wt, main = (os.path.realpath(p) for p in (path, worktree_root, main_root))
             inside = lambda root: real == root or real.startswith(root + os.sep)
-            plans = os.path.join(main, "documentation", "plans")   # read and written in the main tree only: the worktree's copy is the branch's last commit
+            plans = os.path.normpath(os.path.join(main, inner, "documentation", "plans"))   # read and written in the main tree only: the worktree's copy is the branch's last commit
             work = os.path.join(main, ".git", "pipeline-work")   # the packet's DETAILS FILE, review packets, stream worktrees: refused 5 times (2.3.0)
             if inside(main) and not inside(wt) and not inside(plans) and not inside(work):
                 return deny(f"you work in the worktree {worktree_root}, but this edit targets {path} in the main "
@@ -933,12 +1035,13 @@ def host_home() -> Path:
 def log_refusal(project: str, tool: str, inp: dict, why: str) -> None:
     """One line per refusal outside the project, for reflect's «Отказы хука» (reflect/scripts/guard_report.py): how
     often each rule fires in real work, and the commands to judge whether a refusal was wrong."""
+    import project_memory   # only now: the project's number costs a git call, and most calls are not refused
     store = host_home() / "dev-pipeline-feedback" / ".guard"
     store.mkdir(parents=True, exist_ok=True)
     rule = next((code for code, mark in RULES if mark in why), "other")
     what = inp if isinstance(inp, str) else str(inp.get("command") or inp.get("file_path") or inp.get("notebook_path") or "")
     row = {"ts": datetime.now().isoformat(timespec="seconds"), "rule": rule, "tool": tool, "what": what[:240]}
-    with (store / f"{Path(project).resolve().name}.jsonl").open("a", encoding="utf-8") as fh:
+    with project_memory.kept(store, Path(project), ".jsonl", write=True).open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -962,6 +1065,43 @@ def common_dir(cwd: str) -> str:
     return os.path.realpath(d) if d else ""
 
 
+CD = re.compile(r"(?:^|[;&|(\n])\s*cd\s+(\"[^\"$]+\"|'[^']+'|[^\s;&|$\"'`]+)")
+
+
+def near(home: str, root: Path | None, cwd: str, top: str, main_root: str | None, paths: list[str], bare: str) -> str:
+    """The project the call works in, told by the marks alone, no git: that of the file it edits, of the folder its command goes
+    into, of the session's own. Only inside the session's repository (`root`); in a worktree — the same folder of the main one,
+    for the plans live there. "" — no marks on the way."""
+    if not root:
+        return home if scope.active(home) else ""
+    spots = paths or [folder for folder, _, _ in git_calls(bare) if "$" not in folder and not folder.startswith(MAIN_DIR)]
+    spots += [m.strip("\"'") for m in CD.findall(bare)[:1]]
+    same = lambda a, b: bool(a and b) and true_path(str(a)) == true_path(str(b))
+    for spot in [*spots, cwd, home]:
+        at = Path(os.path.realpath(os.path.join(cwd, os.path.expanduser(spot))))
+        own = scope.repository(at)
+        if same(own, root) or same(own, top) and same(root, main_root):
+            found = scope.nearest(at, own)
+            if found and scope.live(found):
+                return str(root / found.relative_to(own))
+    return ""
+
+
+def candidates(home: str, root: Path | None, cwd: str, cmd: str) -> list[str]:
+    """No marks on the way: every project of the repository the call may be about — one, when it is the only one there and the
+    session stands above it, or when the command names its folder. This asks git."""
+    found = scope.active(cwd if root and scope.repository(Path(cwd).resolve()) == root else home)
+    named = [p for p in found if root and re.search(rf"(?<![\w-]){re.escape(p.relative_to(root).as_posix())}(?![\w.-])", cmd)]
+    return [str(p) for p in (named if len(named) == 1 else found)]
+
+
+def open_of(projects: list[str], cmd: str = "") -> str | None:
+    """The open iteration the call may harm; of several projects — the one whose branch the command names, when it names any."""
+    its = [v for v in map(open_iteration, projects) if v]
+    named = re.findall(r"\biteration/(\d+(?:\.\d+)*)", cmd) if len(projects) > 1 else []
+    return next((v for v in its if not named or v in named), None)
+
+
 def open_iteration(project: str) -> str | None:
     plans = os.path.join(project, "documentation", "plans")
     try:
@@ -980,18 +1120,27 @@ def main() -> None:
     tool, inp = data.get("tool_name", ""), data.get("tool_input") or {}
     # Codex runs a command in its own workdir; Claude Code names the project in CLAUDE_PROJECT_DIR
     cwd = (inp.get("workdir") if isinstance(inp, dict) else None) or data.get("cwd") or os.getcwd()
-    top = git(cwd, "rev-parse", "--show-toplevel")
-    is_worktree = bool(top) and git(cwd, "rev-parse", "--absolute-git-dir") != os.path.realpath(
-        git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir") or "-")
-    main_root = os.path.dirname(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")) if is_worktree else None
-    project = os.environ.get("CLAUDE_PROJECT_DIR") or main_root or top or cwd   # the stamp lives in the main tree
-    doc = os.path.join(project, "documentation")   # a pipeline project: the stamp, or plans/ (as session-start.sh)
-    if not (os.path.isfile(os.path.join(doc, ".dev-pipeline.json")) or os.path.isdir(os.path.join(doc, "plans"))):
+    # one process for the three; inside .git itself there is no top, and git stops there: it goes last
+    own_git, common, top = (git(cwd, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir",
+                                "--show-toplevel").split("\n") + ["", ""])[:3]
+    is_worktree = bool(top) and own_git != os.path.realpath(common or "-")
+    main_root = os.path.dirname(common) if is_worktree else None
+    home = os.environ.get("CLAUDE_PROJECT_DIR") or main_root or top or cwd   # the session's folder; the plans live in the main tree
+    root = scope.repository(Path(home).resolve())
+    if root and scope.plugin_only(root):   # the plugin's own repository
         return
+    cmd = str(inp.get("command", "")) if tool == "Bash" else ""
+    paths = [str(inp[k]) for k in ("file_path", "notebook_path") if inp.get(k)] if isinstance(inp, dict) else []
+    project = near(home, root, cwd, top, main_root, paths, heredocs(cmd)[0])
+    projects = [project] if project else []
+    if not project and (re.search(r"\b(?:git|sed)\b", cmd) or decide(tool, inp, cwd, worktree_root=top if is_worktree else None, main_root=main_root)):
+        projects = candidates(home, root, cwd, cmd)
+    if not projects:
+        return
+    project = projects[0] if len(projects) == 1 else ""
     branch, sweep = "", None
-    if tool == "Bash" and re.search(r"\b(?:merge|fetch|update-ref|push|branch)\b", str(inp.get("command", ""))):
-        cmd = str(inp.get("command", ""))
-        shared = common_dir(project)
+    if tool == "Bash" and re.search(r"\b(?:merge|fetch|update-ref|push|branch)\b", cmd):
+        shared = common_dir(home)
 
         def branch_at(folder: str) -> str | None:   # main belongs to the repository, so its worktrees count too
             own = "$" in folder and OWN_WORKTREE.search(folder)
@@ -1001,12 +1150,12 @@ def main() -> None:
                 return None
             return "" if own else git(at, "rev-parse", "--abbrev-ref", "HEAD")
 
-        it = open_iteration(project)
-        tagged = bool(it) and bool(git(project, "rev-parse", "-q", "--verify", f"refs/tags/v{it}"))
+        it = open_of(projects, cmd)
+        tagged = bool(it) and bool(git(home, "rev-parse", "-q", "--verify", f"refs/tags/v{it}"))
         why = merge_issue(heredocs(cmd)[0], branch_at, it, tagged)
         if why:
             try:
-                log_refusal(project, tool, inp, why)
+                log_refusal(project or home, tool, inp, why)
             except Exception:
                 pass
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -1016,7 +1165,7 @@ def main() -> None:
         target = commit_dir(str(inp.get("command", "")), cwd)
         # the iteration rule is about this project's repository only, not another one the command commits to
         if os.path.realpath(git(target, "rev-parse", "--show-toplevel") or "-") == \
-                os.path.realpath(git(project, "rev-parse", "--show-toplevel") or "+"):
+                os.path.realpath(git(home, "rev-parse", "--show-toplevel") or "+"):
             branch = git(target, "rev-parse", "--abbrev-ref", "HEAD")
             gd = git(target, "rev-parse", "--absolute-git-dir")
             # a worktree has an index of its own; a merge, a pick or a rebase is concluded without paths
@@ -1030,14 +1179,15 @@ def main() -> None:
     worktrees = None
     if tool == "Bash" and any(
             wipes(sub, args, folder, cwd) for folder, sub, args in git_calls(heredocs(str(inp.get("command", "")))[0])):
-        listed = git(cwd if is_worktree else project, "worktree", "list", "--porcelain")
+        listed = git(cwd if is_worktree else home, "worktree", "list", "--porcelain")
         worktrees = [line[len("worktree "):] for line in listed.splitlines() if line.startswith("worktree ")] or None
-    why = decide(tool, inp, cwd, branch=branch, open_iteration=open_iteration(project) if branch else None,
-                 worktree_root=top if is_worktree else None, main_root=main_root, project=project, worktrees=worktrees,
+    why = decide(tool, inp, cwd, branch=branch, open_iteration=open_of(projects) if branch else None,
+                 worktree_root=top if is_worktree else None, main_root=main_root, project=project or f"<{' or '.join(projects)}>",
+                 worktrees=worktrees, inner=os.path.relpath(project, root) if project and root else "",
                  gnu_sed=tool == "Bash" and bool(re.search(r"\bsed\s.*-i", str(inp.get("command", "")))) and gnu_sed()) or sweep
     if why:
         try:
-            log_refusal(project, tool, inp, why)
+            log_refusal(project or home, tool, inp, why)
         except Exception:
             pass
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",

@@ -66,7 +66,9 @@ and 3 below are skipped when the branch already has documents.
    unless the answer about the route already named it (`references/entry.md`).
    A parent session asks it before anything else — its title, «iteration
    <version>», and its sessions' titles carry the number
-   (`references/parent-session.md`).
+   (`references/parent-session.md`). Several projects in one repository
+   share its numbers — the branch and the tag are one for all — so a number
+   another of them has used is refused, and the script names a free one.
 2. **Open it:**
    `python3 "<pipeline skill folder>/scripts/open_iteration.py" <version>`
    from the project's root. It updates `main` from `origin` when there is a

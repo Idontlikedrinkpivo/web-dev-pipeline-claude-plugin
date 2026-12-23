@@ -29,7 +29,7 @@ drop     after the unit's commit: deletes this chat's patches of the unit and th
 
 While save works it holds the index.lock of this checkout; a lock that is taken is somebody's work and is left alone.
 Exit: 0 done; 1 not done, the line says why, and the files in the folder and the patch are where they were; send — also the
-codes of push_branch.py. Python 3.9+, standard library only.
+codes of push_branch.py; 2 — the repository holds several projects: the user says whose the patch is, then from that folder. Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
@@ -49,6 +49,8 @@ from pathlib import Path, PurePosixPath
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "hooks"))
 from secret_scan import SHAPES, kinds, random_looking  # noqa: E402
+sys.path.insert(0, str(HERE))
+import project_scope  # noqa: E402
 
 # the caller's settings that would change what git reads or prints here; the names below are names, never patterns
 ENV = {k: v for k, v in os.environ.items()
@@ -163,10 +165,20 @@ def differ(a: str, b: str) -> dict[str, tuple[str, str]]:
 
 # ---- save ------------------------------------------------------------------------------------------------------------
 def project(version: str = "") -> Path:
-    """The nearest folder upwards that holds the iteration, else any documentation/; the root when there is none."""
+    """The nearest folder upwards that holds the iteration, else any documentation/. None above — the repository's only project
+    with this iteration; which it is cannot be told — a question."""
     here = Path.cwd().resolve()
     ups = [p for p in (here, *here.parents) if p == Path(TOP) or Path(TOP) in p.parents]
-    return next((p for rel in (f"documentation/plans/{version}", "documentation") for p in ups if (p / rel).is_dir()), Path(TOP))
+    found = next((p for rel in (f"documentation/plans/{version}", "documentation") for p in ups if (p / rel).is_dir()), None)
+    if found:
+        return found
+    one, every = project_scope.choose(here, Path(TOP))
+    own = [p for p in every if version and (p / "documentation/plans" / version).is_dir()]
+    if every and len(own) != 1:
+        print(f"патч: {project_scope.question(here, Path(TOP), own or every)}\n→ Спросите пользователя этими словами, сами не выбирайте. "
+              "После ответа — та же команда из папки проекта")
+        sys.exit(2)
+    return one or (own[0] if own else Path(TOP))
 
 
 def places(version: str) -> tuple[Path, Path]:
@@ -364,7 +376,8 @@ def save(*args: str) -> None:
 # ---- restore, send, undo, drop ---------------------------------------------------------------------------------------
 def opened(arg: str) -> tuple[Path, bytes, dict[str, tuple[str, str]]]:
     """The patch, its text and its files: path → (contents before, contents after), "" — no file, "?" — only the mode changed."""
-    path = next((p.resolve() for p in (Path(arg), project() / arg, Path(TOP) / arg) if p.is_file()), None)
+    path = Path(arg).resolve() if Path(arg).is_file() else \
+        next((p.resolve() for p in (project() / arg, Path(TOP) / arg) if p.is_file()), None)
     if not path:
         fail(f"нет такого файла: {arg}")
     data = path.read_bytes()
@@ -507,12 +520,14 @@ def send(arg: str, *more: str) -> None:
     path, data, files = opened(arg)
     branch = text("rev-parse", "--abbrev-ref", "HEAD")
 
+    at = path.parent   # …/documentation/plans/<version> of this checkout says whose the patch is
+    home = path.parents[3] if at.match("documentation/plans/*") and project_scope.repository(at) == Path(TOP) else project(at.name)
     # a patch of plans/ that was not committed would stay here while the branch goes without it
-    own = ["--own", os.path.relpath(path, project())] if Path(TOP) in path.parents and "pipeline-work" not in path.parts else []
+    own = ["--own", os.path.relpath(path, home)] if Path(TOP) in path.parents and "pipeline-work" not in path.parts else []
 
     def push() -> int:
         sys.stdout.flush()
-        return subprocess.run([sys.executable, str(HERE / "push_branch.py"), str(project()), *more, *own]).returncode
+        return subprocess.run([sys.executable, str(HERE / "push_branch.py"), str(home), "--new", *more, *own]).returncode
 
     behind = branch.startswith("iteration/") and not unfinished() \
         and git("fetch", "-q", "origin", branch, check=False).returncode == 0 and text("rev-list", "--count", "HEAD..FETCH_HEAD") != "0"

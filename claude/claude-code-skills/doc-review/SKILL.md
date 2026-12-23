@@ -221,7 +221,7 @@ what this session computed:
 | `{document_type}` | Type from Phase 1 |
 | `{document_path}` | Path being reviewed |
 | `{origin_path}` | Path or `none` |
-| `{details_path}` | Absolute, one per dispatch: `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/doc-review/<document>-<persona>-r<round>.md`, with the part's name too when a persona runs once per part. Make the folder (`mkdir -p`) before the first dispatch (`executor-catalog` → Short reports) |
+| `{details_path}` | Absolute, one per dispatch: `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/doc-review/<document>-<persona>-r<round>.md`, with the part's name too when a persona runs once per part. Make the folder (`mkdir -p`) before the first dispatch (`executor-catalog` → Short reports) |
 | `{decision_primer}` | Round-1 empty block, or the prior-round decisions from the review ledger (see below) |
 | `{active_personas}` | Comma-separated ids of every persona dispatched this round |
 | `{skills_root}` | `SKILLS ROOT`: the absolute folder holding the plugin's skills, the parent of `${CLAUDE_SKILL_DIR}` (`executor-catalog` → Dispatch contract) |
@@ -261,7 +261,7 @@ project's root): `L open --kind review --doc <document's main file>` at
 round 1 and first thing in a resumed session — `state: resumed` or
 `changed` prints the logged lines: read them before anything else and never
 ask a logged finding again (`changed` is expected after an applied round);
-`restarted` means a past iteration's review was deleted: round 1. Each
+`restarted` means a past iteration's review was moved to the archive: round 1. Each
 decision the moment it is made: `L add --kind review --doc <file> "Круг N ·
 <title> · применено | отложено | пропущено · Evidence: <~120 characters>"`.
 The primer is built from `L show …`. `L close …` when the review closes.
@@ -360,7 +360,7 @@ the stamp's `review: прошёл` are the record. That mark is how `pipeline`
 knows in a later session that this review ran. It is not a version change;
 see `doc-versioning` → Frontmatter. A review stopped midway — the user
 left with findings unanswered — sets nothing, and its ledger stays for the
-session that resumes it; a closed review deletes its ledger.
+session that resumes it; a closed review moves its ledger to the archive (`L close`).
 
 When this ran as a pipeline gate, report and return to the stage that
 called you. Do not ask the next transition; that stage asks, per

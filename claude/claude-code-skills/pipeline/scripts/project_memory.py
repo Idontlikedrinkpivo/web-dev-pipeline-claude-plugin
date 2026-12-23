@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """What earlier versions left to the next one, printed for the stage that starts it (pipeline → references/project-memory.md).
 
-    python3 project_memory.py [<project dir>] [--version <v>]
+    python3 project_memory.py [<project dir>] [--version <v>] [--new]
 
 Three parts, each said to be absent when it is: the live lessons of documentation/plans/lessons.md; of the last closed
 version's summary.md (of those the branch holds) — the escaped defects, the manual interventions and what was promised; the
@@ -10,8 +10,12 @@ rows of documentation/plans/after-release.md waiting for a version (not its «С
 asked about them. The version: --version, else the iteration branch, else the newest open folder; it
 decides which version is «the last closed» one and which rows are taken into this one.
 
+What lies outside a project about it — the plugin author's report, the guard's refusals, the saved acceptance numbers — is
+named «<folder>-<number>» (kept), the number telling two folders named alike apart (project_scope.project_id).
+
 Also imported: where_am_i.py and open_iteration.py (the list), close_iteration.py (promises, rows still taken, the lessons'
-last review, reports), reflect's sessions.py and subsessions.py (plugin_author, reports). Exit 0 always. Standard library only.
+last review, reports), reflect's sessions.py, measure.py and guard_report.py, hooks/guard.py and subsessions.py. Exit 0;
+2 — several projects here and none named (project_scope.py asks which). Standard library only.
 """
 from __future__ import annotations
 
@@ -20,6 +24,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import project_scope  # noqa: E402
 
 LESSONS = "documentation/plans/lessons.md"
 AFTER = "documentation/plans/after-release.md"
@@ -168,6 +175,50 @@ def reports() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "dev-pipeline-feedback"
 
 
+def of(given: str | Path) -> Path:
+    """The project a reflect script was started for: the one project_scope finds, else the folder itself."""
+    found = project_scope.active(given)
+    return found[0] if len(found) == 1 else Path(given).resolve()
+
+
+def own_name(root: Path) -> str:
+    """«<folder>-<number>». A worktree of a project at the repository's root goes by the main checkout's folder, as its number
+    is the same one."""
+    root = root.resolve()
+    name = root.name
+    if (root / ".git").is_file():
+        common = project_scope.common_dir(root)
+        name = common.parent.name if common and common.name == ".git" else name
+    return f"{name}-{project_scope.project_id(root)}"
+
+
+def namesakes(old: Path, root: Path, also: str) -> bool:
+    """A report or a folder of saved numbers, named by the folder alone, that tells of a version this project never had: it is
+    a namesake's, or partly so."""
+    plans = root / "documentation" / "plans"
+    had = {p.name for d in (plans, plans / "archive") if d.is_dir() for p in d.iterdir() if VERSION.fullmatch(p.name)} | {also}
+    said = {p.stem for p in old.glob("*.txt")} if old.is_dir() else set(re.findall(
+        r"^## [^\n]*?(?<![\d.])(\d+\.\d+\.\d+)(?![\d.])", read(old), re.M)) if old.suffix == ".md" else set()
+    return not said <= had
+
+
+def kept(folder: Path, root: Path, suffix: str = "", write: bool = False, also: str = "") -> Path:
+    """This project's file (or folder) in <folder>. One an earlier version of the plugin named by the folder's name alone is
+    taken over by whoever writes (renamed), and read only while there is none with the number; never a namesake's. also — the
+    version at hand, its folder in documentation/plans/ or not."""
+    name = own_name(root)
+    new, old = folder / (name + suffix), folder / (name.rpartition("-")[0] + suffix)
+    if new.exists() or not old.exists() or namesakes(old, root, also):
+        return new
+    if not write:
+        return old
+    try:
+        old.rename(new)
+    except OSError:
+        return old
+    return new
+
+
 def plugin_author() -> bool:
     """Whether the plugin's own faults are reviewed here unasked: a report lies in dev-pipeline-feedback. The folder alone says
     nothing — the plugin makes it for everyone (hooks/guard.py keeps its refusals there, measure.py its numbers)."""
@@ -189,7 +240,7 @@ def current(root: Path) -> str | None:
 def main() -> None:
     args = sys.argv[1:]
     version = args[args.index("--version") + 1] if "--version" in args else None
-    root = Path(next((a for a in args if not a.startswith("--") and a != version), ".")).resolve()
+    root = project_scope.resolve(next((a for a in args if not a.startswith("--") and a != version), "."), "--new" in args)
     version = version or current(root)
 
     rows = lessons(root)

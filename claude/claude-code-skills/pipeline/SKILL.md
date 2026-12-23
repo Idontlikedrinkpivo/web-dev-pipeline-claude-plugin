@@ -245,7 +245,9 @@ closed in this sitting — a fresh session, after a compaction, `continue` —
 read the state before answering; memory of an earlier session is not
 evidence. Run `python3 "${CLAUDE_SKILL_DIR}/scripts/where_am_i.py"` from the
 project's root and answer from its output by `references/where-am-i.md` →
-The answer, which owns the order of the open points. Ask the answer as one
+The answer, which owns the order of the open points. Any script here that ends with code 2 and lists projects found
+several in the repository: ask the user which one in the words it prints, never pick, and give the chosen folder to
+every script after that. Ask the answer as one
 transition ("Asking before a transition"); do not list every remaining stage.
 
 ## Increments

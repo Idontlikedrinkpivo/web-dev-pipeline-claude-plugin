@@ -14,8 +14,8 @@ The «every-stage» section is printed after the stage's own.
   («Коммичу.», «Ошибся — правлю через Edit.», never «Committing.»), right after a compaction too (`pipeline` → Names).
 - Before the stage's close report, remove what the stage started and run `pipeline/scripts/leftovers.py . --stage=<the stage's key>`; its last
   line goes into the report (`pipeline` → `references/handover-check.md` → The stage's leftovers).
-- A container left running by `docker run` carries `--name <stand>-<what>` and the labels `dev-pipeline.project`,
-  `dev-pipeline.stage`; a one-off one — `--rm`. The main test stand goes off only at the iteration's close.
+- Each container left behind by `docker run` or `docker create` carries `--name <stand>-<what>` and both labels,
+  `dev-pipeline.project` and `dev-pipeline.stage`; a one-off one, `docker compose run` too, — `--rm`. The main test stand goes off only at the iteration's close.
 - A decision made or changed in the chat goes into its document before the stage closes (`pipeline` →
   `references/decision-changes.md`).
 - At a stage's input take the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for "<этап>"`),

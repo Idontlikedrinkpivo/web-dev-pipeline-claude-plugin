@@ -128,6 +128,7 @@ services:
       context: .
       labels:
         stand.source: ${IMAGE_SOURCE:-}     # what the image is built from: make up-test fills it, the doctor compares
+        dev-pipeline.image: "<number>"      # whose image it is: the clean-up finds the old ones by it
     depends_on:
       <db>:
         condition: service_healthy
@@ -154,6 +155,7 @@ services:
       context: .
       labels:
         stand.source: ${IMAGE_SOURCE:-}     # what the image is built from: make up-test fills it, the doctor compares
+        dev-pipeline.image: "<number>"      # whose image it is: the clean-up finds the old ones by it
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -205,6 +207,11 @@ volumes:
   this skill — hashes the files the images are built from, `make up-test` puts the hash into them, and the verify skill's
   doctor compares it with the files that are there now. A label does not disturb the build cache. `migrate` and `backend`
   share an image, so both have it: without it on one, the two builds would overwrite each other's tag.
+- Every `build:`, the dev file's too, carries `dev-pipeline.image: "<number>"` — the project's own number, printed by
+  `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_scope.py" . --id`, in quotes: YAML reads `12e4` as a float.
+  Each rebuild leaves the old image behind without a name, and by this label the clean-up at the iteration's close knows
+  it. A number, not a path: the image goes to the customer. Never `dev-pipeline.project` on an image: every container
+  inherits its image's labels, the user's stand too.
 - The mock-gate variable is non-empty *only* here.
 - `migrate` has no published port and `restart: "no"`.
 - `backend` waits for `migrate` via `service_completed_successfully`, not a
@@ -332,7 +339,7 @@ differences:
 - `env_file: required: true` for `.env.dev.local` (no safe default secrets
   exist for real third-party credentials); `make up-dev` without it stops
   before Docker and names the file.
-- No `stand.source` label: no doctor looks at the dev stand.
+- No `stand.source` label: no doctor looks at the dev stand. `dev-pipeline.image` stays.
 - `<MOCK_GATE_VAR>` is empty/unset — dev calls real external APIs.
 - Real credentials and the addresses that differ per machine come from
   `.env.dev.local`, never hardcoded in the compose `environment:` block; the
@@ -387,6 +394,7 @@ Present in both files, after `backend`. The image is the SPA image of
       context: ./<client-folder>
       labels:
         stand.source: ${IMAGE_SOURCE:-}   # the test file only
+        dev-pipeline.image: "<number>"    # both files
     depends_on:
       backend:
         condition: service_healthy
@@ -496,7 +504,7 @@ CI instead of shipping:
 - `docker-compose.test.yml` is copyable: no `container_name`, no volume
   `name:`, every published host port a `${VAR:-default}`, `image:` on the
   application services. Every `build:` in it has the label `stand.source` from `IMAGE_SOURCE`, and `up-test` fills
-  that variable from `scripts/image_source.py stamp`.
+  that variable from `scripts/image_source.py stamp`. Every `build:` of both files has the label `dev-pipeline.image`.
 - Every Dockerfile's `CMD` has no hot-reload flag, `CMD`/`ENTRYPOINT` is
   exec form, every `FROM` has an explicit tag other than `latest` or a
   digest, and the final stage's `USER` is a number other than 0.

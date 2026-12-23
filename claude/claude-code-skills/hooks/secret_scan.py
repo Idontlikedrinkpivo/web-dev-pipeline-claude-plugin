@@ -3,6 +3,11 @@
 Reads the UserPromptSubmit hook input (JSON on stdin, its `prompt` field) and, when a shape below matches, prints the
 hook output that adds one instruction for the model: the kinds found, never the values (pipeline → Secrets). Prints
 nothing otherwise. Python 3.9+, standard library only; never fails the session.
+
+SHAPES, kinds() and random_looking() are shared with pipeline/scripts/save_patch.py, which reads code and reports and
+on a match keeps a patch off GitHub or stops a push. What message_kinds() adds is for the user's message only — a short
+password after «пароль:» or «password=», a long run of mixed-case letters with no digit: test code and documents are
+full of such values, and here a false match costs one extra line in the chat.
 """
 from __future__ import annotations
 
@@ -21,7 +26,7 @@ SHAPES = [  # (kind, the variable name it usually lives in, pattern)
     ("токен Telegram-бота", "TELEGRAM_BOT_TOKEN", r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
     ("токен Figma", "FIGMA_TOKEN", r"\bfigd_[A-Za-z0-9_-]{20,}"),
     ("токен Яндекса", "YANDEX_OAUTH_TOKEN", r"\by0_[A-Za-z0-9_-]{30,}"),
-    ("JWT", "JWT_SECRET", r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
+    ("JWT", "JWT_SECRET", r"(?<![\w-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
     ("строка подключения с паролем", "DATABASE_URL", r"\b[a-z][a-z0-9+.-]{1,20}://[^\s:/@]+:[^\s@/]{3,}@[^\s/]+"),
     ("закрытый ключ", "PRIVATE_KEY", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     # a long random-looking value right after a word that names a secret; a rule about passwords
@@ -48,12 +53,69 @@ def kinds(text: str) -> list:
     return found or ([(kind, var)] if any(random_looking(m.group(1)) for m in re.finditer(rx, text)) else [])
 
 
+# the value right after a word that names a password: «пароль от базы: …», "password": "…", DB_PASSWORD=…
+# (bounded repeats and the look-behind keep the search fast on a long paste)
+SHORT = re.compile(
+    r"""(?i)(?:парол\w{0,4}(?:[ \t]+[^\s:=]{1,20}){0,7}?
+          |(?<![a-z0-9_])(?:[a-z0-9_]*(?:password|passwd|_pass|_pwd)|pass|pwd)(?:[ \t]+(?:for|of|to)[ \t][^\n:=]{1,30})?)
+        ["'`*]{0,3}(?:[ \t]*[:=][ \t*]*(?:\r?\n[ \t]*)?|[ \t]+[—–][ \t]+)["'`«“(]{0,2}
+        ([^\s"'`«»“”]{1,200})""", re.VERBOSE)
+NOT_PASSWORD = [  # each with a letter and a digit or three kinds of characters, and still not a password
+    r"[$%].*",                                                      # $DB_PASSWORD, %DB_PASSWORD%
+    r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+",                             # process.env.DB_PASSWORD, form.password
+    r"[A-Z0-9]+(?:_[A-Z0-9]+)+",                                    # the name of a variable
+    r"[A-ZА-ЯЁ]{1,6}-\d+(?:[.–-].*)?",                              # NFR-12, TC-3.1
+    r"(?i)(?:argon2(?:id|i|d)?|bcrypt|scrypt|pbkdf2|sha-?\d{1,3}|md5|[hrep]s(?:256|384|512)|aes-?\d{3}|base64|utf-?8"
+    r"|ed25519|oauth2|tlsv?1|n?varchar\d*)(?:[-_+:.].*)?",                   # an algorithm or a column type
+    r"v?\d+(?:\.\d+)+\S*",                                          # a version
+    r"[a-z_]+(?:\|[a-z_]+(?::\S*)?)+",                              # required|min:8
+    r"[\w.-]*(?:/[\w.-]*)+",                                        # a path
+    r"\d+(?:[-–][^\W\d_]+|[а-яё]{3,})",                              # «8-значный», «8символов»
+    r"(?i).*(?:change.?me|your.?pass|example|placeholder|replace.?me|пример).*|[*•xх.]{3,}\d*",  # a placeholder
+]
+
+
+def password_like(value: str) -> bool:
+    """Short values are judged by the characters: a letter with a digit, or three kinds of the four. A call and «<пароль>»
+    carry a bracket."""
+    if not 6 <= len(value) <= 64 or re.search(r"[\\()\[\]{}<>]", value):
+        return False
+    if any(re.fullmatch(rx, value) for rx in NOT_PASSWORD):
+        return False
+    if re.search(r"\d", value) and re.search(r"[^\W\d_]", value):
+        return True
+    inner = value.strip("!?")   # «Required!» ends a sentence
+    return sum(map(bool, (re.search(r"[a-zа-яё]", inner), re.search(r"[A-ZА-ЯЁ]", inner), re.search(r"\d", inner),
+                          re.search(r"[^\w.,:;|=~+*…—–’-]", inner)))) >= 3
+
+
+def scrambled(value: str) -> bool:
+    """Letters only, the case changing every couple of letters. A camelCase name has longer words, and one capital
+    before each."""
+    runs = re.findall(r"[a-z]+|[A-Z]+", value)
+    return value.isalpha() and len(value) / len(runs) < 2.5 and sum(r.isupper() and len(r) > 1 for r in runs) >= 2
+
+
+def message_kinds(text: str) -> list:
+    """kinds() plus what only a chat message is checked for."""
+    found = kinds(text)
+    kind, var, rx = SHAPES[-1]
+    if not found and any(scrambled(m.group(1)) for m in re.finditer(rx, text)):
+        found = [(kind, var)]
+    if (kind, var) not in found:   # the same value, already named
+        for m in SHORT.finditer(text):
+            value = m.group(1).rstrip(".,;:")
+            if password_like(value) and not any(re.search(shape, value) for _, _, shape in SHAPES[:-1]):
+                return found + [("пароль", "<ИМЯ>_PASSWORD")]
+    return found
+
+
 def main() -> None:
     try:
         prompt = str(json.load(sys.stdin).get("prompt") or "")
     except (ValueError, AttributeError):
         return
-    hits = kinds(prompt)
+    hits = message_kinds(prompt)
     if not hits:
         return
     names = "; ".join(f"{k} → {v}" for k, v in hits)

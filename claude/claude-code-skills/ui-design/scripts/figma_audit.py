@@ -7,7 +7,7 @@ Two steps, because the file is read through the Figma MCP, not from here:
   figma_audit.py js [--file-key <key or URL>] [--screens <pageId,...>] [--components <pageId>]
       prints a read-only Plugin API script. The session passes it as `code` to `use_figma` and saves the JSON the
       call returns to a file of its own — ui-design → references/figma-check.md names it
-      (pipeline-work/figma-<fileKey>/<run>/<pages>-<до|после>.json). Pages are found by name — every page starting with
+      (pipeline-work/<version>/figma-<fileKey>/<run>/<pages>-<до|после>.json). Pages are found by name — every page starting with
       «✅ Экраны» and the page starting with «🧩» — unless given by id; an id the file does not have is refused.
       --file-key goes into the result when Figma does not give the file's own key.
 

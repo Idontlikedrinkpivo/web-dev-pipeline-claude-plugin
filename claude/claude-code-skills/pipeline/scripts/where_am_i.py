@@ -1,8 +1,9 @@
 """Where the project stands, from the files and git only — the input of pipeline → «Where am I» and of `continue`.
 
-    python3 where_am_i.py [<project dir>]
+    python3 where_am_i.py [<project dir>] [--new]
 
-Prints, in Russian: the branch; the open iteration(s) — two open ones end in a request to ask which is current;
+Prints, in Russian: the project — several in the repository and none named: exit 2 with the question (project_scope.py);
+the branch; the open iteration(s) — two open ones end in a request to ask which is current;
 a resume note left by a stopped run (read it first), how long ago the run last wrote here — under half an hour it may
 still go on in another window — and whether the note is behind the code; progress files with unfinished rows; each pipeline document
 with its version, gates and pins (stale when a «ломает» row came after the pin); the plan's review, the
@@ -56,6 +57,7 @@ except Exception:
     oq = None
 sys.path.insert(0, str(HERE))
 import project_memory as memory  # noqa: E402 — the list of what was found after a release
+import project_scope  # noqa: E402
 
 PROGRESS = {  # file -> (stage, which statuses mean «not finished»)
     "progress-design.md": ("ui-design", "⏳🔄🔍🔁⛔"), "progress-screen-specs.md": ("screen-spec", "⏳🔄🔍🔁⛔"),
@@ -219,13 +221,29 @@ def pins(doc: Doc, by_path: dict) -> list:
     return out
 
 
+see = functools.lru_cache(maxsize=None)(project_scope.seen_from)
+neighbours = functools.lru_cache(maxsize=None)(project_scope.others)
+
+
+def held(root: Path, sha: str) -> tuple[bool, list[str]]:
+    """(whether a close commit is this project's, its files as the project sees them). One that touched no file at all, beside other
+    projects of the repository, is this project's only when its message names the folder: a stage left open by mistake costs a
+    question, one closed by a neighbour's commit is lost silently."""
+    names = [f for f in git(root, "show", "--name-only", "--format=", "-z", "--no-relative", sha).split("\0") if f]
+    own = [f for f in map(see(root), names) if f and not f.startswith("../")]
+    if names or not neighbours(root):
+        return bool(own) or not names, own
+    name = project_scope.named(root, project_scope.repository(root))
+    return bool(re.search(rf"(?<![\w/-]){re.escape(name)}(?![\w/-])", git(root, "log", "-1", "--format=%B", sha))), []
+
+
 def srs_gates(root: Path) -> tuple:
     """The SRS's last stamp commit: (subject, grill, review, commits after it, uncommitted). The whole log, not the
     folder's: a close commit with nothing to stamp is empty (doc-versioning → version-birth, step 2)."""
     log = git(root, "log", "--format=%H\t%s", "-n", "3000")
     for line in log.splitlines():
         sha, _, subj = line.partition("\t")
-        if re.match(r"docs: SRS \d", subj):
+        if re.match(r"docs: SRS \d", subj) and held(root, sha)[0]:
             grill = re.search(r"grill:\s*([^·]+)", subj)
             review = re.search(r"review:\s*([^·]+)", subj)
             after = git(root, "log", "--oneline", f"{sha}..HEAD", "--", "documentation/requirements/srs/")
@@ -416,18 +434,18 @@ def main_ref(root: Path) -> str | None:
 def branch_iterations(root: Path, branch: str, closed: list) -> list:
     """Open iterations named only by a branch, with no plans/ folder here (a fresh clone, or another person's pushed
     work): [(version, ref)] — the current branch alone when it is one, else every iteration branch here or on origin
-    whose version is not closed — no tag, no summary on it — and is not merged into main."""
+    whose version is not closed — no tag, no summary on it — and is not merged into main; never a neighbouring project's."""
     done = set(closed) | set(closed_versions(root)) | {t[1:] for t in git(root, "tag", "--list", "v*").split()}
     m = re.match(r"iteration/(\d+\.\d+\.\d+)$", branch)
     if m:
-        return [] if m.group(1) in done else [(m.group(1), branch)]
+        return [] if m.group(1) in done or not project_scope.version_of(root, branch) else [(m.group(1), branch)]
     into = main_ref(root)
     found: dict = {}
     for ref in git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/iteration/",
                    "refs/remotes/origin/iteration/").split():
         v = ref.rsplit("/", 1)[-1]
         if VERSION_RX.fullmatch(v) and v not in done and v not in found and not (
-                into and git_ok(root, "merge-base", "--is-ancestor", ref, into)):
+                into and git_ok(root, "merge-base", "--is-ancestor", ref, into)) and project_scope.version_of(root, ref):
             found[v] = ref
     return sorted(found.items(), key=lambda kv: vkey(kv[0]))
 
@@ -463,13 +481,13 @@ def close_commit(root: Path, doc: Doc, span: str = "HEAD") -> tuple[str, str]:
         return "", ""
     for line in git(root, "log", "--format=%H\t%s", "-n", "3000", span).splitlines():
         sha, _, subj = line.partition("\t")
-        if ALL_CLOSE.search(subj):
+        if ALL_CLOSE.search(subj) and held(root, sha)[0]:
             return sha, subj
         name = re.match(r"docs: (.+?)\s\d+\.\d+\.\d+\b(.*)", subj)   # the document's name comes before the version
         if not name or not re.search(key, name.group(1)) or "review:" not in name.group(2) or NOT_CLOSE.search(subj):
             continue
-        files = git(root, "show", "--name-only", "--format=", sha).split()
-        if not files or doc.rel in files:   # empty, or it stamped this document (the version line is in its file)
+        ours, files = held(root, sha)
+        if ours and (not files or doc.rel in files):   # empty, or it stamped this document (the version line is in its file)
             return sha, subj
     return "", ""
 
@@ -978,8 +996,22 @@ def product_screens(root: Path, folder: Path | None, version: str | None) -> boo
 
 
 def ci_files(root: Path) -> list:
-    return sorted((root / ".github/workflows").glob("*.y*ml")) + [p for p in (root / ".gitlab-ci.yml", root / ".circleci/config.yml")
-                                                                  if p.is_file()]
+    """The project's workflows. A project in a subfolder has them at the repository's top, where the host reads them: with other
+    projects beside it — those that name its folder."""
+    at = lambda d: sorted((d / ".github/workflows").glob("*.y*ml")) + [p for p in (d / ".gitlab-ci.yml", d / ".circleci/config.yml") if p.is_file()]
+    top = project_scope.repository(root)
+    if at(root) or top in (None, root):
+        return at(root)
+    name = re.compile(rf"(?<![\w/-]){re.escape(project_scope.named(root, top))}(?![\w-])")
+    return [p for p in at(top) if not neighbours(root) or name.search(read(p))]
+
+
+def ci_closed(root: Path, files: list) -> str:
+    """The last commit that closed CI for this project: beside others — one that touched its workflow or its own files, or names it."""
+    for sha in git(root, "log", "--format=%H", "-E", "--grep=^Stage-Closed: ci( |$)").split():
+        if held(root, sha)[0] or set(files) & set(map(see(root), git(root, "show", "--name-only", "--format=", "-z", "--no-relative", sha).split("\0"))):
+            return sha
+    return ""
 
 
 # a stage's own files: what of them is not committed keeps the stage from being done
@@ -1051,7 +1083,7 @@ def ci_ready(root: Path, folder: Path | None) -> tuple[bool, str]:
     <version>`, any version). A project from before that line has only the workflow — then it has to run a check: a file that
     publishes a site was taken for CI. The stage stopped half way is not done. What changed since the closing commit in what the
     workflow repeats is only said: it asks for Step 8 again and opens nothing."""
-    files = [p.relative_to(root).as_posix() for p in ci_files(root)]
+    files = [Path(os.path.relpath(p, root)).as_posix() for p in ci_files(root)]
     if not files:
         return False, ""
     if folder and any(name == "progress-ci.md" and left for name, *_, left in progress(folder)):
@@ -1060,10 +1092,11 @@ def ci_ready(root: Path, folder: Path | None) -> tuple[bool, str]:
     clean = [f for f in files if f not in dirty]
     if not clean:
         return False, "не закончен: файл не закоммичен"
-    closed = git(root, "log", "-n", "1", "--format=%H", "-E", "--grep=^Stage-Closed: ci( |$)")
+    closed = ci_closed(root, files)
     if not closed:
         return (True, "") if any(CHECKS.search(read(root / f)) for f in clean) else (False, "проверок кода в этих файлах нет")
     changed = [f for f in git(root, "diff", "--name-only", "--relative", closed).splitlines() if CI_REPEATS.fullmatch(f)]
+    changed += [f for f in files if f.startswith("../") and git(root, "diff", "--name-only", closed, "--", f)]
     for p in [root / "package.json", *sorted(root.glob("*/package.json"))]:   # its version moves in every release, the commands do not
         name = p.relative_to(root).as_posix()
         if p.is_file() and commands(read(p)) != commands(git(root, "show", f"{closed}:./{name}")):
@@ -1379,25 +1412,26 @@ def printed(*args) -> str:
 
 def state_of(root: Path, version: str, ref: str, late: list) -> tuple[str, str]:
     """(where it was read, the state of the iteration as main() prints it) — ("", why) when it could not be read."""
-    name, prefix = f"iteration/{version}", git(root, "rev-parse", "--show-prefix")
+    name, top = f"iteration/{version}", project_scope.repository(root) or root
+    prefix = "" if root == top else root.relative_to(top).as_posix() + "/"
     try:
-        there = checked_out_in(root, name)
+        there = checked_out_in(top, name)
         if there:   # its files are the state, work not committed included
             return f"из папки {there}, где эта ветка открыта сейчас: продолжать там, не переключая эту", printed(there / prefix)
-        with branch_copy(root, ref) as (tree, why):
+        with branch_copy(top, ref) as (tree, why):
             if tree is None:
                 return "", why
             project = tree / prefix
             (project / "documentation/plans" / version).mkdir(parents=True, exist_ok=True)
             # what only the user's folder has: this machine's list of sessions, and the rows found after the release
             own = [f"documentation/plans/{version}/sessions.md"]
-            own += [memory.AFTER] if git(root, "status", "--porcelain", "--", memory.AFTER) else []
+            own += [memory.AFTER] if root.is_dir() and git(root, "status", "--porcelain", "--", memory.AFTER) else []
             for rel in own:
                 if (root / rel).is_file():
                     shutil.copyfile(root / rel, project / rel)
             text = printed(project, SimpleNamespace(branch=name, late=late))
             return ("из временной копии ветки: папку и ветку пользователя не переключали",
-                    text.replace(str(project), str(root)).replace(str(tree), git(root, "rev-parse", "--show-toplevel")))
+                    text.replace(str(project), str(root)).replace(str(tree), str(top)))
     except Exception as e:   # the answer about this folder must still come out
         return "", f"ошибка чтения: {e}"
 
@@ -1407,18 +1441,40 @@ def open_by_branch(version: str, ref: str, branch: str) -> str:
     return f"Итерация {version} открыта по ветке {ref}{said}: в этой папке, на «{branch}», её нет"
 
 
+def only_on_branch(root: Path) -> None:
+    """The project has no folder here: a fresh clone on main, its first version open on a branch. Read there, nothing is switched."""
+    top = project_scope.repository(root)
+    name = project_scope.on_branches(top).get(root, "")
+    v, here = name.rpartition("/")[2], git(top, "symbolic-ref", "-q", "--short", "HEAD") or "(detached HEAD)"
+    if not name:
+        sys.exit(f"Папки {root} нет — проверьте путь.")
+    ref = name if git_ok(top, "rev-parse", "-q", "--verify", f"refs/heads/{name}") else f"origin/{name}"
+    drop_dead_copies(top)
+    print(f"Проект: {root}\n  есть только на ветке {ref}, здесь его папки ещё нет")
+    print(open_by_branch(v, ref, here))
+    where, text = state_of(root, v, ref, [])
+    print(f"Состояние ниже прочитано {where}." if where else f"!! состояние ветки не прочитано ({text}): готовность этапов не прочитана")
+    print(f"  перейти на ветку — только когда пользователь решил продолжать: python3 \"{HERE / 'open_iteration.py'}\" {v} \"{root}\" "
+          "— номер версии не спрашивать")
+    if where:
+        print(f"===== {name} =====\n{text}")
+
+
 def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None:
     """copy — the reading of another branch's temporary worktree: its branch, and what the user's folder already found."""
-    given = given or Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-    top = git(given, "rev-parse", "--show-toplevel")
-    # a system in a subfolder of a bigger repository keeps its own documentation/ (doc-versioning → monorepo)
-    root = given if (given / "documentation").is_dir() or not top else Path(top)
+    root = given or project_scope.resolve(next((a for a in sys.argv[1:] if not a.startswith("--")), "."), "--new" in sys.argv[1:], ahead=True)
+    if not root.is_dir() and not given:
+        only_on_branch(root)
+        return
+    top, beside = project_scope.repository(root), [] if copy else neighbours(root)
     doc = root / "documentation"
     plans = doc / "plans"
     if copy:
         branch = copy.branch
     else:
         print(f"Проект: {root}")
+        if beside:
+            print(f"  в репозитории есть и другие проекты: {', '.join(project_scope.named(p, top) for p in beside)} — ответ ниже не о них")
         branch = git(root, "symbolic-ref", "-q", "--short", "HEAD") or "(не git или detached HEAD)"
         dirty = git(root, "status", "--porcelain", "--", ".")
         print(f"Ветка: {branch} · незакоммичено: {len(dirty.splitlines()) if dirty else 'ничего'}")
@@ -1430,7 +1486,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
     open_ = [v for v in open_ if v not in beside]
     late_tags = copy.late if copy else untagged(root)
     by_branch = [] if open_ else branch_iterations(root, branch, closed)
-    enter = lambda v: f"python3 \"{HERE / 'open_iteration.py'}\" {v}"
+    enter = lambda v: f"python3 \"{HERE / 'open_iteration.py'}\" {v}" + (f" \"{root}\"" if top not in (None, root) else "")
     unread = ""   # why the state of the iteration's branch is not printed
     other = [] if copy else [(v, ref) for v, ref in by_branch if ref != branch]
     if other:   # open on a branch that is not checked out: read it there, the user's folder stays as it is

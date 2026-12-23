@@ -94,7 +94,7 @@ them or the iteration goes by the old order. Run each scanner from
 `references/scanners.md` over the repository root,
 through its Docker image (nothing installed on the machine); without
 Docker, the local tool, then say which way it ran. Save each raw output
-under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/security/`, never paste it.
+under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/security/`, never paste it.
 
 | Scanner | Finds |
 |---|---|

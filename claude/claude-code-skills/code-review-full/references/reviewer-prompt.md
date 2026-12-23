@@ -36,7 +36,7 @@ DEFINITION OF DONE   <the plan's §5, verbatim>
 THE FULL DIFF
   <path to a file the orchestrator wrote: `git diff BASE...HEAD --stat` then
    `git diff BASE...HEAD -U10` (BASE from the run report), saved under
-   $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/ — every unit's changes together.
+   $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/ — every unit's changes together.
    Read it once; do not re-run git or crawl the repo beyond it — except to
    grep for a symbol this diff removed or renamed, to confirm no caller
    remains.>
@@ -312,7 +312,7 @@ THE FIX DIFF
   <path to a file the orchestrator wrote: `git diff <round base>..HEAD
    --stat` then `git diff <round base>..HEAD -U10`, where the round base is
    HEAD before the round's first fix — saved under
-   $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/. Read it once; grep the
+   $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/. Read it once; grep the
    repository only for a symbol it removed or renamed.>
 
 OPEN FINDINGS  (the ones this round fixes)

@@ -326,6 +326,16 @@ def review_line(cwd: Path, branch: str, start: str) -> tuple:
                    "the branch was moved onto lines changed beside") + f". Review again: {again}")
 
 
+def open_version(cwd: Path) -> str:
+    """The iteration open in this checkout, "" — none: a fix made between versions."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+    import project_memory
+    import project_scope
+    here = cwd.resolve()
+    top = project_scope.repository(here)
+    return project_memory.current(top and project_scope.nearest(here, top) or here) or ""
+
+
 def for_review(cwd: Path, branch: str, base: str, who: str, files: list) -> int:
     """The --review lines. The branch with these files is put together in an index of its own, so nothing the user has staged moves."""
     if not branch.startswith("fix/"):
@@ -353,7 +363,7 @@ def for_review(cwd: Path, branch: str, base: str, who: str, files: list) -> int:
         return 2
     folder = Path(git(cwd, "rev-parse", "--absolute-git-dir"))
     common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    path = (Path(common) if common else folder) / "pipeline-work" / (branch.replace("/", "-") + ".diff")
+    path = (Path(common) if common else folder) / "pipeline-work" / open_version(cwd) / (branch.replace("/", "-") + ".diff")
     path.parent.mkdir(parents=True, exist_ok=True)
     diff = lambda *a: raw(cwd, "-c", "core.quotepath=off", "diff", "--no-ext-diff", "--no-color", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
                           *a, start, tree, "--", *APART)[0] or b""
@@ -516,8 +526,8 @@ def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
             if k.startswith("U"):
                 units.add(int(k[1:]))
         if not good and not fixed:
-            files = git(cwd, "show", "--name-only", "--format=", sha).splitlines()
-            if files and all(f.startswith("documentation/plans/") or f == "documentation/.dev-pipeline.json" for f in files):
+            files = [f for f in git(cwd, "show", "--name-only", "--format=", "-z", sha).split("\0") if f]
+            if files and all(re.search(r"(?:^|/)documentation/(?:plans/|\.dev-pipeline\.json$)", f) for f in files):   # the project may be a subfolder
                 continue   # the iteration's reports, or the user's answers kept for it (how transitions are asked) — no unit of the run
             if not files and sha in merges:
                 brought = [b.split("\x1f") for b in git(cwd, "log", "--no-merges", "--format=%h%x1f%B%x1e", f"{sha}^1..{sha}").split("\x1e") if b.strip()]
