@@ -1581,17 +1581,6 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
         lines.append("- No overrides — use Master colors")
     lines.append("")
     
-    # Component Overrides
-    lines.append("### Component Overrides")
-    lines.append("")
-    components = page_overrides.get("components", [])
-    if components:
-        for comp in components:
-            lines.append(f"- {comp}")
-    else:
-        lines.append("- No overrides — use Master component specs")
-    lines.append("")
-    
     # Page-Specific Components
     lines.append("---")
     lines.append("")
@@ -1623,7 +1612,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     """
     Generate intelligent overrides based on page type using layered search.
     
-    Uses the existing search infrastructure to find relevant style, UX, and layout
+    Uses the existing search infrastructure to find relevant style and layout
     data instead of hardcoded page types.
     """
     from core import search
@@ -1634,12 +1623,10 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     
     # Search across multiple domains for page-specific guidance
     style_search = search(combined_context, "style", max_results=1)
-    ux_search = search(combined_context, "ux", max_results=3)
     landing_search = search(combined_context, "landing", max_results=1)
     
     # Extract results from search response
     style_results = style_search.get("results", [])
-    ux_results = ux_search.get("results", [])
     landing_results = landing_search.get("results", [])
     
     # Detect page type from search results or context
@@ -1650,7 +1637,6 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     spacing = {}
     typography = {}
     colors = {}
-    components = []
     unique_components = []
     recommendations = []
     
@@ -1677,16 +1663,6 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         
         if effects:
             recommendations.append(f"Effects: {effects}")
-    
-    # Extract UX guidelines as recommendations
-    for ux in ux_results:
-        category = ux.get("Category", "")
-        do_text = ux.get("Do", "")
-        dont_text = ux.get("Don't", "")
-        if do_text:
-            recommendations.append(f"{category}: {do_text}")
-        if dont_text:
-            components.append(f"Avoid: {dont_text}")
     
     # Extract landing pattern info for section structure
     if landing_results:
@@ -1719,7 +1695,6 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         "spacing": spacing,
         "typography": typography,
         "colors": colors,
-        "components": components,
         "unique_components": unique_components,
         "recommendations": recommendations
     }

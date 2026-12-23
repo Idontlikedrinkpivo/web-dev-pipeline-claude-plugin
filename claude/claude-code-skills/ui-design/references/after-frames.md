@@ -1,9 +1,10 @@
 # After the frames: the user's look, then the screens check
 
 Read in `ui-design` when the frames of a run are done — mode draw, the
-index of a designer's file, a redraw on a new page, «макеты поменялись» —
-before the question about the next stage. Not after a restyle or System:
-they change the look, not what the screens do.
+index of a designer's file, a redraw on a new page — before the question
+about the next stage. «Макеты поменялись» runs Step 2 from inside its mode
+(`references/frames-changed.md` → Step 4) and not again at its close. Not
+after a restyle or System: they change the look, not what the screens do.
 
 **Why here.** A person who sees the screens live often wants something
 changed, and such a change is rarely only a picture: a new field, a split
@@ -15,7 +16,7 @@ API after those stages had closed. So the look is a question, not the
 closing line it used to be, and it comes before anything is built on the
 frames.
 
-Both steps are gates of this stage (`pipeline` → the chain table, row 7)
+Both steps are gates of this stage (`pipeline` → the chain table, row 9)
 and run in this stage's session, in any order of the branches. Their texts
 are in `pipeline` → `references/transition-texts.md` → Screens, used as
 they stand.
@@ -23,8 +24,8 @@ they stand.
 ## Step 1 — the look
 
 Ask «Посмотрите экраны: <ссылка на Figma>. Всё устраивает?» with the link
-to the page that holds the frames. After «макеты поменялись» skip this
-step: the user has just edited the frames themself.
+to the page that holds the frames. In «макеты поменялись» there is no
+look: the user has just edited the frames themself.
 
 - **A — всё устраивает** → Step 2.
 - **B — есть правки** → the user writes them in their own words. Sort each
@@ -50,27 +51,44 @@ step: the user has just edited the frames themself.
 
 ## Step 2 — the screens check
 
-Ask «Сверить экраны со спецификацией?» — in an iteration with questions only at forks and stops there is nothing to choose
-here, so one line instead (`pipeline` → Asking before a transition). Then read `docs-consistency` →
+Ask «Сверить экраны со спецификацией?» — in an iteration with questions only
+at forks and stops there is nothing to choose here, so one line instead
+(`pipeline` → Asking before a transition). Then read `docs-consistency` →
 Early mode and follow it: one read-only checker compares the business
-requirements, the SRS and the frames register, and writes
-`documentation/plans/<version>/screens-check.md`.
+requirements, the SRS and the frames register, and this session writes its
+findings to `documentation/plans/<version>/screens-check.md`.
 
 - **PASS** → the stage closes; ask the next stage (`pipeline` → What to
   offer at a close).
 - **Discrepancies** → the question «Экраны и спецификация расходятся в <N>
-  местах. Исправить?», each discrepancy a plain line. «Исправь всё»: a
-  finding owned by the SRS goes to it as a changed decision, one owned by
-  the frames is redrawn here; then the check runs again over the same
-  three documents. One fix round and one re-check; findings still open
-  after it are shown to the user one by one — never a third run on its own
-  (`pipeline` → `references/convergence.md`: a round that closes nothing
-  stops the cycle).
-- «Оставь как есть» → the stage closes with the open findings listed in
-  the closing report and in `screens-check.md`, whose first line becomes
-  `Verdict: PASS — расхождения оставлены по решению пользователя` (the
-  backend branch is not held back by a decision the user made); the
-  whole-set check before the plan will meet them again.
+  местах. Исправить?», each discrepancy a plain line; then by the answer:
+  - «Да, исправь всё и проверь ещё раз» — a finding owned by the SRS goes to
+    it as a changed decision, one owned by the frames is redrawn here; then
+    the check runs again over the same documents and pins them anew. One fix
+    round and one re-check; findings still open after it are shown to the
+    user one by one — never a third run on its own (`pipeline` →
+    `references/convergence.md`: a round that closes nothing stops the
+    cycle).
+  - «Давай разберём по одному» — each discrepancy as its own question
+    «Замечание <n> из <N>: <расхождение>. Исправить?» with «Да», «Нет, оставь
+    как есть», «Остановиться». The chosen ones are then fixed together, within
+    the same one round and one re-check; the others count as left. «Нет» to
+    every one is «Нет, оставь как есть»; «Остановиться» on the way drops the
+    answers given so far — nothing is fixed.
+  - «Нет, оставь как есть» → the stage closes with the open findings listed in
+    the closing report and in `screens-check.md`, whose first line becomes
+    `Verdict: PASS — расхождения оставлены по решению пользователя` (the
+    backend branch is not held back by a decision the user made); the
+    whole-set check before the plan will meet them again. The same first line
+    when a re-check finds only what the user chose to leave.
+  - «Остановиться» → nothing more is fixed and the stage does not close. The
+    report is already committed (Early mode), and `where_am_i.py` lists
+    «сверка экранов со спецификацией: RETURN_TO_STAGE» among the open points,
+    so «где я» goes on from there.
+
+In «макеты поменялись» «the stage closes» means the mode goes on to its
+Step 5 (`references/frames-changed.md`) — also when the check is taken up in a
+later sitting: the subject of that mode's register commit names the screens.
 
 ## What makes the check stale
 
@@ -78,6 +96,5 @@ requirements, the SRS and the frames register, and writes
 frames register by hash (`docs-consistency/scripts/checked.py --early`),
 and `pipeline/scripts/where_am_i.py` says «сверка экранов устарела» when
 one moved. Frames edited in Figma by hand do not change a file: the user
-says «макеты поменялись», that mode rewrites the register
-(`references/frames-changed.md`), the hash moves, and this file runs again
-from Step 2.
+says «макеты поменялись», that mode rewrites the register and runs Step 2
+itself (`references/frames-changed.md`).

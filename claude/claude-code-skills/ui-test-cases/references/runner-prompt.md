@@ -119,8 +119,11 @@ RULES
   depend on it, and the suite would run three times as long.
 - On the same screens, check the `ux-patterns` → «Проверка экрана перед
   сдачей» items a browser can show: the case's path by keyboard with
-  visible focus (UX-63, UX-64), no motion with reduced motion emulated
-  (UX-61), icons from one set and no emoji (UX-57), Russian typography in
+  visible focus (UX-63, UX-64) — walk it once more with forced colours
+  (`page.emulateMedia({ forcedColors: 'active' })`), which drops shadows and
+  rings, and every element the path stops on must still show focus
+  (`page.emulateMedia({ forcedColors: null })` after it), no motion with
+  reduced motion emulated (UX-61), icons from one set and no emoji (UX-57), Russian typography in
   the texts (UX-78). A breach goes into the «Проверка экрана» list under
   the verdict with its screen and UX-n; it does not change the case's
   status.

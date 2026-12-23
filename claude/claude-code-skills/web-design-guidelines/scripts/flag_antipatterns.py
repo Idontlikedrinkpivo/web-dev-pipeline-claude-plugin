@@ -30,8 +30,10 @@ PATTERNS = [
      re.compile(r"type\s*=\s*\{?\s*['\"]number['\"]")),
     ("UX-61", "transition: all — перечислить свойства",
      re.compile(r"transition\s*:\s*all\b|['\"`\s]transition-all\b|transition\s*:\s*['\"]all\b")),
-    ("UX-63", "outline убран без замены через focus-visible",
-     re.compile(r"^(?!.*focus-visible).*(?:\boutline-none\b|outline\s*:\s*(?:none|0)\b)", re.M)),
+    # A shadow, a ring or a focus-visible rule beside it does not clear the line: forced colours paint none of the
+    # shadows, so only the reviewer can say whether the replacement is still seen. `outline-hidden` keeps the outline.
+    ("UX-63", "outline снят — проверьте замену, и в высокой контрастности (forced-colors)",
+     re.compile(r"(?<![\w-])(?:outline-(?:none|0)(?![\w.-])|outline\s*:\s*['\"`]?(?:none|0(?:px|rem|em)?)(?![\w.%-]))")),
     ("UX-64", "<div>/<span> с onClick — нужен <button> или <a>",
      re.compile(r"<(?:div|span)\b[^>]*?\bonClick\s*=", re.S)),
     ("UX-64", "переход по onClick — нужна ссылка <a> / <Link>",
@@ -65,25 +67,11 @@ def files(args: list[str]):
                     yield f
 
 
-def outline_replaced(text: str, at: int) -> bool:
-    """In a CSS block, `outline: none` is fine when the selector is :focus-visible or the block draws
-    another ring (box-shadow, border-color)."""
-    start = text.rfind("{", 0, at)
-    if start < 0 or text.rfind("}", 0, at) > start:
-        return False
-    selector = text[text.rfind("}", 0, start) + 1:start]
-    block = text[start:text.find("}", at) if text.find("}", at) > 0 else len(text)]
-    return "focus-visible" in selector or re.search(r"box-shadow|border-color|outline-offset", block) is not None
-
-
 def scan(f: Path) -> list[tuple[int, str, str]]:
     text = f.read_text(errors="replace")
-    css = f.suffix in {".css", ".scss"}
     hits = set()
     for rule, what, rx in PATTERNS:
         for m in rx.finditer(text):
-            if css and rule == "UX-63" and outline_replaced(text, m.start()):
-                continue
             hits.add((text.count("\n", 0, m.start()) + 1, rule, what))
     return sorted(hits)
 

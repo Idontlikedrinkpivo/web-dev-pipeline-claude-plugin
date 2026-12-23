@@ -23,9 +23,7 @@ files itself (`frontend`), since a closed network cannot reach them.
 
 Rules for front-end code are not here: `react` (the file
 `react/SKILL.md` beside this skill's folder) and `frontend` own them,
-`web-design-guidelines` the UI-code rules. The stack notes (`--stack`,
-`--domain react`) are a secondary index — search them only for a detail
-those skills lack.
+`web-design-guidelines` the UI-code rules.
 
 **A choice made here is not yet the project's.** Asked straight for a
 palette, a typeface or a style («подбери палитру», «какой шрифт»), give the
@@ -35,11 +33,8 @@ becomes a style tile the user picks, the frames register's «Визуально�
 theme file is built. A palette chosen only in the chat reaches no frame
 and no code, and the next design run does not know it.
 
-The UX rules themselves are `ux-patterns`; a review reads them there. The
-rows of `data/ux-guidelines.csv` (`--domain ux`) are examples to them, each
-naming its rule in the «UX Rule» column; cite that id in annotations, specs
-and findings. A row marked «только по требованиям» is a
-feature, not a rule: it reaches a screen only when the SRS asks for it.
+The UX rules are not here either: a UX question goes to `ux-patterns`, and
+annotations, specs and findings cite its `UX-n`.
 
 ## Running the search
 
@@ -54,10 +49,7 @@ nothing.
 Choose the smallest mode that fits:
 
 1. **A product-wide visual direction** → `--design-system`.
-2. **One concern** (a palette, a font, a chart, a UX question) → one
-   explicit `--domain`.
-3. **A stack detail `react` or `frontend` lacks** → `--stack`; a design
-   question in the same task is a separate `--domain` search.
+2. **One concern** (a palette, a font, a chart) → one explicit `--domain`.
 
 Build each query around one intent, in 2–5 meaningful English terms (the
 data is in English, so Russian words match nothing) with one useful
@@ -74,13 +66,8 @@ or off-topic result: «If a search returns nothing» below.
 | Font pairings | `typography` | `"professional clean" --domain typography` |
 | One Google font | `google-fonts` | `"cyrillic geometric sans" --domain google-fonts` |
 | Charts | `chart` | `"occupancy over time" --domain chart` |
-| UX question | `ux` | `"error summary validation" --domain ux` |
 | Landing structure | `landing` | `"pricing social proof" --domain landing` |
 | Icons | `icons` | `"calendar outline" --domain icons` |
-| React / Next.js performance | `react` | `"rerender memo list" --domain react` |
-
-Stacks: `react` (React + Vite), `nextjs`, `shadcn`, `html-tailwind` — the
-pipeline's two front-end stacks and their component and styling layer.
 
 ## The design system for a visual direction
 
@@ -136,8 +123,8 @@ inverted ones — and its contrast is checked separately (UX-62).
 
 ## If a search returns nothing
 
-1. Retry once with a narrower query or an explicit domain or stack; an
-   off-topic result counts as empty.
+1. Retry once with a narrower query or an explicit domain; an off-topic
+   result counts as empty.
 2. Still empty: use `ux-patterns` and say plainly that the suggestion comes
    from general defaults, not from this data («палитры под этот продукт в
    базе нет, предлагаю нейтральную»).

@@ -1215,18 +1215,19 @@
   },
   {
     "id": "test-cases-cross-cutting",
-    "version": "1.2.303",
+    "version": "1.2.337",
     "title": "Сквозные кейсы в наборе тест-кейсов",
     "what": "Часть кейсов помечается «Сквозной: да» — вход каждой ролью, главный сценарий роли, открытие каждого экрана. Они идут в каждый прогон, чтобы поломка общего кода (каркас, общие компоненты, сервер) была видна сразу, а не только в полном прогоне перед меткой.",
     "applies": {
-      "exists": "documentation/ui/test-cases/README.md"
+      "exists": "documentation/ui/**/test-cases/README.md"
     },
     "behind": {
-      "not": {
-        "grep": {
-          "path": "documentation/ui/test-cases",
-          "pattern": "^\\*\\*Сквозной:\\*\\*\\s*да"
-        }
+      "lacks": {
+        "paths": [
+          "documentation/ui/**/test-cases/README.md"
+        ],
+        "pattern": "^\\*\\*Сквозной:\\*\\*\\s*да",
+        "beside": true
       }
     },
     "fix": "ui-test-cases → SKILL.md (Mode write, «A few cases are cross-cutting») и references/writer-prompt.md: один вызов ui-test-writer, MODE increment, с поручением расставить «**Сквозной:** да» под «Проверяет» — по кейсу на вход каждой ролью, на главный сценарий каждой роли и на открытие каждого экрана с данными, из уже написанных кейсов; затем check_trace.py и check_coverage.py."
@@ -1507,31 +1508,22 @@
   },
   {
     "id": "figma-system",
-    "version": "1.2.308",
+    "version": "1.2.337",
     "title": "Макеты в Figma — на системе: переменные в два слоя, стили, компоненты со свойствами и состояниями",
     "what": "Плагин строит файл Figma изнутри так, как его довела дизайнер: переменные Primitives (шкалы цветов, отступы, скругления) и Semantic (роли со ссылками на них, с цветами наведения, нажатия и статусов), стили текста по шкале Tailwind, тени и кольцо фокуса стилями, компоненты с вариантами variant, size, state и всеми состояниями, страница Tokens как документация. После каждой отрисовки сессия проверяет файл скриптом и пишет в реестр кадров строку «Система в Figma». Вид макетов не меняется.",
     "applies": {
-      "all": [
-        {
-          "exists": "documentation/ui"
-        },
-        {
-          "grep": {
-            "path": "documentation/ui",
-            "pattern": "\\*\\*Кадры рисует:\\*\\* *ui-design"
-          }
-        }
-      ]
-    },
-    "behind": {
-      "not": {
-        "grep": {
-          "path": "documentation/ui",
-          "pattern": "^- \\*\\*Система в Figma:\\*\\*"
-        }
+      "grep": {
+        "path": "documentation/ui/**/frames-register.md",
+        "pattern": "^[ \\t]*-[ \\t]+\\*{0,2}Кадры рисует:?\\*{0,2}:?[ \\t]*ui-design"
       }
     },
-    "fix": "ui-design → references/system-mode.md: проверка figma_audit.py, затем figma-sonnet в MODE system приводит файл к frontend-design → references/figma-system.md, не меняя вида и nodeId; сверка скриншотов, повторная проверка без ошибок, строка «Система в Figma» в шапке реестра кадров (references/frames-register.md). Отказ пользователя — та же строка «не приводилась — отказ <дата>». Связанная библиотека — строка «по библиотеке <имя>», переменные библиотеки не трогаются. Если фронтенд уже собран, следом этап plan с единицей темы."
+    "behind": {
+      "grep": {
+        "path": "documentation/ui/**/frames-register.md",
+        "pattern": "\\A(?=[\\s\\S]*^[ \\t]*-[ \\t]+\\*{0,2}Кадры рисует:?\\*{0,2}:?[ \\t]*ui-design)(?![\\s\\S]*^[ \\t]*-[ \\t]+\\*{0,2}Система в Figma\\b)"
+      }
+    },
+    "fix": "По каждому реестру из строки «Где:» — ui-design → references/system-mode.md: проверка figma_audit.py, затем figma-sonnet в MODE system приводит файл к frontend-design → references/figma-system.md, не меняя вида и nodeId; сверка скриншотов, повторная проверка без ошибок, строка «Система в Figma» в шапке реестра кадров (references/frames-register.md). Отказ пользователя — та же строка «не приводилась — отказ <дата>». Связанная библиотека — строка «по библиотеке <имя>», переменные библиотеки не трогаются. Если фронтенд уже собран, следом этап plan с единицей темы."
   },
   {
     "id": "scanner-pinned",

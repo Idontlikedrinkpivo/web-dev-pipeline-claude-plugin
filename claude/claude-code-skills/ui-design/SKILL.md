@@ -93,8 +93,8 @@ addressed to a stage).
    verification. **Redraw**: every screen drawn anew on a new page, the old
    frames untouched → verification. **System**: a file drawn before the
    two-layer design system is brought to it, the look unchanged →
-   verification. **Frames changed by hand**: the register, then the specs
-   and cases, follow the edited frames.
+   verification. **Frames changed by hand**: the register, the screens
+   check, then the specs and cases, follow the edited frames.
 5. Quality gate, then Closing and the next stage.
 
 A later run (an SRS increment, a redesign request, «дорисуй состояние»,
@@ -252,7 +252,9 @@ Then build the **coverage plan**: run `ux-patterns` → Полнота маке�
 the screen set and write, per screen, what the frames must show — the flows
 by id (`UC-3`, `UC-3 Alt-1`, `UC-3 Exc-2`), which actions each role sees or
 does not see, the states the screen needs, the destructive actions and the
-fields. That plan is the packet's `SCREENS`; the builder decides how.
+fields. That plan is the packet's `SCREENS`; the builder decides how. The types of elements the plan calls for
+(buttons, fields, checkboxes, lists, tabs, tables, dialogs, notices) go, as component names, into the register line
+**Компоненты:** (`references/frames-register.md`) — the packet's `COMPONENTS`, and what the check asks for.
 
 Write the screen set into the register now — rows with empty frame cells
 and Статус `черновик` — so a failed dispatch does not lose the ids. Show it
@@ -322,20 +324,12 @@ frame shows its «Элементы» and «Тексты» tables. A miss goes ba
 round places at least one (`pipeline` → `references/convergence.md`); an item no round can
 place is a row in `open-questions.md` and the screen stays `черновик`.
 
-Then check how the file is built inside (`frontend-design` →
-`references/figma-system.md`): `python3
-"${CLAUDE_SKILL_DIR}/scripts/figma_audit.py" js` prints a read-only script
-— pass it as `code` to `use_figma`, save the result (Write) to
-`$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/figma-audit.json`,
-then `figma_audit.py check <that file>` (`--library` when DESIGN SYSTEM is
-a linked library). Every «Ошибки» line goes back to the builder of the run
-in its mode, with the printed lines as `AUDIT`, round after round while
-each round fixes one; the «Замечания» are named in Closing. An error only
-in what this run did not draw is not sent back: offer System once
-(`references/system-mode.md`). Then write the header line **Система в
-Figma** (`references/frames-register.md`). Why: a file that only looks
-right — hex fills, no focus variant, detached copies — was the designer's
-complaint, and the frames' ids alone do not show it.
+Then check how the file is built inside (`frontend-design` → `references/figma-system.md`): read
+`references/figma-check.md` and run it — `scripts/figma_audit.py`, every reading saved under its own name. «Ошибки»
+go back to the builder as `AUDIT`; exit code 2 — read again, nothing goes to the builder; an error only in what
+this run did not draw is not sent back: offer System once. Then the header line **Система в Figma**. Why: a file
+that only looks right — hex fills, no focus variant, detached copies — was the designer's complaint, and the
+frames' ids alone do not show it.
 
 Write the verified ids into the register and set a screen to `готово к
 разработке` when its frames resolve, its completeness items pass, and its
@@ -364,18 +358,18 @@ The library-bound stop and the next stage after each are in that reference.
 A file drawn before 1.2.308 (one collection of hex roles, no styles, controls without focus or disabled) is
 brought to `frontend-design` → `references/figma-system.md` without changing its look — on the user's request
 («приведи макеты к системе», «сделай системность компонентов»), the `upgrade-docs` change `figma-system`, or the
-offer after a failed check. Read `references/system-mode.md` and follow it: the check, `figma-sonnet` with `MODE
-system`, every nodeId kept, the screenshots compared, the register line.
+offer after a failed check. Read `references/system-mode.md` and follow it: the check and a picture of every frame
+before, `figma-sonnet` with `MODE system`, every nodeId kept, the pictures compared after, the register line.
 
 ## Frames changed by hand
 
 The user or a designer edited the frames after this stage («макеты поменялись», «я поправил кадры»,
 «дизайнер изменил макеты», «обнови реестр под макеты») and the project has a register. Read
-`references/frames-changed.md` and follow it: every register frame read and compared (a table of
-changes in the chat), the register updated in place with ids kept, then the specs and cases of exactly the
-changed screens. Why: a hand-edited frame drifts from the specs silently, and the mismatch surfaces only in
-the acceptance run, weeks later. Not a restyle (a new look) and not a redesign of a screen's structure —
-those go through Restyle or the SRS.
+`references/frames-changed.md` and follow it: every register frame read and compared (a table of changes in
+the chat), the register updated in place with ids kept, changes of behaviour taken into the SRS, the screens
+checked against it, then the specs and cases of exactly the changed screens. Why: a hand-edited frame drifts
+from the specs silently, and the mismatch surfaces only in the acceptance run, weeks later. Not a restyle
+(a new look) and not a redesign of a screen's structure — those go through Restyle or the SRS.
 
 ## Indexing (mode index)
 
@@ -449,9 +443,9 @@ row named in Closing.
 
 The frames are not a document, so this stage has no `grill-me` or
 `doc-review`. Its two gates are the user's look and the screens check —
-`references/after-frames.md`, read when the frames of a draw, an index, a
-redraw or «макеты поменялись» are done (not after a restyle or System:
-nothing the user decides moved). The completeness check above stays this
+`references/after-frames.md`, read when the frames of a draw, an index or a
+redraw are done (not after a restyle or System: nothing the user decides
+moved); «макеты поменялись» runs the check inside its own mode. The completeness check above stays this
 skill's own; `ui-wishes.md` is never grounds for a finding in any of them.
 
 ## Closing

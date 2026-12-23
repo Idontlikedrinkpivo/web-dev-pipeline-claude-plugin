@@ -122,8 +122,8 @@ says the row is missing.
    `Primitives`, `frontend-design` → `references/figma-system.md`) maps to the project's theme variable for the same
    role — on shadcn/ui its theme variable of the same name, `primary-hover` and the statuses included; in a project with
    its own names (`--color-surface`, `--text-strong`) the one for that role — light and dark, in the project's one theme
-   file; radius, shadows and fonts likewise. A restyle in Figma is a theme unit: the theme file changes, and the screens
-   follow without edits unless one hardcodes a value — that value moves into the theme in the same unit. **Fonts** come
+   file; radius, shadows and fonts likewise. A restyle or System in Figma is a theme unit: the theme file changes, and
+   the screens follow without edits unless one hardcodes a value — that value moves into the theme in the same unit. **Fonts** come
    from the frame: the family, weights and sizes its text styles or variables name (`text-sm/Medium` is Tailwind's
    `text-sm font-medium`; `space/*` and `radius/*` are the spacing and radius scale). Load that family with its `cyrillic`
    subset (the framework's font loader or self-hosted files, UX-59) instead of letting the browser fall back to a system

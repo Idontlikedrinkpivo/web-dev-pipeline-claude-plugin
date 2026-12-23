@@ -19,7 +19,6 @@ NPM = {
     "@keygraph/shannon": "3.7.0",      # 2026-12-02
     "@playwright/cli": "0.1.26",       # 2026-12-10
     "create-playwright": "1.17.139",   # 2025-10-08; run as `npm init playwright@<version>`
-    "shadcn": "4.24.1",                # 2026-12-04
     "jscpd": "5.4.3",                  # 2026-11-08
     "swagger-ui-dist": "5.17.14",      # downloaded for the documentation site's API page, not run
 }

@@ -24,7 +24,7 @@ Template headings stay as this skill specifies.
 | Product behavior, actors, acceptance criteria | `srs-writer` |
 | Stack, layers, ports · rules · use-case flow | `clean-architecture-design` (foundation · domain model · scenarios) |
 | Endpoint contracts · table shapes · screen behaviour | `openapi-spec-generator` · `db-schema-design` · `screen-spec` |
-| Look of a screen | the Figma frame cited by `fileKey` / `nodeId` in the screen spec. A screen unit cites that id and does not restyle the product; a new look arrives only as the theme unit after a `ui-design` restyle |
+| Look of a screen | the Figma frame cited by `fileKey` / `nodeId` in the screen spec. A screen unit cites that id and does not restyle the product; a new look arrives only as the theme unit after a `ui-design` restyle or System |
 | Directory tree, lint config, composition root | `repo-scaffold` |
 | The stands, the release kit · CI workflow | `deploy-topology` · `ci-pipeline`. A new variable is a unit's own line in the schema; a new service or container is theirs, before the plan |
 | Document `version` fields and changelog rows | `doc-versioning`, whose stamp is written automatically when a design stage closes; this skill does not call it. The service version is read from the open folder and its level re-checked here, per `pipeline` → Service version |
@@ -61,7 +61,7 @@ What each mode changes — scope, inventory, citations, coverage:
 | SRS `requirements/srs/srs.md` and every `areas/*.md` | **yes** | UC / AC / BR / NFR ids the units must cite |
 | OpenAPI `api/openapi.yaml` with `paths/` and `components/` | when the surface is HTTP | one unit per operation group; `operationId` names the unit |
 | DB schema `db/schema.md` + `db/migrations/` | when there is storage | migration units and their ordering: a schema change in scope is a unit that adds the next numbered file `db-schema-design` wrote to the app's migration run — never an edit of a released file (main or a `v*` tag has it) |
-| Screen specs `ui/screen-specs/` (+ `ui/frames-register.md`) | when there are screens | one unit per screen (a large screen: one per part, see Screen below): its elements, states, response outcomes and the Figma `nodeId` the unit cites; after a restyle, the register's «Визуальное направление» line and the `🎨 Tokens` page for the theme unit |
+| Screen specs `ui/screen-specs/` (+ `ui/frames-register.md`) | when there are screens | one unit per screen (a large screen: one per part, see Screen below): its elements, states, response outcomes and the Figma `nodeId` the unit cites; after a restyle or System, the register's «Визуальное направление» and «Система в Figma» lines and the `🎨 Tokens` page for the theme unit |
 | A report — `plans/<version>/test-run.md` (`DEFECTS`), `security-audit.md` (`FIX`) or `plans/code-audit-<date>.md` | `MODE fix` | the rows the user chose to fix, by id (`TC-n`, `F<n>`, `A<n>`): «Исправить: …» under each verdict. The acceptance and the audit of one iteration share one plan (`pipeline` → `references/two-checks.md`) |
 | Scaffold state (the repo itself) | always | what already exists — never plan a unit that recreates it |
 
@@ -150,7 +150,7 @@ written in each source file.
    is lost unless this plan carries it. When the list is not empty, ask
    one question (`pipeline/references/question-format.md`): put them into
    this plan as its first units, or leave them for `upgrade-code`. A yes
-   fills DEFERRED in the packet — id, title, `fix` and the «Не обновлены: …» parts of each.
+   fills DEFERRED in the packet — id, title, `fix` and the «Не обновлены: …» or «Где: …» parts of each.
 4. **Increment, brownfield and a code audit's fix: the inventory.** Resolve the
    `code-explorer` row and dispatch it under `executor-catalog` → Dispatch
    contract. Read that section's bullets and stop before its example. Ask

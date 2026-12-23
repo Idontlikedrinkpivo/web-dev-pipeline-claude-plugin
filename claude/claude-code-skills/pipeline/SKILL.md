@@ -94,7 +94,7 @@ started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and
 | 6 | Repository skeleton | `repo-scaffold` | none — also writes `documentation/project-map/project-map.md` | `deploy-topology` (stands) |
 | 7 | Test and dev stands — images, compose, env files, the project's verify skill, proven on the skeleton | `deploy-topology` — `MODE stands` | none | `ci-pipeline` |
 | 8 | CI workflow, its commands run once here | `ci-pipeline` | none | the meeting point — see "Two branches" |
-| 9 | Mockups | `ui-design` | the user's look at the frames, then the screens checked against the SRS (`docs-consistency`, early mode) — the look is always asked, the check as the iteration's transitions are ("Asking before a transition"); neither is `grill-me` or `doc-review` | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed — in the screens-first order it starts here —, nothing while the other session runs it); after a restyle of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the changed screens' specs and cases, then back to where the iteration stood |
+| 9 | Mockups | `ui-design` | the user's look at the frames, then the screens checked against the SRS (`docs-consistency`, early mode) — the look is always asked, the check as the iteration's transitions are ("Asking before a transition"); neither is `grill-me` or `doc-review` | `screen-spec` once the API is closed, else by readiness ("What to offer at a close": the backend's first stage not closed — in the screens-first order it starts here —, nothing while the other session runs it); after a restyle or System of screens already built, `plan`; after a redraw on a new page, `screen-spec` for every screen; after «макеты поменялись», the screens check, then the changed screens' specs and cases, then back to where the iteration stood |
 | 10 | Screen specs (ТЗ на экран) | `screen-spec` | `doc-review` | `ui-test-cases` (write) |
 | 11 | UI test cases | `ui-test-cases` — mode write | two scripts at its close (`check_trace.py`, `check_coverage.py`), then `doc-review` | the meeting point — see "Two branches" |
 | 12 | Document set check | `docs-consistency` | none — it is the check | `plan` |
@@ -267,7 +267,7 @@ opens with its requirements alone, and the rest of the list is asked once the SR
 | domain model | scenarios that cite the changed rules |
 | scenarios of an area | `plan` |
 | architecture foundation | `repo-scaffold` when the tree or the stack moved, the scenarios that use a changed port, `plan` |
-| mockups (frames) | screen specs of the changed screens; after a restyle none — `plan`, for the theme unit |
+| mockups (frames) | screen specs of the changed screens; after a restyle or System none — `plan`, for the theme unit, when the screens are built |
 | screen spec | `ui-test-cases` (write), `plan` |
 | an environment variable, a service or a container | `deploy-topology` (stands); at the end the kit carries it |
 | a job, a log event or a signal to watch | `operations-doc` |

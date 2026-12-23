@@ -9,11 +9,15 @@ components/, the migrations beside the schema): an edit in any of them is an edi
 pins every file, not the index alone. --verify lists what changed since the check — a file edited, gone, or new
 in the set (a report written before every file was pinned lists only the index files, so its parts come out as
 new) — and exits 1 when anything did. The hash is the one `git hash-object <path>` prints, from the working tree,
-first 7 characters. Standard library only.
+first 7 characters. In the early set the frames register has a second hash after «~», of what the screens check reads
+in it: the records of the Figma check (the header lines «Система в Figma» and «Компоненты», the table «Решения по
+контрасту», the `updated:` date) change the file and not the screens, so a register that differs only in them still
+matches. A report written before that has the first hash alone and matches while the file is unchanged. Standard library only.
 """
 from __future__ import annotations
 
 import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -41,6 +45,24 @@ EARLY_PATTERNS = [
 ]
 
 
+RECORDS = re.compile(r"^updated:.*\n"
+                     r"|^[ \t]*[-*]?[ \t]*\*\*(?:Система в Figma|Компоненты)(?::\*\*|\*\*[ \t]*:).*\n(?:[ \t]+\S.*\n)*"
+                     r"|^##+[ \t]*Решения по контрасту.*\n(?:(?!#).*\n)*", re.M | re.I)
+
+
+def register_blob(path: Path) -> str:
+    """The register's hash and, after «~», the hash of its text without the Figma check's records and blank lines."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    text = RECORDS.sub("", "\n".join(lines) + "\n")
+    kept = "\n".join(l.rstrip() for l in text.splitlines() if l.strip())
+    return blob(path) + "~" + hashlib.sha1(kept.encode("utf-8")).hexdigest()[:7]
+
+
+def same(then: str, now: str) -> bool:
+    (was, _, was_read), (full, _, full_read) = then.partition("~"), now.partition("~")
+    return full.startswith(was[:7]) or was.startswith(full) or bool(was_read) and was_read == full_read
+
+
 def doc_set(root: Path, patterns: list | None = None) -> dict:
     """{repo-relative path: hash} for every file of the set present now."""
     doc = root / "documentation"
@@ -48,7 +70,8 @@ def doc_set(root: Path, patterns: list | None = None) -> dict:
     for pat in patterns or PATTERNS:
         for p in sorted(doc.glob(pat)):
             if p.is_file() and not p.name.startswith("."):
-                files.setdefault(p.relative_to(root).as_posix(), blob(p))
+                early = patterns == EARLY_PATTERNS and p.name == "frames-register.md"
+                files.setdefault(p.relative_to(root).as_posix(), register_blob(p) if early else blob(p))
     return files
 
 
@@ -75,7 +98,7 @@ def recorded(report: Path) -> dict:
 def diff(root: Path, report: Path, patterns: list | None = None) -> list:
     """What moved since the report: (kind, path) with kind changed | gone | new."""
     then, now = recorded(report), doc_set(root, patterns)
-    out = [("changed", p) for p, h in then.items() if p in now and not now[p].startswith(h[:7]) and not h.startswith(now[p])]
+    out = [("changed", p) for p, h in then.items() if p in now and not same(h, now[p])]
     out += [("gone", p) for p in then if p not in now]
     out += [("new", p) for p in now if p not in then]
     return out

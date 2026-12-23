@@ -60,7 +60,7 @@ Registry says. Never pick one.
 
 ## Early mode — the screens against the requirements
 
-The gate of the mockups stage (`pipeline` → the chain table, row 7;
+The gate of the mockups stage (`pipeline` → the chain table, row 9;
 `ui-design` → `references/after-frames.md` → Step 2 calls it), run before
 anything is built on the frames. It is a smaller check with its own set,
 axes and report, and it never stands in for the whole-set check before the
@@ -86,7 +86,7 @@ plan.
   `after-frames.md`'s; this mode only reports.
 - **The report**: `documentation/plans/<version>/screens-check.md`, the same
   shape as the report below — `Verdict:` on line 1, the `checked:` block
-  from `python3 "${CLAUDE_SKILL_DIR}/scripts/checked.py" . --early`, the
+  from `python3 "${CLAUDE_SKILL_DIR}/scripts/checked.py" . --early` (the Figma check's records in the register do not make it stale), the
   findings table under `## Сверка экранов со спецификацией — <дата> —
   <вердикт>`. It never writes or touches `docs-consistency.md`: that file's
   presence means the whole-set check ran.

@@ -21,11 +21,13 @@ change is `редизайн` and goes through `SKILL.md` → Drawing (mode draw)
    from here.
 3. Dispatch `figma-sonnet` with `MODE restyle`: `SCREENS` lists every
    screen of the register with the mark `перекраска` and its frames, `APP-WIDE STATES` the app-wide
-   frames, `VISUAL DIRECTION` the chosen direction.
+   frames, `VISUAL DIRECTION` the chosen direction, `COMPONENTS` the
+   register's **Компоненты:** (no line yet: write it from the frames, as
+   `SKILL.md` → Screen set says).
 4. Verify: every `nodeId` of the register still resolves under its name;
    one `get_screenshot` per screen shows the new look with no clipped text
-   and no template tells (UX-60); the Figma check (`SKILL.md` → Drawing →
-   Verification, `scripts/figma_audit.py`) prints no «Ошибки» line — a
+   and no template tells (UX-60); the Figma check
+   (`references/figma-check.md`) prints no «Ошибки» line — a
    restyle leaves the file on the two-layer system of `frontend-design` →
    `references/figma-system.md`. A miss goes back with only the missing
    items, round after round while each round fixes at least one; what no

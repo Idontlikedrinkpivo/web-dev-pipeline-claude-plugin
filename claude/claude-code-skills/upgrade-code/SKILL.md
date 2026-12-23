@@ -23,8 +23,8 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
    not make them.
 
 2. **The queue.** `project_format.py next . --kind code`, then `--after <id>` of the change just settled, the
-   message and the options as `upgrade-docs` step 2 shows them. «Не обновлены: …» in the output names the parts still
-   behind when others are done: name them to the user; the change is all of them, not the first. Say also what in the
+   message and the options as `upgrade-docs` step 2 shows them. «Не обновлены: …» or «Где: …» in the output names the parts
+   still behind: name them to the user; the change is all of them, not the first. Say also what in the
    code or settings changes, how many files (count them in the project, never guess) and that the app's behaviour
    does not change. A row whose `fix` names its own question asks it — the quality gates ask whether to make them
    now on a separate branch or as the first unit of the next iteration. «Первой задачей итерации» is «позже»
@@ -41,7 +41,7 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
    - Run the same checks again. A check that was red before stays as it was and goes into the report; a check this
      change turned red is the change's defect — fix it within the change, or undo the change and tell the user.
    - `project_format.py check . <id>` must print `done`. While it prints `still behind`, go on with the parts
-     «Не обновлены: …» names and check again, or tell the user what stopped it.
+     «Не обновлены: …» or «Где: …» names and check again, or tell the user what stopped it.
    - Commit it alone: `chore: <title of the change> (плагин <version>)` — the installed plugin's version, as
      `project_format.py` prints it — only that change's files.
 

@@ -2,13 +2,12 @@
 # -*- coding: utf-8 -*-
 """
 UI/UX Pro Max Search - BM25 search engine for UI/UX style guides
-Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-results 3]
+Usage: python search.py "<query>" [--domain <domain>] [--max-results 3]
        python search.py "<query>" --design-system [-p "Project Name"]
        python search.py "<query>" --design-system --persist [-p "Project Name"] --output-dir "<project-root>" [--page "dashboard"]
        python search.py "<query>" --design-system --variance 8 --density 7
 
-Domains: style, color, chart, landing, product, ux, typography, google-fonts, icons, react
-Stacks: react, nextjs, shadcn, html-tailwind (the pipeline's stacks)
+Domains: style, color, chart, landing, product, typography, google-fonts, icons
 
 Design dials (1-10, only with --design-system):
   --variance   DESIGN_VARIANCE: 1=centered/minimal, 10=bold/asymmetric
@@ -27,7 +26,7 @@ import argparse
 import json as json_module
 import sys
 import io
-from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, UNTRUNCATED_COLS, search, search_stack
+from core import CSV_CONFIG, MAX_RESULTS, UNTRUNCATED_COLS, search
 from design_system import generate_design_system
 
 # Force UTF-8 for stdout/stderr to handle emojis on Windows (cp1252 default)
@@ -45,18 +44,14 @@ def format_output(result, full=False):
         return f"Error: {result['error']}"
 
     output = []
-    if result.get("stack"):
-        output.append("## UI Pro Max Stack Guidelines")
-        output.append(f"**Stack:** {result['stack']} | **Query:** {result['query']}")
-    else:
-        output.append("## UI Pro Max Search Results")
-        domain_note = result['domain']
-        if result.get("auto_detected"):
-            domain_note += " (auto-detected"
-            if result.get("runner_up_domain"):
-                domain_note += f", runner-up: {result['runner_up_domain']}"
-            domain_note += ")"
-        output.append(f"**Domain:** {domain_note} | **Query:** {result['query']}")
+    output.append("## UI Pro Max Search Results")
+    domain_note = result['domain']
+    if result.get("auto_detected"):
+        domain_note += " (auto-detected"
+        if result.get("runner_up_domain"):
+            domain_note += f", runner-up: {result['runner_up_domain']}"
+        domain_note += ")"
+    output.append(f"**Domain:** {domain_note} | **Query:** {result['query']}")
     output.append(f"**Source:** {result['file']} | **Found:** {result['count']} results\n")
 
     if result['count'] == 0:
@@ -95,7 +90,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="UI Pro Max Search")
     parser.add_argument("query", help="Search query")
     parser.add_argument("--domain", "-d", choices=list(CSV_CONFIG.keys()), help="Search domain")
-    parser.add_argument("--stack", "-s", choices=AVAILABLE_STACKS, help=f"Stack-specific search. Available: {', '.join(AVAILABLE_STACKS)}")
     parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=MAX_RESULTS,
                         metavar="1-20", help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
@@ -118,12 +112,6 @@ if __name__ == "__main__":
 
     # Design system takes priority
     if args.design_system:
-        if args.stack:
-            print(
-                f"note: --stack {args.stack} is ignored in --design-system mode; "
-                "run a separate --stack query for stack-specific guidelines",
-                file=sys.stderr,
-            )
         result = generate_design_system(
             args.query,
             args.project_name,
@@ -160,13 +148,6 @@ if __name__ == "__main__":
                     print(f"📖 Usage: When building a page, check {ds_dir}/pages/[page].md first.")
                     print("   If it exists, its rules override MASTER.md. Otherwise, use MASTER.md.")
                 print("=" * 60)
-    # Stack search
-    elif args.stack:
-        result = search_stack(args.query, args.stack, args.max_results)
-        if args.json:
-            print(json_module.dumps(result, indent=2, ensure_ascii=False))
-        else:
-            print(format_output(result, full=args.full))
     # Domain search
     else:
         result = search(args.query, args.domain, args.max_results)

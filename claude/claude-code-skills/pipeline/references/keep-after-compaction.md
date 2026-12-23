@@ -100,10 +100,13 @@ The «every-stage» section is printed after the stage's own.
 - The Figma builder draws; the session checks each screen against the frames register and the UX checklists
   (`ux-patterns`) and writes its row in `progress-design.md` with Edit.
 - The register header holds «Кадры рисует» and «Дизайн ведёт».
-- After drawing, the Figma check (`scripts/figma_audit.py`: `js` → `use_figma` → `check`): every «Ошибки» line goes
-  back to the builder as `AUDIT`; then the header line «Система в Figma».
+- After drawing, the Figma check (`references/figma-check.md`; every reading and screenshot in the run's folder, its
+  path under the table of `progress-design.md`): exit code 2 — read again; every «Ошибки» line goes back to the
+  builder as `AUDIT`, a weak colour pair the run did not create is the user's question (`references/system-mode.md`);
+  then the header line «Система в Figma».
 - The close says «Макеты готовы… Если поправите их сами, напишите «макеты поменялись»…» before the transition
-  question; those words start Frames changed by hand (`references/frames-changed.md`).
+  question; those words start Frames changed by hand (`references/frames-changed.md`): the register, changes of
+  behaviour into the SRS, the screens check, then the specs and cases.
 - After the frames, two gates before the next stage: the user's look («Посмотрите экраны… Всё устраивает?») and the
   screens checked against the SRS (`references/after-frames.md`).
 

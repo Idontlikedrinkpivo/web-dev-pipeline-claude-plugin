@@ -41,11 +41,6 @@ CSV_CONFIG = {
         "search_cols": ["Product Type", "Keywords", "Primary Style Recommendation", "Key Considerations"],
         "output_cols": ["Product Type", "Keywords", "Primary Style Recommendation", "Secondary Styles", "Landing Page Pattern", "Dashboard Style (if applicable)", "Color Palette Focus"]
     },
-    "ux": {
-        "file": "ux-guidelines.csv",
-        "search_cols": ["Category", "Issue", "Description", "Platform"],
-        "output_cols": ["Category", "Issue", "Platform", "Description", "Do", "Don't", "Code Example Good", "Code Example Bad", "Severity", "UX Rule"]
-    },
     "typography": {
         "file": "typography.csv",
         "search_cols": ["Font Pairing Name", "Category", "Mood/Style Keywords", "Best For", "Heading Font", "Body Font"],
@@ -55,11 +50,6 @@ CSV_CONFIG = {
         "file": "icons.csv",
         "search_cols": ["Category", "Icon Name", "Keywords", "Best For", "Library"],
         "output_cols": ["Category", "Icon Name", "Keywords", "Library", "Import Code", "Usage", "Best For", "Style", "Semantic Role", "Allowed Contexts"]
-    },
-    "react": {
-        "file": "react-performance.csv",
-        "search_cols": ["Category", "Issue", "Keywords", "Description"],
-        "output_cols": ["Category", "Issue", "Platform", "Description", "Do", "Don't", "Code Example Good", "Code Example Bad", "Severity"]
     },
     "google-fonts": {
         "file": "google-fonts.csv",
@@ -71,101 +61,9 @@ CSV_CONFIG = {
 # Output columns whose content (code samples, checklists) must never be
 # hard-truncated for display -- truncating mid-snippet destroys the value.
 UNTRUNCATED_COLS = {
-    "Code Example Good", "Code Example Bad", "Code Good", "Code Bad",
     "Implementation Checklist", "Design System Variables", "CSS Import",
     "Tailwind Config", "GSAP Snippet",
 }
-
-# dev-pipeline: only the pipeline's stacks (React + Vite, Next.js, shadcn/ui on Tailwind)
-STACK_CONFIG = {
-    "react":            {"file": "stacks/react.csv"},
-    "nextjs":           {"file": "stacks/nextjs.csv"},
-    "html-tailwind":    {"file": "stacks/html-tailwind.csv"},
-    "shadcn":           {"file": "stacks/shadcn.csv"},
-}
-
-# Common columns for all stacks
-_STACK_COLS = {
-    "search_cols": ["Category", "Guideline", "Description", "Do", "Don't",
-                    "Code Good", "Code Bad"],
-    "output_cols": ["Category", "Guideline", "Description", "Do", "Don't",
-                    "Code Good", "Code Bad", "Severity", "Docs URL",
-                    "Applies To", "Status", "Verified At"]
-}
-
-WEB_STACK_CURRENT_MAJORS = {
-    "react": 19,
-    "nextjs": 16,
-    "vue": 3,
-    "svelte": 5,
-    "astro": 7,
-    "angular": 22,
-    "html-tailwind": 4,
-    "nuxtjs": 4,
-    "nuxt-ui": 4,
-}
-WEB_STACKS = frozenset(WEB_STACK_CURRENT_MAJORS) | {"shadcn"}
-
-STACK_CURRENT_VERSIONS = {
-    **{stack: (major,) for stack, major in WEB_STACK_CURRENT_MAJORS.items()},
-    "react-native": (0, 86),
-    "flutter": (3, 44),
-    "swiftui": (16,),
-    "jetpack-compose": (1, 11),
-    "avalonia": (12,),
-    "winui": (3,),
-    "javafx": (26,),
-    "threejs": (0, 185),
-    "laravel": (13,),
-}
-LEGACY_ONLY_STACKS = frozenset({"uwp"})
-STACK_CURRENT_APPLICABILITY = {
-    "react": "react 19.2.x",
-    "nextjs": "nextjs 16.2",
-    "vue": "vue 3.5.x",
-    "svelte": "svelte 5",
-    "astro": "astro 7.1.6",
-    "angular": "angular 22.x",
-    "html-tailwind": "html-tailwind 4.3",
-    "shadcn": "shadcn cli 4",
-    "nuxtjs": "nuxtjs 4.5",
-    "nuxt-ui": "nuxt-ui 4.11.1",
-    "react-native": "react-native 0.86.x",
-    "flutter": "flutter 3.44.x",
-    "swiftui": "swiftui current",
-    "jetpack-compose": "jetpack-compose 1.11.4",
-    "avalonia": "avalonia 12",
-    "uwp": "uwp legacy",
-    "winui": "winui current",
-    "wpf": "wpf current",
-    "uno": "uno current",
-    "javafx": "javafx 26",
-    "threejs": "threejs 0.185.1",
-    "laravel": "laravel 13.x",
-}
-
-_STACK_QUERY_NAMES = {
-    "react": r"react",
-    "nextjs": r"next(?:\.js|js)?",
-    "vue": r"vue",
-    "svelte": r"svelte",
-    "astro": r"astro",
-    "angular": r"angular",
-    "html-tailwind": r"tailwind(?:\s*css)?",
-    "nuxtjs": r"nuxt(?:\.js|js)?",
-    "nuxt-ui": r"nuxt\s*ui",
-    "react-native": r"react[\s-]*native",
-    "flutter": r"flutter",
-    "swiftui": r"(?:ios|swiftui\s+ios)",
-    "jetpack-compose": r"(?:jetpack\s*)?compose",
-    "avalonia": r"avalonia",
-    "winui": r"winui",
-    "javafx": r"javafx",
-    "threejs": r"three(?:\.js|js)?",
-    "laravel": r"laravel",
-}
-
-AVAILABLE_STACKS = list(STACK_CONFIG.keys())
 
 _INDEX_VERSION = 2
 _SEARCH_CALIBRATION_VERSION = "2026-08-12-v1"
@@ -175,14 +73,12 @@ _SEARCH_CALIBRATION_VERSION = "2026-08-12-v1"
 # Values are intentionally conservative and are measured by the calibration suite.
 _DOMAIN_SCORE_FLOORS = {
     "style": 4.3, "landing": 4.0, "product": 6.0, "icons": 5.8,
-    "react": 3.3,
 }
 _SEARCH_THRESHOLDS = {
     domain: {"min_score": _DOMAIN_SCORE_FLOORS.get(domain, 0.0),
              "min_margin": 0.0, "min_coverage": 0.5 if domain == "landing" else 0.0}
     for domain in CSV_CONFIG
 }
-_STACK_THRESHOLD = {"min_score": 3.6, "min_margin": 0.0, "min_coverage": 1 / 3}
 _NO_THRESHOLD = {"min_score": 0.0, "min_margin": 0.0, "min_coverage": 0.0}
 _STYLE_IDENTITY_FIELDS = ("Style ID", "Style Category", "Aliases")
 _LANDING_IDENTITY_FIELDS = ("Pattern ID", "Pattern Name", "Aliases")
@@ -193,12 +89,8 @@ _DOMAIN_QUERY_REWRITES = {
     "landing": {"testimonial": "testimonials"},
     "style": {"css": None, "implementation": None, "variable": None,
               "checklist": None, "tailwind": None},
-    "ux": {"ux": "accessibility", "usability": "accessibility",
-           "wcag": "accessibility"},
     "google-fonts": {"typography": "font"},
     "icons": {"lucide": None, "symbol": None, "glyph": None, "pictogram": None},
-    "react": {"nextjs": "react", "usecallback": "memoization",
-              "useeffect": "effects"},
 }
 
 
@@ -543,11 +435,9 @@ def _domain_keywords():
         "landing": ["landing", "page", "cta", "conversion", "hero", "testimonial", "pricing", "section"],
         "product": _load_product_keywords(),
         "style": ["style", "design", "ui", "minimalism", "glassmorphism", "neumorphism", "brutalism", "dark mode", "flat", "aurora", "css", "implementation", "variable", "checklist", "tailwind"],
-        "ux": ["ux", "usability", "accessibility", "wcag", "touch", "scroll", "animation", "keyboard", "navigation", "mobile"],
         "typography": ["font pairing", "typography pairing", "heading font", "body font"],
         "google-fonts": ["google font", "font family", "font weight", "font style", "variable font", "noto", "font for", "find font", "font subset", "font language", "monospace font", "serif font", "sans serif font", "display font", "handwriting font", "font", "typography", "serif", "sans"],
-        "icons": ["icon", "icons", "lucide", "phosphor", "heroicons", "symbol", "glyph", "pictogram", "svg icon"],
-        "react": ["react", "next.js", "nextjs", "suspense", "memo", "usecallback", "useeffect", "rerender", "bundle", "waterfall", "barrel", "dynamic import", "rsc", "server component"]
+        "icons": ["icon", "icons", "lucide", "phosphor", "heroicons", "symbol", "glyph", "pictogram", "svg icon"]
     }
     _DOMAIN_KEYWORDS_SIGNATURE = signature
     return _DOMAIN_KEYWORDS
@@ -584,8 +474,8 @@ def _rewrite_query_for_domain(query, domain, index):
 # Domains checked in this fixed order when scores tie, so results are
 # deterministic instead of depending on dict/hash ordering.
 _DOMAIN_TIEBREAK_ORDER = [
-    "ux", "product", "style", "color", "typography", "google-fonts",
-    "chart", "landing", "icons", "react",
+    "product", "style", "color", "typography", "google-fonts",
+    "chart", "landing", "icons",
 ]
 _DOMAIN_TIEBREAK_RANK = {
     domain: rank for rank, domain in enumerate(_DOMAIN_TIEBREAK_ORDER)
@@ -739,19 +629,20 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False):
         else:
             domain, runner_up = detect_domain(query, return_scores=True)
 
-    search_domain = domain if domain in CSV_CONFIG else "style"
-    config = CSV_CONFIG[search_domain]
+    if domain not in CSV_CONFIG:
+        return {"error": f"Unknown domain: {domain}. Available: {', '.join(CSV_CONFIG)}", "domain": domain}
+    config = CSV_CONFIG[domain]
     filepath = DATA_DIR / config["file"]
 
     if not filepath.exists():
         return {"error": f"File not found: {filepath}", "domain": domain}
 
-    if search_domain == "style" and exact_style is None and redirect is None:
+    if domain == "style" and exact_style is None and redirect is None:
         if style_rows is None:
             style_rows = _load_rows_or_empty(filepath)
         exact_style, redirect = _style_search_destination(
             style_rows, _style_identity(style_rows, query))
-    elif search_domain == "landing":
+    elif domain == "landing":
         landing_rows = _load_rows_or_empty(filepath)
         exact_style = _exact_row_identity(
             landing_rows, query, _LANDING_IDENTITY_FIELDS)
@@ -773,15 +664,15 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False):
     else:
         results, bm25, diagnostic = _search_csv_detailed(
             filepath, config["search_cols"], config["output_cols"], query,
-            max_results, _SEARCH_THRESHOLDS[search_domain], search_domain,
+            max_results, _SEARCH_THRESHOLDS[domain], domain,
             row_filter=(
                 (lambda row: row.get("Status", "active") == "active")
-                if search_domain == "style" else None
+                if domain == "style" else None
             ),
-            cache_variant="active-only" if search_domain == "style" else "",
+            cache_variant="active-only" if domain == "style" else "",
         )
 
-    if search_domain == "icons" and _contains_phrase(_normalize(query.lower()), "lucide"):
+    if domain == "icons" and _contains_phrase(_normalize(query.lower()), "lucide"):
         results = []
         diagnostic.update({"abstained": True, "reason": "unsupported-library"})
 
@@ -801,160 +692,12 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False):
     if diagnostic.get("error"):
         out["error"] = diagnostic["error"]
     if not results:
-        if search_domain == "landing":
+        if domain == "landing":
             out["suggestions"] = _suggest_identities(
                 landing_rows, query, _LANDING_IDENTITY_FIELDS)
         else:
             out["suggestions"] = _suggest_terms(
-                bm25, query, threshold=_SEARCH_THRESHOLDS[search_domain])
-    if diagnostics:
-        out["diagnostics"] = diagnostic
-    return out
-
-
-def _stack_query_requests_legacy(query, stack):
-    """Whether a stack query explicitly targets an older framework generation."""
-    normalized = _normalize(str(query or "").casefold())
-    if stack in LEGACY_ONLY_STACKS:
-        return True
-
-    current_version = STACK_CURRENT_VERSIONS.get(stack)
-    stack_name = _STACK_QUERY_NAMES.get(stack)
-    if current_version is not None and stack_name is not None:
-        matches = re.finditer(
-            rf"\b(?:{stack_name})\s*(?:sdk|ui)?\s*(?:[@(]\s*)?(?:v(?:ersion)?\s*)?"
-            rf"(\d+)(?:\.(\d+))?\s*\)?",
-            normalized,
-        )
-        requested_versions = [
-            tuple(int(value) for value in match.groups() if value is not None)
-            for match in matches
-        ]
-        if stack == "threejs":
-            requested_versions.extend(
-                (0, int(release)) for release in re.findall(r"\br(\d+)\b", normalized)
-            )
-        migration_intent = bool(re.search(
-            r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b",
-            normalized,
-        ))
-        if requested_versions:
-            if migration_intent and any(
-                    requested >= current_version[:len(requested)]
-                    for requested in requested_versions):
-                return False
-            return all(
-                requested < current_version[:len(requested)]
-                for requested in requested_versions
-            )
-    if re.search(r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b", normalized):
-        return False
-    return bool(re.search(r"\b(?:legacy|deprecated)\b", normalized))
-
-
-def _stack_row_filter(rows, query, stack):
-    """Choose one coherent applicability generation for stack retrieval."""
-    statuses = {row.get("Status", "unverified") for row in rows}
-    has_legacy = "deprecated" in statuses
-    requests_legacy = _stack_query_requests_legacy(query, stack)
-    if has_legacy and requests_legacy:
-        status_filter = lambda row: row.get("Status") == "deprecated"
-        variant = "legacy-only"
-    elif requests_legacy and stack in STACK_CURRENT_VERSIONS:
-        return lambda row: False, "legacy-unavailable"
-    elif "active" in statuses:
-        status_filter = lambda row: row.get("Status") == "active"
-        variant = "current-only"
-    else:
-        status_filter = lambda row: row.get("Status", "unverified") != "deprecated"
-        variant = "non-legacy"
-
-    if stack != "shadcn":
-        return status_filter, variant
-    normalized = _normalize(str(query or "").casefold())
-    if "base ui" in normalized:
-        requested_base = "base"
-    elif "react aria" in normalized:
-        requested_base = "aria"
-    elif "radix" in normalized or "aschild" in normalized:
-        requested_base = "radix"
-    else:
-        return status_filter, variant
-
-    def matches_base(row):
-        match = re.search(r"\bbase=([^;]+)", row.get("Applies To", "").casefold())
-        bases = match.group(1).split("|") if match else []
-        return status_filter(row) and requested_base in bases
-
-    return matches_base, f"{variant};base={requested_base}"
-
-
-def _exact_stack_identifier(rows, query, row_filter):
-    """Resolve a standalone API identifier even when its BM25 IDF is low."""
-    identifier = str(query or "").strip()
-    if len(identifier) < 6 or re.search(r"\s", identifier):
-        return None
-    pattern = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(identifier)}(?![A-Za-z0-9_])", re.I)
-    fields = ("Guideline", "Description", "Do", "Don't", "Code Good", "Code Bad")
-    matches = [row for row in rows if row_filter(row) and any(
-        pattern.search(row.get(field, "")) for field in fields
-    )]
-    return matches[0] if len(matches) == 1 else None
-
-
-def _legacy_successor_guidance(rows, query, stack, row_filter):
-    """Prefer the explicit successor row for a brand-new app on legacy-only stacks."""
-    normalized = _normalize(str(query or "").casefold())
-    if stack not in LEGACY_ONLY_STACKS or not re.search(
-            r"\b(?:brand new|new)\s+(?:app|application|project)\b", normalized):
-        return None
-    matches = [row for row in rows if row_filter(row) and re.search(
-        r"\b(?:prefer|choose|use)\b.*\bnew (?:apps?|projects?)\b",
-        " ".join((row.get("Guideline", ""), row.get("Description", ""), row.get("Do", ""))).casefold(),
-    )]
-    return matches[0] if len(matches) == 1 else None
-
-
-def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
-    """Search stack-specific guidelines"""
-    if not _valid_max_results(max_results):
-        return {"error": "max_results must be an integer from 1 to 20", "stack": stack}
-    if stack not in STACK_CONFIG:
-        return {"error": f"Unknown stack: {stack}. Available: {', '.join(AVAILABLE_STACKS)}"}
-
-    filepath = DATA_DIR / STACK_CONFIG[stack]["file"]
-
-    if not filepath.exists():
-        return {"error": f"Stack file not found: {filepath}", "stack": stack}
-
-    rows = _load_rows_or_empty(filepath)
-    row_filter, cache_variant = _stack_row_filter(rows, query, stack)
-    threshold = _NO_THRESHOLD if cache_variant == "legacy-only" else _STACK_THRESHOLD
-    exact = (_legacy_successor_guidance(rows, query, stack, row_filter)
-             or _exact_stack_identifier(rows, query, row_filter))
-    if exact is not None:
-        results = [_project_row(exact, _STACK_COLS["output_cols"])]
-        bm25 = None
-        diagnostic = _exact_match_diagnostic(query, "exact-identifier")
-    else:
-        results, bm25, diagnostic = _search_csv_detailed(
-            filepath, _STACK_COLS["search_cols"], _STACK_COLS["output_cols"], query,
-            max_results, threshold, row_filter=row_filter,
-            cache_variant=cache_variant)
-
-    out = {
-        "domain": "stack",
-        "stack": stack,
-        "query": query,
-        "file": STACK_CONFIG[stack]["file"],
-        "count": len(results),
-        "results": results,
-    }
-    if diagnostic.get("error"):
-        out["error"] = diagnostic["error"]
-    if not results:
-        out["suggestions"] = _suggest_terms(
-            bm25, query, threshold=threshold)
+                bm25, query, threshold=_SEARCH_THRESHOLDS[domain])
     if diagnostics:
         out["diagnostics"] = diagnostic
     return out

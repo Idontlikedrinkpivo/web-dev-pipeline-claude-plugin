@@ -39,6 +39,8 @@ quotes, focus after a failed submit).
    <files or folders in scope>` first. It finds the breaches a text search
    can (Anti-patterns below) and prints them in the report format. Each
    line is a candidate: open it and keep it only when the rule holds there.
+   A removed outline is judged by Tab in the running app, with forced colours
+   on as well: a ring or shadow in the code does not show that focus is seen.
 2. Read the files in scope — for a unit, the files its diff touches.
 3. Check every rule below that the code can break. A rule marked
    «только по требованиям» applies only when the SRS asks for that
@@ -263,7 +265,7 @@ Only in a Next.js project; the details are in `frontend` →
 
 `scripts/flag_antipatterns.py` searches for the breaches of the rules above
 that show in the text: zoom disabled, paste blocked, `type="number"`,
-`transition: all`, `outline` removed with no replacement, `<div>` or
+`transition: all`, `outline` removed, `<div>` or
 `<span>` with `onClick`, navigation by `onClick`, `<img>` without size, a
 GIF, `autoFocus`, a date built by hand, a calendar date read as midnight
 UTC, a time zone written as an offset, a password field without

@@ -28,7 +28,8 @@ sources:
   старом реестре строка «Ширины» — одни ширины, высота любая
 - **Доступность:** WCAG 2.2 AA
 - **Визуальное направление:** «<имя>» — primary <hex>, <шрифты>, плотность <компактная | обычная>, тема <светлая | светлая и тёмная>; токены — страница `🎨 Tokens`; выбрано YYYY-MM-DD; отклонены: «<имя>», … | по библиотеке <имя> | по кадрам файла | по макетам дизайнера | отказ — нейтральная палитра, YYYY-MM-DD
-- **Система в Figma:** проверена YYYY-MM-DD — ошибок нет, замечаний N | ошибок N — вопросы в open-questions.md | по библиотеке <имя> | не приводилась — отказ YYYY-MM-DD        ← только при «Кадры рисует: ui-design»
+- **Компоненты:** Button, Input, Field, Dialog, Icon, <ещё те, что есть на экранах: Select, Checkbox, Table, …>        ← только при «Кадры рисует: ui-design» и без библиотеки
+- **Система в Figma:** проверена YYYY-MM-DD — ошибок нет, замечаний N · Tokens <nodeId> | ошибок N — вопросы в open-questions.md · Tokens <nodeId> | по библиотеке <имя> | не приводилась — отказ YYYY-MM-DD        ← только при «Кадры рисует: ui-design»
 - **Слои по действиям:** да | нет        ← только при «Кадры рисует: дизайнер»
 - **Прежние кадры:** страница «<имя>» — <кто рисовал>; не используются        ← только после «нарисовать заново»
 
@@ -46,6 +47,12 @@ sources:
 | Слишком много запросов | … | <nodeId> |
 | Ошибка сервера | … | <nodeId> |
 | Нет сети | … | <nodeId> |
+
+## Решения по контрасту        ← только когда владелец решил оставить пару цветов
+
+| Файл | Режим | Роль | Цвет | Фон | Цвет фона | Порог | Причина | Дата |
+|---|---|---|---|---|---|---|---|---|
+| <ключ файла> | Light | <роль текста или границы> | #RRGGBB | <роль фона> | #RRGGBB | 4,5:1 | <причина словами владельца> | YYYY-MM-DD |
 ```
 
 Cell rules:
@@ -58,10 +65,30 @@ Cell rules:
   the step, so a later run neither asks again nor mistakes it for «not
   chosen yet».
 
+- **Figma** — the `fileKey` is what the Figma check compares with the file it
+  read; without it a reading of another file goes unnoticed.
+
+- **Компоненты** — the types of elements the screens hold, by the component
+  names of `frontend-design` → `references/figma-system.md` §4, always with
+  the core (`Button`, `Input`, `Field`, `Dialog`, `Icon`); written with the
+  screen set (`SKILL.md` → Screen set), extended when a run adds a type. The
+  packet's `COMPONENTS` is this line, and the check asks for each name in it.
+  In an older register without the line it asks for the core only.
+
+- **Решения по контрасту** — the pairs below the contrast threshold the
+  owner chose to keep. `figma_audit.py check --register` prints the row
+  ready, with the exact colours (`#RRGGBBAA` when a colour has alpha); only
+  the reason is written in. The row holds while the file, the mode, the
+  roles, both colours and the threshold stay the same; after any of them
+  changes the pair is an error again. How it is asked —
+  `references/system-mode.md` → The contrast question.
+
 - **Система в Figma** — written by the Figma check after every drawing run
-  (`SKILL.md` → Drawing → Verification) and by System
+  (`references/figma-check.md`) and by System
   (`references/system-mode.md`): the date and what `figma_audit.py check`
-  left. An older register without the line is a file drawn before the
+  left; «ошибок нет» only when it exited 0, so with every weak colour pair
+  fixed or in «Решения по контрасту». `Tokens <nodeId>` is the page id on the
+  report's «Tokens:» line — `plan`'s theme unit cites it. An older register without the line is a file drawn before the
   two-layer design system; `upgrade-docs` offers System for it.
 
 - **Экран** — the object or job, never a widget (`Мои брони`, not
@@ -109,7 +136,8 @@ sources:
 - **Размеры:** 1440×900, 375×812
 - **Доступность:** WCAG 2.2 AA
 - **Визуальное направление:** «Хвойный тихий» — primary #1F6F5C, Onest, плотность компактная, тема светлая; токены — страница `🎨 Tokens`; выбрано 2026-10-04; отклонены: «Тёплый графит»
-- **Система в Figma:** проверена 2026-10-05 — ошибок нет, замечаний 2
+- **Компоненты:** Button, Input, Field, Dialog, Icon, Select, Table, Skeleton, Banner, Empty state
+- **Система в Figma:** проверена 2026-10-05 — ошибок нет, замечаний 2 · Tokens 8:2
 
 ## Экраны
 
@@ -128,6 +156,12 @@ sources:
 | Слишком много запросов | система временно ограничила запросы | 20:5 |
 | Ошибка сервера | запрос не выполнен по вине системы | 20:9 |
 | Нет сети | соединение потеряно | 20:13 |
+
+## Решения по контрасту
+
+| Файл | Режим | Роль | Цвет | Фон | Цвет фона | Порог | Причина | Дата |
+|---|---|---|---|---|---|---|---|---|
+| AbC123 | Light | muted-foreground | #737373 | muted | #F5F5F5 | 4,5:1 | серый из брендбука, подписи второстепенные | 2026-10-05 |
 ```
 
 `open-questions.md` beside it, for the S-4 draft:

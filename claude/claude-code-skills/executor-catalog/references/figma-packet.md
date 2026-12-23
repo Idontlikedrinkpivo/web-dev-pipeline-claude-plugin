@@ -21,8 +21,8 @@ Contents:
 
 - [The packet](#the-packet) — the fields (FILE, MODE, PAGE, VISUAL
   DIRECTION, OPTIONS, SCREENS, …); RULES: scope, completeness, layer names,
-  annotation, copy, real content, two passes, the file standard, tokens,
-  usability and accessibility, the screenshot check; then the modes
+  annotation, copy, real content, two passes, the file standard, the design
+  system, usability and accessibility, the screenshot check; then the modes
   `direction`, `restyle`, `system` and `rename` (search `MODE direction`,
   `MODE restyle`, `MODE system`, `MODE rename` inside the block). How the
   file is built inside is `frontend-design` → `references/figma-system.md`.
@@ -50,7 +50,8 @@ SKILL           The Figma skills (figma-use, figma-generate-design) exist
                 work through the Figma MCP tools directly
                 (`mcp__plugin_dev-pipeline_figma__*`, or `mcp__figma__*`)
                 with the Plugin API rules under RULES — also when you have no
-                Skill tool and no resource reader at all: RULES are enough.
+                Skill tool and no resource reader at all: those rules are
+                enough.
                 `create_session` takes `fileKey` and `description`, both
                 required. No Figma tool either:
                 return BLOCKED. Load `ux-patterns`
@@ -59,10 +60,13 @@ SKILL           The Figma skills (figma-use, figma-generate-design) exist
                 screen must show. In modes draw, edit, direction, restyle
                 and system load `dev-pipeline:frontend-design`: its plan,
                 its check for template tells and its screenshot critique
-                are how you work; and read its `references/figma-system.md`
-                in full before the first variable, style or component you
-                create or change — it is how the file is built inside
-                (variables, styles, components, the Tokens page, hygiene).
+                are how you work. In the same modes read
+                `frontend-design/references/figma-system.md` under SKILLS
+                ROOT in full before the first variable, style or component
+                you create or change. It is how the file is built inside
+                (variables, styles, components, the Tokens page, hygiene),
+                and RULES point to it instead of repeating it: if it does
+                not open, return BLOCKED.
                 The SRS is the behaviour; you are the design.
                 You choose every widget, presentation and layout: an
                 action becomes a button, link or menu item; a choice a
@@ -133,10 +137,15 @@ APP-WIDE STATES <Сессия истекла, Слишком много запр
 EXISTING FRAMES <every product frame already in the file,
                 `name — nodeId`, from the session's `get_metadata`;
                 `none` for an empty file>
+COMPONENTS      <the register's **Компоненты:** line: the core and the types of
+                elements on the screens; `library` when DESIGN SYSTEM is a
+                linked library>
 AUDIT           <MODE system, or a round returned after the session's
                 check: the lines `ui-design/scripts/figma_audit.py check`
                 printed, as is — fix every «Ошибки» line, and the
-                «Замечания» lines on the components this run touches |
+                «Замечания» lines on the components this run touches. In
+                MODE system a contrast line is fixed only when it ends in
+                «— заменить»: the owner agreed to the step it names |
                 none>
 
 RULES
@@ -220,7 +229,9 @@ RULES
   `figma-system.md`). In a file that already has its own pages, keep
   them: put new frames on PAGE — the page that holds the existing screens
   unless PAGE names a new one — and do not rename, move, or regroup what is
-  there. A new PAGE gets the structure of `✅ Экраны` below.
+  there. A new PAGE gets the structure of `✅ Экраны` below. In a file you
+  create, the frames of every page lie in Sections — the cover, the
+  directions, Tokens and the archive too (`figma-system.md` §6).
   - `📄 Обложка`: one 1920×1080 frame with the product name, the SRS path
     and version, and today's date (ISO, `2026-10-04`). Update the date and
     version on every run that draws.
@@ -265,40 +276,11 @@ RULES
   variables, the layout, the one bold thing outside library components).
   Where the two disagree, follow the library and name the disagreement in
   the report.
-- When there is none, build in the **shadcn/ui style** (the look the
-  pipeline's React + Vite and Next.js stacks build with), so a frame maps
-  to code one to one, by `figma-system.md` — before the first screen, and
-  bind every screen to it; do not restyle per screen:
-  - two variable collections: `Primitives` (colour ramps 50–950 built
-    around the hex values of VISUAL DIRECTION, `alpha/*`, `space/*` on
-    Tailwind's 4 px scale, the direction's `radius/*`; colour primitives
-    hidden from pickers) and `Semantic` (the shadcn/ui roles —
-    `background` … `ring`, `chart-1` … `chart-5` — plus `-hover` and
-    `-active` states, statuses with `-muted`, `border-strong`, `overlay`,
-    shadow colours; each an alias, scoped by job) in a `Light` mode, and
-    `Dark` when the direction has a dark theme. With VISUAL DIRECTION
-    `declined`: a neutral ramp plus one accent ramp;
-  - every text pair and control boundary computed before drawing
-    (4.5:1, 3:1); a failing role takes a darker step of its ramp, written
-    on the Tokens page with the numbers;
-  - text styles `text-<size>/<Weight>` on Tailwind's sizes in the
-    direction's families (at most three weights), effect styles
-    `shadow/sm|md|lg` (the direction's shadow scale, UX-58) and
-    `focus/ring`; row heights by the direction's density (UX-10);
-  - `🧩 Компоненты` in Sections by group, icons as `Icon/<lucide name>`,
-    each control a component set with `variant`, `size` and `state`
-    properties named as the code's props, every state of
-    `figma-system.md` §4 drawn, TEXT / BOOLEAN / INSTANCE_SWAP properties
-    for what a screen changes, a description on each: at least Button
-    (default, secondary, outline, ghost, destructive, and
-    destructive-outline — red text and outline at secondary weight for a
-    destructive action on a page or in a menu, UX-37), Input, Field
-    (label above), Table parts, Card, Dialog with a content slot, Toast
-    (Sonner), Banner, Skeleton for loading, Empty state. Reuse one
-    component everywhere the same thing appears; a screen is built from
-    instances;
-  - `🎨 Tokens` as the documentation page of `figma-system.md` §5.
-- Every frame uses Auto Layout, so it stretches with the width.
+- When there is none, build the system by `figma-system.md` §1–5 before the
+  first screen — variables, contrast, styles, the components of COMPONENTS,
+  `🎨 Tokens` — in the shadcn/ui style, and bind every screen to it.
+- Every frame uses Auto Layout, so it stretches with the width (the
+  exceptions — `figma-system.md` §6).
 - Usability, each checkable on the screenshot (`ux-patterns` ids in
   brackets; the PRODUCT TYPE variant where a rule has one):
   - one primary action per screen and per nested step; secondary actions
@@ -327,10 +309,8 @@ RULES
     content, no one accented word in a heading, no «01 / 02» for what is
     not a sequence, no «→» in button text, not everything in identical
     cards [UX-60];
-  - every control's component has its hover, pressed, focus and disabled
-    variants (focus is the `focus/ring` style), a field also error and
-    readonly, a waiting button loading; read-only looks different from
-    disabled [UX-63];
+  - every control's component has the states of its kind (`figma-system.md`
+    §4); read-only looks different from disabled [UX-63];
   - a badge is a status, a chip is a value or an action; their labels fit
     on one line [UX-72];
   - texts by Russian typography: «ёлочки», one-character «…», «—» with
@@ -347,11 +327,9 @@ RULES
 - After each screen, screenshot it and check: no placeholder text, no
   clipped text, every text of the «Тексты» table present, every layer
   named by action, every completeness item and usability point above —
-  and the hygiene of `figma-system.md` §6 on its layers: no hex fill or
-  stroke, no primitive, no text without a style, no default name, no
-  frame without auto layout. The session runs the same check on the
-  whole file afterwards (`ui-design/scripts/figma_audit.py`); what it
-  finds comes back to you.
+  and the hygiene of `figma-system.md` §6 on its layers. The session runs
+  its check on the whole file afterwards
+  (`ui-design/scripts/figma_audit.py`); what it finds comes back to you.
 
 MODE direction (the visual-direction step of `ui-design`): draw nothing on
 the product pages; the frames in EXISTING FRAMES stay untouched. The tiles
@@ -362,8 +340,8 @@ file's last page in a file with its own pages) and draw one style tile per
 option in OPTIONS,
 side by side, named `Направление A · <имя>`: the palette as swatches
 labelled with token name and hex; the type scale on Russian text in the
-option's families; the buttons (default, secondary, outline, ghost,
-destructive, destructive-outline); a field with label, hint and error; a table row and a card
+option's families; the buttons in every `variant` of `figma-system.md`
+§4; a field with label, hint and error; a table row and a card
 with this product's real data from the SRS EXCERPT; a toast and a badge —
 in light, with the dark version beside it when the option has a dark theme.
 Before drawing, check each plan against the template tells; compute the
@@ -392,7 +370,8 @@ the annotation frames and every nodeId stay.
    is hardcoded or bound to a removed style to the matching variable.
 4. Fit the components to the direction — radius, shadow, the shape of
    buttons and fields, row height for the density — without changing
-   what they hold.
+   what they hold. Draw those of COMPONENTS the file lacks, by §4 of
+   `figma-system.md`.
 5. Screenshot every screen and state: no clipped or overlapping text,
    contrast holds, no template tells.
 
@@ -412,9 +391,11 @@ FRAMES keeps its nodeId, name, structure, layer names and texts. Work by
    §1 (states a step darker, statuses, depth); set scopes and code
    syntax. A spacing or radius off the scale snaps to the nearest step
    only when it is at most 2 px away; a larger one stays and is reported.
-3. Contrast: compute the pairs of §2. A failing pair is not recoloured —
-   the look stays — it is reported in CONTRAST with the step that would
-   pass.
+3. Contrast: a failing pair of §2 is not recoloured — the look stays, and
+   the owner settles it after the run by the session's own check. The
+   exception is an AUDIT line that ends in «— заменить»: re-alias that role,
+   and the ones it lists after «вместе с ним», to the steps it names, and
+   recolour nothing else; the Tokens page follows (§2, §5).
 4. Styles: text styles `text-<size>/<Weight>` from the combinations in
    use (a size off Tailwind's scale keeps its own `text-<px>/<Weight>`),
    effect styles from the shadows in use plus `focus/ring`; apply them to
@@ -424,14 +405,11 @@ FRAMES keeps its nodeId, name, structure, layer names and texts. Work by
    role, surfaces to a surface role; two roles of one value — by the
    layer's job); every padding, gap and radius to `space/*`, `radius/*`;
    every fill bound to a primitive to its role.
-6. Components: complete each set by §4 — rename axes to `variant`,
-   `size`, `state`; draw the missing states (focus with `focus/ring`,
-   disabled, pressed, a field's error and readonly, loading); expose
-   TEXT, BOOLEAN and INSTANCE_SWAP properties; a description on each;
-   group `🧩 Компоненты` into Sections; icons into `Icon/<name>`
-   components. An element repeated on screens with no component is
-   listed in the report; it is replaced by an instance only when the
-   instance looks the same on the screenshot, keeping its layer name.
+6. Components: draw those of COMPONENTS the file lacks and bring every one
+   to §4, renaming the axes a set already has. An element repeated on
+   screens with no component is listed in the report; it is replaced by an
+   instance only when the instance looks the same on the screenshot,
+   keeping its layer name.
 7. Hygiene: rename default-named layers by what they are; auto layout on
    a frame whose children already sit in a row or a column, when the
    screenshot does not change; build `🎨 Tokens` by §5.
@@ -457,9 +435,11 @@ FILE KEY          the fileKey
 TOKENS            library | local (created) | local (updated) | none
 SYSTEM            what figma-system.md built or changed: collections and
                   variable counts, text and effect styles, component sets
-                  (with the states drawn); what is left unbound and why
-CONTRAST          the pairs that fail with their numbers and the step
-                  that would pass (MODE system: not recoloured), or ok
+                  (with the states drawn; any added to COMPONENTS); what
+                  is left unbound and why
+CONTRAST          what you did about contrast: role — old step → new step,
+                  or left as is (MODE system). No ratios: the session takes
+                  them from `figma_audit.py check`
 TILES             MODE direction only, per option: <letter> <nodeId> — as
                   planned | changed: what and why
 SCREENS           one line per frame drawn or touched, for example:

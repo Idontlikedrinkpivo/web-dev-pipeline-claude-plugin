@@ -31,7 +31,9 @@ these files has no match, so one part brought up does not hide the others; no su
 files that match it are parts the rule is about; "except": regex — the files that match it are passed over; "beside": true — the
 pattern may stand in any file of the same folder; "part": check — the file counts only when this check holds for its folder, written
 {dir} in the check's paths and patterns (a .dockerignore works only in a folder some build takes as its context). node_modules, release, dist and hidden folders are not looked at. `list`, `next`
-and `check` name the files left: «Не обновлены: …» (`not_updated` in --json).
+and `check` name the files left: «Не обновлены: …»; a `behind` that is one grep names the files it is found in: «Где: …»
+(`not_updated` in --json, all of them). A rule about one file holding one line and not another is one pattern with \\A and
+lookaheads: two checks on a folder may be answered by two different files.
 A change that got a new id keeps the former ones, and the id the Codex edition gave the same change, in "aliases": every command
 takes them, a refusal recorded under one holds, and skip records them all.
 The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
@@ -125,6 +127,11 @@ def stamped_version(st: dict) -> str | None:
 
 
 def grep(root: Path, path: str, pattern: str) -> bool:
+    return next(matching(root, path, pattern), None) is not None
+
+
+def matching(root: Path, path: str, pattern: str):
+    """The files under `path` in which the pattern is found."""
     rx = re.compile(pattern, re.M)
     p = root / path
     if "*" in path:  # a glob names its files exactly (a Dockerfile, a source folder), so their type is not filtered
@@ -134,10 +141,9 @@ def grep(root: Path, path: str, pattern: str) -> bool:
     for f in files:
         try:
             if rx.search(f.read_text(encoding="utf-8", errors="replace")):
-                return True
+                yield f
         except OSError:
             continue
-    return False
 
 
 def present(root: Path, path: str) -> bool:
@@ -193,10 +199,23 @@ def lagging(root: Path, c: dict) -> list[str]:
     return []
 
 
+SHOWN = 5  # the files a line names before «и ещё N»
+
+
+def found(root: Path, c: dict) -> list[str]:
+    """The files a `behind` that is one grep is true in, relative to the project."""
+    if "grep" not in c:
+        return []
+    return sorted(f.relative_to(root).as_posix() for f in matching(root, c["grep"]["path"], c["grep"]["pattern"]))
+
+
 def left(root: Path, c: dict, indent: str = "") -> str:
-    """The line that names the parts still behind, "" when the check names none."""
-    files = lagging(root, c["behind"])
-    return f"\n{indent}Не обновлены: {', '.join(files)}" if files else ""
+    """The line that names what is still behind: the parts of a `lacks`, the files of a grep; "" when the check names none."""
+    files, where = lagging(root, c["behind"]), found(root, c["behind"])
+    if files:
+        return f"\n{indent}Не обновлены: {', '.join(files)}"
+    more = f" и ещё {len(where) - SHOWN}" if len(where) > SHOWN else ""
+    return f"\n{indent}Где: {', '.join(where[:SHOWN])}{more}" if where else ""
 
 
 def holds(root: Path, c: dict) -> bool:
@@ -285,7 +304,7 @@ def main() -> None:
             sys.exit(f"--kind is docs or code, not {only}")
         todo = pending(root, only)
         if "--json" in sys.argv:
-            print(json.dumps([{**c, "not_updated": lagging(root, c["behind"])} for c in todo], ensure_ascii=False, indent=1))
+            print(json.dumps([{**c, "not_updated": lagging(root, c["behind"]) or found(root, c["behind"])} for c in todo], ensure_ascii=False, indent=1))
             return
         st = stamp_of(root)
         foreign = " (not this plugin's number, not counted)" if st.get("plugin") and not stamped_version(st) else ""

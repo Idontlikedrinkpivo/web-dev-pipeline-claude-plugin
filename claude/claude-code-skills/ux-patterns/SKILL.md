@@ -10,9 +10,9 @@ description: >-
 A component library can be assembled any way. These rules keep the result
 usable. Three rule sets this plugin embeds tag each rule that overlaps one
 here with its `UX-<n>`: `web-design-guidelines` (code-level detail behind
-Section 8), `ui-ux-pro-max` (style data and a searchable mirror of these
-rules) and `frontend-design` (taste rules for drawing). Where one of them
-disagrees with this file, this file wins and the other is the one to fix.
+Section 8), `ui-ux-pro-max` (style data) and `frontend-design` (taste rules
+for drawing). Where one of them disagrees with this file, this file wins and
+the other is the one to fix.
 Where the rules come from, and the disagreements already settled:
 `references/sources.md`; read it when a rule is challenged.
 
