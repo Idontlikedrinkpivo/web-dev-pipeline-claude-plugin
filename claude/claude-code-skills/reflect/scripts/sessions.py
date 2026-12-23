@@ -29,7 +29,8 @@ usage:
                      (pipeline → references/handover-check.md): by its id — $CLAUDE_CODE_SESSION_ID, the name of its
                      transcript — or, without one, the newest session its waiting prompt calls by exactly this title
                      («1.0.0 · 02 SRS» is not «1.0.0 · 02 SRS: правки»). --since — a stage closed again: from then on.
-                     The digest's first line, «# сессия <id>», says whose it is
+                     The digest's first line, «# сессия <id>», says whose it is. Its messages are whole: the check looks for
+                     decisions, and most messages between sessions are longer than the few hundred characters `digest` shows
   sessions.py errors <project-dir> <out.md> [--since YYYY-MM-DD[THH:MM]] [--also <old-project-dir> ...]
                      the failed tool calls of the main sessions AND of every agent they ran
                      (<session>/subagents/), grouped by kind and shape, most repeated first
@@ -212,7 +213,7 @@ def cmd_mine(cwd: str, own: str, out: str, since: str | None = None) -> None:
         sys.exit(1)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     log = max(mine, key=lambda p: p.stat().st_mtime)
-    cmd_digest(str(log), out, since)
+    cmd_digest(str(log), out, since, whole=True)
     Path(out).write_text(f"# сессия {log.stem}\n" + Path(out).read_text())   # subsessions.py closing refuses another chat's digest
 
 
@@ -278,7 +279,19 @@ def opened_as(path: Path) -> str:
     return ""
 
 
-def session_line(name: str, inp: dict) -> str:
+WHOLE = 20_000   # characters of one message in `mine`: a longer one is a pasted file or log
+CUT = "…[обрезано: ещё "
+
+
+def cut(text: str, limit: int, whole: bool = False) -> str:
+    """The message up to its limit, and never silently: a checker took a cut task for the whole one and passed the stage.
+    A whole message runs over many lines, and none of them may look like the start of another row."""
+    limit = WHOLE if whole else limit
+    shown = text if len(text) <= limit else f"{text[:limit]} {CUT}{len(text) - limit} знаков]"
+    return shown.replace("\n", "\n  ") if whole else shown
+
+
+def session_line(name: str, inp: dict, whole: bool = False) -> str:
     """A session tool call in one line: whom it addresses and what — the nested-session flow
     (pipeline → references/parent-session.md) the reviewer checks."""
     to = inp.get("to") or inp.get("session_id") or ""
@@ -290,11 +303,11 @@ def session_line(name: str, inp: dict) -> str:
     elif name.endswith("set_session_effort"):
         what = f"{to} → {inp.get('effort', '')}"
     elif PASSED_RX.search(msg):
-        return f"ПЕРЕДАН → {to}: {msg[:500]}"
+        return f"ПЕРЕДАН → {to}: {cut(msg, 500, whole)}"
     elif HERE_RX.search(msg):
-        return f"ПРОДОЛЖАЙ ЗДЕСЬ → {to}: {HERE_RX.search(msg).group(1)}"
+        return f"ПРОДОЛЖАЙ ЗДЕСЬ → {to}: {cut(msg, 500, whole) if whole else HERE_RX.search(msg).group(1)}"
     else:
-        what = f"{to}: {msg[:500]}" if msg else str(to)
+        what = f"{to}: {cut(msg, 500, whole)}" if msg else str(to)
     return f"{SESSION_TOOLS[name]}: {what}"
 
 
@@ -308,7 +321,7 @@ CHAIN_SAID = """# Передача этапа между сессиями: в э
 """
 
 
-def cmd_digest(src: str, out: str, since: str | None = None) -> None:
+def cmd_digest(src: str, out: str, since: str | None = None, whole: bool = False) -> None:
     rows: list[str] = []
     opened = False   # a nested session's first message is its card from the parent, not typed by the person
     first = None     # the first user message seen: a waiting prompt from another session marks a continuation
@@ -349,28 +362,28 @@ def cmd_digest(src: str, out: str, since: str | None = None) -> None:
                 if m:
                     name, body = m.group(1), m.group(2).strip()
                     if PASSED_RX.search(body):
-                        rows.append(f"[{ts}] ПЕРЕДАН ← «{name}»: {body[:500]}")
+                        rows.append(f"[{ts}] ПЕРЕДАН ← «{name}»: {cut(body, 500, whole)}")
                     elif HERE_RX.search(body):
-                        rows.append(f"[{ts}] ПРОДОЛЖАЙ ЗДЕСЬ: {HERE_RX.search(body).group(1)} (от «{name}»)")
+                        rows.append(f"[{ts}] ПРОДОЛЖАЙ ЗДЕСЬ: {HERE_RX.search(body).group(1)} (от «{name}»)" + (f": {cut(body, 700, whole)}" if whole else ""))
                     else:
-                        rows.append(f"[{ts}] FROM SESSION «{name}»: {body[:700]}")
+                        rows.append(f"[{ts}] FROM SESSION «{name}»: {cut(body, 700, whole)}")
                     if cont and CONT_RX.search(body):
                         rows.append(f"[{ts}] ПРОДОЛЖЕНИЕ после передачи: {CONT_RX.search(body).group(1)}")
                         cont = False
                 continue
             if origin.get("kind") != "human":
                 if not opened and txt.startswith("Background (from the session that started this one)"):
-                    rows.append(f"[{ts}] OPENED BY SESSION: {txt[:1200]}")
+                    rows.append(f"[{ts}] OPENED BY SESSION: {cut(txt, 1200, whole)}")
                     opened = True
                 continue
             if txt:
-                rows.append(f"[{ts}] USER: {txt[:2000]}")
+                rows.append(f"[{ts}] USER: {cut(txt, 2000, whole)}")
         elif t == "assistant":
             for b in d.get("message", {}).get("content") or []:
                 if not isinstance(b, dict):
                     continue
                 if b.get("type") == "text" and b.get("text", "").strip():
-                    rows.append(f"[{ts}] CLAUDE: {b['text'].strip()[:700]}")
+                    rows.append(f"[{ts}] CLAUDE: {cut(b['text'].strip(), 700, whole)}")
                 elif b.get("type") == "tool_use":
                     name, inp = b.get("name"), b.get("input") or {}
                     if name == "Skill":
@@ -378,14 +391,17 @@ def cmd_digest(src: str, out: str, since: str | None = None) -> None:
                     elif name == "Agent":
                         rows.append(f"[{ts}] AGENT: {inp.get('subagent_type', 'general')} — {str(inp.get('description', ''))[:120]}")
                     elif name in SESSION_TOOLS:
-                        rows.append(f"[{ts}] {session_line(name, inp)}")
+                        rows.append(f"[{ts}] {session_line(name, inp, whole)}")
                     elif name == CLEAR_TOOL:
                         sid = inp.get("session_id") or inp.get("to") or ""
                         clears[b.get("id")] = (len(rows), ts, sid)
                         rows.append(f"[{ts}] ОЧИСТКА {sid}: результата нет")
         elif t == "system" and d.get("subtype") == "compact_boundary":
             rows.append(f"[{ts}] === CONTEXT COMPACTED ===")
-    Path(out).write_text((CHAIN_SAID if any(CHAIN_RX.match(x) for x in rows) else "") + "\n".join(rows) + "\n")
+    head = CHAIN_SAID if any(CHAIN_RX.match(x) for x in rows) else ""
+    if any(CUT in x for x in rows):
+        head += f"# «{CUT}<n> знаков]» — сообщение длиннее; остаток ищите по времени строки в переписке: {src}\n"
+    Path(out).write_text(head + "\n".join(rows) + "\n")
     print(f"{out}: {len(rows)} entries")
 
 

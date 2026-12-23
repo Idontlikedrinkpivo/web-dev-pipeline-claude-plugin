@@ -21,6 +21,8 @@ is the session's own; this check is a second reader that did not write the stage
    The variable is empty — give the session's whole title from its first message instead: part of one finds a neighbour's chat.
    A stage closed again adds `--since <time>`; run step 4 first and its refusal names the time.
    - No line with «USER:» in the digest: skip steps 2–3 and close with `--nothing-asked`.
+   - Messages stand in it whole; one over 20 000 characters is marked «…[обрезано: ещё <n> знаков]», and the checker reads the
+     rest in the transcript.
    - A non-zero exit: the transcript is not found, there is nothing to check — close with `--no-transcript`.
 2. Dispatch `handover-checker` (`executor-catalog` → Dispatch contract, `subagent_type:
    "dev-pipeline:handover-checker"`, no `model`) with the packet below, and save its report as it came, beside the
@@ -34,6 +36,7 @@ is the session's own; this check is a second reader that did not write the stage
      settled it — file and section, or the user's answer>. The digest is new: <yes | no>. The whole report again.» Its
      answer replaces the report file. A commit alone proves nothing: it may be about something else. The agent cannot be
      continued — a new one, with the packet's ONLY line filled.
+   - «не прочитано: …» in MISSING is no decision yet: read that message yourself, then send the checker what it says.
    - Again until nothing is left.
 4. The close message is printed, not typed: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/subsessions.py" <project>
    <version> closing <key> <the stages next | «ждёт: …» | «остановиться»>` — it refuses without a check of
@@ -117,7 +120,8 @@ REPORT          exactly the fields below, nothing after them
 ```
 STATUS          ALL ON DISK — only when both lists below are none | MISSING — a finding in either
 MISSING         one line per decision not on disk: «<the user's words, quoted> — <what it settles> — где должно
-                быть: <file and section>», or the one word none
+                быть: <file and section>», and per message not read whole: «не прочитано: <time> — <whose>»;
+                or the one word none
 DIFFERENT       one line per decision on disk in another form than the chat settled: «<the words> — в файле: <what
                 the file says>», or the one word none. The same meaning in other words or another order is not different
 DETAILS         the DETAILS FILE path if you wrote it, or none

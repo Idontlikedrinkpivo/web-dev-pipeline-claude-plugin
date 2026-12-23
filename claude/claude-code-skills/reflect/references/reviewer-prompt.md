@@ -20,6 +20,8 @@ DIGEST          <path to the digest .md> — chronological lines:
                 another session), TO SESSION / OPENS SESSION / RENAMES /
                 ARCHIVES / STOPS / SETS EFFORT (this session's calls).
                 Lines with «#» at the top explain what else stands in it.
+                «…[обрезано: ещё <n> знаков]» — the message goes on in the
+                transcript: do not judge by what the cut part may lack.
                 Over ~400 KB: read it in parts with offsets, all of it.
 PLUGIN SKILLS   <path to the installed plugin's skills folder> — read the
                 SKILL.md and references of any skill a finding touches.
