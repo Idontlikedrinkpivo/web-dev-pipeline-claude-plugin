@@ -16,6 +16,14 @@ The «every-stage» section is printed after the stage's own.
   line goes into the report (`pipeline` → `references/handover-check.md` → The stage's leftovers).
 - A container left running by `docker run` carries `--name <stand>-<what>` and the labels `dev-pipeline.project`,
   `dev-pipeline.stage`; a one-off one — `--rm`. The main test stand goes off only at the iteration's close.
+- A decision made or changed in the chat goes into its document before the stage closes (`pipeline` →
+  `references/decision-changes.md`).
+- At a stage's input take the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for "<этап>"`),
+  the «спросить пользователя» ones to the user first; at its close mark each settled one «Решено: <где>» and show the user
+  «Решено без вас» (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+- In a nested session a changed decision that belongs to another stage's document is not edited here: send the parent
+  «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <stage> · жду» (`pipeline` → `references/decision-changes.md` →
+  Under a parent session).
 
 ## pipeline
 
@@ -25,11 +33,6 @@ The «every-stage» section is printed after the stage's own.
   still a question (`SKILL.md` → Asking before a transition).
 - A question's text is taken from `references/transition-texts.md` as it stands; it goes in the chat, never in a choice card
   (`references/question-format.md`).
-- A decision made in the chat goes into its document before the stage closes (`references/decision-changes.md`).
-- At a stage's input, the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for
-  "<этап>"`) are taken by group: «спросить пользователя» is asked of the user first, the rest go to its writer or are
-  settled; at its close each settled row is marked «Решено: <где>» and the user is shown the list «Решено без вас»
-  (`references/decision-changes.md` → Questions addressed to a stage).
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
 - The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, summary, tag, reflect to the
@@ -45,9 +48,8 @@ The «every-stage» section is printed after the stage's own.
   `reflect/scripts/sessions.py window "$PWD"` says «разбор плагина: да»: the plugin's author works there; with a parent, the
   parent runs it. At the close `reflect` runs for everyone: it writes the project's lessons. A short «подожди» after which the work goes on is not a stop.
 - In a nested session: report to the parent «ЭТАП … ЗАКРЫТ · дальше: …» after the handover check, the line
-  `scripts/subsessions.py … closing <key> …` printed (`references/handover-check.md`); a decision that changes another stage's document goes to the parent as
-  «РЕШЕНИЕ · … · владелец: <stage> · жду», never edited here (`references/decision-changes.md` → Under a parent
-  session); unsure of the stage — `scripts/subsessions.py … whoami <own id>`.
+  `scripts/subsessions.py … closing <key> …` printed (`references/handover-check.md`); unsure of the stage —
+  `scripts/subsessions.py … whoami <own id>`.
 
 ## brainstorm
 

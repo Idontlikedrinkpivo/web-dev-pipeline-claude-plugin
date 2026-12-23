@@ -6,7 +6,8 @@ Read only when the stage order, a gate, or a stage itself is being changed
 ## One place for the order
 
 Stages name their **successor** in `pipeline`'s chain table and nowhere
-else. Reordering or retiring a *stage* is a one-table edit. Gates are not:
+else, so no stage skill changes when the order does. The scripts keep the order too: a move, a new stage or a retired one is
+the table **plus** every row of «Where the order is kept» below. Gates also:
 `grill-me` and `doc-review` are still invoked from the writer skills that
 own the artifact, so inserting or retiring a gate is the table **plus**
 those calls. Do not claim a single-file gate edit.
@@ -18,7 +19,7 @@ first time the order changes.
 
 ## Rules for an edit
 
-- **Reorder or insert a stage** — edit the chain table only. No stage skill
+- **Reorder or insert a stage** — the chain table, then «Where the order is kept», row by row. No stage skill
   changes, because none of them names its successor.
 - **A new stage needs a row and a reason** — what it consumes, what it
   produces, and which gates close it. A stage nobody offers is unreachable;
@@ -28,13 +29,36 @@ first time the order changes.
   transition" does.
 - **A new question at a close** says whether there is something to choose: a text with only «Да» and «Остановиться» is not
   asked of a user who chose questions at forks and stops only, any other gets a row in `gates.md` → What is always asked.
-- **Retiring a stage** — remove its row and re-point the neighbours' `Then
+- **Retiring a stage** — the same places: remove its row and re-point the neighbours' `Then
   offer` cells in the same edit, otherwise the chain has a hole that reads
   as a dead end.
 - **Do not encode content rules in `pipeline`.** What a document must
   contain belongs to its stage; `pipeline` only says which stage runs when.
 - **A state the pipeline reads** (a gate mark, a verdict line, a stamp
-  commit's wording) is read by `scripts/where_am_i.py` too: change both.
+  commit's wording) is read by `scripts/where_am_i.py` too: change both. A file it reads outside `documentation/`,
+  `.claude/`, the CI files with what CI repeats, and the compose files goes into its `READ_FROM`: without it the reading of another branch
+  does not see the file.
+
+## Where the order is kept
+
+| Place | What it holds |
+|---|---|
+| `SKILL.md` — the chain table, Two branches | the order and the numbers a person sees |
+| `scripts/where_am_i.py` | `NEW_ORDER` (the order, by stage id), `STAGE_NAMES`, `NEEDS` (inputs), `SESSION_STAGE`, `STAGE_FILES`, `REFUSED` and `OPEN_STAGE` (a stage by its word) |
+| `scripts/subsessions.py` | `STAGES` (its order is the chain), `OLD_CHAIN`, `PROGRESS` |
+| `scripts/after_work.py` | `CHECKS` — the ids of the two checks after the code |
+| `scripts/close_iteration.py` | the steps of the close that ask for a stage: the UI run, the audit, the kit, the stands and CI |
+| `scripts/progress_page.py`, `scripts/progress_link.py`, `hooks/session-start.sh` | the progress files by stage |
+| `references/next-stage.md`, `team.md`, `gates.md`, `parent-session.md` (the titles' words) | stage numbers, inputs, what is asked |
+| `references/old-order.md` | what differs in an iteration begun before the last move |
+| `references/transition-texts.md` | the question that starts the stage, its row in the first table |
+
+- **A stage's id never changes.** Ids are the numbers of the first order; the number a person sees is `place()`. A new stage
+  takes a free id, a retired one's is not given away: `declined` lines and other computers' files hold it.
+- **An iteration under way keeps its own order** (`"chain"` in `documentation/.dev-pipeline.json`, `old-order.md`). After a
+  move check four things: a new iteration, one begun before it — what is offered next, the titles' numbers, the close — and
+  both on a fresh clone. `claude/tools/scripts_selftest.py` holds these: `test_chain_order` (both orders),
+  `test_order_tables` (the tables above agree), `test_chain_kept`.
 
 ## Asymmetries, on purpose
 

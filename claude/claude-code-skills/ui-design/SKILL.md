@@ -78,7 +78,7 @@ never cites an `operationId` or a column; errors are drawn per SRS exception
 flow (`UC-3 Exc-1`), and `screen-spec` maps them to status codes later.
 Questions addressed here: `open_questions.py "$PWD" --for "макеты"` (`doc-versioning/scripts/`) — before
 the builder's dispatch the session asks the group «спросить пользователя» and settles or asks the rest (`pipeline` → `references/decision-changes.md` → Questions
-addressed to a stage).
+addressed to a stage, that section only).
 
 ## Order of a run
 

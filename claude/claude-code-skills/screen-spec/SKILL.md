@@ -271,7 +271,7 @@ and writes the files itself; there is no `doc-typist` on this stage.
    pin behind the SRS's current `version` is said in the chat (`doc-versioning`
    → Staleness) — the frames may lag the SRS. Questions addressed here:
    `open_questions.py "$PWD" --for "ТЗ на экраны"` (`doc-versioning/scripts/`), taken in the order of `pipeline` →
-   `references/decision-changes.md` → Questions addressed to a stage. A row under «спросить пользователя» is asked
+   `references/decision-changes.md` → Questions addressed to a stage (that section only). A row under «спросить пользователя» is asked
    before the dispatch and its answer goes into `ANSWERS` of the packet of the screen it names; the other rows go into
    `QUESTIONS TO SETTLE` of that packet. A row that names no screen the session settles or asks itself.
 3. **Pick the screens.**

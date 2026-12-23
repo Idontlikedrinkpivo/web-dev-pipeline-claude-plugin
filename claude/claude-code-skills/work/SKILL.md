@@ -128,7 +128,7 @@ units, so `todo` does not show them.
 - **Questions addressed to this stage** — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
   "$PWD" --for "разработка"`: before the first dispatch the session asks the group «спросить
   пользователя», then settles the rest from the documents or asks them, an answer landing as a changed decision
-  (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+  (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
 
 **The run's state besides the commits** — the run report (`plans/<version>/run-report.md`) with its «В работе»
 line, the resume note, the task list, and the progress file with its line — is `references/run-state.md`: read

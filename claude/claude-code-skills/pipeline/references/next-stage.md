@@ -14,17 +14,26 @@ backend branch.
 Run `scripts/where_am_i.py`. Its block «Готовность этапов» says, for stages
 3–12:
 
-- **можно начать сейчас** — every input the stage needs is on the branch
-  and its stage is closed (`references/team.md` → What a stage needs);
+- **можно начать сейчас** — every input the stage needs is ready
+  (`references/team.md` → What a stage needs; what ready means — below);
 - **ждёт входов** — which input is missing, and whether that input is being
-  written in a nested session or is written but not closed;
+  written in a nested session, is not committed or is not closed;
 - **идёт в подсессии** — a stage a nested session holds now, from
   `plans/<version>/sessions.md` (rows «идёт» or «передан»);
-- **не закрыт здесь** — written and committed, its gates and close commit
-  not done.
+- **не закрыт здесь** — begun and not done: not committed, or its gates and
+  close commit are missing.
 
-A document on disk is not a done stage: the close commit is
-(«написан, этап не закрыт» is open). The mockups are done when the frames
+**A ready input** is a document that is committed, with no edits lying
+beside it, and whose stage is closed («написан, этап не закрыт» is open):
+the next stage reads the files, and what is still being written changes
+under it. The row in `sessions.md` does not decide it: a stage asks what
+comes next before the parent marks its row, so a closed document is ready
+while its row still says «идёт». A document described «— как есть» or
+written by an old plugin has no close commit and is ready too.
+`subsessions.py mark … идёт` asks the same question and refuses to start a
+stage ahead of its inputs. The user wants it now all the same →
+`--anyway="<their words>"`: the list keeps the words, so a later reader
+sees whose choice it was. The mockups are done when the frames
 register has screens and every one is «готово к разработке» (or dropped
 in a redesign); a register holding only the Figma link means nothing is
 drawn, and the mockups are offered — once they fell out of the offer after
@@ -39,7 +48,8 @@ them — once a system whose SRS said it had no screens was asked «архите
 или макеты?».
 
 The stands and CI are in the block too. The stands wait for the skeleton, CI for the stands, and the documents check for
-both, so that the first unit of code has somewhere to run and something that checks it. The user refused the stands →
+both, so that the first unit of code has somewhere to run and something that checks it. A verify skill that says «Стенд не проверен: …» is a draft,
+not a stand; a compose file changed after «Стенд проверен: …» is a hint to run the doctor, and holds nothing. The user refused the stands →
 the check waits for neither, and CI is not offered: it repeats the stand. Unless the stands are not needed at all — no
 database, queue or store to hold: write that refusal as «не нужны — <почему>», and CI stays on offer, because its checks
 run without a stand. The architecture's change on an increment

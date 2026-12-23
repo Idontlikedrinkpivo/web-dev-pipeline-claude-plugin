@@ -36,7 +36,12 @@ it), run these yourself and save each output under
    BASE, mutants — only in the units the plan marks «Мутации», once, or none at all — and the dead-code report. A simplifier pass lands what grew before the
    review, as its own commit with the trailer `Plan-Unit: <version>/health-<n>` (`references/health.md` →
    Simplify).
-5. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
+5. **CI, proven again** — only when `pipeline/scripts/where_am_i.py` prints «CI: … повторить пробный прогон»: the run changed something
+   the workflow was tried with (a service in the test stand, a check command), and its first real run is on the server, after the
+   push. Repeat `ci-pipeline` Step 8, fix what is red, then record the proof as an empty commit:
+   `git commit --allow-empty --only -m "ci: проверки повторены на чистой копии" -m "Stage-Closed: ci <version>"`. The script compares
+   with the last such commit, so without it the line stays. Red and not fixable here → no commit, a line in the run report.
+6. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
    removed and checked per `pipeline` → `references/handover-check.md` → The stage's leftovers; the line goes
    into the run report.
 

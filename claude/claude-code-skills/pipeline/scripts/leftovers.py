@@ -200,6 +200,8 @@ def main() -> None:
     code, out = run(["git", "worktree", "list", "--porcelain"], cwd=root)
     trees = [ln[9:] for ln in out.splitlines() if ln.startswith("worktree ")]
     for t in trees[1:]:
+        if "/dev-pipeline-read-" in t:   # where_am_i.py reads another branch there for a few seconds and removes it itself
+            continue
         sort_out(f"worktree {t}", t, may=True)
 
     for n in notes:

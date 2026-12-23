@@ -30,24 +30,50 @@ nested session was refused by the auto-mode classifier — so the run stopped at
 «готово к /compact» and waited for the user. The host's own compaction kept the same session going eight times in
 that run; the plugin's owner chose compacting over clearing, and no pauses.
 
-- **The window.** A 1M-token model compacts at about 967,000 tokens by default, and every call pays for the whole
-  context. The pipeline wants it at `context_limit` — the cost limit in the project's
-  `documentation/.dev-pipeline.json` (an integer, tokens, optional; 300,000 when absent). Before the first nested
-  session of an iteration — or, without a parent, before a long stage's first item — read the session's window
-  (`mcp__ccd_session_mgmt__get_usage` on `self`, often deferred: load it with ToolSearch): `contextWindow` above
-  `context_limit` means nothing lowers it yet. Then ask once, in chat: «Сжимать контекст на <N> тыс.? Запишу
-  `"autoCompactWindow": <N>` в `.claude/settings.local.json` проекта — новые сессии будут сжиматься на этом
-  пороге». On a yes, merge that key into the file (create it with `{}` when missing; keep its other keys); a session
-  already running takes the window only from `/autocompact <N>k` typed in its own window — say so for those still
-  open. On a no, go on: the run is the same, only dearer. It is the user's setting: never write it without the yes,
-  never in `~/.claude`.
+- **The window.** Every call pays for the whole context, so the pipeline wants the session compacted at
+  `context_limit` — the cost limit in the project's `documentation/.dev-pipeline.json` (an integer, tokens, optional;
+  300,000 when absent). With no window set, a 1M-token model compacts later: at about 367,000 tokens, before Claude
+  Code 2.1.334 at about 967,000. Before the first nested session of an iteration — or, without a parent, before a long
+  stage's first item — run `scripts/compact_window.py`. Exit 0: a window is set or the user already said no — go on
+  without a question. Exit 2: ask, once, the question below with the numbers of the script's line. On a yes run it with
+  `--set`, on a no with `--no`: the script writes `.claude/settings.local.json` of this project alone and leaves its
+  other keys as they were, and keeps the no in this clone's `.git`, so neither answer is asked for again. Do not edit
+  the file by hand, and never `~/.claude`: that is the user's own, for all their projects. When the script refuses,
+  show its line — the file or the other value there is the user's to settle. After a no the run goes on the same way,
+  dearer, and a compaction lands in the middle of a unit more often: from 367,000 the hold below has 83,000 tokens
+  left to its cap, not 183,000. Sessions opened after the yes start with the window; for one already open, look at
+  its `contextWindow` (`mcp__ccd_session_mgmt__get_usage`, often deferred: load it with ToolSearch) before saying it
+  took it. Do not send the user to `/autocompact`: it saves the size for all their projects.
+
+```text
+**Вопрос 1 из 1. Когда сжимать длинную переписку**
+
+Когда переписка этапа становится длинной, программа сама сжимает её: вместо полной истории остаётся
+пересказ, и работа идёт дальше. Чем длиннее переписка, тем дороже каждый следующий ответ. Можно сжимать
+раньше — на 300 тыс. токенов (токен — кусочек слова, ими измеряют длину переписки).
+
+С порогом программа сначала даёт закончить и сохранить текущую задачу, но ждёт не дольше чем до 450 тыс. Без него
+история сожмётся позже — около 370 тыс., а в старых версиях программы около 967 тыс., — и чаще посреди задачи.
+Сделанное в обоих случаях сохранено в файлах проекта и в git.
+
+  A. Да, сжимать на 300 тыс. — запишу порог в настройки этого проекта на этом компьютере
+     (`.claude/settings.local.json`), остальные настройки не изменятся. (рекомендую)
+  B. Нет, оставить как в программе — каждый ответ в длинной переписке будет дороже; больше не спрошу.
+
+Рекомендую A: этапы дешевле, а сжатие чаще попадает между задачами.
+
+Ответьте сообщением: буква или свой текст.
+```
+
 - **Compaction waits for a boundary in `work`.** The plugin's `PreCompact` hook (`hooks/compact-hold.py`) holds an
   automatic compaction of the session that runs `work` while a unit is in flight — a row of
-  `plans/<version>/progress.md` neither «⏳ ждёт» nor «✅» — and the host skips it and tries again later, so it lands
-  after the unit's commit. The hold stops at `context_limit` + 150,000 and on a model without the 1M window; past it
-  the compaction goes through mid-unit, and the step lines in `resume.md` carry the unit on (`work` →
-  `references/run-hygiene.md` → Context). Each decision is a line in `plans/<version>/.progress-compact.log`. Other
-  stages compact where the host decides; their items are short and each ends written to disk.
+  `plans/<version>/progress.md` neither «⏳ ждёт» nor «✅» — and the host skips it and tries again at the next call, so
+  it lands after the unit's commit. The hold stops at `context_limit` + 150,000 and on a model without the 1M window;
+  past it the compaction goes through mid-unit, and the step lines in `resume.md` carry the unit on (`work` →
+  `references/run-hygiene.md` → Context). An executor's own compaction is never held: its unit is in flight until it
+  ends, and executors held by the main session's size grew to 822,000 tokens. Each decision, with its reason, is a line in
+  `plans/<version>/.progress-compact.log`. Other stages compact where the host decides; their items are short and
+  each ends written to disk.
 - **Any moment must be safe to compact**, since the hold has a cap and other stages have none: what the chat settled
   goes to its file at once — the progress file, `resume.md` (`references/pause-and-resume.md`), the stage's report,
   a decision into its document (`references/decision-changes.md`) — never «at the end». The hook also tells every

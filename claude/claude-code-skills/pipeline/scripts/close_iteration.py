@@ -24,6 +24,9 @@ One line per step, ✅ done or ✗ what is missing, in order:
               needs a new one. A commit with no mark — a colleague's, say — is reviewed and named by its number. Taken
               without a line: a fix branch merged in with «Reviewed:», and the stand's and the kit's own files in their stage's commits
               (unreviewed). A version already closed with no such line was closed before this rule and is not asked
+  0 stands    the new order with a plan only: the test stand is built and proven, CI is done (where_am_i.py: stands_lack, ci_ready), or the
+              user's no with its reason stands in "declined" or in the summary's row («не собирались — …», «не подключался — …»); no
+              stand — no CI either. What changed since the proof is said on the passed step. A closed version is not asked
   0 checks    in the new order one rule for the acceptance and the audit (checked): it ended, what it found is fixed or left
               with a reason, and the code it looked at is the code that goes out — by the files' contents (after_work.stale),
               nothing of it left uncommitted, until the tag stands; the user's exceptions are said in the check's own row of the
@@ -504,6 +507,32 @@ def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Pa
     return True, after_work.moved(root, version, key, sha, ref)
 
 
+def proving(root: Path, version: str, folder: Path) -> tuple[bool, str]:
+    """Step 0 for the stands and CI: (done or refused, what is missing; on a passed step — what to prove again)."""
+    refused = w.declined(root / "documentation", version)
+    no_stand = w.STANDS in refused or excused(stage_cell(folder, "Стенды"), r"^не собирал\w*")
+    # the stands are not needed at all: CI has its checks to run without one
+    no_ci = no_stand and not w.no_services({w.STANDS: refused.get(w.STANDS) or stage_cell(folder, "Стенды")}) or w.CI in refused or excused(stage_cell(folder, "CI"), r"^не подключал\w*")
+    left, notes, names = [], [], []
+    if not no_stand:
+        lying = list(w.uncommitted(root).get(w.STANDS, {}))
+        if why := w.stands_lack(root, folder) or (f"не закоммичено: {w.few(lying)}" if lying else ""):
+            left.append(f"тестовый стенд: {why} (deploy-topology, MODE stands)")
+            names.append("стенды")
+        notes.append(w.stands_moved(root))
+    if not no_ci:
+        ready, note = w.ci_ready(root, folder)
+        if ready:
+            notes.append(note)
+        else:
+            left.append(f"CI: {note or 'проверок нет, или этап не закончен'} (ci-pipeline)")
+            names.append("CI")
+    if not left:
+        return True, "; ".join(filter(None, notes))
+    lines = ", ".join(f"«{version} · {x} · <причина>»" for x in names)
+    return False, "; ".join(left) + f". Доделайте этап, а если пользователь отказался, запишите в \"declined\" (documentation/.dev-pipeline.json) {lines}"
+
+
 DONE = re.compile(r"·\s*заверш[её]н(?:[\s·,(\d.:+–)-]|обновлено|в\b|UTC|МСК)*$")   # the time may follow, another word may not
 
 
@@ -779,6 +808,8 @@ def main() -> None:
             steps.append(("0 патч", *step))
         if not planned and new_order(root, docs, version) and (step := unreviewed(root, version, folder, ref, bool(sealed) or later)):
             steps.append(("0 правки", *step))
+        if planned and new_order(root, docs, version) and not (sealed or later):   # a small iteration builds neither
+            steps.append(("0 стенды и CI", *proving(root, version, folder)))
         for key, name in (("ui", "0 UI-тесты"), ("audit", "0 аудит")):
             if step := checked(root, version, folder, key, ref, docs):
                 steps.append((name, *step))

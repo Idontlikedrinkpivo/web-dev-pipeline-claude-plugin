@@ -7,10 +7,13 @@
                                 # the tag of the released version)
         [--allow-open]          # the user wants a second open iteration beside the one already open; refused while the open one has
                                 # files not committed outside documentation/plans/: they would come along and go out with the second
+        [--carry]               # the user said the changes not committed here belong to this version: they move along
 
 What it does, in order (pipeline → references/service-version.md):
 1. With a remote: fetch it and fast-forward the local main branch (main, else master) from it.
 2. The branch iteration/<version> exists here or on the remote: switch to it (a teammate's iteration is tracked).
+   Changes not committed here would move into that version with the switch, so it stops with exit 2 and names them; the
+   files this script commits itself (CARRIED) do not count, nor do files git does not track: they belong to no branch.
    Otherwise: an earlier iteration/* branch whose content is not in main stops the run with exit 2 — the new
    iteration would start without it; ask the user, then rerun with --allow-unmerged or --base. A closed version is in main
    when its tag is, or its summary.md with no code changed after it, or with those changes too (work/scripts/plan_state.py →
@@ -56,6 +59,8 @@ LOCAL = ("# dev-pipeline: файлы итерации — в git, кроме ф�
 # stands in .gitignore from the old line's removal to the user's answer; changes.json (plans-in-git) looks for its beginning
 WAITING = "# dev-pipeline: прежние файлы documentation/plans/ не разобраны — решает пользователь; решено — убрать эту строку"
 VERSION_RX = re.compile(r"\d+\.\d+\.\d+")
+# written before the version's branch is checked out, committed there by this script (after_release, commit_answers)
+CARRIED = ("documentation/plans/after-release.md", "documentation/.dev-pipeline.json")
 SCREEN_RX = re.compile(r"экран|интерфейс|страниц|макет|веб-приложен|мобильн|\bUI\b|frontend|фронт", re.I)
 
 
@@ -105,6 +110,21 @@ def merged(root: Path, ref: str, into: str) -> bool:
     if r.returncode != 0:
         return False  # a conflict, or a git without --write-tree: not provably merged
     return r.stdout.split()[0] == out(root, "rev-parse", f"{into}^{{tree}}")
+
+
+def unsaved(root: Path) -> list[str]:
+    """The tracked files changed and not committed anywhere in the repository, but for CARRIED."""
+    r = git(root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=no", "--ignore-submodules=dirty")
+    own = {out(root, "rev-parse", "--show-prefix") + p for p in CARRIED}
+    return [x[3:] for x in r.stdout.split("\0") if x and x[3:] not in own]
+
+
+def switch(root: Path, branch: str, here: str, *args: str) -> None:
+    r = git(root, "switch", "-q", *args)
+    if r.returncode != 0:
+        fail(f"на ветку {branch} не перешёл, ничего не изменено. git: {(r.stderr or r.stdout).strip()}\n"
+             f"Что сделать: если git называет файлы, которые переход затёр бы, — сначала сохранить их коммитом на "
+             + (f"«{here}»" if here != "вне ветки" else "новой ветке (git switch -c <имя>)") + " и запустить снова; если ветка открыта в другой папке — работать там. Не прятать правки в stash.")
 
 
 def not_in_main(root: Path, refs: list[str], main_ref: str) -> tuple[list[str], list[str], set[str], dict[str, str]]:
@@ -369,13 +389,26 @@ def main() -> None:
     picked_up = not folder.is_dir() and (has_ref(root, f"refs/heads/{branch}") or has_ref(root, f"refs/remotes/origin/{branch}"))
     main_ref = main_branch(root, remote) or (current if unborn else None)
 
+    local = has_ref(root, f"refs/heads/{branch}")
+    theirs = remote and has_ref(root, f"refs/remotes/origin/{branch}")
+    here = current or "вне ветки"
+    changed = unsaved(root) if current != branch and (local or theirs) else []
+    if changed and "--carry" not in flags:
+        named = "".join(f"\n  {p}" for p in changed[:15]) + (f"\n  … и ещё {len(changed) - 15}" if changed[15:] else "")
+        keep = f"сохранить их коммитом на «{here}»" if current else ("завести для них ветку (git switch -c <имя>) и сохранить коммитом на ней: "
+                                                                      "сейчас папка вне ветки, такой коммит потерялся бы при переходе")
+        fail(f"на ветку {branch} не перешёл, ничего не изменено: в папке на «{here}» есть несохранённые (незакоммиченные) "
+             f"правки, переход перенёс бы их в версию {version}:{named}\n"
+             f"Спросите пользователя одним вопросом: это правки версии {version}? A. Да — тот же запуск с --carry: правки переедут "
+             f"вместе с переходом. B. Нет — сначала {keep}, потом тот же запуск. "
+             "Не прятать их в stash и не отменять.", 2)
     if current == branch:
         notes.append(f"already on {branch}")
-    elif has_ref(root, f"refs/heads/{branch}"):
-        git(root, "switch", "-q", branch, check=True)
+    elif local:
+        switch(root, branch, here, branch)
         notes.append(f"switched to the existing branch {branch}")
-    elif remote and has_ref(root, f"refs/remotes/origin/{branch}"):
-        git(root, "switch", "-q", "-c", branch, "--track", f"origin/{branch}", check=True)
+    elif theirs:
+        switch(root, branch, here, "-c", branch, "--track", f"origin/{branch}")
         notes.append(f"switched to {branch} from origin (someone else opened it)")
     else:
         if unborn:

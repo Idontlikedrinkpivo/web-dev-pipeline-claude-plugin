@@ -88,7 +88,7 @@ fi
 if [ -n "$stage" ]; then
   echo "Last stage by its files: $stage — progress in documentation/plans/$v/$last."
 fi
-echo "$why Before continuing pipeline work, read the dev-pipeline:pipeline skill and the current stage's skill again; take the state from the files on disk, not from memory."
+echo "$why Before continuing pipeline work, read again: a nested session (its first message names a parent: «Ты — подсессия «…») — pipeline → references/parent-session.md → The nested session, only that section, and its stage's skill; any other session — the dev-pipeline:pipeline skill and the current stage's skill. Take the state from the files on disk, not from memory."
 where="$root/pipeline/scripts/where_am_i.py"
 [ -f "$where" ] || where="$root/skills/pipeline/scripts/where_am_i.py"   # the Codex layout
 echo "For «где я», «что дальше» or before resuming a stage, run python3 \"$where\" \"$dir\" and take the state from its output (pipeline → Where am I)."

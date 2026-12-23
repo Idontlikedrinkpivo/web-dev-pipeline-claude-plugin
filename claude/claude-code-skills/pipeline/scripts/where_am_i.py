@@ -10,29 +10,38 @@ document-set check, the UI run and the audit with their verdicts; the order chos
 check against the requirements (references/branch-order.md, docs-consistency → Early mode); how the user wants the
 transitions between the stages asked (SKILL.md → Asking before a transition); the open questions of every document by addressee
 (doc-versioning/scripts/open_questions.py --pending), each addressee stage still ahead an open point next to that
-stage's own; the readiness of the stages between the SRS and the plan — which can start now (their inputs on the branch
-and closed), which wait for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
-pipeline → What to offer at a close; what the product does not have ("capabilities" of documentation/.dev-pipeline.json) and
+stage's own; the readiness of the stages between the SRS and the plan — which can start now (their inputs on the branch,
+committed and closed), which wait for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed
+or not committed — the input of pipeline → What to offer at a close, and of `subsessions.py mark … идёт` (lacking); what the product does not have ("capabilities" of documentation/.dev-pipeline.json) and
 the stages that leaves out; and, last, the open points in chain order. On a
 clone still on main (no documentation/plans/) the closed iterations come from the tags v<version> and the units landed
 since the last tag from the Plan-Unit: trailers; an iteration branch with no tag and no folder here (the current
 one, or one on origin not merged into main) is the open iteration, with the open_iteration.py command to enter it.
+When that branch is not the one checked out, its state is read without switching: from the folder where it is checked
+out, else from a temporary detached worktree outside the project, removed at once (branch_copy).
 A document committed on the iteration's branch but not stamped with its version marks its stage as still open
 (pipeline → Commit each document as soon as it is written). The numbers are those of the order the iteration was opened
-with, read from the iteration and not from the plugin's version (stands_first below; references/old-order.md). Read-only. Python 3.9+, standard library only.
+with, read from the iteration and not from the plugin's version (stands_first below; references/old-order.md). The user's
+folder, branch and index are never changed. Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import hashlib
+import io
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "docs-consistency" / "scripts"))
@@ -425,7 +434,9 @@ def branch_iterations(root: Path, branch: str, closed: list) -> list:
 
 DOC_FILES = {"documentation/requirements/srs/srs.md": "documentation/requirements/srs",
              "documentation/db/schema.md": "documentation/db", "documentation/api/openapi.yaml": "documentation/api"}
-NOT_A_STAGE_COMMIT = re.compile(r"^docs: решение изменено|\(плагин \d")
+# in a document's folder and not the document: every stage answers its questions in the neighbours' files
+ASIDE = (":(exclude)*/open-questions.md", ":(exclude)*/ui-wishes.md")
+NOT_A_STAGE_COMMIT = re.compile(r"^docs: решение изменено|^docs: сверка документов|\(плагин \d")
 
 
 WRITTEN = re.compile(r"написан[аоы]?, этап не закрыт")
@@ -469,21 +480,27 @@ def gate_state(subject: str, gate: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def branch_span(root: Path) -> str:
+    """The commits of the iteration's branch, as a range for git log."""
+    into = main_ref(root)
+    base = git(root, "merge-base", "HEAD", into) if into else ""
+    return f"{base}..HEAD" if base else "HEAD"
+
+
 def unstamped(root: Path, doc: Doc, version: str | None) -> bool:
     """Written or changed on this iteration's branch by its stage, and its stage not closed yet (its gates and its
     stamp). Decision changes and plugin-format commits do not count. A first release is written at the iteration's
-    version already: it is open from its writer's commit («написан, этап не закрыт») to its stage's close commit."""
+    version already: it is open from its writer's commit («написан, этап не закрыт») to its stage's close commit. So is
+    one described «— как есть» or with no version at all: nobody closes those, only the writer's mark opens them."""
     if not version or not doc.path.is_file():
         return False
-    into = main_ref(root)
-    base = git(root, "merge-base", "HEAD", into) if into else ""
-    span = f"{base}..HEAD" if base else "HEAD"
-    log = git(root, "log", "--format=%H\t%s", span, "--", DOC_FILES.get(doc.rel, doc.rel)).splitlines()
-    if doc.meta.get("version") != version:
-        return any(l.partition("\t")[2] and not NOT_A_STAGE_COMMIT.search(l.partition("\t")[2]) for l in log)
-    key = stage_key(doc) or "."   # another stage's writer commit may touch these files (a migration with the
-    written = {l.partition("\t")[0] for l in log    # architecture) — it does not reopen this stage
-               if WRITTEN.search(l.partition("\t")[2]) and re.search(key, l.partition("\t")[2])}
+    span = branch_span(root)
+    log = [l.split("\t", 1) for l in git(root, "--no-literal-pathspecs", "log", "--format=%H\t%s", span, "--",
+                                         DOC_FILES.get(doc.rel, doc.rel), *ASIDE).splitlines()]
+    if doc.meta.get("version") not in (version, None) and not any("— как есть" in subj for _, subj in log):
+        written = {sha for sha, subj in log if subj and not NOT_A_STAGE_COMMIT.search(subj)}
+    else:   # another stage's writer commit may touch these files (a migration with the architecture) — it does not reopen this stage
+        written = {sha for sha, subj in log if WRITTEN.search(subj) and re.search(stage_key(doc) or ".", subj)}
     if not written:
         return False
     closed, _ = close_commit(root, doc, span)
@@ -965,6 +982,65 @@ def ci_files(root: Path) -> list:
                                                                   if p.is_file()]
 
 
+# a stage's own files: what of them is not committed keeps the stage from being done
+STAGE_FILES = ((2, r"documentation/requirements/srs/"), (3, r"documentation/db/"), (4, r"documentation/api/"),
+               (5, r"documentation/architecture/"), (6, r"documentation/project-map/project-map\.md$"),
+               (7, r"documentation/ui/(?:.+/)?frames-register\.md$"), (8, r"documentation/ui/(?:.+/)?screen-specs/"),
+               (9, r"documentation/ui/(?:.+/)?test-cases(?:/|\.md$)"),
+               (STANDS, r"docker-compose\.test\.yml$|(?:[^/]+/)?\.claude/skills/verify/"))
+HALFWAY = {"progress-scaffold.md": 6, "progress-design.md": 7, "progress-screen-specs.md": 8, "progress-test-cases.md": 9}
+NOT_OWN = re.compile(r"documentation/(?:.+/)?(?:open-questions\.md|ui-wishes\.md|\.[^/]+)$")
+
+
+def verify_skills(root: Path) -> list:
+    return [p for g in (".claude", "*/.claude") for p in sorted(root.glob(g + "/skills/verify/SKILL.md")) if p.is_file()]
+
+
+def stand_said(root: Path) -> tuple[bool | None, str]:
+    """What the verify skill says of its stand: (True, «<date>, <commit>») — «Стенд проверен: …»; (False, why) — «Стенд не
+    проверен: …»; (None, "") — nothing: a skill of an older plugin."""
+    said = [m for p in verify_skills(root) if (m := re.search(r"^\W*Стенд (не )?проверен:[ \t]*(.*)$", read(p), re.M))]
+    worst = next((m for m in said if m.group(1)), said[0] if said else None)
+    return (not worst.group(1), worst.group(2).strip(" *_`")) if worst else (None, "")
+
+
+def uncommitted(root: Path) -> dict:
+    """{stage id: {file, from the project's folder: whether git has never had it}} — what of each stage's own files is not
+    committed; a file git ignores is not named. A proven stand's compose file is left out once it is in git: the units of the code
+    add variables to it, and that is a hint to look again (stands_moved), not an unfinished stage."""
+    prefix = git(root, "rev-parse", "--show-prefix")   # git names files from the repository's top, the project may lie deeper
+    rows = git(root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "documentation", "docker-compose.test.yml",
+               *(p.parent.relative_to(root).as_posix() for p in verify_skills(root)))
+    out: dict = {}
+    for row in rows.split("\0"):
+        m = re.match(r"([ MADRCUT?]{1,2}) +(.+)", row, re.S)   # git() cuts the blank the first row may begin with
+        path = m.group(2).removeprefix(prefix) if m else ""
+        n = next((n for n, rx in STAGE_FILES if re.match(rx, path)), None)
+        if n is not None and not NOT_OWN.match(path):
+            out.setdefault(n, {})[path] = "?" in m.group(1) or "A" in m.group(1)
+    if out.get(STANDS, {}).get("docker-compose.test.yml") is False and stand_said(root)[0]:
+        del out[STANDS]["docker-compose.test.yml"]
+    return out
+
+
+def few(files: list) -> str:
+    return ", ".join(Path(f).name for f in files[:4]) + (" …" if len(files) > 4 else "")
+
+
+def stands_lack(root: Path, folder: Path | None) -> str:
+    """What keeps the test stand from being built and proven; "" — nothing. «нет …» — it was not begun."""
+    if folder is not None and any(name == "progress-stands.md" and left for name, *_, left in progress(folder)):
+        return "этап остановлен на полпути"
+    there = {"docker-compose.test.yml": (root / "docker-compose.test.yml").is_file(), "навыка запуска стенда (verify)": bool(verify_skills(root))}
+    if not all(there.values()):
+        return "нет " + " и ".join(k for k, v in there.items() if not v)
+    proven, why = stand_said(root)
+    if proven is False:
+        return "стенд не проверен" + (f": {why}" if why else "")
+    new = [f for f, never in uncommitted(root).get(STANDS, {}).items() if never]
+    return f"не закоммичено: {few(new)}" if new else ""
+
+
 # what the workflow repeats besides its own files (ci-pipeline → Step 2, 3, 4), and the commands of package.json
 CI_REPEATS = re.compile(r"\.github/workflows/[^/]+\.ya?ml|\.gitlab-ci\.yml|\.circleci/config\.yml|docker-compose\.test\.yml|(?:[^/]+/)?Makefile")
 CHECKS = re.compile(r"\b(?:(?:es)?lint|ruff|mypy|typecheck|(?:py|vi)?tests?|jest|check)\b")
@@ -1008,24 +1084,32 @@ def no_services(refused: dict) -> bool:
 
 
 def stands_ready(root: Path, folder: Path | None) -> bool:
-    """The test stand and the skill that says how to run it are there, and no stage is still half way through them."""
-    half = folder is not None and any(name == "progress-stands.md" and left for name, *_, left in progress(folder))
-    return (root / "docker-compose.test.yml").is_file() and not half and any(
-        p.is_file() for g in (".claude", "*/.claude") for p in root.glob(g + "/skills/verify/SKILL.md"))
+    """The test stand and the skill that says how to run it are there and in git, no stage is still half way through them, and the
+    skill does not say the stand was never proven."""
+    return not stands_lack(root, folder)
 
 
-def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
-    """The stages between the SRS and the plan by readiness — the input of pipeline → What to offer at a close: a stage is done when its document
-    is on the branch and its stage is closed («этап не закрыт» is not done); it can start when every input it needs
-    is done; it waits otherwise; a stage a nested session holds is named with that session, not offered. The chain's
-    order between the branches is not assumed: after the API the architecture and the screen specs are both ready."""
+def stands_moved(root: Path) -> str:
+    """A proven stand whose compose files changed after the commit it was proven on: a hint; "" — nothing to say."""
+    proven, what = stand_said(root)
+    sha = re.search(r"\b[0-9a-f]{7,40}\b", what) if proven else None
+    moved = [f for f in git(root, "diff", "--relative", "--name-only", sha.group(0), "--").splitlines()
+             if re.fullmatch(r"docker-compose[\w.-]*\.ya?ml", f)] if sha else []
+    return f"после проверки стенда изменились: {few(moved)} — прогнать doctor навыка verify" if moved else ""
+
+
+UNCLOSED = "написан, этап не закрыт"
+
+
+def stages_now(root: Path, docs: list, folder: Path | None, version: str | None, open_stages: dict | None = None) -> SimpleNamespace:
+    """Which stages between the SRS and the plan are done, held or left out — the one reading behind «Готовность этапов» and
+    `subsessions.py mark … идёт`. A stage is done when its document is on the branch, committed, and its stage is closed; a row still
+    «идёт» does not hold it back then: the parent marks it closed only after the stage has asked what comes next. No close commit at
+    all is not «not closed»: a document described as it is, or written by an old plugin, has none. open_stages — what
+    main() found unstamped; None — asked here."""
     doc = root / "documentation"
     have = {d.stage for d in docs if d.path.is_file()}
-    try:
-        import json as _json
-        design = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get("design", ""))
-    except ValueError:
-        design = ""
+    design = str((answers(root) or {}).get("design", ""))
     if mockups_done(doc) or design.lower().startswith("без макетов"):
         have.add(7)
     if (doc / "project-map/project-map.md").is_file():
@@ -1033,40 +1117,58 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     if any(doc.glob("ui/test-cases/README.md")) or any(doc.glob("ui/*/test-cases/README.md")):
         have.add(9)
     refused = declined(doc, version)
-    if (folder and (folder / "docs-consistency.md").is_file()) or 10 in refused:
+    if folder and (folder / "docs-consistency.md").is_file():
         have.add(10)
     # the stands and CI are built before the documents meet, so that the first unit of code already has both; an
     # iteration of the old order builds them after the audit and nothing here waits for them
     new = stands_first(root, version)
-    chain = [n for n in NEW_ORDER if n in STAGE_NAMES and n > 2] if new else list(range(3, 11))
     needs = {**NEEDS, STANDS: (6,), CI: (STANDS,), 10: (6, STANDS, CI, 9)} if new else NEEDS
-    if new:
-        have |= ({STANDS} if stands_ready(root, folder) or STANDS in refused else set()) | (
-            {CI} if ci_ready(root, folder)[0] or CI in refused or STANDS in refused and not no_services(refused) else set())
-    done = {n for n in have if n not in open_stages}
-    if 2 not in done:   # before the SRS everything waits for it
-        return []
-    late = 10 in done   # after the meeting point the chain is one, but the stands and CI may have been passed over
-    if late:
-        chain = [n for n in (STANDS, CI) if new and n not in done]
-        if not chain:
-            return []
-        open_stages = {n: v for n, v in open_stages.items() if n in chain}
-    busy = {n: v for n, v in session_rows(folder).items() if not late or n in chain}
-    opened = session_rows(folder, ("ждёт",))   # opened ahead, waiting for the parent's «начинай»
-
-    def name(m: int) -> str:
-        word = STAGE_NAMES[m][0]
-        if m in busy:
-            return f"{word} (идёт в подсессии)"
-        if m in open_stages:
-            return f"{word} (написан, этап не закрыт)"
-        return word
+    unready: dict = {}   # begun and not done: {stage: why}
+    lack = stands_lack(root, folder) if new else ""
+    if lack and not lack.startswith("нет "):
+        unready[STANDS] = lack
+    have |= {STANDS} if new and not lack else set()
+    ci, said = ci_ready(root, folder)
+    if new and not ci and said.startswith("не закончен: "):
+        unready[CI] = said.partition(": ")[2]
+    have |= {CI} if new and ci else set()
+    loose, busy, opened = uncommitted(root), session_rows(folder), session_rows(folder, ("ждёт",))   # opened ahead, waiting for «начинай»
+    for d in docs:   # main() asks this of every document but the SRS
+        if d.stage not in unready and (d.stage == 2 or d.gate == "review" and open_stages is None) and unstamped(root, d, version):
+            unready[d.stage] = UNCLOSED
+    unready.update({n: UNCLOSED for n in open_stages or {}})
+    ahead, planned = session_rows(folder, ("идёт", "передан", "ждёт", "не открыта", "остановлена")), set()
+    halfway = {HALFWAY.get(name) for name, *_, left in progress(folder) if left} if folder else set()
+    span, changed = branch_span(root), None
+    for n in have - unready.keys():
+        mine = [d for d in docs if d.stage == n and d.path.is_file()]
+        if loose.get(n):
+            unready[n] = f"не закоммичено: {few(list(loose[n]))}"
+        # its own table has work left: the files of the last version, or a part of the new ones, do not make it done
+        elif n in halfway and not (n in ahead and ahead[n][0].endswith(": правки")) and not (mine and close_commit(root, mine[0], span)[0]):
+            unready[n] = "этап не закончен"
+        # the last version left its document, and this one's list has the stage still to do: at work with nothing of it closed yet
+        # (a stage with no document of its own — with no file of it changed on this branch), or not begun. A «правки» row holds
+        # nobody back
+        elif n in ahead and n != 10 and not ahead[n][0].endswith(": правки") and not (
+                any(d.meta.get("version") == version for d in mine) or mine and close_commit(root, mine[0], span)[0]):
+            if n in busy and (not mine or mine[0].meta.get("version") is None):
+                if changed is None:
+                    changed = {next((k for k, rx in STAGE_FILES if re.match(rx, f)), None) for f in
+                               git(root, "log", "--relative", "--format=", "--name-only", "-z", span).replace("\n", "\0").split("\0") if f}
+                if n in changed:
+                    continue
+            planned.add(n)
+    unready = {n: why for n, why in unready.items() if n not in refused}
+    planned -= refused.keys()
+    seen = set(have)   # a refused stage is no sign that the product has screens
+    have |= refused.keys() | ({CI} if new and STANDS in refused and not no_services(refused) else set())
+    done = have - unready.keys() - planned
 
     # the order question's answer (references/branch-order.md): with «сначала экраны» the backend branch's stages wait
     # for the mockups and their check; the screen specs wait for that check whenever the order was asked at all
     asked = order(doc, version)
-    shown = screens(doc, have, asked, design, {**busy, **opened})
+    shown = screens(doc, seen, asked, design, {**busy, **opened})
     recorded = {n: LACKS[key][1] for key, has in capabilities(root)[0].items() if not has for n in LACKS[key][0]
                 if key != "screens" or shown is False}   # not False: a session draws them already
     absent = {*recorded, *((7, 8, 9) if shown is False else ())}
@@ -1083,42 +1185,71 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
                 hold[n].append("сверка экранов со спецификацией")
     if asked and 7 in done and not checked_ok:
         hold[8].append("сверка экранов со спецификацией")
+    return SimpleNamespace(have=have, done=done, unready=unready, planned=planned, busy=busy, opened=opened, refused=refused, needs=needs, new=new,
+                           ci=ci, shown=shown, recorded=recorded, absent=absent, hold=hold)
+
+
+def lacking(now: SimpleNamespace, stage: int) -> list:
+    """What this stage waits for: [(the stage id, or None for a check between stages, the words)]; [] — it can start."""
+    def name(m: int) -> str:
+        why = "идёт в подсессии" if m in now.busy else now.unready.get(m) or ("в этой версии ещё не сделан" if m in now.planned else "")
+        return STAGE_NAMES[m][0] + (f" ({why})" if why else "")
+    return [(m, name(m)) for m in now.needs.get(stage, ()) if m not in now.done] + [(None, x) for x in now.hold.get(stage, ())]
+
+
+def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
+    """The stages between the SRS and the plan by readiness (stages_now) — the input of pipeline → What to offer at a close: one can
+    start when every input it needs is done; it waits otherwise; a stage a nested session holds is named with that session, not
+    offered. The chain's order between the branches is not assumed: after the API the architecture and the screen specs are both ready."""
+    now = stages_now(root, docs, folder, version, open_stages)
+    done, busy, unready, new, shown = now.done, now.busy, now.unready, now.new, now.shown
+    chain = [n for n in NEW_ORDER if n in STAGE_NAMES and n > 2] if new else list(range(3, 11))
+    late = 2 in now.have and 10 in done   # after the meeting point the chain is one, but the stands and CI may have been passed over
+    if 2 not in done and not late:   # before the SRS everything waits for it
+        why = "идёт в подсессии" if 2 in busy else unready.get(2) or ("в этой версии ещё не сделан" if 2 in now.planned else "")
+        return [f"Готовность этапов: начинать пока нечего — остальные этапы ждут SRS ({why}): сначала закоммитить его и закрыть этап"] if why else []
+    if late:
+        chain = [n for n in (STANDS, CI) if new and n not in now.have]
+        if not chain:
+            return []
+        busy, unready = ({n: v for n, v in x.items() if n in chain} for x in (busy, unready))
 
     look = {7: " — только если у системы есть экраны: это сказано в SRS, проверить там; экранов нет — этапа нет, не предлагать его, "
                "и развилки с этапами дизайна тогда нет", 8: " — только если есть экраны", 9: " — только если есть экраны"
             } if shown is None else {}
     can, wait = [], []
     for n in chain:
-        if n in done or n in busy or n in open_stages:
+        if n in done or n in busy or n in unready:
             continue
         word, skill = STAGE_NAMES[n]
-        missing = [m for m in needs[n] if m not in done]
-        if missing or hold[n]:
+        missing = lacking(now, n)
+        if missing:
             wait.append(f"{word} ({skill}) — нет: " + ", ".join(
-                [name(m) + (" (если есть экраны)" if n == 10 and m in look else "") for m in missing] + hold[n]) + look.get(n, ""))
+                x + (" (если есть экраны)" if n == 10 and m in look else "") for m, x in missing) + look.get(n, ""))
         else:
             can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(
-                STAGE_NAMES[m][0] for m in needs[n] if m not in refused and not (m == CI and STANDS in refused)
-                and m not in absent)
-                       + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else "") + look.get(n, ""))
+                STAGE_NAMES[m][0] for m in now.needs[n] if m not in now.refused and not (m == CI and STANDS in now.refused and not no_services(now.refused))
+                and m not in now.absent)
+                       + (f"; подсессия «{now.opened[n][0]}» уже открыта, ждёт «начинай»" if n in now.opened else "") + look.get(n, ""))
     lines = ["Пропущено раньше: не собрано и отказа нет — предложить до следующего этапа:" if late else
-             "Готовность этапов (сделан = документ на ветке и этап закрыт; этап, которого у продукта нет — без "
+             "Готовность этапов (сделан = документ на ветке, закоммичен и этап закрыт; этап, которого у продукта нет — без "
              "хранилища, без HTTP, без экранов, — пропускается и записывается один раз: pipeline → references/next-stage.md):"]
     lines += [f"  можно начать сейчас: {c}" for c in can] or ["  можно начать сейчас: ничего"]
     lines += [f"  ждёт входов: {w}" for w in wait]
-    if recorded and not late:
-        words = {why: ", ".join(STAGE_NAMES[n][0] for n in recorded if recorded[n] == why) for why in recorded.values()}
+    if now.recorded and not late:
+        words = {why: ", ".join(STAGE_NAMES[n][0] for n in now.recorded if now.recorded[n] == why) for why in now.recorded.values()}
         lines.append("  нет у продукта, не предлагать: " + "; ".join(f"{names} — {why}" for why, names in words.items()) +
                      " (\"capabilities\" в documentation/.dev-pipeline.json; эта версия SRS это добавляет — убрать запись тем же коммитом)")
-    if shown is False and 7 not in recorded and not late:
+    if shown is False and 7 not in now.recorded and not late:
         lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
                      "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
                      "добавляет экран — тогда исправить строку о браузерах)")
-    if new and STANDS in refused and CI not in refused and not no_services(refused) and not ci_ready(root, folder)[0]:
+    if new and STANDS in now.refused and CI not in now.refused and not no_services(now.refused) and not now.ci:
         lines.append("  CI не предлагать: он повторяет тестовый стенд, а от стендов отказались — в итог идёт та же причина")
-    lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" for n, (t, st) in sorted(busy.items())]
-    lines += [f"  не закрыт здесь: {STAGE_NAMES[n][0]} — дописать и закрыть этап" for n in sorted(open_stages)
-              if n in STAGE_NAMES and n not in busy]
+    lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" + (" · этап закрыт, следующему не мешает" if n in done else "")
+              for n, (t, st) in sorted(busy.items())]
+    lines += [f"  не закрыт здесь: {STAGE_NAMES[n][0]} — " + ("дописать и закрыть этап" if why == UNCLOSED else f"{why}; закончить этап")
+              for n, why in sorted(unready.items()) if n in STAGE_NAMES and n not in busy]
     return lines
 
 
@@ -1146,39 +1277,205 @@ def starts_over(root: Path, folder: Path, name: str) -> bool:
     return bool(key) and after_work.applies(root, folder, folder.name) and after_work.report(folder, key)[0] == "остановлена"
 
 
-def main() -> None:
-    given = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+COPY_PREFIX = "dev-pipeline-read-"   # the temporary worktree's folder: <COPY_PREFIX><pid>-…
+SCRIPT_COPY = re.compile(r"/dev-pipeline-(?:read|tag|close|review)-")   # a temporary folder of the plugin's scripts: nobody's work
+COPY_SECONDS = 20   # a checkout that takes longer: the branch is not read, the answer does not wait for it
+# what the state is read from; the rest of a branch is not checked out, so a big repository costs no more
+READ_FROM = re.compile(r"(?:^|/)(?:documentation|\.claude|\.github|\.circleci)/|(?:^|/)(?:docker-compose[^/]*|\.gitlab-ci\.yml|package\.json|Makefile)$")
+# this machine's files of plans/<version>/ (open_iteration.py → LOCAL): they stay when the folder moves to another branch
+MACHINE_FILE = re.compile(r"(?:^|/)(?:sessions\.md|\.progress-[^/]*|[^/]*\.(?:html|png|jpg|webm))$")
+
+
+def left_behind(root: Path, version: str, branch: str) -> bool:
+    """plans/<version>/ that holds nothing but this machine's files while another branch is checked out: a switch from the
+    iteration's branch leaves them, and the iteration is on its branch, not in this folder."""
+    if branch == f"iteration/{version}" or not any(git_ok(root, "rev-parse", "-q", "--verify", ref) for ref in
+                                                   (f"refs/heads/iteration/{version}", f"refs/remotes/origin/iteration/{version}")):
+        return False
+    where = f"documentation/plans/{version}"
+    if git(root, "ls-files", "-z", "--cached", "--", where):
+        return False
+    others = git(root, "ls-files", "-z", "--others", "--exclude-standard", "--", where).split("\0")
+    return all(MACHINE_FILE.search(x) for x in others if x)
+
+
+def checked_out_in(root: Path, branch: str) -> Path | None:
+    """The other worktree of this repository that has the branch checked out (work → finishing an older iteration)."""
+    for block in git(root, "worktree", "list", "--porcelain").split("\n\n"):
+        m = re.search(r"^worktree (.+)$", block, re.M)
+        if (m and re.search(rf"^branch refs/heads/{re.escape(branch)}$", block, re.M) and Path(m.group(1)).is_dir()
+                and not SCRIPT_COPY.search(m.group(1))):
+            return Path(m.group(1))
+    return None
+
+
+def drop_dead_copies(root: Path) -> None:
+    """Removes the temporary copies whose run was killed: the worktrees of this repository, and empty folders with no worktree."""
+    def dead(pid: str) -> bool:
+        try:
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            return True
+        except (OSError, OverflowError):
+            pass
+        return False
+    for line in git(root, "worktree", "list", "--porcelain").splitlines():
+        m = re.fullmatch(rf"worktree (.*/{COPY_PREFIX}(\d+)-[^/]*/tree)", line)
+        if m and dead(m.group(2)):
+            git(root, "worktree", "remove", "-f", "-f", m.group(1))
+            shutil.rmtree(Path(m.group(1)).parent, ignore_errors=True)
+    for box in Path(tempfile.gettempdir()).glob(f"{COPY_PREFIX}*"):   # killed before the worktree: another repository's has one in it
+        if (m := re.match(rf"{COPY_PREFIX}(\d+)-", box.name)) and dead(m.group(1)):
+            with contextlib.suppress(OSError):
+                box.rmdir()
+
+
+@contextlib.contextmanager
+def branch_copy(root: Path, ref: str):
+    """(the top of a temporary detached worktree with ref's files of READ_FROM, "") — or (None, why). Only the worktree's own
+    index is written, no hook of the repository runs, and both the worktree and its folder are removed on the way out, on a
+    SIGTERM too (a command's time limit); what a killed run left the next one removes (drop_dead_copies)."""
+    def stop(*_) -> None:
+        raise SystemExit(143)
+    with contextlib.suppress(ValueError):   # not the main thread: no handler, the next run cleans up
+        signal.signal(signal.SIGTERM, stop)
+    box = Path(tempfile.mkdtemp(prefix=f"{COPY_PREFIX}{os.getpid()}-")).resolve()
+    tree, why = box / "tree", ""
+    until = time.monotonic() + COPY_SECONDS
+    env = {**os.environ, "GIT_LFS_SKIP_SMUDGE": "1", "GIT_TERMINAL_PROMPT": "0"}
+
+    def do(where: Path, *args: str, stdin: bytes = b"") -> bytes:
+        r = subprocess.run(["git", "-C", str(where), "-c", f"core.hooksPath={os.devnull}", *args], input=stdin, capture_output=True,
+                           env=env, timeout=max(0.01, until - time.monotonic()))
+        if r.returncode:
+            raise OSError((r.stderr.decode("utf-8", "replace").strip().splitlines() or ["?"])[-1])
+        return r.stdout
+    try:
+        try:
+            do(root, "worktree", "add", "-q", "--no-checkout", "--detach", str(tree), ref)
+            do(tree, "read-tree", "HEAD")
+            names = [n for n in do(tree, "ls-files", "-z").split(b"\0") if n]
+            need = {n for n in names if READ_FROM.search(n.decode("utf-8", "replace"))}
+            listed = lambda some: b"".join(n + b"\0" for n in some)
+            do(tree, "update-index", "--skip-worktree", "-z", "--stdin", stdin=listed(n for n in names if n not in need))
+            do(tree, "checkout-index", "-q", "-z", "--stdin", stdin=listed(n for n in names if n in need))
+        except subprocess.TimeoutExpired:
+            why = f"копия ветки не собралась за {COPY_SECONDS} с"
+        except OSError as e:
+            why = f"git не открыл копию ветки: {e}"
+        yield (None, why) if why else (tree, "")
+    finally:
+        git(root, "worktree", "remove", "-f", "-f", str(tree))
+        shutil.rmtree(box, ignore_errors=True)
+
+
+def printed(*args) -> str:
+    """What main() would print for another folder."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        main(*args)
+    return out.getvalue().rstrip("\n")
+
+
+def state_of(root: Path, version: str, ref: str, late: list) -> tuple[str, str]:
+    """(where it was read, the state of the iteration as main() prints it) — ("", why) when it could not be read."""
+    name, prefix = f"iteration/{version}", git(root, "rev-parse", "--show-prefix")
+    try:
+        there = checked_out_in(root, name)
+        if there:   # its files are the state, work not committed included
+            return f"из папки {there}, где эта ветка открыта сейчас: продолжать там, не переключая эту", printed(there / prefix)
+        with branch_copy(root, ref) as (tree, why):
+            if tree is None:
+                return "", why
+            project = tree / prefix
+            (project / "documentation/plans" / version).mkdir(parents=True, exist_ok=True)
+            # what only the user's folder has: this machine's list of sessions, and the rows found after the release
+            own = [f"documentation/plans/{version}/sessions.md"]
+            own += [memory.AFTER] if git(root, "status", "--porcelain", "--", memory.AFTER) else []
+            for rel in own:
+                if (root / rel).is_file():
+                    shutil.copyfile(root / rel, project / rel)
+            text = printed(project, SimpleNamespace(branch=name, late=late))
+            return ("из временной копии ветки: папку и ветку пользователя не переключали",
+                    text.replace(str(project), str(root)).replace(str(tree), git(root, "rev-parse", "--show-toplevel")))
+    except Exception as e:   # the answer about this folder must still come out
+        return "", f"ошибка чтения: {e}"
+
+
+def open_by_branch(version: str, ref: str, branch: str) -> str:
+    said = " (по тому, что получено с сервера в последний раз)" if ref.startswith("origin/") else ""
+    return f"Итерация {version} открыта по ветке {ref}{said}: в этой папке, на «{branch}», её нет"
+
+
+def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None:
+    """copy — the reading of another branch's temporary worktree: its branch, and what the user's folder already found."""
+    given = given or Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     top = git(given, "rev-parse", "--show-toplevel")
     # a system in a subfolder of a bigger repository keeps its own documentation/ (doc-versioning → monorepo)
     root = given if (given / "documentation").is_dir() or not top else Path(top)
     doc = root / "documentation"
     plans = doc / "plans"
-    print(f"Проект: {root}")
-    branch = git(root, "symbolic-ref", "-q", "--short", "HEAD") or "(не git или detached HEAD)"
-    dirty = git(root, "status", "--porcelain", "--", ".")
-    print(f"Ветка: {branch} · незакоммичено: {len(dirty.splitlines()) if dirty else 'ничего'}")
+    if copy:
+        branch = copy.branch
+    else:
+        print(f"Проект: {root}")
+        branch = git(root, "symbolic-ref", "-q", "--short", "HEAD") or "(не git или detached HEAD)"
+        dirty = git(root, "status", "--porcelain", "--", ".")
+        print(f"Ветка: {branch} · незакоммичено: {len(dirty.splitlines()) if dirty else 'ничего'}")
+        drop_dead_copies(root)
     opens: list = []
 
     open_, closed = iterations(plans)
-    for late in untagged(root):
+    beside = [v for v in open_ if left_behind(root, v, branch)]   # open too, on a branch of its own
+    open_ = [v for v in open_ if v not in beside]
+    late_tags = copy.late if copy else untagged(root)
+    by_branch = [] if open_ else branch_iterations(root, branch, closed)
+    enter = lambda v: f"python3 \"{HERE / 'open_iteration.py'}\" {v}"
+    unread = ""   # why the state of the iteration's branch is not printed
+    other = [] if copy else [(v, ref) for v, ref in by_branch if ref != branch]
+    if other:   # open on a branch that is not checked out: read it there, the user's folder stays as it is
+        states = [(v, ref, *state_of(root, v, ref, late_tags)) for v, ref in other[-2:]]
+        if any(where for _, _, where, _ in states):
+            if len(other) > 1:
+                print(f"!! Открытых веток итераций: {len(other)} ({', '.join(v for v, _ in other)}). Спросите пользователя, какую "
+                      "продолжаем (одним вопросом).")
+            for v, ref, where, text in states:
+                print(open_by_branch(v, ref, branch))
+                if not where:
+                    print(f"!! состояние ветки не прочитано ({text}): готовность этапов не прочитана")
+                    continue
+                print(f"Состояние ниже прочитано {where}.")
+                if not ref.startswith("origin/") and git(root, "rev-list", "-n", "1", f"{ref}..refs/remotes/origin/{ref}", "--"):
+                    print("  на сервере эта ветка новее (по последнему получению): после перехода на неё — git pull")
+                if "временной копии" in where:
+                    print(f"  перейти на ветку — только когда пользователь решил продолжать: {enter(v)} — номер версии не спрашивать")
+                print(f"===== iteration/{v} =====")
+                print(text)
+            return
+        unread = states[-1][3]
+
+    for late in late_tags:
         print(f"!! {late}")
         opens.append(late)
-    by_branch = [] if open_ else branch_iterations(root, branch, closed)
     if open_:
         print(f"Итерации: открыта {', '.join(open_)}" + (f"; закрыты {', '.join(closed)}" if closed else ""))
-        if len(open_) > 1:
-            print(f"!! Открыто итераций: {len(open_)} ({', '.join(open_)}). Спросите пользователя, какую продолжаем, "
-                  "прежде чем что-то штамповать или коммитить (одним вопросом).")
+        if len(open_) + len(beside) > 1:
+            print(f"!! Открыто итераций: {len(open_) + len(beside)} ({', '.join(open_ + beside)}). Спросите пользователя, какую "
+                  "продолжаем, прежде чем что-то штамповать или коммитить (одним вопросом).")
+        for v in beside:
+            print(f"  {v} — на своей ветке iteration/{v}, ниже не показана; продолжать её: {enter(v)}")
     elif by_branch:
         for v, ref in by_branch:
             print(f"Итерация {v} открыта по ветке {ref}: папки documentation/plans/{v}/ здесь нет (клон на другой ветке "
                   "или работа другого человека)")
+        if unread:
+            print(f"!! состояние ветки не прочитано ({unread}): готовность этапов не прочитана; всё ниже — файлы этой папки "
+                  f"на «{branch}», а не итерации")
         if len(by_branch) > 1:
             print(f"!! Открытых веток итераций: {len(by_branch)}. Спросите пользователя, какую продолжаем (одним "
                   "вопросом).")
         v = by_branch[0][0]
-        print(f"  войти: python3 \"{HERE / 'open_iteration.py'}\" {v} — переключит на ветку и создаст папку; номер "
-              "версии не спрашивать")
+        print(f"  войти: {enter(v)} — переключит на ветку и создаст папку; номер версии не спрашивать")
         print("  сверка документов, план, разработка, приёмка и аудит по файлам здесь не видны: их отчёты придут с веткой (plans/ в git с 1.2.260; у более ранних — на машине, где шли)")
         opens.append(f"войти в итерацию {v} (ветка {by_branch[0][1]}): open_iteration.py {v}")
     elif closed:
@@ -1229,7 +1526,8 @@ def main() -> None:
         if note in after_work.dead_notes(root, folder):
             continue   # its check starts over: the line about the two checks says to delete it
         text = read(folder / note)
-        upd, seen, newer = re.search(r"Обновлено:[\s*]*([^·\n]+)", text), last_trace(root, folder, note), behind(root, text)
+        # in a temporary copy every file is as new as the copy: who wrote last is not read from it
+        upd, seen, newer = re.search(r"Обновлено:[\s*]*([^·\n]+)", text), None if copy else last_trace(root, folder, note), behind(root, text)
         ago = "" if not seen else f"{seen[0]:.0f} мин" if seen[0] < 120 else f"{seen[0] / 60:.0f} ч" if seen[0] < 2880 else f"{seen[0] / 1440:.0f} дн."
         busy = seen and seen[0] < 30
         print(f"Прерванный прогон: documentation/plans/{cur}/{note}" + (f" (обновлено {upd.group(1).strip()})" if upd else "")
@@ -1318,11 +1616,7 @@ def main() -> None:
     ui = sorted(doc.glob("ui/frames-register.md")) + sorted(doc.glob("ui/*/frames-register.md"))
     specs = sorted(doc.glob("ui/screen-specs/S-*.md")) + sorted(doc.glob("ui/*/screen-specs/S-*.md"))
     if specs and not ui:   # screens described, no mockups: decided («без макетов»), or never asked
-        try:
-            import json as _json
-            design = str(_json.loads(read(doc / ".dev-pipeline.json") or "{}").get("design", ""))
-        except ValueError:
-            design = ""
+        design = str((answers(root) or {}).get("design", ""))
         if design.lower().startswith("без макетов"):
             print(f"  {at(7)}. макеты: нет — по решению «{design}»")
         else:
@@ -1345,8 +1639,10 @@ def main() -> None:
         if p.is_file():
             print(f"  {label}: {p.relative_to(root)}")
     if new and (root / "docker-compose.test.yml").is_file():
-        print(f"  {at(STANDS)}. стенды: docker-compose.test.yml" + ("" if stands_ready(root, folder) else
-              " · не закончены: нет скилла verify или этап остановлен на полпути"))
+        lack = stands_lack(root, folder)
+        print(f"  {at(STANDS)}. стенды: docker-compose.test.yml" + (f" · не закончены: {lack}" if lack else ""))
+        if stands_moved(root):
+            print(f"  {stands_moved(root)}")
     ci = ci_files(root)
     if ci:
         said = ci_ready(root, folder)[1]
@@ -1417,7 +1713,7 @@ def main() -> None:
         print("Подсессии: списка здесь нет — их не открывали или открывали на другом компьютере, в git его нет; закрытые "
               "этапы видны выше по документам; родительская сессия "
               "составит его сама (subsessions.py … plan <оставшиеся>; правка закрытого этапа — add <этап>)")
-    if it_version:
+    if it_version and not unread:   # this folder's answers and documents are not the iteration's
         print(transitions_line(doc, it_version))
         for line in readiness(root, docs, folder, open_stages, it_version):
             print(line)

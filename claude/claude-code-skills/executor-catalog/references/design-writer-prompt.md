@@ -7,7 +7,7 @@ history. What is not in the packet does not exist for it.
 The orchestrator fills every slot from
 `executor-catalog/references/design-complexity.md` and the stage skill.
 The writer follows the **Writer** half of that skill, not the Orchestrator
-half. The documents go by path, every part of each; only what is on no
+half. The documents go by path, every part of each (in an increment — by «Reading scope» in RULES); only what is on no
 disk is pasted (`executor-catalog` → Dispatch contract → Paths, not pasted
 documents). A writer handed `srs.md` alone reads a table of contents and
 designs without most of the requirements.
@@ -99,7 +99,8 @@ DIAGRAM PATH    <by document; a `diagrams/` folder next to the document:
                 openapi-spec-generator: `none`>
 
 READ FROM DISK  <repo-relative paths, every part of each document — read them
-                all before deciding anything:
+                all before deciding anything (an increment: as «Reading scope»
+                in RULES says):
                 SRS: documentation/requirements/srs/srs.md and every
                   documentation/requirements/srs/areas/*.md (srs.md alone
                   is the table of contents).
@@ -227,6 +228,30 @@ RULES
   if there are more than four, an index table; rules cited by id, errors
   by domain-model name, no HTTP status; a sequence diagram only for a
   key scenario. No Mermaid.
+- Reading scope. The first issue of a stage's document (greenfield, as-is,
+  or none on disk yet) reads every part of its inputs. An increment reads
+  what the change reaches, so that a small change does not cost a re-read of
+  the whole product:
+    whole: every file you edit; `srs.md` (the maps, the glossary, NFRs and
+      business rules), `schema.md`, `openapi.yaml` (it lists every path and
+      schema name); on architecture, the foundation and the domain model;
+    SRS `areas/`: the groups that hold an id `## Журнал изменений` names
+      since the version the document's `sources:` (`info.x-sources`) pins,
+      that cite a changed BR or NFR, or that the change names; architecture
+      adds those of clean-architecture-design/references/increment.md →
+      What the writer reads;
+    `migrations/`: the files this iteration added (neither main nor a `v*`
+      tag has them); in the released ones, the statements of each table or
+      constraint the change touches (`grep -n`) — the exact expressions are
+      only there;
+    `paths/`: the files of the operations that cite a changed id or that the
+      change names, with the `components/` they `$ref`;
+    the rest by its index only (headings, ids, operationId — `grep`).
+  No pin to count from, or a change that cuts across the product (a role,
+  the auth scheme, the error format) — read every part. Otherwise widen only
+  on a named conflict — a name that collides, a cited type or rule whose
+  shape or meaning the change alters: read that part whole and give the
+  reason in SCOPE.
 - DESIGN in the inputs wins over your preferences.
 - A decision only the user can make and that ANSWERS lacks is STATUS
   BLOCKED with that one question in BLOCKER, worded for the user, and
@@ -261,6 +286,9 @@ DOWNSTREAM        increment only: each change with its type (ломает /
                   consumer (for architecture, the other two architecture
                   documents too), must update or unaffected with the
                   reason; for a «добавляет», where the new thing lands.
+                  Omit on greenfield.
+SCOPE             increment only: read whole — <files>; by index only —
+                  <what>; widened — <part>: <the named conflict>, or none.
                   Omit on greenfield.
 QUESTIONS         one line per row of QUESTIONS TO SETTLE:
                   `<файл> · <вопрос> — решено | допущение | открыт ·

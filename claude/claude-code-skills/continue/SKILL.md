@@ -11,11 +11,10 @@ A new session remembers nothing of the last one; the project's files do. This co
 back at the right stage.
 
 1. Run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/where_am_i.py"` from the project's root. Its output is the
-   evidence — never what an earlier session seemed to say. When it names an iteration open only by its branch
-   («Итерация … открыта по ветке» — a fresh clone, or a colleague's pushed work), run the `open_iteration.py` command
-   it prints and the script again: switching to that branch — its `plans/` folder comes with it — is part of
-   reading where the project is, and the documents live on that branch. The only commit it can make is the
-   `.gitignore` lines for this machine's files in `plans/` when that branch still lacks them; its output says so.
+   evidence — never what an earlier session seemed to say. An iteration open only by its branch («Итерация … открыта
+   по ветке») is read by the script without switching: asking where the project is must not move the user's folder.
+   The `open_iteration.py` command it prints runs with the answer that continues the work, not before
+   (`where-am-i.md`, п. 2).
 2. Read the output by `pipeline` → `references/where-am-i.md` (`${CLAUDE_SKILL_DIR}/../pipeline/references/where-am-i.md`):
    it owns which open point comes first.
 3. Answer in plain Russian: where the project is, what is done, what is stale or waiting, and the next step — asked as

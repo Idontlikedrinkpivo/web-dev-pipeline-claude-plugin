@@ -103,7 +103,7 @@ the plugin itself at every stage's close and every stop (`SKILL.md` → Commit e
 `v<version>` and the merge are the user's: `main` receives the
 iteration once, at the end, when the user merges it on GitHub. A stage
 that finds itself on another branch with an open iteration runs
-`open_iteration.py` with that version: it only switches.
+`open_iteration.py` with that version: it only switches — and asks first when changes not committed here would travel along (exit 2).
 
 ## The level, re-checked
 

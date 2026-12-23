@@ -1,7 +1,26 @@
 # The texts of gate and transition questions
 
 Read before asking any gate or transition (`SKILL.md` → Asking before a
-transition). Every such question is taken from here, so the person walks
+transition) — **not the whole file: The shape and the section the question is in**
+(`grep -n '^## '` gives the lines, then Read with an offset):
+
+| What the question starts or checks | Section |
+|---|---|
+| the business requirements' review, the start of the SRS | Requirements |
+| the SRS's review, what goes first after it | Specification (SRS) |
+| a look at the mockups, their check against the SRS | Screens |
+| database, API, architecture, the stack; the repository, the stands, CI | Design: database, API, architecture |
+| screen specs, test cases | Screen specs and tests |
+| the documents' cross-check, the plan, the code | Before the code |
+| UI tests, the security audit, the fixes after them, a missing test stand, checks not finished when the release starts | Checks |
+| the release, the operations document | Launch |
+| a request outside the stages, a fix, the version's number, whether the last version is merged, «что дальше» with no iteration open | A small change, a new product, no work under way |
+
+Besides it: **How transitions are asked** — while the iteration's choice is not recorded, when the user changes it, for the
+line that stands in place of a question and for «стоп» after a close; **When the text needs one more line** — a stage
+skipped, waiting, stale or running elsewhere.
+
+Every such question is taken from here, so the person walks
 the whole chain through one voice and never meets a stage number, a skill
 name they were not told, or a paragraph to read before the choice. The
 person may be a junior analyst who sees the process for the first time:

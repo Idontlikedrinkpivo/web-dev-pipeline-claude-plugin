@@ -127,7 +127,7 @@ guessing.
 
 Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
 "$PWD" --for "релиз"` — the session asks the group «спросить пользователя» and settles or asks the rest, before Step 2 (`pipeline` →
-`references/decision-changes.md` → Questions addressed to a stage).
+`references/decision-changes.md` → Questions addressed to a stage, that section only).
 
 ### Step 2. Images
 

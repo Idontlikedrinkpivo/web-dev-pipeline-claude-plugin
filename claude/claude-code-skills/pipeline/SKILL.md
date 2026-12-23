@@ -30,10 +30,11 @@ architecture change»). A working note to yourself is not printed.
 In Claude Desktop the session the user opens is the iteration's **parent**, titled «iteration <version>»: it runs
 no stage itself; at the iteration's start — or its continuation, on any machine — it opens one waiting **nested
 session** per job still left, each titled for it, with a fresh context, and starts each in turn by a message, while
-a session whose first message names a parent is a nested one and runs its stage. Read `references/parent-session.md` before the first
-step — which one you are (a new project counts), the session tool and how to load it, the list kept by
-`scripts/subsessions.py` and asked once, and the app's rule on who may open a session; without that tool the session
-runs the stages itself.
+a session whose first message names a parent is a nested one and runs its stage. Before the first step a nested session
+reads `references/parent-session.md` → The nested session, that section only, and its stage's skill; of this skill it needs
+Commit each document, once its first document is written, and Asking before a transition, at the close. Any other session reads that file whole — which one you are (a new project
+counts), the session tool and how to load it, the list kept by `scripts/subsessions.py` and asked once, and the app's
+rule on who may open a session; without that tool the session runs the stages itself.
 
 ## What is asked → which route
 
@@ -208,7 +209,7 @@ stage that ran last hands over to this section; it does not end the sitting itse
    (`close_iteration.py` step 4 wants `--rest` at 0, or the section's «Пропущен — <причина>» line).
    Then, with the reports committed, **send the branch and tag it** in one command:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/tag_iteration.py" .` — it wants steps 0–3 of `scripts/close_iteration.py` ✅
-   (0: the audit and the release kit, or the summary's «пропущен»/«не собирался» line; no check stopped halfway), runs `push_branch.py` and tags
+   (0: the stands and CI, the audit, the release kit — done, or the user's refusal with its reason; no check stopped halfway), runs `push_branch.py` and tags
    what was sent: sending may move this branch's commits on top of others', and a tag placed before stays on a commit
    the branch no longer has. Exits 2 and 3 are settled here ("Commit each document as soon as it is written"), and the
    command runs again. Exit 1 — no access, no network: go on with steps 5–7 without the tag. Exit 4 with a question —
@@ -332,8 +333,8 @@ asked**: a full one has about ten questions with nothing to choose. Read it at e
 With either answer, a new project's architecture starts with the stack question in place of the transition
 (`references/transition-texts.md` → Design).
 
-One transition per question, its text taken from
-`references/transition-texts.md` as it stands: the question in bold,
+One transition per question, its text taken as it stands from its
+section of `references/transition-texts.md` (the first table there says which; the file is not read whole): the question in bold,
 options that read as the person's own reply, `Плюсы:` / `Минусы:` only
 where there is one, «Остановиться» last, stages named in words — no stage
 number, no skill name, no lead-in paragraph, no «Рекомендую». The rest of

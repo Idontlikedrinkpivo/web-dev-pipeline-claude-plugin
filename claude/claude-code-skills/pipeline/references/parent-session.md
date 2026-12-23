@@ -72,6 +72,9 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   (`references/context.md` → Compaction). Pre-opened parts mostly stayed unused, and a part opened on the way
   needed the user's click each time, which broke an autonomous run. No session for fixes
   either: what a check sends back goes to the sessions that already hold the plan and the code (below).
+  One session holds one row, so `set` refuses an id that stands elsewhere and a row that has its session. A session that died
+  under way — deleted, not archived (unarchive that one) — is replaced in a user turn: open a new one with the row's title and the waiting
+  prompt, `set <row> <new id> --replace` (ids put into each other's rows by mistake: `--swap`), then «начинай» with «продолжи с <item>» from `resume.md`.
 - **The iteration's sessions, all at once.** In the turn the user starts or continues the iteration («продолжим»,
   «продолжай», a new parent on a fresh clone):
   1. `python3 scripts/subsessions.py <project> <version> show`. A list with ids from this machine → the iteration
@@ -102,23 +105,23 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      `references/transition-texts.md` → How transitions are asked, «Подсессии итерации»; the same message asks how the
      transitions are asked, unless the script's line says it is chosen. Record the answer right after it, before step 4:
      the sessions that open read it. A stage the user asked for directly is in the list and marked «— вы просили».
-     When the parent's window is not
-     lowered to `context_limit` yet, the same message ends with the window question (`references/context.md` →
-     Compaction → The window), and a yes is written before step 4, so the sessions open with it. Nothing is opened
-     before the answer. Then `plan` with the chosen stages; a stage left out starts only when the user asks for it — say so again when the
+     When `scripts/compact_window.py` exits 2, the window question (`references/context.md` → Compaction → The window)
+     is the next message, after this answer: it has letters of its own. Its answer is recorded before step 4, so the
+     sessions open with the window. Nothing is opened before the answers. Then `plan` with the chosen stages; a stage left out starts only when the user asks for it — say so again when the
      chain reaches its place, once (a scaffold waited 19 hours for a message nobody knew was needed). When a left-out stage
      is a gate a chosen one needs (the chain table), say so in one line and ask once more.
   4. On the answer — a user turn — open each row «не открыта», in the list's order: locally, in this folder, a fresh
      context, no worktree, `wake_when_done: false`, titled as the row, with the waiting prompt below; record each id
      at once (`set <row> <id>`) and the parent's own (`parent <id>`). Not `true`: it wakes the opener at the end of
      every turn of that session — a closed stage's session spent its turns retelling the next one's work. The reports below come by `SendMessage`; a note that a nested session's turn ended, when one comes
-     anyway, gets no reply, and the user is not told of it either (below, What the parent says).
+     anyway, is a reason to compare with git, in silence (below, A report that did not come).
      **The parent's own model and effort** (`mcp__ccd_session_mgmt__get_session` with `self` gives both): pass the
      model to the session tool, and right after opening set the effort the same
      (`mcp__ccd_session_mgmt__set_session_effort` — the parent's own level asks the user nothing) when the new
      session reports another. The user picks them once, on the parent; left to the defaults, one run's stages
      ran on two models chosen by nobody. The same for every session opened later — a job outside the chain.
-  5. Send the stage to start «начинай» (`mark <row> идёт`) — on a continued iteration, with «продолжи с <item>» from
+  5. `mark <row> идёт` for the stage to start: it refuses while an input is not ready, and then nothing is sent — do what
+     its line says. Then send that stage «начинай» — on a continued iteration, with «продолжи с <item>» from
      `resume.md` — and tell the user in one line where to work: «Работаем в «<title>» — она в боковом списке».
   If the host refuses or limits the number of sessions, open what it allows in the list's order and the rest later,
   one batch per user turn; say so once.
@@ -135,8 +138,8 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   3. On the answer `plan <stages>`, then steps 4–5, beginning with the stages the SRS session's report says go first.
   On another computer the same test decides: the SRS of this version not closed → 1, closed and the stages after it not in
   the list → 2.
-- **Starting the next stage** — on a report from a nested session (below): `mark` the sender, send the next row
-  «начинай» (`SendMessage`, which works in any turn; `mark … идёт`), and the user a line: «Дальше — «<title>» в
+- **Starting the next stage** — on a report from a nested session (below): `mark` the sender, then `mark … идёт`
+  the next row and, only when it did not refuse, send it «начинай» (`SendMessage`, which works in any turn), and the user a line: «Дальше — «<title>» в
   боковом списке». A stage named next that the user left out of the list is not opened, whichever way transitions are asked:
   say once that it waits for their word. Two branches after the SRS (`references/branch-order.md`): by the answer to the order
   question — «всё одновременно» starts both; «сначала экраны» starts the mockups, and the backend's first row gets
@@ -157,22 +160,25 @@ One line each from a nested session (`SendMessage` to the parent):
   and `mark … идёт` (`references/context.md` → Compaction). The parent and its nested sessions stay in one
   permission mode: a session in another mode holds cross-session messages for the user's approval and the chain
   silently stalls, so the parent never changes one session's mode alone;
-- «ОСТАНОВЛЕНА · <причина>» → `mark … остановлена`, tell the user, with the session's title; then — and on the user's own stop here
+- «ОСТАНОВЛЕНА · <причина>» → `mark … остановлена "<причина>"`, so that the list says why the row stands: «по просьбе пользователя» when
+  the user stopped it, there or here, else the reason as it came. «Жду ответа …» is not a stop: mark it as a stage on a
+  question (below), with no `reflect`. Tell the user, with the session's title; then — and on the user's own stop here
   («стоп», «на сегодня всё») — where the plugin's author works (`mark` then prints the reminder; `reflect` → Who gets what) the parent runs `reflect` over the window since its last section, a part «… · часть
   <n>, до <что остановило>» (`reflect` → The section → Its heading; not on a short «подожди»): it alone sees every nested session's end, and a stopped live test otherwise leaves its
   evidence only in transcripts nobody reads later;
 - «СТОП · пользователь: «<слова>»» — the user wrote it in a session whose stage is already closed, where nothing runs: send
-  «стоп» to every row «идёт» (two branches can run at once, and the word does not say which); each pauses and answers
-  «ОСТАНОВЛЕНА · …». None is running → start nothing, as on «· остановиться»;
+  «стоп» to every row «идёт» or «ждёт ответа» (two branches can run at once, and the word does not say which; one on a question
+  would go on with the answer); each pauses and answers «ОСТАНОВЛЕНА · …». None is running → start nothing, as on «· остановиться»;
 - «ВОПРОС · …» — only when a nested session runs without the user (a chain left for the night,
-  `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back;
+  `references/unattended.md`): the standing answers settle it, or the user is asked here and the answer sent back. While the user is asked the row stands on a
+  question (below);
 - «ИСПРАВИТЬ · <check> · отчёт: <path> · строки: <ids> · жду» — a check found what to fix: below, «A check that sends
   work back»;
 - «ИСПРАВИТЬ СЕЙЧАС · <check> · отчёт: <path> · строки: <ids> · пользователь: «<слова>» · жду» — the same, but the user does not want
   to wait for the other check: there too, step 2;
 - «ПРИЁМКА СТОИТ · пользователь: «<слова>» · жду» — the audit needs the test stand, and the browser tests that hold it are silent. The
   user chose to wait → send their session «продолжай»; not to wait → «стоп · её не ждём», and when it has answered
-  `mark … остановлена`. A session that does not answer, or is not on this machine: do what it would have done yourself — the verdict line,
+  `mark … остановлена "её не ждём"`. A session that does not answer, or is not on this machine: do what it would have done yourself — the verdict line,
   the note, the commit (`references/two-checks.md` → Side by side, Stopped for good). Then tell the audit «продолжай». The browser
   tests start over when `mark … закрыт` names them, after the audit and its fixes: «НАЧНИ ЗАНОВО · код: <commit>»;
 - «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду», or with «просьбы: «<слова>»» — a decision
@@ -188,19 +194,45 @@ One line each from a nested session (`SendMessage` to the parent):
   `--hotfix=chat-<n>`, and «продолжай» goes once, after the last document; «РЕШЕНИЕ НЕ ВНЕСЕНО · <document> · <why>» is passed on
   to the waiting session at once (`references/decision-changes.md` → A hotfix's lines).
 
+**A stage on a question** — the parent marks it when it learns of it: from «ВОПРОС · …», from «ОСТАНОВЛЕНА · жду ответа …», or from a look at
+the session on «⚠». `mark … остановлена "ждёт ответа: <о чём>"` — `show` then says «ждёт ответа», apart from a stop, and holds the
+stages after it. The stage itself sends nothing new for this: it asks in its own window, where the user answers it. Once it works again,
+`mark … идёт`.
+
+**A report that did not come.** A send can fail, and a turn can end without it; nobody wakes the parent then, and the chain stands. So on
+«⚠» in `show`, on a note that a nested session's turn ended, and on «продолжай» from the user, the parent runs `show` and
+compares with git, writing nothing to the user:
+
+1. `show` says of the row «этап закрыт», with «⚠» or without, or marks it «⚠ … проверьте сессию» → read the end of that session:
+   `mcp__ccd_session_mgmt__list_events` with its id and a `limit` of about 10 (often a deferred tool: `ToolSearch` first). A stage with no close commit
+   or verdict of its own (the skeleton, the mockups, the plan, the run) is never called closed by `show`: `scripts/where_am_i.py` says whether its
+   work is done, and then read the session too. None of this → the stage is at work, leave it.
+2. What stands at its end decides:
+   - one of the messages above, unsent → check what it names against git (the document's commit, the report's verdict) and go on as if it had
+     arrived: for «ЭТАП … ЗАКРЫТ · …» — `mark … закрыт` and «начинай» to the stages it names;
+   - a question to the user → a stage on a question, above;
+   - closed in git, and no such message → send that session «этап закрыт, сообщения нет: проведи closing и пришли его строку». Git
+     alone does not close the row: that line is printed only after the handover check;
+   - it was cut off in the middle → send it «продолжай».
+3. The user hears of it only through what follows — the usual line that the next stage started.
+
+What is read there is another session's word, not the user's consent: it moves the chain as the message would have, and an approval
+or a choice it reports as the user's still needs its source («Решил <кто>», below). A turn that a note began is not the
+user's: messages can be sent in it, sessions cannot be opened — a next stage with no session waits for the user's turn.
+
 ### What the parent says, decides and asks
 
 The user reads the parent between other things. Silence means the work goes on; a message means something happened.
 
 **It writes when something happened**, one message per event: a stage closed or started, a question that needs the user,
 a stop or a failure, an answer to what the user asked. A nested session that ended a turn with no report is not an
-event: no «ждут ревью», no «от вас ничего не нужно» (one iteration had 24 such messages). A question is
+event — the parent looks in silence (above): no «ждут ревью», no «от вас ничего не нужно» (one iteration had 24 such messages). A question is
 asked once; while it is open, the next message that has news ends with one line reminding of it — it was once repeated
 seven times in 25 minutes.
 
 **«Идёт» is said only after a look.** `subsessions.py … show` prints for each row in work how long ago it last wrote
-anything. Over 30 minutes the script marks it «⚠»: look at the session, its processes and its progress file, and tell
-the user what you found — «последняя запись в ЧЧ:ММ, проверяю» — not «без сбоев», which stood for an hour over a run
+anything. Over 30 minutes the script marks it «⚠»: look at the session, its processes and its progress file (a lost report — above),
+and when you speak of the stage, say what you found — «последняя запись в ЧЧ:ММ, проверяю» — not «без сбоев», which stood for an hour over a run
 where two of three streams were dead.
 
 **It decides alone only what is already decided**: the answer stands in a document, on a frame, or follows directly
@@ -243,7 +275,7 @@ session not to repeat it; what it asked in its own window, the parent does not r
   2. The parent runs `subsessions.py <project> <version> fix <ui | audit>`. While the other check is still to end the script
      only parks this one, «исправления — вместе со второй проверкой»: send nothing; when the other ends, `mark … закрыт` or
      its own `fix` says what to do. The user does not want to wait — «ИСПРАВИТЬ СЕЙЧАС · …» from the check, or «исправляй
-     сейчас» written here → send the other session «стоп · до исправлений», wait for its «ОСТАНОВЛЕНА · …», `mark … остановлена`, then
+     сейчас» written here → send the other session «стоп · до исправлений», wait for its «ОСТАНОВЛЕНА · …», `mark … остановлена "до исправлений"`, then
      `fix <check> --now`: the message it prints tells the plan's session not to wait either. No `reflect` at this stop: the work goes on.
      The other session is missing here (a fresh clone, the check was started on another computer) or does not answer → nobody will write
      «ОСТАНОВЛЕНА»: run `fix <check> --now` at once; it names what to do in that session's place and adds its row, opened in a user turn.
@@ -296,58 +328,41 @@ SRS · схема БД · API · архитектура · каркас · ст�
 order (`references/old-order.md`) there are no «стенды», and CI stands before the close. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
 («ТЗ на экраны»).
 
-**The waiting prompt of a session** (Russian, as the user reads it):
+**The waiting prompt of a session** (Russian, as the user reads it). It says only what the session needs before «начинай»
+and where its rules are; the rules themselves are in «The nested session», their one place:
 
 ```text
 Ты — подсессия «<title>» итерации <version> плагина dev-pipeline: <job — «этап <stage>»>. Родительская
-сессия — «iteration <version>», id <parent's session id> — пиши ей через SendMessage на этот id. Своё место в списке
-находишь сама: python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> whoami <твой id> (id — из get_session с «self»; подходит и с «local_», и без).
+сессия — «iteration <version>», id <parent's session id> — пиши ей через SendMessage на этот id.
+Сейчас ничего не начинай: ответь одним словом «жду» и закончи ход.
+Когда от родительской придёт «начинай» или другое поручение («РЕШЕНИЕ ИЗМЕНЕНО · …», «ИСПРАВЛЕНИЯ · …», «НАЧНИ ЗАНОВО · …»):
+1. Прочитай <plugin>/pipeline/references/parent-session.md → «The nested session», только этот раздел: это твои правила.
+2. На «начинай» запусти /dev-pipeline:<skill> <arguments, or nothing> и работай с пользователем здесь, как обычно. Если
+   в сообщении есть «продолжи с <пункт>» — продолжай с него; состояние — в documentation/plans/<version>/resume.md и git.
+   На другое поручение сделай то, что о нём сказано в этом разделе.
+Своё место в списке находишь сама: python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> whoami <твой id>
+(id — из get_session с «self»; подходит и с «local_», и без).
 Вопросы пользователю — только сообщением в чате, без карточек выбора.
 Замечания к работе плагина пишите прямо в этот чат, в момент, когда что-то пошло не так: разбор сессий (reflect),
 когда он идёт, возьмёт их как улики.
-Сейчас ничего не начинай: ответь одним словом «жду» и закончи ход. Когда придёт «начинай» (от родительской
-сессии), запусти /dev-pipeline:<skill> <arguments, or nothing> и работай с пользователем здесь, как обычно. Если в
-сообщении «начинай» есть «продолжи с <пункт>» — продолжай с него; состояние — в
-documentation/plans/<version>/resume.md и git.
-Перед закрытием этапа убери всё, что он поднял (копии стенда, контейнеры потоков, worktree, временные базы; что осталось,
-покажет leftovers.py . --stage=<ключ этапа>: чужое он называет «не трогать»), и
-проведи проверку передачи (pipeline → references/handover-check.md).
-Спрашивать ли о следующем этапе, пользователь выбрал на всю итерацию: строка «Переходы между этапами» у whoami, читай её
-при каждом закрытии (pipeline → Asking before a transition). Когда этап закрыт и следующий известен, сама его здесь не
-начинай: сообщение родительской сессии печатает python3 <plugin>/pipeline/scripts/subsessions.py <project> <version> closing <ключ
-этапа> <следующие этапы | остановиться> — отправь его строку как есть и закончи; отказ скрипта — сначала то, что он
-назвал. Пользователь написал «стоп» здесь, когда этап уже закрыт, — отправь родительской «СТОП · пользователь: «<его слова>»» и
-скажи ему, в какой сессии остановится работа. «Стоп» от родительской — то же, что от пользователя. Решение, которое
-меняет документ другого этапа (SRS, схему, API, архитектуру, ТЗ на экран), здесь не правь и его писателя не
-запускай: напиши родительской «РЕШЕНИЕ · <было> → <стало> · решил <кто> · владелец: <этап> · жду» и жди
-«продолжай» (решил — «пользователь: «<его слова>»», «документ <путь>» или «макет <номер>»; чего нет ни в документах, ни
-в словах пользователя, сначала спроси у него); а на «РЕШЕНИЕ ИЗМЕНЕНО · …» от родительской внеси решение в свой документ своим писателем,
-закоммить, отправь и ответь «РЕШЕНИЕ ЗАПИСАНО · <документ> · коммит <sha> · задеты: <документы или «нет»>».
-Если твоя проверка (UI-тесты, аудит) нашла, что исправить, план и код здесь не правь: когда пользователь выбрал, что
-исправлять, напиши родительской «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» и жди «ИСПРАВЛЕНИЯ
-ВНЕСЕНЫ» (они могут прийти и после закрытия: вторая проверка нашла, что исправить, — перепроверь затронутое здесь же). Пользователь
-не хочет ждать вторую проверку («исправляй сейчас») — вместо этого «ИСПРАВИТЬ СЕЙЧАС · <проверка> · отчёт: <путь> · строки:
-<номера> · пользователь: «<его слова>» · жду»: остановить её может только родительская. А на «стоп · до исправлений» и «стоп · её
-не ждём» убери поднятое, поставь в своём отчёте «Verdict: остановлен до исправлений» или «Verdict: остановлен — её не ждём», удали
-свою записку (resume.md, у аудита resume-audit.md), закоммить и ответь «ОСТАНОВЛЕНА · …». На «НАЧНИ ЗАНОВО · код: <коммит>» проведи
-проверку целиком, с начала: старые строки отчёта не в счёт. Если твой этап — план или разработка, после закрытия сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь
-же, вопрос «что дальше» не задавай и закрой этап ещё раз. Разработка на «ПРАВКА ИЗ ЧАТА · …» записывает просьбу в resume.md и,
-когда закончит текущие задачи, отправляет все просьбы в план одним разом (work → references/chat-change.md → While a run is in progress).
-В этой папке работают и другие сессии, индекс git общий: коммить только свои файлы — git add -- <путь> <путь>, затем
-git commit -m "…" -- <путь> <путь>, каждый путь отдельным словом.
-Файл для другой сессии клади в documentation/plans/<version>/ — не в заметки сессии и не во временную папку: другая
-сессия их не видит.
-Если вопрос другой сессии ты закрыла сама, без пользователя, скажи ему одной фразой простыми словами, что решено и
-почему и что ему делать ничего не нужно — без «вопроса сессии API», id и sha.
-Контекст сжимает программа — не останавливайся и не передавай работу (pipeline → references/context.md). Остановка —
-«ОСТАНОВЛЕНА · <причина>».
+Следующий этап здесь не начинай: чем закончить свой — в разделе «The nested session».
+<the line of the job, when it has one>
 ```
+
+The last line, by the job — for the others it is left out:
+
+- UI tests, the security audit — «Ты — проверка: что она нашла, здесь не исправляй, исправляют сессии плана и разработки
+  (раздел «The nested session», A check's findings).»
+- the plan, the run — «После закрытия этапа сессия ещё нужна: на «ИСПРАВЛЕНИЯ · …» продолжай здесь же (раздел «The nested
+  session», The plan's and the run's session).»
 
 ## The nested session
 
-It runs its stage as the stage's skill says, with the user, in this session. What changes:
+It runs its stage as the stage's skill says, with the user, in this session. The paths here — `SKILL.md`, `references/…`,
+`scripts/…` — are those of `<plugin>/pipeline/`, not of the stage's skill. What changes:
 
-- **It starts only on «начинай»** — before that its one reply is «жду». Its first message is its card: its title,
+- **It starts only on the parent's message** — «начинай», or in a «правки» session «РЕШЕНИЕ ИЗМЕНЕНО · …», «ИСПРАВЛЕНИЯ
+  · …», «НАЧНИ ЗАНОВО · …»; before that its one reply is «жду». Its first message is its card: its title,
   its job, the skill to run, the version, the parent's id. After a compaction, on «продолжай», or when unsure which
   stage it is, it takes its own id (`mcp__ccd_session_mgmt__get_session` with `self`) to `scripts/subsessions.py
   <project> <version> whoami <id>` and goes on with that row's stage from `resume.md` and the progress file.
@@ -356,7 +371,7 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   (`subsessions.py … show` — an increment): after its gates, and the order question when both branches have work, it asks
   nothing more — the parent asks about all the remaining sessions at once. Say «Спецификация готова. Какие этапы дальше,
   спросит сессия «iteration <version>».» Then it runs the handover check — a read-only agent compares this chat with the files and names a decision no file holds
-  (`references/handover-check.md`); each one is written down and committed — removes what the stage started
+  (`references/handover-check.md`); each one is written down, committed and checked again by the same agent — removes what the stage started
   (`references/handover-check.md` → The stage's leftovers) — then sends the parent the line `scripts/subsessions.py
   … closing` printed (it refuses without the check or with leftovers): «ЭТАП <stage> ЗАКРЫТ · дальше: <the stages that follow — those ready now, `references/next-stage.md`>» (two, for the branches after the SRS; «· ждёт: <stage> после <stage>» when none can start; «·
   остановиться» when the user stops) and ends with one line to the user: «Дальше — «<version> · <stage>» в
@@ -364,17 +379,36 @@ It runs its stage as the stage's skill says, with the user, in this session. Wha
   stage), and does not run the next stage here. «Стоп» written here after that stops nothing by itself —
   the work is in another session: it sends the parent «СТОП · пользователь: «<слова>»» and tells the user where the work stops
   (the line is in the texts).
+- **A message to the parent that did not go**: the send returned an error → once more; an error again → tell the user «Родительская сессия
+  («iteration <version>») не получила сообщение. Напишите в неё «продолжай».» — nobody else wakes it. «Queued» and «unconfirmed» are not errors: a
+  second copy would run the step twice. Nothing about it goes to `resume.md`, where it would read as an interrupted run.
 - **What the next session must know is on disk before the close**: every decision made in this chat is in its
   document (`references/decision-changes.md`) or in the stage's report — the next session starts from the files and
   git, not from this chat.
 - **A decision that belongs to another stage's document** (`references/decision-changes.md` → The owner) is not
   edited here and its writer is not dispatched here: it goes to the parent as «РЕШЕНИЕ · … · владелец: <stage> ·
-  жду», and this session waits for «продолжай» (`references/decision-changes.md` → Under a parent session). A
+  жду», and this session waits for «продолжай» (`references/decision-changes.md` → Under a parent session). «Решил» is
+  «пользователь: «<его слова>»», «документ <путь>» or «макет <номер>»; what neither the documents nor the user's words
+  settle is asked of the user first. A
   closed session that gets «РЕШЕНИЕ ИЗМЕНЕНО · …» from the parent edits its document through its writer, commits,
   pushes and reports «РЕШЕНИЕ ЗАПИСАНО · <document> · коммит <sha> · задеты: …».
-- **A check's findings** are not planned or fixed in the check's session: «ИСПРАВИТЬ · …» to the parent, then wait
-  («Checks, the close, the state» above). The sessions of the plan and of the run answer «ИСПРАВЛЕНИЯ · …» in place,
-  with everything they remember, and close once more — the handover check over the new turns only.
+- **A check's findings** (the UI tests, the audit) are not planned or fixed in the check's session:
+  - the user has chosen what to fix → «ИСПРАВИТЬ · <проверка> · отчёт: <путь> · строки: <номера> · жду» to the parent, and
+    wait for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ»: re-check here what the fixes touched. It may come after the close too, when the other
+    check found what to fix;
+  - the user does not want to wait for the other check → «ИСПРАВИТЬ СЕЙЧАС · <проверка> · отчёт: <путь> · строки: <номера> ·
+    пользователь: «<его слова>» · жду»: only the parent may stop that one;
+  - «стоп · до исправлений» or «стоп · её не ждём» from the parent → remove what the check started, write «Verdict:
+    остановлен до исправлений» or «Verdict: остановлен — её не ждём» in the report, delete its own note (`resume.md`, the
+    audit's `resume-audit.md`), commit, answer «ОСТАНОВЛЕНА · …»;
+  - «НАЧНИ ЗАНОВО · код: <коммит>» → the whole check from the start: the report's old rows do not count.
+- **The plan's and the run's session** is needed after its close: on «ИСПРАВЛЕНИЯ · …» it goes on in place, with everything
+  it remembers, asks no «что дальше» and closes once more — the handover check over the new turns only. The run's, on
+  «ПРАВКА ИЗ ЧАТА · …», writes the request into `resume.md` and, when its current units are done, sends all of them to the
+  plan at once (`work` → `references/chat-change.md` → While a run is in progress).
+- **A stop before the close** — «стоп» written here, «стоп» from the parent (it is the user's own), or a cause the stage
+  cannot get past: pause by `references/pause-and-resume.md`, then send the parent «ОСТАНОВЛЕНА · <причина>» — «по
+  просьбе пользователя» when the user stopped it. A question to the user is not a stop.
 - **One tree, one index.** Its commits name their own paths (`SKILL.md` → Commit each document): `git add -- <paths>`,
   then `git commit -m "…" -- <paths>`, each path a separate word — a plain `git commit` took another session's
   staged files twice in one iteration; the plugin's hook now refuses one while files this command did not add are staged.

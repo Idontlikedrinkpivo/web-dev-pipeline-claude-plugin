@@ -3,8 +3,8 @@
 """The iteration's nested sessions — each named for its job before it opens — in documentation/plans/<version>/sessions.md.
 
     python3 subsessions.py <project dir> <version> plan <stage>...
-    python3 subsessions.py <project dir> <version> set <row> <session id>
-    python3 subsessions.py <project dir> <version> mark <row | session id> <state>
+    python3 subsessions.py <project dir> <version> set <row> <session id> [--replace | --swap]
+    python3 subsessions.py <project dir> <version> mark <row | session id> <state> ["<причина>"] [--anyway="<слова пользователя>"]
     python3 subsessions.py <project dir> <version> after <row | session id> <stage key>
     python3 subsessions.py <project dir> <version> parent <session id>
     python3 subsessions.py <project dir> <version> add <stage key>
@@ -30,10 +30,18 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
         Prints the rows still to open, in order: the parent opens them in this user turn with these titles. The
         screen specs get «после API» in their «Когда» column when the API stage is in the list and not closed: the
         row is opened with the rest, but «начинай» waits for «ЭТАП API ЗАКРЫТ» (pipeline → What to offer at a close).
-set     a row's session id, once opened (state → ждёт).
+set     a row's session id, once opened (state → ждёт). One session holds one row: an id that stands in another row, or is the
+        parent's, refuses, and so does a row another session holds. --replace — that session is gone (deleted): the new one takes its row.
+        --swap — the ids of two rows were mixed up: the rows exchange them.
 mark    a row's state: ждёт · идёт · закрыт · передан (a plugin before 1.2.293) · остановлена · убран.
-        «остановлена» reminds the plugin's author of reflect. «закрыт»
-        also prints the rows that waited for this stage («после <этап>»): send them «начинай» now.
+        «идёт» for a stage starting for the first time asks where_am_i.py what it waits for (lacking) and refuses while an input is not
+        committed or its stage not closed; an input that is nowhere, in the list neither, is only named. A row for corrections, one
+        that was stopped or closed, and a stage the product does without are not asked. --anyway="<words>" — the user wants it now:
+        their words are kept in the list.
+        «остановлена» takes the reason as one more word, kept until the row's state changes and printed by show: «по просьбе
+        пользователя» → «остановлена: по просьбе пользователя»; one that begins with «ждёт ответа: » is a stage standing on a
+        question → «ждёт ответа: <о чём>». With none, show says «причина не названа». A stop, not a question, reminds the
+        plugin's author of reflect. «закрыт» also prints the rows that waited for this stage («после <этап>»): send them «начинай» now.
 after   a row waits for a stage: its «Когда» becomes «после <этап>» — the parent sets it when a stage's report says
         «ждёт: <stage> после <stage>»; «after <row> none» puts it back in the queue («по очереди»).
 parent  the parent's own session id, so a parent after a compaction or a new one on «продолжим» finds the list.
@@ -65,13 +73,16 @@ transitions  how the user wants the transitions between the stages asked in this
 show    the table, then: the stage in work, the next one to start, the rows not opened yet — the input of «продолжим».
         A row in work also gets the age of its last write — its progress file, else the newest of the version's folder,
         the run's files and the last commit — counted from its start at the earliest; over 30 minutes — «⚠»: look before
-        saying it goes on.
+        saying it goes on. A row in work whose stage has closed since the row started (its close commit, a check's passed
+        verdict) says so instead: its report is on the way, and after 30 minutes lost — «⚠ … прочитайте сессию».
 whoami  the row of a nested session by its own id: its stage and its skill — for a session after a compaction or a clear.
 closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nested session sends its parent — printed only when the
-        handover check ran: the digest `<git dir>/pipeline-work/handover-<key>.md` and the checker's report saved
-        beside it as `handover-<key>-report.md` (with MISSING, a commit later than the report — the decisions
-        written down); `--nothing-asked` for a stage that asked the user nothing, `--no-transcript` when sessions.py
-        found no transcript — each said in the message. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
+        handover check of this very chat ran: its digest `<git dir>/pipeline-work/<version>/handover/<key>.md`, not empty, and
+        beside it `<key>-report.md`, the checker's report, not older than the digest and with nothing left in it: STATUS ALL
+        ON DISK, MISSING and DIFFERENT both none. A finding is not closed by a commit, only by the report of a second look.
+        `--nothing-asked` when the digest holds no word of the user's (a line «USER:» refuses), `--no-transcript` when sessions.py
+        found no transcript — each said in the message. Closed, the files get the name `<key>-closed-<time>…`: a stage closed
+        again needs a digest of its own, and the refusal gives its --since. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
         leftovers.py: anything left refuses, unless `--keep=<why>` names why it stays. A screen-spec stage closed
         with no check at all is what this refuses (pipeline → references/handover-check.md).
 
@@ -84,6 +95,7 @@ Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -142,6 +154,8 @@ PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md
             "audit": ["security-audit.md"], "stands": ["progress-stands.md"], "ci": ["progress-ci.md"], "deploy": ["progress-deploy.md", "progress-stands.md"]}
 QUIET = 30   # minutes without a write after which «идёт» has to be checked
 TECHNICAL = "Технические решения: "
+STOPPED = "- Остановка: "   # why a row stands, in the words the parent passed
+EARLY = "- Начат раньше входов: "   # a stage the user wanted before its inputs were ready, with their words
 SOURCE = re.compile(r"(пользователь|по поручению)\s*:\s*[«\"].*\w.*[»\"]|(документ|макет)\s+\S.*", re.S)
 HEAD = "| # | Подсессия | Этап | Навык | Когда | Id | Состояние |"
 ROW = re.compile(r"^\|\s*(\d+)\s*\|(.*)\|(.*)\|(.*)\|(.*)\|(.*)\|(.*)\|\s*$")
@@ -159,7 +173,7 @@ def read(path: Path) -> tuple[str, list[dict]]:
     parent, rows = "", []
     if not path.exists():
         return parent, rows
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         m = re.match(r"^Родительская сессия:\s*(\S+)", line)
         if m:
             parent = m.group(1)
@@ -171,12 +185,32 @@ def read(path: Path) -> tuple[str, list[dict]]:
         for r in rows if m else []:
             if r["title"] == m.group(2):
                 r["since"] = int(m.group(1))
+        m = re.match(rf"^{EARLY}«(.+?)» — (.+)$", line)
+        for r in rows if m else []:
+            if r["title"] == m.group(1):
+                r["early"] = m.group(2)
+        m = re.match(rf"^{STOPPED}«(.+?)» — (.+)$", line)
+        for r in rows if m else []:
+            if r["title"] == m.group(1):
+                r["why"] = m.group(2)
     return parent, rows
+
+
+def asks(r: dict) -> bool:
+    """A row that stands on a question to the user, not on a stop."""
+    return r.get("state") == "остановлена" and r.get("why", "").startswith("ждёт ответа")
+
+
+def label(r: dict) -> str:
+    """The row's state as the user reads it: a stop by its reason."""
+    if r.get("state") != "остановлена":
+        return r.get("state") or "не открыта"
+    return r["why"] if asks(r) else f"остановлена: {r.get('why') or 'причина не названа'}"
 
 
 def technical(path: Path) -> str:
     """The user's words that gave technical details to the session, or "" — then they are asked."""
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    text = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
     m = re.search(rf"^{TECHNICAL}решает сессия — (.+)$", text, re.M)
     return m.group(1) if m else ""
 
@@ -338,6 +372,8 @@ def write(path: Path, version: str, parent: str, rows: list[dict], words: str | 
     # when a row went to work: a stage just started or reopened has old files, and that is not silence
     lines += [""] + [f"<!-- начато {r.setdefault('since', int(time.time()))}: {r['title']} -->" for r in rows
                      if r.get("state") == "идёт"]
+    lines += [f"{EARLY}«{r['title']}» — {r['early']}" for r in rows if r.get("early")]
+    lines += [f"{STOPPED}«{r['title']}» — {r['why']}" for r in rows if r.get("why") and r.get("state") == "остановлена"]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -354,6 +390,33 @@ def stamped(root: Path, version: str) -> set[str]:
                 d.meta.get("version") == version and not (d.gate in ("review", "srs") and w.unstamped(root, d, version)))
     number = {1: "brd", 2: "srs", 3: "db", 4: "api", 5: "arch", 8: "specs"}
     return {number[n] for n, marks in by_stage.items() if n in number and marks and all(marks)}
+
+
+def closed_ago(root: Path, folder: Path, r: dict) -> float | None:
+    """Minutes since the stage of a row «идёт» closed, by its commit or its check's verdict; None — it did not, or did before the
+    row started (a stage reopened, a check looking again over the fixes). By the stage's close commit, not by the version in
+    every document: an increment leaves the documents it did not change at their old one."""
+    stage, times = r["stage"], []
+    if w is None or r["title"].endswith(": правки") or r["when"] in (FIX, ADDS, AFTER_RUN):
+        return None
+    git = lambda *a: w.git(root, "log", "-1", "--format=%ct", *a).strip()
+    docs, report = [], folder / "docs-consistency.md"
+    if stage in PAIR and checks:
+        if checks.report(folder, stage)[0] in ("пройдена", "оставлена"):
+            times.append(time.time() - checks.quiet(root, folder, stage) * 60)
+    elif stage == "check":
+        if report.is_file() and w.consistency(root, folder)[1] is None:
+            times.append(git("--", report.relative_to(root).as_posix()) or report.stat().st_mtime)
+    elif stage == "brd":
+        times.append(git("--grep=^docs: бизнес-требования · допрос:", w.branch_span(root)))
+    elif stage in ("srs", "db", "api", "arch", "specs"):
+        docs = [d for d in w.registry(root) if d.stage == w.SESSION_STAGE[stage] and d.path.is_file()]
+        shas = {w.close_commit(root, d, w.branch_span(root))[0] for d in docs} - {""}
+        times += [git(sha) for sha in shas]
+    last = max((float(x) for x in times if x), default=0)
+    if not last or last < r.get("since", 0) or any(w.unstamped(root, d, folder.name) for d in docs):
+        return None
+    return max(0.0, (time.time() - last) / 60)
 
 
 def restore(root: Path, version: str, rows: list[dict]) -> None:
@@ -411,9 +474,10 @@ def unfinished(rows: list[dict], stage: str, no: set[str], folder: Path) -> dict
 
 def show(rows: list[dict], root: Path, folder: Path) -> None:
     for i, r in enumerate(rows, 1):
-        print(f"{i:>2}. {r['title']} — {r.get('state') or 'не открыта'}" + (f" · {r['id']}" if r.get("id") else "")
+        print(f"{i:>2}. {r['title']} — {label(r)}" + (f" · {r['id']}" if r.get("id") else "")
               + ("" if r["when"] == "по очереди" else f" ({r['when']})"))
     busy = [r for r in rows if r.get("state") == "идёт"]
+    live = busy + [r for r in rows if asks(r)]   # a stage on a question is not over: what follows waits for it
     planning = next((r.get("state") != "закрыт" for r in reversed(rows) if r["stage"] == "plan"), False)
     waits = any(r["when"] == NEW_UNITS and r.get("state") == "ждёт" for r in rows)
     adding = waits and planning
@@ -433,6 +497,11 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     print()
     print("в работе: " + (", ".join(f"«{r['title']}» ({r['id']})" for r in busy) or "ничего"))
     for r in busy:
+        ago = closed_ago(root, folder, r)
+        if ago is not None:
+            print(f"⚠ «{r['title']}» ({r['id']}): этап закрыт, сообщения не было — прочитайте сессию (закрыт {ago:.0f} мин назад)"
+                  if ago > QUIET else f"«{r['title']}»: этап закрыт {ago:.0f} мин назад, сообщения о закрытии ещё нет")
+            continue
         seen = last_write(root, folder, r["stage"])
         begun = (time.time() - r["since"]) / 60 if r.get("since") else None
         if begun is not None and (not seen or begun < seen[0]):
@@ -445,6 +514,8 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
         if r.get("state") == "остановлена" and pair and r["stage"] not in no and stopped(folder, r["stage"]):
             print(f"остановлена: «{r['title']}» ({r['id']}) — начать заново, «{AGAIN}»: "
                   + ("когда закончатся вторая проверка и исправления" if busy or held or kept else "сейчас"))
+        elif asks(r):
+            print(f"ждёт ответа: «{r['title']}» ({r['id']}) — отвечают в ней самой; «продолжай» — только с ответом")
         elif r.get("state") == "остановлена":
             print(f"остановлена: «{r['title']}» ({r['id']}) — продолжить сообщением «продолжай»")
     for i, r in enumerate(rows, 1):
@@ -452,7 +523,7 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
             print(f"от этапа «{STAGES[r['stage']][0]}» пользователь отказался: «начинай» не отправлять, mark {i} убран")
     running = next((r for r in rows if r["stage"] == "work" and r.get("state") not in ("закрыт", "убран")), None)
     start = [r for r in open_checks if r.get("state") == "ждёт" and r["when"] == "по очереди"] if not held and not running and not any(
-        r["stage"] not in PAIR for r in busy) else []
+        r["stage"] not in PAIR for r in live) else []
     if start or kept or (nxt and nxt["stage"] == "deploy" and open_checks):
         late = unfinished(rows, kept["stage"], no, folder) if kept else None
         print("дальше: " + "; ".join(
@@ -464,7 +535,7 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     else:
         print("дальше: " + (f"«{nxt['title']}» ({nxt['id']}) — отправить «начинай»"
                         + (" по «ЭТАП … ЗАКРЫТ» идущего этапа; сейчас — только вторая ветка: экраны рядом с проектированием"
-                           if busy else "") if nxt else
+                           if live else "") if nxt else
                          "ничего — план дописывает задачи, за ним продолжит разработка" if adding else
                          "план дописан — продолжает разработка, строка ниже" if waits else
                          "ничего до повторной проверки — идут исправления" if held else "очередных нет"))
@@ -490,6 +561,49 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     if later:   # a part from a list made before 1.2.256: a stage now goes on in its own session after a clear
         print("старые строки частей — не открывать, этап продолжается в своей подсессии (mark … убран): " + "; ".join(
             f"{rows.index(r) + 1}. «{r['title']}»" for r in later))
+
+
+def bare(sid: str | None) -> str:
+    """A session id as it is compared: the app gives the same one with «local_» and without."""
+    return (sid or "").strip().strip("`").removeprefix("local_").lower()
+
+
+def holder(rows: list[dict], row: dict, sid: str) -> dict | None:
+    """The other row this session stands in; one dropped («убран») holds nobody."""
+    return next((r for r in rows if r is not row and r.get("id") and r.get("state") != "убран" and bare(r["id"]) == bare(sid)), None)
+
+
+def taken(rows: list[dict], row: dict, sid: str, parent: str, replace: bool) -> str:
+    """Why this session cannot take this row; "" — it can."""
+    own = holder(rows, row, sid)
+    if own:
+        return (f"сессия {sid} уже стоит в строке {rows.index(own) + 1}. «{own['title']}»: у одной сессии один этап. Проверьте id; "
+                "id двух строк перепутаны — повторите с --swap, строки обменяются сессиями")
+    if parent and bare(parent) == bare(sid):
+        return f"{sid} — родительская сессия, этап она не ведёт: нужен id подсессии"
+    if row.get("id") and bare(row["id"]) != bare(sid) and not replace:
+        return (f"строку «{row['title']}» уже ведёт сессия {row['id']} ({row.get('state')}). Она в архиве — верните её оттуда; "
+                "удалена — повторите с --replace, новая займёт её место")
+    return ""
+
+
+def inputs(root: Path, version: str, rows: list[dict], row: dict) -> tuple[list[str], list[str]]:
+    """What a stage about to start waits for: (what refuses, what is only named)."""
+    stage = w.SESSION_STAGE.get(row["stage"]) if w else None
+    if stage is None or row.get("state") not in ("ждёт", "не открыта", "") or row.get("early") or row["title"].endswith(": правки") or (
+            row["when"] in (FIX, ADDS, AFTER_RUN, NEW_UNITS, BOTH)):
+        return [], []
+    now = w.stages_now(root, w.registry(root), root / "documentation" / "plans" / version, version)
+    if stage in now.absent:
+        return [], []
+    # still to be done by this list; an input neither here nor in the list was left out by the user, or an old project never had it
+    ahead = {w.SESSION_STAGE.get(r["stage"]) for r in rows if r.get("state") not in ("закрыт", "убран")}
+    hard, soft = [], []
+    for n, words in w.lacking(now, stage):
+        unsure = now.shown is None and n in (7, 8, 9)   # nothing says whether the product has screens
+        must = n is None or not unsure and (n in (2, 3, 4, 5) or n in now.have or n in now.unready or n in ahead)
+        (hard if must else soft).append(words + (" (если у продукта есть экраны)" if unsure else ""))
+    return hard, soft
 
 
 def main() -> None:
@@ -536,19 +650,51 @@ def main() -> None:
         show(rows, root, path.parent)
     elif cmd == "set" and len(rest) == 2 and rest[0].isdigit() and 0 < int(rest[0]) <= len(rows):
         r = rows[int(rest[0]) - 1]
-        r["id"], r["state"] = rest[1], "ждёт"
+        other = holder(rows, r, rest[1]) if "--swap" in flags else None
+        if other:   # the ids went into each other's rows
+            r["id"], other["id"] = other["id"], r.get("id") or ""
+            if not other["id"]:
+                r["state"], other["state"] = other["state"], "не открыта"
+            write(path, version, parent, rows)
+            print(f"sessions: «{r['title']}» — {r['id']}, {r['state']}; «{other['title']}» — {other['id'] or 'без сессии'}, {other['state']}")
+            return
+        for x in rows:   # a dropped row gives its session away
+            if x is not r and x.get("state") == "убран" and x.get("id") and bare(x["id"]) == bare(rest[1]):
+                x["id"] = ""
+        no = taken(rows, r, rest[1], parent, "--replace" in flags)
+        if no:
+            sys.exit(f"sessions: не записано — {no}")
+        if r.get("id") and bare(r["id"]) == bare(rest[1]):
+            print(f"sessions: {rest[0]}. «{r['title']}» — эта сессия уже записана, {r['state']}")
+            return
+        r["id"], r["state"] = rest[1], "закрыт" if r.get("id") and r.get("state") == "закрыт" else "ждёт"
         write(path, version, parent, rows)
-        print(f"sessions: {rest[0]}. «{r['title']}» — {rest[1]}, ждёт")
-    elif cmd == "mark" and len(rest) == 2 and rest[1] in STATES:
+        print(f"sessions: {rest[0]}. «{r['title']}» — {rest[1]}, {r['state']}")
+    elif cmd == "mark" and (len(rest) == 2 and rest[1] in STATES or len(rest) == 3 and rest[1] == "остановлена"):
         hit = [r for i, r in enumerate(rows, 1) if rest[0] in (str(i), r.get("id"))]
         if not hit:
             sys.exit(f"sessions: строки «{rest[0]}» нет — subsessions.py … show")
+        said = next((" ".join(f.split("=", 1)[1].split()).strip("«»\"' ") for f in sys.argv[1:] if f.startswith("--anyway=")), "")
+        if "--anyway" in flags or any(f.startswith("--anyway=") for f in flags) and not said:
+            sys.exit("sessions: --anyway без слов пользователя не действует: --anyway=\"<его слова>\"")
+        hard, soft = inputs(root, version, rows, hit[0]) if rest[1] == "идёт" else ([], [])
+        if hard and not said:
+            sys.exit(f"sessions: «{hit[0]['title']}» начинать рано — не готово: {', '.join(hard)}. Сначала закоммитить это и закрыть этап. "
+                     "Такого этапа у продукта нет — записать это в \"capabilities\" (pipeline → references/next-stage.md). Пользователь "
+                     f"хочет начать сейчас — mark {rest[0]} идёт --anyway=\"<его слова>\"")
+        if hard:
+            hit[0]["early"] = f"пользователь: «{said}»; не было готово: {', '.join(hard)}"
+            print(f"sessions: начат раньше входов, слова пользователя записаны в список; не готово: {', '.join(hard)}")
+        if soft:
+            print(f"sessions: внимание, нет: {', '.join(soft)} — и в списке этого этапа нет. Он нужен — сначала он; не нужен — продолжайте")
         hit[0]["state"] = rest[1]
         hit[0].pop("since", None)
+        why = " ".join(rest[2].split()) if len(rest) > 2 else ""   # the stage's own «жду ответа …» reads as the parent's
+        hit[0]["why"] = re.sub(r"^жд(?:у|[её]т) ответа\b[\s:·—-]*", "ждёт ответа: ", why, flags=re.I).rstrip(" :")
         write(path, version, parent, rows)
-        print(f"sessions: «{hit[0]['title']}» — {rest[1]}")
+        print(f"sessions: «{hit[0]['title']}» — {label(hit[0])}")
         import project_memory   # beside this script
-        if rest[1] == "остановлена" and project_memory.plugin_author():   # for the others the close alone runs it
+        if rest[1] == "остановлена" and not asks(hit[0]) and project_memory.plugin_author():   # for the others the close alone runs it
             print("sessions: остановка — запустите reflect (навык dev-pipeline:reflect) за время с прошлого разбора; не нужно "
                   "только на короткое «подожди» и на «стоп · до исправлений»")
         if rest[1] == "закрыт" and hit[0]["stage"] == "work" and together() and not any(r["when"] == AFTER_RUN for r in rows):
@@ -730,7 +876,6 @@ def main() -> None:
             print(w.transitions_line(root / "documentation", version))
         show(rows, root, path.parent)
     elif cmd == "whoami" and len(rest) == 1:
-        bare = lambda s: (s or "").strip().strip("`").removeprefix("local_").lower()
         hit = next((r for r in rows if bare(r.get("id")) and bare(r.get("id")) == bare(rest[0])), None)
         if not hit:
             print(f"sessions: сессии {rest[0]} в списке нет. Свой id берите из get_session с «self»; строки списка:",
@@ -745,39 +890,84 @@ def main() -> None:
         if w:
             print(w.transitions_line(root / "documentation", version, nested=True))
     elif cmd == "closing" and rest and rest[0] in STAGES:
-        closing(root, rest[0], " ".join(rest[1:]) or "—", flags)
+        closing(root, version, rest[0], " ".join(rest[1:]) or "—", flags)
     else:
         sys.exit(__doc__)
 
 
-def closing(root: Path, key: str, nxt: str, flags: set[str]) -> None:
+def unsettled(report: str) -> tuple[list[str], str]:
+    """(the findings a handover report leaves open, what cannot be read in it) — both empty: everything is on disk. The form is the
+    writer's — bold, a colon, a list or a table row, «none» or «нет»; a field left out or blank is not taken for «none»."""
+    field, found = "", {"STATUS": [], "MISSING": [], "DIFFERENT": []}
+    for line in report.splitlines():
+        if re.fullmatch(r"\W*", line) and not re.search("[—–]", line) and line.strip() != "-":
+            continue   # blank, a rule, a fence
+        head = re.match(r"[\s>#*_`|\-\d.)]*(?:(STATUS|MISSING|DIFFERENT|DETAILS)\b|((?i:status|missing|different|details))"
+                        r"(?=[*_`]*\s*:))(.*)", line)
+        if head:
+            field, line = (head[1] or head[2]).upper(), re.sub(r"^[\s*_`|:]+", "", head[3])
+        if field in found and line.strip():
+            found[field].append(line.strip())
+    none = re.compile(r"\W*(?:none(?: found)?|nothing|n/?a|no|0|нет(?: расхождений)?|расхождений нет|ничего|пусто)?\W*", re.I)
+    status = [re.sub(r"[\W_]+", " ", s).strip().upper() for s in found["STATUS"]]
+    left = [f"{f}: {s}" for f in ("MISSING", "DIFFERENT") for s in found[f] if not none.fullmatch(s)]
+    if left:
+        return left, ""
+    blank = [f for f in found if not found[f]]
+    if blank:
+        return [], f"не заполнено: {', '.join(blank)}"
+    if status != ["ALL ON DISK"]:
+        return [], f"STATUS «{' / '.join(found['STATUS'])[:120]}», а в MISSING и DIFFERENT ничего нет"
+    return [], ""
+
+
+def closing(root: Path, version: str, key: str, nxt: str, flags: set[str]) -> None:
     """The close report, only after the handover check and the stage's leftovers."""
     git = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True).stdout.strip()
-    work = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir") or root / ".git") / "pipeline-work"
-    digest, report = work / f"handover-{key}.md", work / f"handover-{key}-report.md"
+    # a folder of its own: the files right in <version>/ are read as a sign that the stage's work goes on (last_write)
+    work = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir") or root / ".git") / "pipeline-work" / version / "handover"
+    digest, report = work / f"{key}.md", work / f"{key}-report.md"
     word = STAGES[key][0]
+    before = max((p for p in work.glob(f"{key}-closed-*.md") if not p.stem.endswith(("-report", "-details"))), default=None)
+    text = digest.read_text(encoding="utf-8", errors="replace") if digest.exists() else ""
+    said = len(re.findall(r"^\[[^\]\n]*\] USER: ", text, re.M))
+    whose, chat = re.match(r"# сессия (\S+)\n", text), os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     if "--no-transcript" in flags:
         check = "проверка передачи: пропущена — переписка сессии не найдена (sessions.py mine)"
     elif not digest.exists():
-        sys.exit(f"sessions: не закрываю «{word}» — проверки передачи не было (нет {digest}): "
-                 "pipeline → references/handover-check.md, шаг 1")
+        since = time.strftime("%Y-%m-%dT%H:%M", time.gmtime(before.stat().st_mtime)) if before else ""
+        sys.exit(f"sessions: не закрываю «{word}» — " + (f"с прошлого закрытия разговор продолжился, а новой сводки нет ({digest}): "
+                 f"sessions.py mine … --since {since}, " if before else f"проверки передачи не было (нет {digest}): ")
+                 + "pipeline → references/handover-check.md, шаг 1")
+    elif whose and chat and whose[1] != chat:
+        sys.exit(f"sessions: не закрываю «{word}» — сводка сделана по другому чату ({whose[1]}), а этот — {chat}: сделайте её заново "
+                 "(pipeline → references/handover-check.md, шаг 1)")
+    elif not text[whose.end() if whose else 0:].strip():
+        sys.exit(f"sessions: не закрываю «{word}» — сводка разговора пустая ({digest}): сделайте её заново по id этой сессии "
+                 "(pipeline → references/handover-check.md, шаг 1)")
+    elif "--nothing-asked" in flags and said:
+        sys.exit(f"sessions: не закрываю «{word}» — в сводке есть слова пользователя (сообщений: {said}), --nothing-asked не подходит: "
+                 "нужен handover-checker (pipeline → references/handover-check.md, шаги 2–3)")
     elif "--nothing-asked" in flags:
-        check = "проверка передачи: не нужна — пользователю вопросов не было"
+        check = "проверка передачи: не нужна — " + ("с прошлой пользователь ничего не писал" if before
+                                                    else "пользователю вопросов не было")
     elif not report.exists():
         sys.exit(f"sessions: не закрываю «{word}» — нет отчёта проверки передачи ({report}): сохраните ответ "
                  "handover-checker туда (pipeline → references/handover-check.md, шаги 2–3)")
+    elif report.stat().st_mtime < digest.stat().st_mtime:
+        sys.exit(f"sessions: не закрываю «{word}» — отчёт проверки передачи старше сводки, он не о ней ({report}): отдайте "
+                 "сводку handover-checker и сохраните новый отчёт (pipeline → references/handover-check.md, шаги 2–3)")
     else:
-        text = report.read_text(encoding="utf-8", errors="replace")
-        if re.search(r"STATUS\W+MISSING", text):   # «STATUS: MISSING», «**STATUS** MISSING» say the same
-            last = int(git("log", "-1", "--format=%ct") or 0)
-            if last < int(report.stat().st_mtime):
-                sys.exit(f"sessions: не закрываю «{word}» — проверка передачи нашла незаписанное, а коммита после неё "
-                         "нет: запишите решения в документы, закоммитьте и запустите снова")
-            check = "проверка передачи: недостающее записано"
-        elif re.search(r"STATUS\W+ALL ON DISK", text):
-            check = "проверка передачи: всё на диске"
-        else:
-            sys.exit(f"sessions: не закрываю «{word}» — в {report} нет строки «STATUS ALL ON DISK» или «STATUS MISSING»")
+        left, unclear = unsettled(report.read_text(encoding="utf-8", errors="replace"))
+        if left:
+            sys.exit(f"sessions: не закрываю «{word}» — решения не записаны или записаны иначе, чем договорились:\n"
+                     + "\n".join(f"  · {l[:300]}" for l in left[:10]) + (f"\n  · … ещё {len(left) - 10}" if len(left) > 10 else "")
+                     + "\nзапишите, закоммитьте, дайте тому же проверяющему перепроверить их и замените отчёт — одного коммита мало "
+                     "(pipeline → references/handover-check.md, шаг 3)")
+        if unclear:
+            sys.exit(f"sessions: не закрываю «{word}» — отчёт проверки передачи не понять: {unclear} ({report}). Попросите "
+                     "проверяющего прислать его ещё раз по форме (handover-check.md → The report)")
+        check = "проверка передачи: всё на диске"
     left = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "leftovers.py"), str(root), f"--stage={key}"],
                           capture_output=True, text=True)
     lines = [l for l in left.stdout.splitlines() if l.strip()]
@@ -788,6 +978,10 @@ def closing(root: Path, key: str, nxt: str, flags: set[str]) -> None:
     stands = lines[-1] if lines else "стенды: не проверены"
     if left.returncode:
         stands = f"{stands} — остаётся: {keep}"
+    stamp = time.strftime("%Y-%m-%dT%H%M%S", time.gmtime())
+    for part in ("", "-report", "-details"):   # the next close of this stage needs a check of its own
+        if (work / f"{key}{part}.md").exists():
+            (work / f"{key}{part}.md").rename(work / f"{key}-closed-{stamp}{part}.md")
     tail = nxt if re.match(r"(ждёт|остановиться)", nxt) else f"дальше: {nxt}"
     print(f"ЭТАП {word} ЗАКРЫТ · {tail} · {check} · {stands}")
 

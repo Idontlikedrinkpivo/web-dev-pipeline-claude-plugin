@@ -44,7 +44,7 @@ the typist only for a print defect or a check's lines (step 4).
    unreleased iteration created it; with no tag and a live database, ask. The questions addressed to this stage —
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "схема БД"`: the group
    «спросить пользователя» is asked now, into ANSWERS; the rest go into `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
-   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
 3. Read `executor-catalog` and
    `executor-catalog/references/design-complexity.md`. Dispatch
    exactly one writer with

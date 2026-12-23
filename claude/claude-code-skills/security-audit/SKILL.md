@@ -204,7 +204,7 @@ The verdict line names the commit the audit read, «Verdict: FIX · коммит
   one unit per fix or per shared cause, then `work` — under a parent session by telling the
   parent «ИСПРАВИТЬ · аудит безопасности · отчёт: <path> · строки: <F ids> ·
   жду» and waiting for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ» (`pipeline` →
-  `references/parent-session.md` → Checks, the close, the state): the open plan
+  `references/parent-session.md` → The nested session): the open plan
   and run sessions make the fixes. After that run, re-audit only what it
   touched: the fixed findings, the scanners, and the operations, queries, settings and dependencies changed in the diff
   since the verdict's commit — after a `PASS` too, since the acceptance's fixes came in after the audit had read the code

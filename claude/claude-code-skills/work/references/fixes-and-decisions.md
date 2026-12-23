@@ -56,6 +56,6 @@ names the decision and the documents.
      text they joined.
    - Under a parent session: send it «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду» and
      end the turn. The parent returns the plan's session to work and answers «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай»
-     — the same path a check's findings take (`pipeline` → `references/parent-session.md` → Checks, the close, the state).
+     — the same path a check's findings take (`pipeline` → `references/parent-session.md` → Checks, the close, the state: the parent's side).
 4. **Go on.** `plan_state.py` shows the new units in `todo`; add their rows to the progress file and its count, refresh
    `resume.md`, tell the user in one line what joined («План дополнен: U12 — отмена брони, всего 14»), and dispatch.

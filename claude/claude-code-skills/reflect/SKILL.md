@@ -204,6 +204,7 @@ runs per version, `measure.py --json` and `scripts/compare.py`.
 alone, from the iteration's first commit or the date the user names, and answer with its tables and flags in plain
 words; nothing is written. What this one session spent is `explain-usage`, not this skill.
 
-**`scripts/context_size.py`** is not a step of this skill: it lives beside the other session readers and measures a
-session's context from its transcript where the app's `get_usage` is absent; it decides nothing (`pipeline` →
-`references/context.md` → Compaction).
+**`scripts/context_size.py`** is not a step of this skill: it lives beside the other session readers and measures the
+context of the session it runs in, from its transcript, where the app's `get_usage` is absent; another session is
+measured only when named with `--session <id>`, never taken in place of one that cannot be read. It decides nothing
+(`pipeline` → `references/context.md` → Compaction).

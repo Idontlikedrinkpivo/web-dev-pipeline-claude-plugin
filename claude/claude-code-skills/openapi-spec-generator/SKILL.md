@@ -31,7 +31,7 @@ accepted. The session dispatches the typist only for a print defect or a check's
    each answer goes into the packet's ANSWERS. The questions addressed to this stage —
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "API"`: the group
    «спросить пользователя» is asked now, into ANSWERS; the rest go into `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
-   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+   (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
    A single-file spec is split here, before dispatch (writers and the
    typist do not commit): run
    `python3 "${CLAUDE_SKILL_DIR}/scripts/split_spec.py" .` — it splits with
@@ -211,7 +211,7 @@ write it). Pin the SRS and, when
 the schema stage ran, the schema, each as `path@<version>` — the version
 it was built from. Without them nobody can see that the API went stale
 after an SRS or schema change. On an increment, move a pin only when this
-pass re-read that source's new version.
+pass read what that source changed since the pinned version.
 
 **Contract version (`info.version`).** It follows who calls the API:
 

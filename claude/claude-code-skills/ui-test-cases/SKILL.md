@@ -64,7 +64,7 @@ paste the answer into the packet's `ANSWERS` and dispatch the writer again. The 
 (`open_questions.py "$PWD" --for "тест-кейсы"`, `doc-versioning/scripts/`): the group «спросить
 пользователя» is asked before the dispatch, into `ANSWERS`; the rest go into `QUESTIONS TO SETTLE`, and at the close
 each settled one is marked `Решено: <где>` and the user is shown the list «Решено без вас» (`pipeline` →
-`references/decision-changes.md` → Questions addressed to a stage).
+`references/decision-changes.md` → Questions addressed to a stage, that section only).
 
 **Progress file.** Before the dispatch, create
 `documentation/plans/<version>/progress-test-cases.md` per
@@ -433,7 +433,7 @@ the plan starts when the audit has ended too (`two-checks.md` → One fix plan).
 the parent — «ИСПРАВИТЬ · UI-тесты · отчёт: <path> · строки: <TC ids> · жду»
 — and this session waits for «ИСПРАВЛЕНИЯ ВНЕСЕНЫ», then re-runs: the open
 plan and run sessions make the fixes (`pipeline` →
-`references/parent-session.md` → Checks, the close, the state). It comes to a run that passed as well, when the audit's fixes
+`references/parent-session.md` → The nested session). It comes to a run that passed as well, when the audit's fixes
 changed the code: the same scope rule; `affected_cases.py` finds nothing → no run, the verdict line gets the new commit and
 «после исправлений затронутого нет».
 

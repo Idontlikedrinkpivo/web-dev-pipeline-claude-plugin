@@ -110,7 +110,7 @@ written in each source file.
    cascade. Do not slice. The questions addressed to this stage —
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py" "$PWD" --for "план"`: the group
    «спросить пользователя» and a `Блокирует старт` row the plan cannot settle are asked before dispatch, the answers into the packet's
-   `ANSWERS`; the rest go into `QUESTIONS TO SETTLE` (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage). Rows of
+   `ANSWERS`; the rest go into `QUESTIONS TO SETTLE` (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only). Rows of
    `operations/open-questions.md` are work an earlier version left undone, not questions of wording: the writer takes
    each into the plan or defers it with a reason (`references/modes.md` → Gaps the operations stage left). Three kinds
    stay out of the packet:

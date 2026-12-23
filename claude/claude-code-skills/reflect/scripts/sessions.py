@@ -21,10 +21,12 @@ usage:
                      iteration branch, else the newest plans/ folder without summary.md; then «часть: <n>» — this
                      iteration's sections already in that file plus one, the number the new section takes; and «разбор
                      плагина: да | нет» — whether the plugin's faults are looked for here unasked (the plugin's author)
-  sessions.py mine   <project-dir> <marker> <out.md>
-                     the digest of the newest session of this project whose opening messages hold the marker —
-                     a nested session's title, «0.1.0 · 02 SRS»: the session finds its own conversation for the
-                     check before its stage closes (pipeline → references/parent-session.md → At the stage's close)
+  sessions.py mine   <project-dir> <own session id | title> <out.md> [--since YYYY-MM-DD[THH:MM]]
+                     a nested session's digest of its own conversation, for the check before its stage closes
+                     (pipeline → references/handover-check.md): by its id — $CLAUDE_CODE_SESSION_ID, the name of its
+                     transcript — or, without one, the newest session its waiting prompt calls by exactly this title
+                     («1.0.0 · 02 SRS» is not «1.0.0 · 02 SRS: правки»). --since — a stage closed again: from then on.
+                     The digest's first line, «# сессия <id>», says whose it is
   sessions.py errors <project-dir> <out.md> [--since YYYY-MM-DD[THH:MM]] [--also <old-project-dir> ...]
                      the failed tool calls of the main sessions AND of every agent they ran
                      (<session>/subagents/), grouped by kind and shape, most repeated first
@@ -184,24 +186,22 @@ def cmd_list(cwd: str, since: str | None, also: list[str]) -> None:
         print(f"{p}\t{a}\t{b}\t{p.stat().st_size // 1024} KB{note}")
 
 
-def cmd_mine(cwd: str, marker: str, out: str) -> None:
+def cmd_mine(cwd: str, own: str, out: str, since: str | None = None) -> None:
     dirs, roots = session_dirs(cwd, [])
     exact = {sanitized(r) for r in roots if len(sanitized(r)) <= MAX_NAME}
     found = [p for d in dirs for p in d.glob("*.jsonl") if d.name in exact or ours(p, roots)]
-    for p in sorted(found, key=lambda p: p.stat().st_mtime, reverse=True):
-        with open(p, errors="ignore") as fh:
-            for n, line in enumerate(fh):
-                if n > 60:
-                    break
-                try:
-                    d = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if d.get("type") == "user" and marker in text_of(d.get("message", {}).get("content")):
-                    cmd_digest(str(p), out)
-                    return
-    print(f"no session of {cwd} opens with «{marker}»", file=sys.stderr)
-    sys.exit(1)
+    title = own.strip(" «»")
+    if title and title == os.environ.get("CLAUDE_CODE_SESSION_ID"):   # this very chat, whatever folder it was opened in
+        found += (HOME / "projects").glob(f"*/{title}.jsonl")
+    mine = [p for p in found if p.stem == title] or [p for p in found if title and opened_as(p) == title]
+    if not mine:
+        print(f"no session of {cwd} is «{own}»: give $CLAUDE_CODE_SESSION_ID, or the whole title from the first message",
+              file=sys.stderr)
+        sys.exit(1)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    log = max(mine, key=lambda p: p.stat().st_mtime)
+    cmd_digest(str(log), out, since)
+    Path(out).write_text(f"# сессия {log.stem}\n" + Path(out).read_text())   # subsessions.py closing refuses another chat's digest
 
 
 CROSS = re.compile(r'<cross-session-message[^>]*?from-name="([^"]*)"[^>]*>(.*?)(?:</cross-session-message>|$)', re.S)
@@ -301,6 +301,9 @@ def cmd_digest(src: str, out: str, since: str | None = None) -> None:
         ts = (d.get("timestamp") or "")[:16].replace("T", " ")
         t = d.get("type")
         content = d.get("message", {}).get("content")
+        if t == "attachment" and (d.get("attachment") or {}).get("type") == "queued_command":   # written while a turn ran
+            t, d = "user", d["attachment"]
+            content = d.get("prompt")
         if t == "user" and first is None and text_of(content).strip():
             first = text_of(content).strip()
             peer = isinstance(d.get("origin"), dict) and d["origin"].get("kind") == "peer"
@@ -520,18 +523,19 @@ def cmd_window(cwd: str, version: str | None) -> None:
 
 
 if __name__ == "__main__":
+    since = dict(zip(sys.argv, sys.argv[1:])).get("--since")
+    if "--since" in sys.argv and not since:
+        sys.exit("sessions: --since без значения — дата или время, как 2026-01-02T10:00")
     if len(sys.argv) >= 3 and sys.argv[1] == "list":
-        since = sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else None
         also = [sys.argv[i + 1] for i, x in enumerate(sys.argv) if x == "--also"]
         cmd_list(sys.argv[2], since, also)
     elif len(sys.argv) >= 4 and sys.argv[1] == "digest":
-        cmd_digest(sys.argv[2], sys.argv[3], sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else None)
+        cmd_digest(sys.argv[2], sys.argv[3], since)
     elif len(sys.argv) >= 5 and sys.argv[1] == "mine":
-        cmd_mine(sys.argv[2], sys.argv[3], sys.argv[4])
+        cmd_mine(sys.argv[2], sys.argv[3], sys.argv[4], since)
     elif len(sys.argv) >= 3 and sys.argv[1] == "window":
         cmd_window(sys.argv[2], sys.argv[sys.argv.index("--version") + 1] if "--version" in sys.argv else None)
     elif len(sys.argv) >= 4 and sys.argv[1] == "errors":
-        since = sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else None
         also = [sys.argv[i + 1] for i, x in enumerate(sys.argv) if x == "--also"]
         cmd_errors(sys.argv[2], sys.argv[3], since, also)
     else:

@@ -20,11 +20,15 @@ project's root and answer from its output. It prints, in this order:
    older iteration) — never by switching this folder's branch back and forth. **No `plans/`** (a clone still on `main`,
    a project before its first iteration, or one whose files were never pushed): the tags `v<version>` name the
    closed iterations and the `Plan-Unit:` trailers since the last tag the
-   units already landed; what stages 12–16 left is in the folder on the iteration branch — enter it first
-   (below); still none there → unknown, say so rather than guessing. **An iteration branch the script names** («Итерация …
-   открыта по ветке») is the open iteration — a fresh clone, or work
-   another person pushed: entering it with the printed `open_iteration.py`
-   command comes first, and no version number is asked. **«Закрытие итерации … не доведено»** — its
+   units already landed; what stages 12–16 left is in the folder on the iteration branch (below); none there
+   either → unknown, say so rather than guessing. **An iteration branch the script names** («Итерация … открыта по
+   ветке») is the open iteration — a fresh clone, work another person pushed, or this folder standing on another
+   branch — and no version number is asked. The script reads that branch itself, from a temporary copy or from the
+   folder where it is checked out, and prints its state under that line: answer from that part. A question about the
+   state switches nothing — the user's folder may hold work of its own. The printed `open_iteration.py` command runs
+   when the answer is to go on with the iteration; its exit 2 about changes not committed here is a question to ask in
+   plain words (`references/question-format.md`), without the flag and the git words. «Состояние ветки не прочитано» — what is printed below belongs to this folder's branch: say that the
+   iteration's readiness was not read, and offer no stage from it. **«Закрытие итерации … не доведено»** — its
    close did not come to the tag, so the next iteration has nothing to compare itself with: the close stopped on this
    machine, or the last closed version has a summary and no tag here nor on `origin` — its session ended before the
    command, or a colleague's did. «Не проверено» in the line means the server was silent: the tag may be there. Run the
@@ -114,9 +118,9 @@ project's root and answer from its output. It prints, in this order:
    With a line «!! порядок этапов … записан для X, а такой версии в проекте нет» beside it, settle that first: the iteration
    was probably renamed and its answers kept the former number, so the order printed may be the wrong one. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
    that nobody chose yet. **«Готовность этапов»** — the stages up to the document set check by readiness (`references/next-stage.md`): which can start now (inputs
-   on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
+   committed and closed — `references/next-stage.md` → Read the state), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
-   they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
+   they were on another machine: `references/parent-session.md` → No list), which are begun but not committed or not closed. The offer at a close is built from it; a stage
    the product does not have is left out by the record `"capabilities"`, with its reason; «!! запись устарела» or «не прочитана» about it is
    settled first. With no record the script tells only of the screens, by the SRS's browsers row or a trace of the design branch, else its
    line sends the reader to the SRS (`references/next-stage.md`).

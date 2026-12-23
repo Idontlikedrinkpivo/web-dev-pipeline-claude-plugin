@@ -36,7 +36,7 @@ and name `deploy-topology` (`MODE stands`), because step 4 proves every query on
 No storage: the journals section says so and the rest still applies.
 Questions addressed to this stage — `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/open_questions.py"
 "$PWD" --for "эксплуатация"` — the session asks the group «спросить пользователя», settles the rest
-in the document or asks them, before step 1 (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+in the document or asks them, before step 1 (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
 
 ## Steps
 

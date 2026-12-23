@@ -83,7 +83,7 @@ check's lines.
      with no word on which is newer: ask once.
    - Questions addressed here: `open_questions.py "$PWD" --for "архитектура"` (`doc-versioning/scripts/`): the group
      «спросить пользователя» is asked now, into ANSWERS (browsers: `references/nfr-decisions.md` → The question about browsers); the rest → `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
-     (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage).
+     (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
 2. **Pick the modes.** Greenfield runs all three in this stage, in
    order: `foundation` → `domain` → `scenarios:<area>` for every area
    the SRS groups name. An increment picks only the documents what
