@@ -45,11 +45,14 @@ one commit — and most plans never need this file.
 - **Bring the wave home, one unit at a time.** A worker never commits or stages (`executor-catalog` →
   `references/worker-prompt.md` → RULES), so its worktree branch carries nothing: what comes home is the
   worktree's changes, as a patch. When the wave's workers have returned, for each unit in plan order:
-  1. in its worktree, save the changes, new files included — the folder is this unit's alone, so all of it:
+  1. compare the changes with the unit's «Файлы» (Step 5.1) by `plan_state.py … --files U<n> --tree <worktree>`: here every
+     `outside` file is the executor's. Then save the changes in its worktree, new files included — the folder is this
+     unit's alone, so all of it:
 
      ```bash
      w="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"
-     cp .pipeline-work/U<n>-details.md "$w/"     # the worker's details: it cannot write outside its worktree; none — run-hygiene.md → A details file that is not there
+     cp .pipeline-work/U<n>-r<k>-details.md "$w/"     # this round's, a tests-only phase's too; the worker's details: it cannot write outside its worktree; none — run-hygiene.md → A details file that is not there
+     [ -d .pipeline-work/U<n>-shots ] && cp -R .pipeline-work/U<n>-shots "$w/"   # a screen unit's screenshots
      git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
      git diff HEAD --binary > "$w/U<n>.patch"   # without HEAD a file somebody staged is left out
      git reset -q                       # undo the intent-to-add; the files stay

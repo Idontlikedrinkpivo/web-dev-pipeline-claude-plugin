@@ -70,7 +70,8 @@ wrong. The round's line says it: «Круг 3: допущение «запрос
 Stop the cycle and ask — what is open, what was tried, the options «ещё
 круг», «беру на себя», «остановиться» — when:
 
-1. **A closed finding came back** — two fixes undo each other;
+1. **A closed finding came back** — two fixes undo each other (in the final
+   review's re-review a `REOPENED F<n>` line says it);
 2. **a round closed nothing** — the same open set as before. One exception, a
    code unit in `work`: there the finding goes a tier up first, and the
    question waits until nobody is above (`work/references/fix-rounds.md`);

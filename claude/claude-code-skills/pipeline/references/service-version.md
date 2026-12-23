@@ -136,7 +136,7 @@ already run.
 
 - **Out of git — this machine's files only,** by the lines `scripts/open_iteration.py` keeps in `.gitignore`:
   `sessions.md` (session ids of this machine), the progress pages' markers and HTML (rebuilt from the `.md`),
-  screenshots. Logs, diffs and agents' details files (`U<n>-details.md`, reviews) are in the git folder
+  screenshots. Logs, diffs and agents' details files (`U<n>-r<k>-details.md`, reviews) are in the git folder
   (`pipeline-work/`), never in the tree — a parallel unit's waits in its worktree's `.pipeline-work/` until the
   orchestrator takes it.
 - **Committed by the session** before each push — «chore: отчёты итерации <version>», by their paths, the `.md`
@@ -149,8 +149,10 @@ already run.
   it wrote itself with `--own`: one missing or not committed holds the push (exit 4), since without it the next person's
   session takes the stage for not done. No other
   commit stages them, but for a chat change's own line in `run-report.md` (`work` → `references/chat-change.md`, step 6): a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
-- **In a linked worktree** the folder is read and written in the main tree (`hooks/guard.py` lets that edit
-  through); the worktree's copy is the branch's last commit.
+- **In a linked worktree** — one unit's, on a branch of its own — the folder is read and written in the main tree
+  (`hooks/guard.py` lets that edit through); the worktree's copy is the branch's last commit. A worktree on the
+  iteration's own branch works with its own folder and commits it there (`work` → `references/run-hygiene.md` →
+  Finishing an older iteration while a newer one is open); never by a link to another copy.
 - **A project from before this rule** (the folder ignored whole) moves on at its next stage: `open_iteration.py`
   replaces the old line, commits `.gitignore` alone and names the files the line kept out, with the commands. Which of them go
   into git is the user's to say: older versions, archives and other people's papers lie there too. Ask once, with the open

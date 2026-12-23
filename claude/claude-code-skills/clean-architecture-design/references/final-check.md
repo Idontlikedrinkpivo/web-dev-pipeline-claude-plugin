@@ -35,8 +35,7 @@ states the rule; fix the document there, not here.
   use-case or read tables — `output-template-foundation.md`.
 - «Ключевые решения» opens with the «Уровень» and «Стек» rows; every
   other row names a real alternative. The level is Modest unless a Full
-  trigger fired, or the user / SRS named the system a throwaway
-  prototype — Step 2.
+  trigger fired — Step 2.
 - §1 Стек names the runtime with major versions; the file tree and lint
   table match it. The stack was already a fact, or the user picked it in
   chat — Step 2b. The DBMS row copies `schema.md` «Решения по базе» (name

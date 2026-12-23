@@ -188,13 +188,13 @@ Exactly one:
 |---|---|---|
 | `PASS` | no P0/P1 | close the run; P2/P3 to the run report |
 | `FIX_THEN_CLOSE` | P0/P1 that is mechanical and fully specified (delete dead code, rename to converge, wire a missing registration) | dispatch `mechanical-worker` as a follow-up, re-verify, then close |
-| `RETURN_TO_UNIT` | P0/P1 that needs the judgment of the unit that caused it | re-open that unit through its own named executor with the finding attached; re-run this review after |
-| `STOP` | the finding shows the plan itself under-specified an interaction between units, or the design has a genuine gap | do not close; take it to the user. A finding whose fix would reverse a decision a document made on purpose is `STOP` too, with the decision quoted, whatever its severity (`pipeline` → `references/decision-changes.md` → A finding against a settled decision) |
+| `RETURN_TO_UNIT` | P0/P1 that needs the judgment of the unit that caused it | re-open that unit with the finding attached: no `SIGNAL` — a new dispatch of its own named executor; `WRONG_APPROACH`, or `NOT_FIXED` in a re-review — a fresh one a tier up, with the last attempt's report (`executor-catalog` → Escalation), or the unit's own executor when it was a `mechanical-worker`'s fix that did not land; re-run this review after |
+| `STOP` | a re-review names a closed finding `REOPENED`, or the finding shows the plan itself under-specified an interaction between units, or the design has a genuine gap | do not close; take it to the user. A finding whose fix would reverse a decision a document made on purpose is `STOP` too, with the decision quoted, whatever its severity (`pipeline` → `references/decision-changes.md` → A finding against a settled decision) |
 
 A re-review after every `FIX_THEN_CLOSE` or `RETURN_TO_UNIT` fix, until
 `PASS`. Each reads only that round's fix commits with the open findings
-attached and answers per finding — resolved or not — plus anything the fixes
-broke; it never re-reviews the whole run. Build it from the re-review packet
+attached and answers per finding, by its number `F<n>` — resolved or not — plus anything the fixes
+broke; a closed finding they broke again comes back as `REOPENED F<n>`, a stop and not one more round; it never re-reviews the whole run. Build it from the re-review packet
 in `references/reviewer-prompt.md` (Re-review): the round's fix diff as a
 file, every open finding with what was tried for it, the closed ones, the
 re-opened units' specs, and the checks the orchestrator ran after the fixes.
@@ -221,6 +221,8 @@ verdict tokens exactly as below (`doc-versioning` → `references/writing-rules.
 | # | Важность | Юниты | Аспект | Находка | Исправление |
 |---|---|---|---|---|---|
 
+**Signal** — the reviewer's `SIGNAL` lines as given; omit the line when `none`.
+**Resolution** — of a re-review only: its `RESOLUTION` and `REOPENED` lines as given.
 **Cross-unit watch resolved** — each carried-up suspicion, confirmed or
 dismissed, with the reason.
 **Security baseline** — each declared requirement: enforced (where), or not —
@@ -247,22 +249,22 @@ A filled report, for calibration — match its density, not its domain:
 
 | # | Важность | Юниты | Аспект | Находка | Исправление |
 |---|---|---|---|---|---|
-| 1 | P0 | U5, U8 | Security | `GET /invoices/{invoice_id}` (U8) передаёт `invoice_id` из пути в `GetInvoice` (U5), который не сверяет владельца; arch «Безопасность» D-4 требует проверку владельца | U5: принимать `requesterId`, отказывать `NotAuthorized`, тест на чужой счёт |
-| 2 | P1 | U6 (+ scaffold) | Superseded code | scaffold-заглушка `src/app/health-stub.ts` осталась смонтированной рядом с `GET /health/live` из U6 | удалить заглушку и её регистрацию в `src/http/routes.ts` |
+| F1 | P0 | U5, U8 | Security | `GET /invoices/{invoice_id}` (U8) передаёт `invoice_id` из пути в `GetInvoice` (U5), который не сверяет владельца; arch «Безопасность» D-4 требует проверку владельца | U5: принимать `requesterId`, отказывать `NotAuthorized`, тест на чужой счёт |
+| F2 | P1 | U6 (+ scaffold) | Superseded code | scaffold-заглушка `src/app/health-stub.ts` осталась смонтированной рядом с `GET /health/live` из U6 | удалить заглушку и её регистрацию в `src/http/routes.ts` |
 
 **Cross-unit watch resolved** — U4 «`OrderStatus` union vs enum»: dismissed, U4 выводит union из enum U2 (`keyof typeof OrderStatus`), модель одна.
-**Security baseline** — D-4 владелец ресурса: не enforced (#1). NFR-Sec-2 хэш токенов: enforced в `src/adapters/token-repo.ts:hashToken`.
+**Security baseline** — D-4 владелец ресурса: не enforced (F1). NFR-Sec-2 хэш токенов: enforced в `src/adapters/token-repo.ts:hashToken`.
 **Undeclared surface** — none.
 **Критерии готовности** — по выводу команд из `work` Step 7: lint-контракты met (`npm run lint:deps`, код 0). E2E UC-2 met (`npm run test:e2e -- pay-order`, код 0). Покрытие BR-1…BR-5: met.
 **Браузеры и даты** — браузеры: неприменимо, в прогоне нет кода интерфейса; даты: срок счёта — дата без времени от миграции до ответа API (`src/adapters/invoice-repo.ts:toDto`).
 **Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; мутации: 214 мутантов в разборе ответа Jaga, поймано 196, выжило 18, тестов добавлено 3, 40 минут (коммит упрощения `4c2d8e1`).
-**Dead code** — отчёт knip: `src/app/health-stub.ts` не используется (#2); остальное — до этого прогона.
+**Dead code** — отчёт knip: `src/app/health-stub.ts` не используется (F2); остальное — до этого прогона.
 **Dismissed** — «даты в двух форматах в U4 и U7»: foundation §1 задаёт ISO для API и epoch для событий (правило 2).
 **Not blocking** — none.
 ```
 
-`RETURN_TO_UNIT` names U5: #1 needs its judgment, so the run cannot close on a
-mechanical follow-up even though #2 alone would be `FIX_THEN_CLOSE`.
+`RETURN_TO_UNIT` names U5: F1 needs its judgment, so the run cannot close on a
+mechanical follow-up even though F2 alone would be `FIX_THEN_CLOSE`. With no `SIGNAL`, U5 goes to its own executor.
 
 ## Before you finish
 

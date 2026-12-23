@@ -46,7 +46,9 @@ routing: executor-catalog
 Version · level · reason (Step 1) · the changes, when several · architecture
 level and budget · stack · the unit spine this produced · what the scaffold
 already provides · on an increment with gaps the operations stage left, the line
-«Пробелы эксплуатации: взято — …; отложено — …: <причина>» (`modes.md`) · when LESSONS was filled, the line
+«Пробелы эксплуатации: взято — …; отложено — …: <причина>» (`modes.md`) · with API operations this version
+leaves unbuilt, the line «Отложенные операции: `deleteOrder` — <причина>; `exportOrders` — <причина>» (each by its
+`operationId`; none — no line) · when LESSONS was filled, the line
 «Уроки прошлых версий: учтены — У-2 (U3), Н-1 (U5); не про эту версию — У-1».
 
 ### Общие правила

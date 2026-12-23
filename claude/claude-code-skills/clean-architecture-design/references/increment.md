@@ -54,10 +54,15 @@ alters, pulls its area in: read it whole and name it in the report.
 - **Steps 2 and 2b are already answered** — read them from foundation
   §1 «Ключевые решения». Do not re-propose either. Promote the level
   only when this feature is itself a Full trigger; then the foundation
-  edits the «Уровень» row and the report names the promotion. A
+  edits the «Уровень» row and the report names the promotion. An
+  older foundation whose «Уровень» is Framework-first is raised to
+  Modest by the first increment that opens it, trigger or not — unless
+  the user skipped the change `arch-level-modest` (its id in
+  `documentation/.dev-pipeline.json`): then only this feature's area is
+  built as Modest. A
   promotion reaches the domain model and every scenarios document
   (input and output types, query ports per audience), so it runs all
-  modes.
+  modes, and the user hears of it: → The level went up.
 - **The invariant table grows, it does not get rewritten.** New rows for
   the new rules; an existing row changes only when the feature genuinely
   changes that rule. Name the reason in the report; the commit's
@@ -105,3 +110,24 @@ alters, pulls its area in: read it whole and name it in the report.
   / `.svg` and its «Последовательность» row, one that stopped being key
   loses its `diagrams/<use-case-kebab>.*` and the row (an emptied
   `diagrams/` folder goes too). See `architecture-diagram.md`.
+
+## The level went up
+
+The user is not asked: the design follows the task. The session tells it at
+the close, in the words of the product — no level names, no «порты», «DTO»:
+
+```text
+Программа выросла, и я усложняю её внутреннее устройство.
+
+- Зачем: <что появилось — «данными брони теперь пользуется система партнёра, которую мы не обновляем»>.
+- Что меняется внутри: <«то, что видит партнёр, отделяется от наших таблиц: наши правки не сломают его систему»>.
+- Что остаётся: экраны и правила работают как раньше<; кроме: …>.
+- В план добавится: <«переделка двух готовых частей — броней и оплат»>.
+```
+
+An older Framework-first project has not grown, so the first line and «Зачем» are others: «Программа была
+устроена упрощённо; перевожу её на обычное устройство», «чтобы её можно было
+развивать без переделки: правила, база и экраны станут отдельными частями».
+
+Built code that now disagrees with the documents goes to `plan` as units of
+this version, each area landing green alone.

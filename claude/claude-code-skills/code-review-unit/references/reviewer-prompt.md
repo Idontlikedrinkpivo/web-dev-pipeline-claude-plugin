@@ -53,9 +53,12 @@ STACK REVIEW RULES
   yours to decide, not the caller's: check it against each of those.
 
 WORKER REPORT
-  <the worker's short report pasted, and its DETAILS file path — read the file; one that opens with «Исполнитель файла
+  <the worker's short report pasted, and the path of its details file, from round 2 of every round's
+   (`U<n>-r<k>-details.md`), marked which is this round's — read them: proof of what this round changed is in this
+   round's file, an older one shows what was seen before it; the «Правила» table counts as the newest file has it.
+   One that opens with «Исполнитель файла
    не записал» holds only the report: the missing file is no finding, judge the proof by the tests — but on a High unit
-   the missing «Правила» table is still the P1 of TEST CHECK; or "none";
+   a «Правила» table that none of the files has is still the P1 of TEST CHECK; or "none";
    always "none" on the separate Risk-only pass — judge the artifact, not the claim>
 
 DETAILS FILE
@@ -67,14 +70,19 @@ RETURNED FINDINGS
    this unit was sent back for, round by round; or: none — first review>
   Look at each one first: is it fixed in THE DIFF? Judge by the problem, not
   by the line number, since the code has moved. One that still stands is a
-  finding again, at its severity. An «Отклонено» line is a finding the
+  finding again, at its severity and under its own number. An «Отклонено» line is a finding the
   session dropped, with the check it made: repeat that check, and raise the
-  finding again only when it does not hold. Then review the whole diff as if for the
+  finding again only when it does not hold. Answer for every other number of
+  the file in RESOLUTION, those under «Закрыто» too: a fix can undo an
+  earlier one. Then review the whole diff as if for the
   first time: a fix in one place breaks another.
 
+FIRST NEW NUMBER  U<n>-<i> — one past the highest this unit has had, recorded
+  findings included; U<n>-1 in its first review
+
 ALREADY RECORDED THIS RUN
-  <one line per finding that was recorded and sent to nobody: P2, P3,
-   dismissed, OPEN — or "none">
+  <one line per finding that was recorded and sent to nobody, with its
+   number when it has one: P2, P3, dismissed, OPEN — or "none">
 
 TESTS YOU MAY RUN
   <the unit's focused tests — or: none that use the database: a suite is
@@ -108,7 +116,9 @@ SIGNAL  (tells the session who takes the next fix)
   NOT_FIXED — a finding from RETURNED FINDINGS still stands after its fix:
     the same problem, whether the lines are untouched or were changed
     without removing it.
-    Not this: a new problem the fix brought; the same kind of mistake in a
+    Not this: a number under «Закрыто» that a later fix broke again (its
+    RESOLUTION line says so, and the session stops); a new problem the fix
+    brought; the same kind of mistake in a
     place the finding did not name; a finding the executor showed to be
     wrong — check what they show, and dismiss it or say why it stands.
   WRONG_APPROACH — the way the unit is solved cannot give what the design or
@@ -195,17 +205,24 @@ plus that unit's design excerpts, «Подход», «Проверка», and ev
 strategy. THE DIFF is the single `git show` file, sectioned by U-id. The
 rest of the packet is shared; STACK REVIEW RULES names the union of the
 batch's skills, each path once. The report carries one `VERDICT U<n> …` line
-per U-id; every FINDINGS and SIGNAL line names its U-id.
+per U-id; every FINDINGS and SIGNAL line names its U-id by the finding's number (`U4-1`), counted for each unit apart.
+
+A Low unit sent back is reviewed alone (SKILL.md → Low batch): the ordinary packet, THE DIFF = its commit and every fix
+after it.
 
 ## The report
 
 ```
 VERDICT           COMMIT | FIX_THEN_COMMIT | RETURN_TO_EXECUTOR | STOP
-FINDINGS          one per line: <sev> | <file:line> | <lens> | <what> | <fix> |
+FINDINGS          one per line: U<n>-<i> | <sev> | <file:line> | <lens> | <what> | <fix> |
                   <the offending line quoted from THE DIFF>
-SIGNAL            none — or one line per signal (a Low batch: the U-id first):
-                  NOT_FIXED | <file:line of the finding above> | <what of it still stands>
-                  WRONG_APPROACH | <file:line> | <the rule it cannot meet> → <the different solution, one sentence>
+                  new ones numbered on from FIRST NEW NUMBER, P2 and P3 too
+RESOLUTION        from round 2, one line per number of RETURNED FINDINGS but the «Отклонено» ones:
+                  U<n>-<i> resolved — <where in THE DIFF, the test that shows it> |
+                  U<n>-<i> not resolved — <what is still wrong>
+SIGNAL            none — or one line per signal:
+                  NOT_FIXED | U<n>-<i> | <what of it still stands>
+                  WRONG_APPROACH | U<n>-<i> | <the rule it cannot meet> → <the different solution, one sentence>
 DISMISSED         findings ruled out, one line each, and which rule applied
 LENSES            each fired lens: clean, or the finding ids it produced
 OPEN              doubts about the design itself, or a cross-unit suspicion —
@@ -229,6 +246,8 @@ Verdict rules the reviewer must follow:
   is right: the design or «Подход» is wrong, silent or contradicts itself. A
   file missing from the unit's list is not that, unless it is a contract
   document (SIGNAL → WRONG_APPROACH).
+- A number «not resolved» in RESOLUTION is in FINDINGS too; one without a
+  line counts as not checked.
 - A `SIGNAL` goes with `RETURN_TO_EXECUTOR` only; a finding from RETURNED
   FINDINGS that still stands is never `FIX_THEN_COMMIT`: the stated fix has
   already failed once.

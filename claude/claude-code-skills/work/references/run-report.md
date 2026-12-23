@@ -19,8 +19,10 @@ flight. After a compaction a unit without «вернулся» is waited for, on
 verdict is carried out once, an unrecorded one means that round's review again (`references/run-state.md`); neither is
 dispatched from the start.
 **Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
-written right after the batch's verdicts land; «нет» until the first batch. The next batch takes every committed
-Low unit not listed here (Step 3).
+written right after the batch's verdicts land; «нет» until the first batch. A Low unit reviewed on its own is listed the
+same way. `plan_state.py` reads this line, so keep the form: a unit counts as reviewed only right before an arrow, and a line in
+another form is rewritten into this one. The next batch
+takes every committed Low unit not listed here (Step 3).
 
 | U | Статус | Исполнитель | Эскалация | Коммит |
 |---|---|---|---|---|

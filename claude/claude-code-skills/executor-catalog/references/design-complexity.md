@@ -38,7 +38,7 @@ later rule may raise the grade but none lowers it.
      transcribed; an amount column with no rounding or currency rule to
      decide; the SRS's standard security checklist itself.
 3. **Level gate.** Architecture, once Step 2 has picked a level:
-   Framework-first → **Low**. Modest whose rules are only field validation
+   Modest whose rules are only field validation
    (plain CRUD, no state transition, no rule across two entities) →
    **Low**; other Modest → **Mid**. Full → **High**.
    Schema and API have no level yet — they run before the architecture —

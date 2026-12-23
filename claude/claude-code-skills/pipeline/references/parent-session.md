@@ -268,7 +268,7 @@ session not to repeat it; what it asked in its own window, the parent does not r
   `subsessions.py <project> <version> fix work` sets the plan's row «идёт» and the run's «после план — новые задачи», and
   prints both messages; with no live session of the plan it adds «план: правки», and `show` repeats the same first
   message for it. The plan's session gets «ИСПРАВЛЕНИЯ · разработка · решение: … · документы: <commit> · начинай:
-  /dev-pipeline:plan MODE increment — в открытый план» (small requests from the chat stand there as «просьбы: «<слова>»»), reviews only the units it added or changed, and closes; `mark …
+  /dev-pipeline:plan MODE increment — в открытый план» (small requests from the chat stand there as «просьбы: «<слова>»»), reviews the units it added or changed (the whole plan when its review had not passed on the text they joined), and closes; `mark …
   закрыт` prints «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай» for the run. Nobody asks the user «что дальше»: they made
   the decision already.
 - A stage dropped on the way: `mark` it «убран» and archive its session

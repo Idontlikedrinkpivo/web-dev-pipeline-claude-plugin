@@ -30,14 +30,13 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 ## Which layout applies
 
-The cases (architecture document, Framework-first, existing repo) are in
+The cases (architecture document, existing repo) are in
 `typescript/references/which-layout-governs.md`, shared by the backend and test skills of both stacks — read it
 first. Drizzle's placement in them:
 
 - **An architecture document exists**: table definitions and records live in `adapters/persistence/`; the
   repository adapter implements the port the use case owns and maps records to entities explicitly. The domain
   imports nothing from `drizzle-orm`, HTTP, or validation libraries.
-- **Framework-first**: a route or a small service queries the tables directly.
 - **Existing repo**: its layout (for example `src/db/schema.ts`, `src/<feature>/<feature>.repository.ts`), its
   return types (rows or entities) and its error classes; no mappers introduced unasked.
 

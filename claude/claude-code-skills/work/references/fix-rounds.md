@@ -10,11 +10,16 @@ Append the round to `documentation/plans/<version>/U<n>-returned.md`:
 
 ```
 ## Круг <k> — <verdict> · <SIGNAL line, or: сигнала нет>
-<every blocking finding as the reviewer gave it: severity | file:line | what | the fix asked for | the quoted line>
-Закрыто в этом круге: <findings of earlier rounds the review found fixed, or: —>
-Отклонено: <замечание> — проверка сессии: <команда или файл:строка; a line per finding you dropped, none — no line>
+<every blocking finding as the reviewer gave it: U<n>-<i> | severity | file:line | what | the fix asked for | the quoted line>
+Закрыто в этом круге: <the numbers the review's RESOLUTION calls resolved, each with its «where», or: —>
+Отклонено: U<n>-<i> — проверка сессии: <команда или файл:строка; a line per finding you dropped, none — no line>
 Сигнал снят: <which and why, when you dropped one (below); no line otherwise>
 ```
+
+The number is the finding's name for all rounds: the code moves, so its line does not say whether it is the same one.
+They run on through the unit's rounds, and one that still stands keeps its own. RESOLUTION answers for every number
+returned before, those under «Отклонено» aside; one it leaves out is not closed — ask the reviewer for it. Findings from before the numbers get theirs, in
+order, before the next review.
 
 One file, because three readers need the same list: the executor who fixes, the next review (its `RETURNED FINDINGS` —
 without it a finding that was not fixed looks like a new one, and nothing moves the unit up), and the stronger executor
@@ -69,7 +74,7 @@ the user in a line — «История кругов U7 осталась на д
 | `WRONG_APPROACH` — the solution has to be built differently | a fresh executor one tier up |
 | your own check (Step 5.3) shows a returned finding is still there | the same as `NOT_FIXED`; after a `mechanical-worker` fix — the unit's own executor, continued: it is the tier above |
 
-- **Check the signal before you act on it**, like the quoted line of a finding: `NOT_FIXED` names a finding that is in
+- **Check the signal before you act on it**, like the quoted line of a finding: `NOT_FIXED` names a number that is in
   the file above; `WRONG_APPROACH` says what different solution is needed. One that does not is dropped, the finding
   itself stays and goes by the rest of the table; note it in «Сигнал снят» and in the run report. A wrong signal costs a
   dearer executor and a new reading of the whole unit.
@@ -78,7 +83,7 @@ the user in a line — «История кругов U7 осталась на д
   Step 3), and that round comes before any fix: send it to the pass that raised it, the dismissal's reason quoted. It
   still stands — the signal counts; withdrawn — it is dismissed.
 - **A finding closed in an earlier round and open again** is not `NOT_FIXED`: two fixes undo each other, and that is a
-  stop (`convergence.md` → When to stop, 1). The «Закрыто» lines show it.
+  stop (`convergence.md` → When to stop, 1): RESOLUTION calls «not resolved» a number that stands in a «Закрыто» line.
 - **No tier above.** At `impl-critical` the premise check comes next, then two approaches or the question to the user
   (`convergence.md`, `references/two-approaches.md`). For `impl-ui` a fresh `impl-ui` is the tier up and the top one: a
   finding that survives there too is a stop by the same rules (3).
@@ -88,15 +93,16 @@ the user in a line — «История кругов U7 осталась на д
 It already knows the unit, the tests and why each line is there; a new one reads all of that again. Send the fix with
 `SendMessage` to its agent id — the run report's «В работе» line keeps it until the unit's commit — after a line to the
 user: «Возвращаю U7 тому же исполнителю (impl-medium): замечаний 2». The unit's progress row goes back to
-`🔄 в работе`, and «В работе» reads `U7 → impl-medium (задача <id>), круг <k>`.
+`🔄 в работе`, and «В работе» reads `U7 → impl-medium (задача <id>), круг <k>, r<the number of its new details file>`.
 
 ```
 Round <k>: the review returned U<n>. Read <path of U<n>-returned.md>, the part «Круг <k>», and fix every finding in it.
 Your packet still holds: the same files, rules and evidence — a finding about behaviour gets its test first, seen red,
 and its line in BREAK CHECK.
 Changed since your report: <files the session or another unit changed, a changed decision — or: nothing>.
-A finding you can show to be wrong: leave the code and put what shows it under CONCERNS.
-Report in the packet's fields for the whole unit as it stands now, and add the round to the same DETAILS FILE.
+A finding you can show to be wrong: leave the code and put what shows it under CONCERNS, by its number.
+Report in the packet's fields for the whole unit as it stands now.
+DETAILS FILE, a new one: <the packet's folder>/U<n>-r<the next number>-details.md. The earlier ones stay as they are.
 ```
 
 It is a dispatch like the first: Step 5 from 5.1, then the review of the whole unit again. Asking for a missing details
@@ -117,7 +123,7 @@ A compaction of this session is not on the list: the agent's conversation is kep
 ## A fresh executor one tier up
 
 A new `Agent` call by the Dispatch contract: the unit's full packet with `PREVIOUS ATTEMPT` filled — the path of
-`U<n>-returned.md`, the last report, its details file, the signal. The line to the user says why: «U7 — на ступень выше:
+`U<n>-returned.md`, the last report, the details files of every round, the signal. The line to the user says why: «U7 — на ступень выше:
 impl-medium → impl-hard, замечание осталось после правки: <what, in plain words>» or «…, нужно другое решение: <what>».
 
 - A file the named solution needs and the unit does not list: first look for it in the `Файлы` of the units in progress

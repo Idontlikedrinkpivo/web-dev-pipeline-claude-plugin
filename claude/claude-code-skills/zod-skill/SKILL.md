@@ -20,12 +20,11 @@ Adapted from Anivar Aravind's zod skill (MIT, see `LICENSE`).
 Zod validates at **runtime** data the app does not control: request bodies, query strings, forms,
 env vars, external API responses, queue messages. Compile-time-only types stay plain TypeScript.
 
-**Which layout applies.** The cases (architecture document, Framework-first, existing repo) are in
+**Which layout applies.** The cases (architecture document, existing repo) are in
 `typescript/references/which-layout-governs.md`, shared by the backend and test skills of both stacks — read it
 first. Zod's placement in them: with an architecture document, schemas live in the adapters the §5 tree names
 (HTTP, config, gateways); `domain/` and `application/` never import zod or a wire schema — the boundary lint refuses
-it (`clean-architecture-design/references/machine-checkable-boundaries.md`). At Framework-first the route's schema
-is the boundary and there is no separate input type. In an existing repo, keep its schema files and the types its
+it (`clean-architecture-design/references/machine-checkable-boundaries.md`). In an existing repo, keep its schema files and the types its
 services already take.
 
 ## Essentials

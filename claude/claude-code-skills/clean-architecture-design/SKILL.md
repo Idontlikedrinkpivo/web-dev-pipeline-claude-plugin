@@ -61,9 +61,9 @@ code: the grade is worthless if the chat model does the expensive part.
 The dispatched writer settles the sitting's documents; a writer on Opus
 nests `doc-typist` to print them, including their diagrams, and
 `design-lite` prints them itself (`executor-catalog` → Nesting). A Mid or
-High report whose `DELEGATED` is not `doc-typist` comes back until it is.
-The session dispatches the typist only for a check's lines (`executor-catalog`
-→ Nesting).
+High report with a bare `DELEGATED none` comes back; `none — <why the typist
+did not start>` is accepted. The session dispatches the typist only for a
+check's lines.
 
 1. **Gather inputs.**
    - Missing input: stop without `documentation/requirements/srs/srs.md`; when the product stores data, without
@@ -143,7 +143,7 @@ The session dispatches the typist only for a check's lines (`executor-catalog`
    changed and goes to the same `doc-review` question.
    Commit what the writer returned at once, before any gate (`pipeline` → Commit each document).
 7. **Close.** Report which documents were written or changed, which
-   were untouched and why, the level, and the list «Решено без вас» (step 1's section; each settled row marked `Решено: <где>`). Then ask,
+   were untouched and why, the level (raised — the message of `references/increment.md` → The level went up), and the list «Решено без вас» (step 1's section; each settled row marked `Решено: <где>`). Then ask,
    per `pipeline` → "Asking before a transition": first about `doc-review` on each
    document written or changed in this sitting (one gate question that
    names them; a run reviews each), then the next stage per `pipeline` →
@@ -284,8 +284,8 @@ so a diff-only version leaves them reading half a design.
 
 ### Step 2. Decide how much architecture is justified
 
-Read `references/architecture-level.md`: the levels (Framework-first,
-Modest, Full), the triggers for each, and how the level is recorded.
+Read `references/architecture-level.md`: the levels (Modest for every
+program, Full by its triggers), and how the level is recorded.
 
 ### Step 2b (orchestrator, in chat). Ask the stack — then write only what the user picked
 

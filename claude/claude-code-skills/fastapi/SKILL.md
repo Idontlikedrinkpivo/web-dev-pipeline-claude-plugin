@@ -29,12 +29,11 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 ## Which layout governs — decide first
 
-The cases (architecture document, Framework-first, existing repo) and the contract's authority are in
+The cases (architecture document, existing repo) and the contract's authority are in
 `typescript/references/which-layout-governs.md`, shared by the backend and test skills of both stacks — read it
 first. FastAPI's placement in them:
 
 - **An architecture document exists**: routers are factories in `<area>/adapters/http/` — `build_<area>_router(<use cases>) -> APIRouter` — and `bootstrap/` constructs the use cases, calls the factories and includes the routers (clean-architecture-design, FastAPI row). A handler parses the request, calls one use case or query, and maps the result to the response schema; it holds no rule and builds no use case. `Depends` resolves only request-scoped things: the session (handed to a use-case factory from `bootstrap/` when the use case needs it) and the auth context.
-- **Framework-first**: a handler calls the `domain/` module and the ORM directly.
 - **Existing repo**: the repo's routers and modules; a new rule imports neither FastAPI nor SQLAlchemy.
 
 ## Use the `fastapi` CLI

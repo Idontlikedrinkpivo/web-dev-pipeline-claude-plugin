@@ -250,7 +250,9 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
 
 ```
 VERDICT           PASS | FIX_THEN_CLOSE | RETURN_TO_UNIT | STOP
-FINDINGS          one per line: <sev> | <units involved> | <lens> | <what> | <fix>
+FINDINGS          one per line: F<n> | <sev> | <units involved> | <lens> | <what> | <fix>
+SIGNAL            none — or one line per signal, only with RETURN_TO_UNIT:
+                  WRONG_APPROACH | F<n> | U<n> | <the rule it cannot meet> → <the different solution, one sentence>
 DISMISSED         findings ruled out, one line each, and which rule applied
 CROSS-UNIT WATCH  each carried-up item: confirmed (finding id) or dismissed (why)
 SECURITY BASELINE each declared requirement: enforced at <file:symbol> — or not
@@ -275,6 +277,13 @@ Verdict rules:
 - `FIX_THEN_CLOSE` only when every blocking finding is mechanical and fully
   specified (delete, rename, register, remove) — otherwise `RETURN_TO_UNIT`.
 - `RETURN_TO_UNIT` names which unit's executor should receive the finding.
+- `SIGNAL` says who takes the fix. Without one the unit goes back to the executor
+  who wrote it, who fixes most findings in one round; a signal hands it to a
+  stronger, dearer one who reads everything anew. `WRONG_APPROACH`: no edit of
+  these lines can give what the design asks, the unit has to be built
+  differently — you can name the rule this solution never meets and, in one
+  sentence, the different solution. Not many findings, a large fix, or a solution you would
+  have written differently. In doubt, none: a fix that does not land moves the unit up a round later.
 - `STOP` when a blocking finding reveals the plan under-specified an
   interaction between units, or the design itself has a gap.
 - Exactly one verdict, no hedging clause attached to it.
@@ -311,7 +320,7 @@ OPEN FINDINGS  (the ones this round fixes)
        tried: <round k — what changed — what the re-review said>, or "first fix"
 
 CLOSED FINDINGS
-  <one line each, or "none"> — do not raise them again
+  F<n> | <what> | <where it was fixed> — one line each, or "none"
 
 CHECKS AFTER THE FIXES
   <path to the saved output of lint, typecheck, the touched units' tests and
@@ -334,21 +343,27 @@ LENSES TO APPLY
 
 DO NOT REPORT
 - Anything outside THE FIX DIFF: the rest of the run was reviewed already.
-- A CLOSED FINDING, or a new view of a design decision — OPEN for the user.
+- A CLOSED FINDING — unless this round's fix broke it again: that is a
+  `REOPENED F<n>` line, not a finding, and it stops the rounds.
+- A new view of a design decision — OPEN for the user.
 
 SEVERITY        as in the full packet: P0 and P1 block, P2 and P3 do not.
 ```
 
 The report keeps the full report's fields that apply — `VERDICT`,
-`FINDINGS` (new ones only, each sitting in THE FIX DIFF), `DISMISSED`,
+`FINDINGS` (new ones only, each sitting in THE FIX DIFF, numbered on from the
+highest F<n> of the run), `SIGNAL` (with `NOT_FIXED | F<n> | U<n> | <what of it
+still stands>` for an open finding its fix did not close), `DISMISSED`,
 `OPEN`, `DETAILS` — and adds:
 
 ```
 RESOLUTION        one line per open finding: F<n> resolved — <where> |
                   F<n> not resolved — <what is still wrong>
+REOPENED          none — or one line per closed finding this round's fix broke again:
+                  F<n> | <the line of THE FIX DIFF that did it> | <what is wrong again>
 ```
 
-`PASS` only when every open finding is resolved and no new P0/P1 sits in
-the fix diff. A finding that was resolved in an earlier round and is wrong
-again is named as such: it is the stop in `pipeline` →
-`references/convergence.md`.
+`PASS` only when every open finding is resolved, none is reopened and no new
+P0/P1 sits in the fix diff. Any `REOPENED` line makes the verdict `STOP`: two
+fixes undo each other, and one more round would only swap them (`pipeline` →
+`references/convergence.md` → When to stop, 1).

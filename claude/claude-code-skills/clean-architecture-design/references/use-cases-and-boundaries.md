@@ -92,7 +92,7 @@ fetch one record, search, show history — have no rules to orchestrate, and
 giving each a use case plus an input DTO is ceremony that an agent will then
 replicate everywhere. Where reads live depends on the level from Step 2:
 
-- **Framework-first / Modest:** a query function in the persistence adapter (or
+- **Modest:** a query function in the persistence adapter (or
   a read-only repository method) that the controller calls directly. It returns
   a frozen read model when the screen needs fields the entity does not hold —
   a display name from a joined table, a computed count — and the storage record
@@ -250,8 +250,8 @@ Counts that grow with every use case (сценарии, запросы) are not 
 in the roster: the foundation would change on every scenarios increment.
 
 A layer with nothing in it is stated as empty with the reason, not omitted — an
-absent `application` row reads as an oversight, `«application — пусто: уровень
-Framework-first, запросы обслуживают контроллеры»` reads as a decision.
+absent `application` row reads as an oversight, `«application — пусто: система
+ничего не меняет, запросы обслуживают адаптеры»` reads as a decision.
 
 A roster cell that repeats an entity, use case, or port name is a
 defect. Do not split a long name list with `<br>`. On an increment,

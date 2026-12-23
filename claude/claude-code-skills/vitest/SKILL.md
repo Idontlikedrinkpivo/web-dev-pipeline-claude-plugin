@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # Vitest
 
-**Which layering applies.** The cases (architecture document, Framework-first, existing repo) are in
+**Which layering applies.** The cases (architecture document, existing repo) are in
 `typescript/references/which-layout-governs.md`, and the rules every test suite shares (mapper round-trip, race
 test, property test, grouping, mutants, no database reachable, half a write) in `typescript/references/shared-test-rules.md` —
 read both first. Vitest's placement in the cases:
@@ -19,8 +19,6 @@ read both first. Vitest's placement in the cases:
   - repository adapter tests against a real Postgres;
   - one round-trip test per mapper;
   - HTTP tests through the server's in-process injector (Fastify `app.inject`), one of them an end-to-end path.
-- **Framework-first** — no ports to fake: the one `domain/` module gets plain unit tests, the rest is tested
-  through the in-process injector against the real database.
 - **Existing repo** — mirror its placement, naming, setup files and fakes (colocated `*.test.ts` when there is no
   precedent).
 

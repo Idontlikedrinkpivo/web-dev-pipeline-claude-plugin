@@ -8,6 +8,13 @@ Read each reply by the field names of `findings-format.md`. Drop a finding
 that misses a field or uses a value outside its list, and note the persona
 as `malformed` in Coverage.
 
+**Is it whole?** Before you merge, compare the findings with `count` and their
+numbers with 1…`count`. Fewer than `count`, a number skipped, or a reply that
+ends inside a finding: ask the same persona, continued in its own
+conversation, for the missing numbers only. It cannot be continued, or they
+do not come → `incomplete` in Coverage with the missing numbers. No `count`
+line at all → the numbers alone; they run without a gap → go on.
+
 A reply that is not in the format at all:
 
 - it plainly says there is nothing to report → read it as `findings: none`

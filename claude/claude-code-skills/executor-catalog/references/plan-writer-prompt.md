@@ -23,7 +23,9 @@ packet's RULES. The print writes OUTPUT PATH and DIAGRAM PATH. A gap the
 skill calls a design question goes to `open-questions.md` as a named row —
 not into a unit. Read the file back. With the typist: one correction
 dispatch, then the report; do not type the correction, do not paste the
-finished plan into its prompt, and do not write OUTPUT PATH yourself. With
+finished plan into its prompt, and do not write OUTPUT PATH yourself —
+unless the typist cannot be started (the call is refused, there is no such
+agent): then go on as with PRINT self and say why in DELEGATED. With
 PRINT self: fix what is off yourself, then the report.
 
 PRINT           doc-typist (plan-medium, plan-hard) | self (plan-lite)
@@ -111,8 +113,9 @@ LESSONS         <pasted: what `project_memory.py` printed — the project's
                  lessons, the last summary's defects, manual fixes and
                  promises, the rows found after the release and taken into
                  this version (plan/references/modes.md → What earlier
-                 versions left). Nothing recorded, fix, revise or an open
-                 plan: none>
+                 versions left). revise, an open plan, a fix appended to a plan: only the lines
+                 §1 ties to a unit being changed, or that concern a report
+                 row (plan → Orchestrator step 1). No such line: none>
 
 LANGUAGE        Russian prose. Do not translate U-ids, paths, or
                 executor names. Template headings stay as the skill
@@ -167,5 +170,6 @@ QUESTIONS         one line per row of QUESTIONS TO SETTLE:
                   «открыт», «—» for a file it did not come from; or none
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED
-DELEGATED         doc-typist (PRINT doc-typist), or none
+DELEGATED         doc-typist | none (PRINT self) | none — <why the typist
+                  could not be started>
 ```

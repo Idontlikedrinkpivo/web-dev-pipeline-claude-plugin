@@ -70,7 +70,8 @@ it, or `code:<path>` when no document mentions such a detail. Read «decision» 
 The session's side: `code-explorer` looks only at the code this decision reaches; the question about plugin changes
 (step 3) and the gaps §1 already answers are not raised again; the grade is the decision's, not the plan's (requests:
 `executor-catalog/references/plan-complexity.md` → Grading small requests). `plan-review`
-reviews the units in NEW UNITS against that decision, and its `checked:` line takes the hash of the whole file, so the run's
+reviews the units in NEW UNITS against that decision — the whole plan when its review had not passed on the text they
+joined (`plan/SKILL.md`, step 5) — and its `checked:` line takes the hash of the whole file, so the run's
 gate opens again.
 
 ### Gaps the operations stage left
@@ -116,6 +117,10 @@ of them change a unit rather than add one:
 - **«Обещано»** — a promise nobody took into this version is not scope: name it in the report's QUESTIONS, so the session raises it.
 
 §1 gets one line, «Уроки прошлых версий: учтены — У-2 (U3), Н-1 (U5); не про эту версию — У-1», with no line when LESSONS is none.
+
+In an open plan, a `fix` appended to a plan and `revise`, a LESSONS line is what a unit being changed or added was made for: that unit keeps
+it — its approach, scenario or `Документы` id — and §1's line names the unit. No unit comes from the line alone, and
+§1's earlier entries stay.
 
 ### A path this version retired
 
@@ -193,6 +198,7 @@ it anew by the documents, and removes the old code in its last unit.
   user rules «так и должно быть», a finding whose fix reverses a settled
   decision: those go to `open-questions.md` and to the user
   (`pipeline` → `references/decision-changes.md`).
+- **A LESSONS line** keeps its place in the fix unit it concerns (What earlier versions left, last paragraph).
 - **§1 gets one line** — «Исправления по test-run.md: TC-3, TC-12», «по
   security-audit.md: F2, F5» or «по code-audit-<date>.md: A1, A4»; for both
   reports «Исправления по test-run.md: TC-3, TC-12 и security-audit.md: F2». §2 gets the new rows, §4 their wave.
@@ -208,7 +214,8 @@ A row whose cause the report does not show is planned by its symptom, and the un
 likely ones, named as such; the executor asks for another through its report.
 
 `plan-review` then reviews the appended units only, and its coverage
-ledger is the report rows — of both reports when the plan answers both.
+ledger is the report rows — of both reports when the plan answers both. It reviews the whole plan instead when its
+review had not passed on the text the units joined (`plan/SKILL.md`, step 5).
 
 ## revise
 
@@ -217,4 +224,5 @@ FINDINGS in the packet names the blocking rows of `plan-review.md`.
 Change only what those rows name — a row may ask to split a unit or add
 one; nothing beyond the rows is re-sliced, added, re-graded or moved.
 Keep U-ids. A row that cannot be settled without more is
-`HARDER_THAN_EXPECTED`.
+`HARDER_THAN_EXPECTED`. A unit you rework keeps what a LESSONS line gave it (What earlier versions left, last
+paragraph).

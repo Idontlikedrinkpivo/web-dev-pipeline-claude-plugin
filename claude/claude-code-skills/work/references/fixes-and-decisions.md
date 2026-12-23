@@ -11,11 +11,14 @@ that changes no decision («поправь текст на кнопке») is ne
 is a new commit on top, never a rewrite of history. It goes to the executor
 the verdict names (`mechanical-worker` for a mechanical finding, the unit's
 own implementer for `RETURN_TO_EXECUTOR` / `RETURN_TO_UNIT` — a new dispatch, the
-unit is committed and its executor done; a tier up when the review gave a signal or
-a re-review finds the finding not resolved), passes your
+unit is committed and its executor done; a fresh one a tier up, with the last attempt's report, when the review —
+the final one too — gave a signal or a re-review finds the finding not resolved; a `mechanical-worker`'s fix that did not land goes to the
+unit's own executor first), passes your
 Step 5.3 checks, and has one review per round — a Low-batch fix
-`code-review-unit` over its own diff (a mechanical one your own check), a
-final-review fix `code-review-full`'s re-review, never both. It carries the trailer of the unit it fixes
+`code-review-unit` over the whole returned unit, its commit plus every fix, since an error
+between the old code and the fix shows in neither alone (a mechanical one your own check); a
+final-review fix `code-review-full`'s re-review; never both. A `REOPENED F<n>` there is a stop, not one more fix
+(`pipeline` → `references/convergence.md` → When to stop, 1). It carries the trailer of the unit it fixes
 (`Plan-Unit: <version>/U<n>`); a fix that spans units carries
 `Plan-Unit: <version>/review-fix-<n>`. List every such commit in the
 run report, so `code-review-full` counts it as mapped.
@@ -49,7 +52,8 @@ names the decision and the documents.
    unit nothing else on disk says it is missing, and a run picked up here, or on another machine, would finish without it.
 3. **The plan takes it.**
    - One session runs the iteration: run `plan` `MODE increment` here (`plan/references/modes.md` → An open plan takes new
-     units); it runs `plan-review` over the new and changed units.
+     units); it runs `plan-review` over the new and changed units, or over the whole plan when its last review had not passed on the
+     text they joined.
    - Under a parent session: send it «ИСПРАВИТЬ · разработка · решение: <было> → <стало> · документы: <commit> · жду» and
      end the turn. The parent returns the plan's session to work and answers «ИСПРАВЛЕНИЯ · задачи: <U-ids> · продолжай»
      — the same path a check's findings take (`pipeline` → `references/parent-session.md` → Checks, the close, the state).

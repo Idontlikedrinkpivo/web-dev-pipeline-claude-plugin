@@ -3000,5 +3000,21 @@
       }
     },
     "fix": "deploy-topology → references/images.md → Hand-over, пункт 1: вставить в scripts/build-images.sh фрагмент с отказом сразу после того, как прочитана версия из манифеста, до первой сборки и записи в release/. Если комплект текущей выпущенной версии уже у администраторов — спросить пользователя и по «да» отметить: python3 <pipeline>/scripts/kit_handed.py <проект> <версия>. Проверка: bash scripts/build-images.sh на версии с меткой отказывает и ничего не собирает."
+  },
+  {
+    "id": "arch-level-modest",
+    "version": "1.2.342",
+    "title": "Обычное устройство программы вместо упрощённого",
+    "what": "Плагин больше не проектирует программы упрощённо: правила, база и экраны разделены в любой, даже пробной. Так программу можно развивать без переделки. В архитектуре этого проекта записано прежнее упрощённое устройство: до обычного его поднимают в документах сразу, в коде — задачами ближайшего плана. Экраны и правила работают как раньше.",
+    "applies": {
+      "exists": "documentation/architecture/architecture.md"
+    },
+    "behind": {
+      "grep": {
+        "path": "documentation/architecture/architecture.md",
+        "pattern": "^\\|[\\s*]*Уровень[\\s*]*\\|[\\s*`]*[Ff]ramework[- ][Ff]irst"
+      }
+    },
+    "fix": "clean-architecture-design, инкремент: references/increment.md → What changes in each document, уровень «Modest» (references/architecture-level.md) — строка «Уровень» основы, её дерево и правила линтера, доменная модель и сценарии всех областей; там же, → The level went up, — что сказать пользователю. Код: строка в documentation/architecture/open-questions.md «Решить при: план» — «привести код к устройству Modest: <части>»; план берёт её задачами, часть за частью."
   }
 ]

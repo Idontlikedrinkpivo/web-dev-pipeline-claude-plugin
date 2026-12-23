@@ -151,7 +151,7 @@ The «every-stage» section is printed after the stage's own.
   this compaction compare that line with `git status`, `git diff` and `git log`, finish the unit from its step, and
   believe the tree where they differ.
 - «Low-партии» in the run report says which Low units were batch-reviewed — the next batch takes the committed
-  rest.
+  rest, which `plan_state.py` names (`low-unreviewed`); none is left before the close.
 - «Просьбы из чата, ещё не в плане» in `resume.md`: none is done as a hotfix; the plan takes them in one pass when its units are
   done, and none is left at the close (`work/references/chat-change.md` → While a run is in progress).
 - A unit: the executor, `run_check.py`, `code-review-unit`, then its own commit with `Plan-Unit:` and

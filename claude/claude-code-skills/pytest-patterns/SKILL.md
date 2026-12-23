@@ -25,13 +25,12 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 ## Which layout governs — decide first
 
-The cases (architecture document, Framework-first, existing repo) and the contract's authority over expected
+The cases (architecture document, existing repo) and the contract's authority over expected
 statuses and bodies are in `typescript/references/which-layout-governs.md`, shared by the backend and test skills of
 both stacks — read it first. The rules every test suite shares (mapper round-trip, race test, property test, grouping,
 mutants, no database reachable, half a write) are in `typescript/references/shared-test-rules.md`. pytest's placement in the cases:
 
 - **An architecture document exists**: tests follow its layers and the foundation's §6 test plan.
-- **Framework-first**: no ports, so no fakes and no mapper tests — the one `domain/` module gets plain unit tests, everything else is tested through HTTP against the real database.
 - **Existing repo**: its `tests/` layout, fixtures and naming; with no tests yet, the unit / integration split below with the repo's own module names.
 
 ## Test layout

@@ -12,9 +12,9 @@ description: >-
 The session writes no DBML, no migration file, and no ER `.d2`. The
 dispatched writer settles them; a writer on Opus nests `doc-typist` to
 print them, `design-lite` prints them itself (`executor-catalog` →
-Nesting). A Mid or High report whose `DELEGATED` is not `doc-typist` comes
-back until it is. The session dispatches the typist only for a print
-defect or a check's lines (step 4).
+Nesting). A Mid or High report with a bare `DELEGATED none` comes back;
+`none — <why the typist did not start>` is accepted. The session dispatches
+the typist only for a print defect or a check's lines (step 4).
 
 1. Stop if the SRS is missing — no actors, no use cases, no rules. Name
    `srs-writer`. Do not wait for

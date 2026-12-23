@@ -246,11 +246,19 @@ Dispatch contract like any other, with no `model`.
     journal rows and pins. A line whose fix needs a decision is the
     writer's, as above.
 
+  **The typist cannot be started** — the call is refused, or the tools list no
+  `Agent` or no such agent. Whoever was to dispatch it prints the document
+  themselves, by that packet's RULES, as on `PRINT self`, and a writer
+  reports `DELEGATED none — <why it did not start>`. That report is accepted:
+  the document is whole, it only cost more. One try is enough, a refusal does
+  not change on the second. A typist that started and printed badly is not
+  this case: it gets its one correction dispatch.
+
 | Rule | Why |
 |---|---|
 | Only those two are nested targets, and the typist only under a writer on Opus | anything else has judgment that does not delegate cleanly |
 | Nesting never raises capability | a harder document gets a higher writer, not a smarter typist; a harder unit gets a higher `Исполнитель` |
-| The parent owns the output | it reads the file and may re-dispatch the typist once. It does not type the correction |
+| The parent owns the output | it reads the file and may re-dispatch the typist once. It does not type the correction, unless the typist cannot be started |
 | The parent does not paste the finished document | that spends the output tokens the nest exists to save. The prompt carries a settlement — one line per decision — plus paths to read |
 | Deciding what a test asserts never nests | `mechanical-worker` may only replicate an assertion the implementer already wrote across N settled cases |
 
@@ -273,7 +281,8 @@ packet's answers slot, and dispatch the same row again, once. Only a
 tier.
 
 **What moves a code unit up one tier, at once:** its executor returns
-`BLOCKED` on difficulty or `HARDER_THAN_EXPECTED`; or its review gives a
+`BLOCKED` on difficulty or `HARDER_THAN_EXPECTED`; or a review, the unit's own or
+the final one, gives a
 signal — `NOT_FIXED` (a finding still stands after its fix) or
 `WRONG_APPROACH` (the solution has to be built differently); or a round closed
 none of the findings sent back, signal or not. Any other

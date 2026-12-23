@@ -54,6 +54,12 @@ appended units are reviewed; an **increment into an open plan** (a decision or s
 decision or those requests, and only the units it added or changed are reviewed; a **brownfield** plan with no design
 documents cites `code:<path>` and answers for the request §1 names.
 
+Appended units, or an open plan's, are reviewed alone only when the plan they joined had passed on that very text: the
+line `review    PASS · checked …` the session read before the edit (`plan` → Orchestrator step 5). Any other line, or
+none, and the whole plan is reviewed, its ledger the version's ids and the new rows together: no verdict covers the old
+units as they now read, and a finding on a unit that has its commit asks for a new unit, not an edit of it. A re-review
+after a revise still takes the changed units: the round before it read the rest.
+
 Without the cited documents this degrades into proofreading: every coverage and
 citation lens needs the source it cites. Say so and stop rather than reviewing
 the plan against itself. A brownfield plan is not that case: its sources are
@@ -106,7 +112,7 @@ review repeated late must not ask this plan for it; a document whose only row of
 version is «первый выпуск» brings all its ids (greenfield). An id an
 earlier version built is not this plan's to cover — demanding it buries
 every second iteration under P0s for work that shipped long ago. A fix
-plan's ledger is its report rows, an open plan's new units' — what the changed decision asks for (§1 «Добавлено по
+plan's ledger is its report rows, an open plan's new units' (the whole plan reviewed — with the version's ids, → Inputs) — what the changed decision asks for (§1 «Добавлено по
 решению», its documents' commit) or the user's words say (§1 «Добавлено по просьбе»), a brownfield plan's the items of the
 request. The units are checked against both parts. Build the ledger even
 when the plan says it covered everything — that claim is what is being
@@ -131,7 +137,7 @@ there, so the session's copy and the packet cannot drift; the session dispatches
 | **Executor validity** | structural | is every `Исполнитель` / `Вложенный` on the assignable list, with no model slug? |
 | **Existing work** | structural | does a unit recreate what exists, and does every `Образец` resolve? |
 | **Service version** | structural | do §1's version and level match the typed changes, with the bump unit last when needed? |
-| **Unit size** | structural | no two grade-0/Low units of one file or module left apart (P2); no unit past ~250,000 tokens of executor context (P1)? |
+| **Unit size** | structural | no two small units that are one commit left apart (P2; P1 only with shown rework); no unit past ~250,000 tokens of executor context (P1)? |
 | **Plan hygiene** | structural | unique U-ids, no progress state, repo-relative paths, pins, open questions blocking named units? |
 
 ### Step 3. Dispatch

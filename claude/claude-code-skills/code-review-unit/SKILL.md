@@ -43,9 +43,9 @@ judgment made from inside one unit's packet.
 | Stack review rules | **yes** | the absolute path of each stack skill `work/references/stack-skills.md` picks for the unit's files and lists in its «Sections by subject» (a screen's `frontend` and `web-design-guidelines` are not there: they have no such section), and the dates and browsers paths `stack-skills.md` → Dates and browsers in the review gives, into the packet's `STACK REVIEW RULES`; the reviewer reads those files itself (of a skill and of `stack-go.md`, «The reviewer checks»). Not retold and not narrowed to what seems to matter here: a reviewer sees only the rules it was given, so one left out of a summary is never checked, and nobody learns of it. `none` only when neither gives a path. Go has no skill: its lines are named in `stack-skills.md` → Go |
 | The diff | **yes** | a file path under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/`, built as Step 1 says (a Low batch from commits, Step 3) — not pasted: pasted text stays in the orchestrator's context for the whole run |
 | Cited design excerpts | **yes** | the sections named in `Документы`, pasted, not linked — resolved under `documentation/` (`scenarios/orders` is the group's document under `architecture/scenarios/orders/`, `api` is `api/openapi.yaml`) |
-| Worker report | when there was one | `TESTS`, `RED OBSERVED`, `BREAK CHECK`, `CONCERNS`, `OUT OF SCOPE`; on a High unit the «Правила» table of its details file |
+| Worker report | when there was one | `TESTS`, `RED OBSERVED`, `BREAK CHECK`, `CONCERNS`, `OUT OF SCOPE`; the path of its details file, from round 2 of every round's; on a High unit the «Правила» table there |
 | Returned findings | from round 2 | the path of the unit's `U<n>-returned.md` (`work/references/fix-rounds.md`) into the packet's `RETURNED FINDINGS`, the Risk pass too: only with it can the reviewer see that a finding was not fixed |
-| Prior findings this run | when any | recorded and sent to nobody (P2, P3, dismissed, `OPEN`), so a known issue is not raised twice |
+| Prior findings this run | when any | recorded and sent to nobody (P2, P3, dismissed, `OPEN`), with its number when it has one, so a known issue is not raised twice |
 
 Without the unit spec this is not a unit review — it is a generic diff read,
 and it will invent expectations the plan never set. Say so and stop.
@@ -60,22 +60,25 @@ unit's work. The diff itself goes into one file under `pipeline-work/`
 (`git diff HEAD --stat`, then `git diff HEAD -U10`; `work` Step 5.4 has
 usually written it already; a `fix/` branch's is written by `plan_state.py --review`, the whole
 branch in it — `work/references/chat-change.md`, step 4), and the reviewer is the one who reads it. Bound
-it here from the paths alone — `git diff HEAD --name-status` and `git status
---porcelain` — without reading the diff into this session: a second read
+it here from the paths alone, without reading the diff into this session: a second read
 only fills the orchestrator's context for the rest of the run (a grade-0
-unit is the exception — this session's own check is its review). Compare the
-changed paths against the unit's `Файлы`:
+unit is the exception — this session's own check is its review). The paths are compared with the unit's `Файлы` by
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../work/scripts/plan_state.py" documentation/plans/<version>/plan.md --files U<n>
+```
+
+(`--also <path>` for each file the run report's «Поправка «Файлов»» added). Take the output `work` Step 5.1 has just
+got when nothing changed since. New files are in it, marked by `add -N` or not. A change with no unit in a plan (a hotfix)
+is compared by eye, `git status --porcelain` against the files agreed for it; on a `fix/` branch `--review` names the rest
+as `left`.
 
 - **inside `Файлы`** — reviewed normally.
-- **outside `Файлы`** — a scope breach. Report it as its own finding, at P1
-  minimum, and review the change on its merits too: it may be necessary work
-  the plan mis-scoped, or a sibling unit's work leaking in.
-- **in `Файлы` but untouched** — the unit may be incomplete. Check against the
+- **`outside`** — first whose file it is (`work` Step 5.1). Somebody else's — a neighbour unit's, another session's, the
+  user's — is no finding and stays untouched, out of the diff too (`git diff HEAD … -- . ':(exclude)<path>'`). The executor's own is a scope breach: report it as its own
+  finding, at P1 minimum, and review the change on its merits too, since it may be necessary work the plan mis-scoped.
+- **`untouched`** — the unit may be incomplete. Check against the
   goal before assuming it.
-
-Untracked files count as this unit's work when the unit was supposed to create
-files. List them; `git status --porcelain` catches any outside `Файлы` that
-`add -N` did not mark.
 
 ### Step 2. Select lenses
 
@@ -90,7 +93,7 @@ Always: **spec fidelity**. Then add only what the diff actually touched:
 | **Silent failure** | the diff touches error handling: `catch`, a fallback value, an adapter call to storage, a queue or an external service | is every failure named, its cause kept, and one log line written where the user sees a generic answer? An empty `catch`, a cause dropped, a failure turned into success is a P1 |
 | **Boundary** | the diff adds an import across a ring, or touches a port | do dependencies still point inward; does the adapter's shape stay out of the domain? |
 | **Contract** | the diff touches HTTP, schema, or a published type | status and error mapping, nullability, migration reversibility, backward compatibility for existing callers — a new enum value in a response: does every client that reads the field handle a value it does not know (`zod-skill` → Schema evolution and tests)?; a released migration file in `documentation/db/migrations/` (main or a `v*` tag has it) is never edited — a schema change is the next numbered file; one not released yet is corrected in place, so its edit is no finding |
-| **UI** | an `impl-ui` unit: its `Документы` cite a screen spec, or the `🎨 Tokens` page (a theme unit) | do elements, states and response outcomes match the screen spec rows, and texts the frame's «Тексты» table; does the screen follow the frame; does it keep the `ux-patterns` rules for the spec's **Тип продукта**, Section 8 for code and Section 9 for texts; does the diff pass `web-design-guidelines` (its `scripts/flag_antipatterns.py` run on the diff's files first, each line confirmed in the code); does the worker report's SCREEN CHECK go through «Проверка экрана перед сдачей»; for a theme unit — every Figma variable has its theme variable, contrast holds in each theme (UX-7, UX-62), fonts load with the `cyrillic` subset (UX-59), no screen keeps a hardcoded colour, radius or shadow (UX-1). Each finding starts with the `UX-<n>` it breaks (`UX-61 — transition: all`). The orchestrator pastes the product type, the `ux-patterns` rules the screen touches and the `web-design-guidelines` rules into the design block |
+| **UI** | an `impl-ui` unit: its `Документы` cite a screen spec, or the `🎨 Tokens` page (a theme unit) | do elements, states and response outcomes match the screen spec rows, and texts the frame's «Тексты» table; does the screen follow the frame; does it keep the `ux-patterns` rules for the spec's **Тип продукта**, Section 8 for code and Section 9 for texts; does the diff pass `web-design-guidelines` (its `scripts/flag_antipatterns.py` run on the diff's files first, each line confirmed in the code); does the worker report's SCREEN CHECK go through «Проверка экрана перед сдачей», with a line and a screenshot for each size and action (open the ones the diff or the line makes doubtful); for a theme unit — every Figma variable has its theme variable, contrast holds in each theme (UX-7, UX-62), fonts load with the `cyrillic` subset (UX-59), no screen keeps a hardcoded colour, radius or shadow (UX-1). Each finding starts with the `UX-<n>` it breaks (`UX-61 — transition: all`). The orchestrator pastes the product type, the `ux-patterns` rules the screen touches and the `web-design-guidelines` rules into the design block |
 | **Dates** | the diff stores, computes, sends or shows a date or a time that means something to the user (not a log line's stamp) | does every layer the diff touches keep the kind, the clock and the day boundaries the design names, and the rules for the code (`srs-writer` → `references/dates-and-times.md` → Rules for the code)? A day turned into midnight UTC, a format with no zone, «сегодня» counted on the server's own clock is a P1. The orchestrator pastes the SRS Glossary row or BR that decides it into the design block; a date the design gives no clock is `OPEN` |
 | **Risk** | grade High, or the unit hit the risk floor (auth, money, migration over live rows, secrets), or the diff has an insert-or-update or a conflict branch | does a conflict branch apply every rule of the main path or refuse? what does a hostile or unlucky caller get: missing authorization, non-idempotent retry, partial write, leaked field, race — and is each guard against a double action (lock, conditional update, unique or idempotency key) proven by a test of two overlapping calls on separate connections? A guard without one is a finding. Is a use case that pays, books or sends outside rerun after a conflict only with a key made before the rerun helper (`work/references/data-rules.md` → rule 2)? |
 | **Stack rules** | the packet's `STACK REVIEW RULES` is not `none` | does the diff keep each rule its stack skills hand the reviewer — what the linter cannot see (a cursor taken unchecked, a commit before the response, `MagicMock` for an `AsyncSession`, a generated migration)? A broken rule that changes behavior, data or security is a P1; one about form only is a P2 |
@@ -127,7 +130,9 @@ packet, which a batch packet does not carry, and a screen's grade says how
 hard its code is, not how far it may drift from the frame.
 
 **Two `review-hard` reports for a High unit** become one verdict: the
-findings of both, the same `file:line` and problem kept once; the verdict is
+findings of both, the same `file:line` and problem kept once, the second report's new numbers moved on past the first's
+(in its `SIGNAL` and `LENSES` lines too), so no number names two findings; a number either pass calls «not resolved» is
+not resolved; the verdict is
 the stricter of the two — `STOP` over `RETURN_TO_EXECUTOR` over
 `FIX_THEN_COMMIT` over `COMMIT` — and `FIX_THEN_COMMIT` only when every
 blocking finding of both is mechanical. A finding one pass dismissed and the
@@ -153,7 +158,10 @@ verdict applies to a follow-up commit, never a rewrite of history:
 `FIX_THEN_COMMIT` sends the fix to `mechanical-worker` as a new commit with the
 same `Plan-Unit:` trailer; `RETURN_TO_EXECUTOR` sends that unit to its
 implementer, or with `WRONG_APPROACH` a tier up, on top of its commit; `COMMIT` means nothing to add.
-A re-review of such a fix gets the unit's `U<n>-returned.md`, like any round after the first.
+A unit sent back is then reviewed alone, by one `review-medium`, over all of it: its commit and every fix since — one
+file of `git show` per commit with its trailer, then `git diff HEAD -U10` of the fix not committed yet — with its
+`U<n>-returned.md`, like any round after the first. The fix read by itself would hide a mistake between it and the code it
+went into. A neighbour of the batch joins only when the fix changed something it depends on (a signature, a shared helper).
 
 ### Step 4. Judge the findings
 
@@ -230,7 +238,8 @@ its own so that `work` does not guess from the prose who takes the fix.
 
 **Every round reviews the whole unit**, with the same lenses and roster as the
 first: the diff is small, and a fix in one place breaks what a narrower look
-would call checked.
+would call checked. A returned Low unit too: its commit with every fix (Step 3 → Low batch). From round 2 the report
+answers for each returned finding by its number — `RESOLUTION` — and the caller's record of the round is copied from there.
 
 Follow-up `Agent` calls (`mechanical-worker`, the unit's implementer) resolve their
 own catalog row under the same Dispatch contract as Step 3.
@@ -255,6 +264,7 @@ exactly as below (`doc-versioning` → `references/writing-rules.md` → Documen
 
 **Dismissed** — findings ruled out, one line each with its rule (design citation,
 later-unit ownership, prior record), from the report's `DISMISSED`.
+**Resolution** — from round 2, the reviewer's `RESOLUTION` lines as given.
 **Signal** — the reviewer's `SIGNAL` lines as given; omit the line when `none`.
 **Not blocking** — P2/P3 for the run report.
 **OPEN** — cross-unit suspicions this unit cannot close (`work` copies
@@ -273,22 +283,22 @@ A filled review, for calibration — match its density, not its domain:
 
 | # | Важность | Файл:строка | Аспект | Находка | Исправление | Цитата строки |
 |---|---|---|---|---|---|---|
-| 1 | P1 | `src/app/pay-order.ts:31` | Invariant placement | запрет повторной оплаты проверяется в use case, а domain §4 отдаёт его `Order.pay()` | убрать проверку статуса, пробрасывать `IllegalTransition` из `Order.pay()` | `if (order.status === 'Paid') throw new ConflictError()` |
-| 2 | P1 | `src/app/pay-order.test.ts` | Test adequacy | сценарий повторной оплаты без теста | написать тест по сценарию | `заказ Paid → PayOrder → IllegalTransition, 409 ORDER_ALREADY_PAID (covers BR-3)` |
+| U6-1 | P1 | `src/app/pay-order.ts:31` | Invariant placement | запрет повторной оплаты проверяется в use case, а domain §4 отдаёт его `Order.pay()` | убрать проверку статуса, пробрасывать `IllegalTransition` из `Order.pay()` | `if (order.status === 'Paid') throw new ConflictError()` |
+| U6-2 | P1 | `src/app/pay-order.test.ts` | Test adequacy | сценарий повторной оплаты без теста | написать тест по сценарию | `заказ Paid → PayOrder → IllegalTransition, 409 ORDER_ALREADY_PAID (covers BR-3)` |
 
 **Dismissed** — нет таймаута у `PaymentGateway.charge`: адаптером владеет U9 (план §2).
-**Not blocking** — P2 `src/app/pay-order.ts:12`: `ord` → `order`.
+**Not blocking** — U6-3 P2 `src/app/pay-order.ts:12`: `ord` → `order`.
 **OPEN** — `PaymentGateway.charge` принимает `amountCents: number`, а U2 моделирует деньги как `Money`; сверить в `code-review-full`.
-**Lenses** — Spec fidelity: clean. Test adequacy: #2 (use case несёт поведение). Invariant placement: #1 (unit исполняет BR-3). Contract: clean (маппинг ошибки в 409).
+**Lenses** — Spec fidelity: clean. Test adequacy: U6-2 (use case несёт поведение). Invariant placement: U6-1 (unit исполняет BR-3). Contract: clean (маппинг ошибки в 409).
 ```
 
-Finding #1 quotes the line the diff adds; #2, a missing test, quotes the
+Finding U6-1 quotes the line the diff adds; U6-2, a missing test, quotes the
 scenario instead. `RETURN_TO_EXECUTOR`, not `FIX_THEN_COMMIT`, because writing
 the missing test means choosing what it asserts — the implementer's judgment.
 
 ## Before you finish
 
-- Every changed path was classified inside or outside `Файлы`, and the diff was
+- Every changed path was classified inside or outside `Файлы` by `--files`, and the diff was
   read once, by the reviewer — Step 1.
 - Every fired lens produced a finding or an explicit clean line — Step 2.
 - Every named scenario was checked for existence *and* for asserting its

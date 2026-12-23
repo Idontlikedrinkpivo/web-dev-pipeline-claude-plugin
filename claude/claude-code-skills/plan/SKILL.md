@@ -61,7 +61,7 @@ What each mode changes — scope, inventory, citations, coverage:
 | SRS `requirements/srs/srs.md` and every `areas/*.md` | **yes** | UC / AC / BR / NFR ids the units must cite |
 | OpenAPI `api/openapi.yaml` with `paths/` and `components/` | when the surface is HTTP | one unit per operation group; `operationId` names the unit |
 | DB schema `db/schema.md` + `db/migrations/` | when there is storage | migration units and their ordering: a schema change in scope is a unit that adds the next numbered file `db-schema-design` wrote to the app's migration run — never an edit of a released file (main or a `v*` tag has it) |
-| Screen specs `ui/screen-specs/` (+ `ui/frames-register.md`) | when there are screens | one unit per screen (a large screen: one per part, see Screen below): its elements, states, response outcomes and the Figma `nodeId` the unit cites; after a restyle or System, the register's «Визуальное направление» and «Система в Figma» lines and the `🎨 Tokens` page for the theme unit |
+| Screen specs `ui/screen-specs/` (+ `ui/frames-register.md`) | when there are screens | one unit per screen (a split screen: one per part — `references/writer.md` → Step 2, the screen row): its elements, states, response outcomes and the Figma `nodeId` the unit cites; after a restyle or System, the register's «Визуальное направление» and «Система в Figma» lines and the `🎨 Tokens` page for the theme unit |
 | A report — `plans/<version>/test-run.md` (`DEFECTS`), `security-audit.md` (`FIX`) or `plans/code-audit-<date>.md` | `MODE fix` | the rows the user chose to fix, by id (`TC-n`, `F<n>`, `A<n>`): «Исправить: …» under each verdict. The acceptance and the audit of one iteration share one plan (`pipeline` → `references/two-checks.md`) |
 | Scaffold state (the repo itself) | always | what already exists — never plan a unit that recreates it |
 
@@ -119,8 +119,7 @@ written in each source file.
      it `Решено: <commit>`; no commit — the unit was dropped, and the row goes in like any other;
    - all of them on `fix`, which answers for its report's rows, and on `revise`, where §1 of the plan already answers
      for each; a gap §1 misses comes back as a finding of `plan-review` that quotes the row.
-   **What earlier versions left** (`greenfield`, `increment` and a code audit's fix plan; not an open plan, `fix` or `revise` — this version's §1
-   has answered already): `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`. Its lessons, the last summary's
+   **What earlier versions left** (`greenfield`, an `increment` that is not into an open plan, a code audit's fix plan): `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`. Its lessons, the last summary's
    defects, manual fixes and promises, and the rows «в этой версии» go as printed into the packet's `LESSONS`
    (`references/modes.md` → What earlier versions left). The script says «ещё не спрошено» about the waiting rows → the question of
    `pipeline` → `references/project-memory.md` → Found after the release comes first.
@@ -134,6 +133,9 @@ written in each source file.
 
    Nothing recorded → the slot is `none`, and the report says
    «прошлых уроков нет».
+   **An open plan, `revise`, a `fix` appended to a plan:** this version's §1 has answered already, so ask nothing again, but a reworked unit
+   can lose what it was made for: run the same script and put into `LESSONS` only the lines that §1 «Уроки прошлых
+   версий» ties to a unit being changed, or that concern a report row. None → `none`.
 2. **Read the iteration's version** from the open
    `documentation/plans/<version>/` (no `summary.md`), or from the
    iteration branch `where_am_i.py` names when the folder is not here (a
@@ -162,7 +164,10 @@ written in each source file.
 5. Read `executor-catalog` and
    `executor-catalog/references/plan-complexity.md`. The cascade there
    grades the plan, not a unit (`fix`: Grading a fix plan; `revise`:
-   Grading a revise). Before the `Agent` call, write
+   Grading a revise). **Appending to a plan that exists** (`fix`, an open plan): before the first dispatch keep the `review`
+   line of `python3 "${CLAUDE_SKILL_DIR}/../work/scripts/plan_state.py" <plan>` — after the writer's edit the file's
+   hash always differs. `review    PASS · checked …` → step 7's `plan-review` takes the added and changed units; any
+   other line, or none read → the whole plan. Before the `Agent` call, write
    `Grade | Executor | subagent_type` for the `plan-writer` row the
    grade picked (`plan-lite`, `plan-medium`, or `plan-hard`), and dispatch
    it without asking which model, with `executor-catalog/references/plan-writer-prompt.md`
@@ -171,9 +176,9 @@ written in each source file.
    agent is a stop per the Dispatch contract, a rejected alias per Slug
    hygiene. Do not write the plan on the session model. Do not dispatch
    `doc-typist`.
-6. Inspect the report. From `plan-medium` or `plan-hard`, a `DELEGATED`
-   that is not `doc-typist` (the writer typed the plan itself) comes back,
-   until it is right; `plan-lite` prints the plan itself (`executor-catalog`
+6. Inspect the report. From `plan-medium` or `plan-hard`, a bare
+   `DELEGATED none` (the writer typed the plan itself) comes back;
+   `none — <why the typist did not start>` is accepted; `plan-lite` prints the plan itself (`executor-catalog`
    → Nesting) and reports `none`; model slugs and
    executor names are `plan_lint.py`'s, in step 7. A `BLOCKED` with a
    question for the user is asked and sent back to the same row; any
@@ -184,7 +189,7 @@ written in each source file.
    (`revise`, those lines) until it exits 0; so does a ⚠ line «S-<n>: в сценариях нет строк …» —
    a scenario for each named row, or the row written into the scenarios with the reason it is not tested. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Report the plan path and the writer's counts. Then run `plan-review` at
    once, without asking — on `fix` and on an open plan, over the added and changed units (the report's
-   NEW UNITS): every product decision is already settled in the documents, so what the review finds is the pipeline's own work to fix (`pipeline` → `references/gates.md`).
+   NEW UNITS) when step 5 read PASS, else over the whole plan: every product decision is already settled in the documents, so what the review finds is the pipeline's own work to fix (`pipeline` → `references/gates.md`).
    It returns without asking the next stage. Branch on its verdict:
    - `FIX_THEN_PROCEED` or `RETURN_TO_PLAN` — grade the revise on its
      own, not by the plan (`plan-complexity.md` → Grading a revise: the

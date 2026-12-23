@@ -18,8 +18,10 @@ UNIT            U<n> — <goal sentence>
 COMPLEXITY      <grade>  (<why>)
 PHASE           full | tests-only | implementation
 DETAILS FILE    <WORKTREE none: absolute path, $(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/
-                 U<n>-details.md; WORKTREE yes: .pipeline-work/U<n>-details.md in your work root — the harness
-                 refuses a worktree agent any write outside it, the main `.git` included>
+                 U<n>-r<k>-details.md; WORKTREE yes: .pipeline-work/U<n>-r<k>-details.md in your work root — the harness
+                 refuses a worktree agent any write outside it, the main `.git` included.
+                 <k>: the attempt — 1, one more each time the unit goes back to an executor, the same or a new one;
+                 PHASE tests-only: U<n>-r<k>-tests-details.md>
                  your full evidence goes there, not into the report; a refused write — put it into the report
 WORKTREE        <yes — a parallel unit: you start in a worktree the harness
                  made; the folder you start in (`pwd`) is your work root and
@@ -157,7 +159,9 @@ RULE LIST     grade High only — before any production code, in PHASE tests-onl
   the table true to the end: the review reads the same documents against it and
   returns the unit for a rule it lacks. Of 39 blocking findings on High units
   38 were a rule missed or not really tested, an edge value, a failure midway
-  or a race, over four iterations.
+  or a race, over four iterations. Each later details file of the unit (the
+  implementation phase, a next round) begins with the whole table as it stands
+  now: the review goes by the newest one.
 
 BREAK CHECK   grades Low, Mid and High, with test-first or characterization-first
   After the tests are green, prove they pin the rules. For each rule the unit
@@ -316,8 +320,10 @@ BREAK CHECK       one line per rule: <rule> → <the tests that failed>; a rule 
                   «новых тестов N, упали хотя бы раз N»; on High first —
                   «правил N, с тестом N» of the «Правила» table; or `n/a — <reason>`
                   (grade 0, smoke, none)
-SCREEN CHECK      UI units only: each size checked and what was done at it, then
-                  ok or the items that are defects — one line each; `n/a` otherwise
+SCREEN CHECK      UI units only, one line per size and action, with its
+                  screenshot: «1366×768 · таблица вбок до конца → ok · <path>»,
+                  or the defect instead of ok; `n/a` otherwise. Screenshots go
+                  to U<n>-shots/ beside the details file
 DECISIONS         each local decision you made that the design did not fix
                   (public name, signature, error type, file placement), one per
                   line — or none. Dependent units receive these verbatim.
@@ -332,7 +338,7 @@ DETAILS           the path of the details file you wrote
 
 The details file: on High the «Правила» table; each test with the scenario it proves and the break that failed it; the
 full red you observed; each break of the break check and the failure it gave; each check's command and
-the path of its log; the evidence strategy as you followed it; the screen check item by item and the Figma
+the path of its log; the evidence strategy as you followed it; the screen check item by item, each with its screenshot, and the Figma
 comparison (UI units). A part of a screen checks its own elements; the last part checks the whole screen.
 
 `RED OBSERVED`, `BREAK CHECK` and `TESTS` cannot be reconstructed from the diff afterwards —
@@ -341,7 +347,7 @@ committed with a caveat. A green suite proves the tests pass now; only the red
 proves they can fail. Everything else the orchestrator re-checks against the real tree
 anyway: `FILES CHANGED` is a hint for where to look, never a substitute for
 inspecting it. A report without NEEDS FROM ORCHESTRATOR (write «нет» when nothing is
-needed) goes back unread. A details file that was not written is asked for once, and then the
+needed) goes back unread. A details file that was not written, or is empty, is asked for once a round, and then the
 unit goes on without it (`work` → `references/run-hygiene.md` → A details file that is not there).
 
 ## Status meanings

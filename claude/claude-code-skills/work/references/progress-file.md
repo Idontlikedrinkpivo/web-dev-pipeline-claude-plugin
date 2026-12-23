@@ -200,7 +200,7 @@ before the first fix (`work` → Step 7). Add this section under the units table
 
 - **One row per finding**, in the review's order, with its severity. A
   blocking finding (P0/P1) names who fixes it: the unit it re-opens
-  (`RETURN_TO_UNIT` — that unit's own implementer) or a follow-up `RF<n>` for
+  (`RETURN_TO_UNIT` — that unit's own implementer, with a `SIGNAL` a fresh one a tier up) or a follow-up `RF<n>` for
   a fix that spans units or a mechanical `FIX_THEN_CLOSE` item
   (`mechanical-worker`), with the units it touches in brackets; its commit
   trailer is `Plan-Unit: <version>/review-fix-<n>`. A P2/P3

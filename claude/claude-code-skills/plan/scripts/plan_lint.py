@@ -14,24 +14,34 @@ Errors (exit 1), one line each with the unit and what to fix:
     name on any other unit (plan → references/writer.md → Step 6);
   - a unit citing a row of security-audit.md graded below Mid (executor-catalog → references/plan-complexity.md);
   - Зависит от naming a unit the plan does not have, or a cycle;
-  - two units with Параллельно yes, neither depending on the other, that list the same file;
+  - two units with Параллельно yes, neither depending on the other, whose Файлы take the same file: the same path, a
+    folder and a file in it, a pattern and a path it matches or a folder it reaches into (`*` stays in one folder, `**`
+    crosses them); names are read as `file_names` says. Two patterns
+    count only when one matches the other as written (`a*.ts` under `*.ts`): ones that merely could share a name stay
+    silent, for a false error stops a plan;
   - Образец naming a path that is neither in the repository nor in any unit's Файлы;
   - a model name (opus, sonnet, haiku, gpt-…) anywhere in a unit;
   - Документы citing an FR / BR / NFR / UC id the requirements do not have, or an operationId the API lacks;
   - no unit «Обновление поверх v<prev>» while the branch adds a migration since the last tag v<prev>
-    (plan → references/writer.md → Step 2, «Upgrade over the last release»).
+    (plan → references/writer.md → Step 2, «Upgrade over the last release»);
+  - no unit at all: nothing is headed «### U<n>.».
 Warnings (exit 0 when only these):
   - an acceptance criterion of a use case the plan cites that no unit names in Документы or Тестовые сценарии;
-  - two or more grade-0/Low units whose Файлы is the same single file — merge them (the orchestrator's cost per
-    unit is fixed; plan → references/writer.md → Step 2);
-  - the three largest units, when their Файлы list more than 8 existing files over 4,000 lines — a look at whether each
-    is one commit (same step). One line, not one per unit: a warning on 60 units of 70 pointed at none;
+  - two or more grade-0/Low units with the same single file in Файлы, or files in one folder below the root and the same
+    Образец, or the same Цель (case and spacing aside) — merge them (the orchestrator's cost per unit is fixed;
+    plan → references/writer.md → Step 2). One line a group, a unit in one group only; a unit with a reason under
+    «**Отдельный коммит**» is in none;
+  - the three largest units, when the existing files of their Файлы, Образец and `code:` citations, each once, weigh more
+    than 64 KB — a look at whether each is one commit (same step). A folder or a pattern is not counted (which of its
+    files are read is unknown), nor are documentation/ (the executor gets excerpts), lockfiles and binaries. One line,
+    not one per unit: a warning on 60 units of 70 pointed at none;
   - a screen the plan builds whose spec has rows of «Ошибки ответов» (those the screen answers itself) or «Фокус» that no
     scenario names; a spec that existed at the last release tag is checked by its new and changed rows only;
   - no unit has the row «Мутации» — a plan from before 1.2.310: `work` then picks the places itself.
 Мутации other than `—` or one of the four kinds (plan → references/writer.md → Step 4) is an error.
 
-Those two rules skip a unit already committed (its `Plan-Unit:` trailer is in the branch): a plan from before them runs on.
+A unit already committed (its `Plan-Unit:` trailer is in the branch) is out of the `.claude/` and security-audit rules,
+of the shared-file pairs and of both size warnings: a plan from before them runs on.
 
 The repository is read at its current state (--repo, default the plan's repository): run it before work starts.
 Standard library only; the plan format is plan → references/plan-template.md.
@@ -54,7 +64,13 @@ PARA = re.compile(r"^\*\*([^*\n]+)\*\*[ \t]*[—–:-]?[ \t]*", re.M)
 GRADES = {"0", "Low", "Mid", "High"}
 PARENT = "родительская сессия"     # writes `.claude/`: the host refuses a nested session and its agents there
 SILENT = r"(?:разбор внешних данных|важн\w+ расч[её]т\w*|права доступа|переход\w* статус\w*)"   # where a mutation run pays
-PATH = re.compile(r"`([\w./@+-]+/[\w./@*+-]+|[\w-]+\.[\w.]+)`")
+PATH = re.compile(r"`([\w./@+-]+/[\w./@*+-]*|[\w-]+\.[\w.]+)`")      # `src/`: a top folder ends with its slash
+BARE = {"Dockerfile", "Containerfile", "Makefile", "Justfile", "Procfile", "Caddyfile", "Jenkinsfile", "Gemfile", "LICENSE",
+        "CODEOWNERS"}                                                   # files with neither a folder nor an extension
+CODE = re.compile(r"\bcode:`?([\w./@+-]+)")                             # a brownfield citation in «Документы»
+BIG = 64 * 1024                                                         # bytes of existing files that make a unit worth a look
+LOCKS = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "poetry.lock", "uv.lock", "Cargo.lock", "go.sum",
+         "composer.lock", "Gemfile.lock"}
 MODEL = re.compile(r"\b(?:opus|sonnet|haiku|fable|gpt-\d[\w.-]*)\b", re.I)
 REQ_ID = re.compile(r"\b(FR|BR|NFR|UC)-(\d+)(?:\.\d+)?\b")
 OPID = re.compile(r"\bapi\s+`([A-Za-z_]\w*)`")
@@ -79,7 +95,7 @@ def paragraphs(block: str) -> dict[str, str]:
     out = {}
     for i, m in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(block)
-        out[m.group(1).strip()] = block[m.end():end].strip()
+        out[m.group(1).strip().rstrip(":").rstrip()] = block[m.end():end].strip()
     return out
 
 
@@ -99,12 +115,100 @@ def closure(by_id: dict, n: int) -> set[int]:
     return seen
 
 
+def file_names(cell: str) -> set[str]:
+    """The paths in backticks of a «Файлы» cell, `./` dropped, a folder with its slash: `a/b`, `.env.example`, `vite.config.*`,
+    `src/app/[id]/page.tsx`, `Dockerfile`. A route `/orders`, a call `Order.pay()` and anything with a space are none."""
+    out = set()
+    for t in re.findall(r"`(?:\./)?([\w.@+*$()\[\]~-][\w.@+*$()\[\]/~-]*)`", cell):
+        if "/" in t or t in BARE or re.fullmatch(r"\.?[\w@+*$~-]+(?:\.[\w@+*$~-]+)+|\.[\w-]+", t):
+            out.add(t)
+    return out
+
+
 def files_of(u: dict) -> set[str]:
-    return {p.rstrip("/") for p in PATH.findall(u["f"].get("Файлы", ""))}
+    return {p.rstrip("/") for p in file_names(u["f"].get("Файлы", ""))}
+
+
+def folders_of(u: dict) -> set[str]:
+    return {p.rstrip("/") for p in file_names(u["f"].get("Файлы", "")) if p.endswith("/") and "*" not in p}
+
+
+def glob_re(p: str) -> str:
+    """A pattern of «Файлы» read from the root (Path.match reads from the right): `*` stays in one folder, `**` crosses them."""
+    parts = re.split(r"(\*\*/|\*\*|\*)", p)
+    return "".join({"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}.get(x, re.escape(x)) for x in parts)
 
 
 def covers(listed: set[str], path: str) -> bool:
-    return any(path == p or path.startswith(p + "/") or (("*" in p) and Path(path).match(p)) for p in listed)
+    return any(path == p or path.startswith(p + "/") or ("*" in p and re.fullmatch(glob_re(p), path)) for p in listed)
+
+
+def reaches(pattern: list[str], folder: list[str]) -> bool:
+    """Whether a pattern can match something below a folder; both are lists of names."""
+    if not folder:
+        return bool(pattern)
+    if not pattern:
+        return False
+    if pattern[0] == "**":
+        return reaches(pattern[1:], folder) or reaches(pattern, folder[1:])
+    return bool(re.fullmatch(glob_re(pattern[0]), folder[0])) and reaches(pattern[1:], folder[1:])
+
+
+def meet(a: dict, b: dict) -> list[str]:
+    """What two units both take, as it is to be shown."""
+    folders = folders_of(a) | folders_of(b)
+
+    def common(p: str, q: str) -> bool:
+        return covers({p}, q) or p in folders and "*" in q and reaches(q.split("/"), p.split("/"))
+    return sorted({p if p == q else f"{p} и {q}" for p in files_of(a) for q in files_of(b) if common(p, q) or common(q, p)})
+
+
+def read_sizes(repo: Path, u: dict) -> list[int]:
+    """The bytes of each existing file the executor of this unit opens: «Файлы», «Образец», `code:` citations."""
+    named = files_of(u) | set(PATH.findall(u["f"].get("Образец", "")))
+    named |= {p.rstrip(".") for p in CODE.findall(u["f"].get("Документы", ""))}
+    out = []
+    for f in {(repo / p).resolve() for p in named if not p.startswith("documentation/")}:
+        try:
+            if f.name in LOCKS or not f.is_file():
+                continue
+            data = f.read_bytes()
+        except OSError:                   # no right to read it: a hint never hides the errors
+            continue
+        if b"\0" not in data[:8000]:      # a picture or a font is not read
+            out.append(len(data))
+    return out
+
+
+def merge_groups(small: list[dict]) -> list[tuple[str, list[int]]]:
+    """(the sign, U-ids) of small units that look like one commit; a unit is taken by the first sign that groups it."""
+    def one_file(u):
+        fs = files_of(u)
+        return f"с одним и тем же файлом {next(iter(fs))}" if len(fs) == 1 else ""
+
+    def one_folder(u):
+        folders = {Path(p).parent.as_posix() for p in files_of(u)}
+        like = sorted(p.rstrip("/") for p in PATH.findall(u["f"].get("Образец", "")))
+        if len(folders) != 1 or "." in folders or not like:
+            return ""
+        return f"с файлами в каталоге {folders.pop()} и тем же «Образцом» {', '.join(like)}"
+
+    def one_goal(u):
+        goal = " ".join(u["p"].get("Цель", "").split()).casefold()
+        return f"с одной «Целью» «{goal}»" if goal else ""
+
+    out, taken = [], set()
+    for sign in (one_file, one_folder, one_goal):
+        groups: dict[str, list[int]] = {}
+        for u in small:
+            key = sign(u)
+            if key and u["id"] not in taken:
+                groups.setdefault(key, []).append(u["id"])
+        for key, ids in sorted(groups.items()):
+            if len(ids) > 1:
+                out.append((key if len(key) <= 78 or sign is not one_goal else key[:77] + "…»", ids))
+                taken.update(ids)
+    return out
 
 
 def known_path(repo: Path, p: str, planned: set[str]) -> bool:
@@ -268,6 +372,9 @@ def main() -> None:
     errors: list[str] = []
     warnings: list[str] = []
     err = lambda u, msg: errors.append(f"U{u['id']} (строка {u['line']}): {msg}")
+    if not us:
+        errors.append("в плане нет ни одной задачи «### U<n>.» — задачи пишутся этим заголовком "
+                      "(plan → references/writer.md → Step 4)")
 
     prev = upgrade_needed(repo)
     if prev and us and not any(re.search(r"поверх\s+v?\d", u.get("title", ""), re.I) for u in us):
@@ -300,7 +407,7 @@ def main() -> None:
         if "Сложность" in f and g not in GRADES:
             err(u, f"Сложность «{f['Сложность']}» — допустимо 0, Low, Mid, High")
         ex = f.get("Исполнитель", "").strip("` ")
-        own = {p for p in files_of(u) if p.startswith(".claude/") and not p.startswith(".claude/worktrees")}
+        own = {p for p in files_of(u) if f"{p}/".startswith(".claude/") and not p.startswith(".claude/worktrees")}
         if str(u["id"]) not in done:
             if own and ex != PARENT:
                 err(u, f"«Файлы» в `.claude/` ({sorted(own)[0]}) — Исполнитель «{PARENT}»: подсессии и её исполнителям "
@@ -342,32 +449,29 @@ def main() -> None:
                 continue
             if a["id"] in closure(by_id, b["id"]) or b["id"] in closure(by_id, a["id"]):
                 continue
-            common = files_of(a) & files_of(b)
+            if str(a["id"]) in done or str(b["id"]) in done:     # a plan already running is not stopped for it
+                continue
+            common = meet(a, b)
             if common:
                 errors.append(f"U{a['id']} и U{b['id']}: обе «Параллельно: yes», не зависят друг от друга и правят "
-                              f"один файл — {', '.join(sorted(common))}")
+                              f"один файл — {', '.join(common)}")
 
-    # Unit size (plan → references/writer.md → Step 2): small units of one file cost a fixed orchestrator share each;
+    # Unit size (plan → references/writer.md → Step 2): small units of one commit cost a fixed orchestrator share each;
     # a unit over the executor's context degrades it. Warnings: `work` must still run on the plan.
-    by_file: dict[str, list[int]] = {}
-    for u in us:
-        g = (u["f"].get("Сложность", "").split() or [""])[0]
-        fs = files_of(u)
-        if g in ("0", "Low") and len(fs) == 1:
-            by_file.setdefault(next(iter(fs)), []).append(u["id"])
-    for path, ids in sorted(by_file.items()):
-        if len(ids) > 1:
-            warnings.append(f"задачи {', '.join(f'U{i}' for i in ids)} — сложности 0/Low с одним и тем же файлом "
-                            f"{path}: слейте их в одну (plan → references/writer.md → Step 2)")
+    waiting = [u for u in us if str(u["id"]) not in done]
+    small = [u for u in waiting if (u["f"].get("Сложность", "").split() or [""])[0] in ("0", "Low")
+             and re.fullmatch(r"(?:[ —–.-]|нет|<[^>]*>)*", u["p"].get("Отдельный коммит", ""), re.I)]
+    for sign, ids in merge_groups(small):
+        warnings.append(f"задачи {', '.join(f'U{i}' for i in ids)} — сложности 0/Low {sign}: слейте их в одну или напишите "
+                        "«**Отдельный коммит** — <причина>» (plan → references/writer.md → Step 2)")
     big = []
-    for u in us:
-        existing = [repo / p for p in files_of(u) if "*" not in p and (repo / p).is_file()]
-        lines = sum(len(f.read_bytes().splitlines()) for f in existing)
-        if len(existing) > 8 and lines > 4000:
-            big.append((lines, len(existing), u["id"]))
+    for u in waiting:
+        sizes = read_sizes(repo, u)
+        if sum(sizes) > BIG:
+            big.append((sum(sizes), len(sizes), u["id"]))
     if big:
-        warnings.append("самые большие задачи: " + ", ".join(f"U{i} — {n} файлов, {x} строк" for x, n, i in
-                                                             sorted(big, reverse=True)[:3])
+        warnings.append("самые большие задачи по объёму файлов («Файлы», «Образец», code:): "
+                        + ", ".join(f"U{i} — {n} файлов, {x // 1024} КБ" for x, n, i in sorted(big, reverse=True)[:3])
                         + " — проверьте, что каждая это один коммит (plan → references/writer.md → Step 2)")
     if us and not any("Мутации" in u["f"] for u in us):
         warnings.append("ни у одной задачи нет строки «Мутации» (plan → references/writer.md → Step 4)")

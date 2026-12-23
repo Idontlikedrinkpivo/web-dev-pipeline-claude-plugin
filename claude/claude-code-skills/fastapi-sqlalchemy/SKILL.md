@@ -26,12 +26,11 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 ## Which layout governs — decide first
 
-The cases (architecture document, Framework-first, existing repo) are in
+The cases (architecture document, existing repo) are in
 `typescript/references/which-layout-governs.md`, shared by the backend and test skills of both stacks — read it
 first. SQLAlchemy's placement in them:
 
 - **An architecture document exists**: the table below.
-- **Framework-first**: the models are the storage, and the route or a small service queries them directly.
 - **Existing repo**: a `src/<domain>/service.py` stays where it is; a new rule imports neither FastAPI nor SQLAlchemy.
 - **HTTP**: routes, the problem+json error handlers, auth and settings are `fastapi`; this skill ends where a repository returns an entity or raises a named error.
 

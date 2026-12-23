@@ -19,9 +19,9 @@ There is a false fork: "Clean Architecture is premature on an MVP" versus
 "an agent will multiply any mess, so the rings are needed on day one". Both
 are true once you separate two meanings of "architecture".
 
-Four rings, piles of DTOs, and a separate domain are not mandatory for a
-prototype or plain CRUD. Speed beats form there, and framework + AI is often
-enough. The full scheme pays off on long life, complex logic, and probable
+Four rings and piles of DTOs are not mandatory for an MVP or plain CRUD. A
+separate `domain/` is, in every program: rules, storage and screens stay apart
+(`architecture-level.md`). The full scheme pays off on long life, complex logic, and probable
 technology change — and the team must be ready to invest in understanding the
 boundaries; if there is no capacity to review, rings on paper will not help.
 
@@ -389,8 +389,8 @@ action. It proves the composition root, not the rules.
 **Structural and lint tests** — run in the same command as unit tests, so a
 boundary violation fails the build like a failing assertion.
 
-Size the plan to the level: at Framework-first the whole plan is a dozen
-lines (rule tests + one end-to-end test); at Full it maps every invariant row
+Size the plan to the level: at Modest with few rules the whole plan is a dozen
+lines (rule tests, adapter tests, one end-to-end test); at Full it maps every invariant row
 and every use-case failure branch to a named test. Do not require 100% of
 `application/` on a days-horizon. First proof of a clear core: take one use
 case and generate its tests. Easy → the shape is legible. Hard → fix the

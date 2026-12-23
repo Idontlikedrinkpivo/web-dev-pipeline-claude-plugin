@@ -11,11 +11,6 @@ stack skills does not read four copies that drift apart.
   (`scenarios/<area>/<group>.md`); foundation §4 holds the ports, the wiring and the named-error → HTTP table, the
   domain model §4 the invariant table, foundation §1 the security decisions, foundation §6 the test plan (one row per
   test file). Use those names.
-- **The level is Framework-first** (foundation §1 «Уровень», `clean-architecture-design/references/architecture-level.md`):
-  no ports, use-case classes, repository adapters or mappers — a handler or a small service calls the one
-  framework-free `domain/` module for the rules and the ORM directly for reads and writes; that module takes and
-  returns plain values, never a record. Everything else the skill says (the contract, the error handler, auth,
-  sessions, migrations, driver-error classification, race tests) holds unchanged.
 - **No architecture document, existing repo**: follow the repo's layout, patterns, error classes and test suite for
   the change at hand; do not restructure the project, move code into new layers or reorganise the suite unasked —
   propose it in the answer instead. A new business rule still goes into a function, class or module that imports no

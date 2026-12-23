@@ -11,9 +11,9 @@ description: >-
 
 The session writes no OpenAPI spec. The dispatched writer settles it; a
 writer on Opus nests `doc-typist` to print it, `design-lite` prints it
-itself (`executor-catalog` → Nesting). A Mid or High report whose
-`DELEGATED` is not `doc-typist` comes back until it is. The session
-dispatches the typist only for a print defect or a check's lines (step 4).
+itself (`executor-catalog` → Nesting). A Mid or High report with a bare
+`DELEGATED none` comes back; `none — <why the typist did not start>` is
+accepted. The session dispatches the typist only for a print defect or a check's lines (step 4).
 
 1. Stop if the SRS is missing. Name `srs-writer`. If the slice persists
    state and there is no schema document, stop and name `db-schema-design`.
@@ -479,7 +479,7 @@ documentation/api/
 - Searching the contract — an `operationId`, a schema, a status — runs over
   `documentation/api/`, not over the root alone.
 
-1. `doc-typist` writes `documentation/api/openapi.yaml` and every file it
+1. `doc-typist` (the writer, if it cannot be started) writes `documentation/api/openapi.yaml` and every file it
    references (the paths `doc-versioning` names); the orchestrator lints the
    root.
 2. The report has exactly the packet's fields. A use case left without an

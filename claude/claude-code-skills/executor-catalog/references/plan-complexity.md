@@ -37,7 +37,7 @@ table that does not exist yet.
      transcribed into units; an amount column with no rounding or
      currency rule to decide; the SRS's standard security checklist
      itself.
-3. **Level gate.** Framework-first → **Low**. Modest whose rules are
+3. **Level gate.** Modest whose rules are
    only field validation (plain CRUD, no state transition, no rule across
    two entities) → **Low**; other Modest → **Mid**. Full → **High**.
    An increment that only appends one use case, one screen, or

@@ -132,8 +132,11 @@ dispatched or committed. When the user has already said that the other window is
 ```
 
 **Then, where the unit stands** (`work`). The executor's task id in «В работе» means nothing in another chat, so its
-file says it: `U<n>-details.md` in `pipeline-work/<version>/` (in a wave, in the worktree's `.pipeline-work/`) holds the
-round the note names — the executor returned, go on from your checks and the review. No file, or without that round —
+file says it: `U<n>-r<k>-details.md` in `pipeline-work/<version>/` (in a wave, in the worktree's `.pipeline-work/`), `<k>` the
+attempt «В работе» names, 1 when it names none. It is there —
+the executor returned, go on from your checks and the review (a run begun under an older plugin has one `U<n>-details.md`:
+look for the round inside it). Only `U<n>-r<k>-tests-details.md` of a two-phase unit — the tests phase returned: see the
+red, then dispatch the implementation phase. No file, or an empty one —
 it was cut off: go on from what lies in the folder, a new dispatch with that as its `PREVIOUS ATTEMPT`.
 
 The patch:

@@ -46,8 +46,8 @@ where the rule lives inside the entity are easier to maintain. When a rule
 changes, you change one place. A newcomer opens the `Order` entity and sees
 everything an order can do. No surprises.
 
-The team still chooses. For simple CRUD, a rich model may be over-engineering.
-When logic is complex, rules live for years and will change, rich models pay
+The team still chooses. For simple CRUD the entity stays a short
+type with its constructor checks. When logic is complex, rules live for years and will change, rich models pay
 back.
 
 ### Why this matters more when an LLM writes the code
@@ -185,8 +185,4 @@ edge.
 - Read models / reporting projections — data shaped for a screen or export
   has no behavior by design; keep it in the adapters as a DTO or query
   result.
-- Prototypes with a stated short life.
 
-Even then, keep the one or two real rules in a single domain module that
-imports nothing from the framework, so the day the rules multiply there is a
-place for them to go.

@@ -75,6 +75,10 @@ U<N>), correct U<N>'s file list **in its packet** before the dispatch — no
 reads the run report. Only a file whose need nothing in the run explains still
 goes the Step 6 way (re-dispatch with the corrected list, or a scope question).
 
+A unit that proved to need a file its list lacks (Step 5.1) gets it by the same line, written before the
+re-dispatch: «Поправка «Файлов» U<n>: + <path> — <why the unit cannot do without it>». `--files` is then run with
+`--also <path>`, and the review's packet lists the file. No line — the file is still a scope breach.
+
 ## What reaches the orchestrator
 
 The orchestrator keeps everything it reads for the rest of the session, and every later call pays for it again:
@@ -82,25 +86,29 @@ in a measured run its context grew by ~100,000 tokens per unit, a third of it ag
 
 - **Agents' reports are short; their details are files.** An executor's report comes back in about 2,000
   characters; a reviewer's holds every finding and dismissal whole, and the rest of it is short. The long part sits in `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`
-  (`U<n>-details.md`, `U<n>-review-<pass>.md`), outside git — the packet names each path; a worker in a worktree writes
+  (`U<n>-r<k>-details.md`, `U<n>-review-<pass>.md`), outside git — the packet names each path; a worker in a worktree writes
   its file there, in `.pipeline-work/`, and the orchestrator copies it with the patch (`references/parallel-waves.md`); the run report is
   not there but in `plans/<version>/run-report.md`, in git (`references/run-state.md`), so what the next unit
-  needs from a report (its `DECISIONS`) goes into the run report. Paste the short report into the reviewer's
-  packet with the path; the reviewer reads the file.
+  needs from a report (its `DECISIONS`) goes into the run report. `<k>` is the attempt: 1 for the
+  first dispatch, one more each time the unit goes back to an executor, the same or a new one, and from 2 on the «В работе»
+  line names it (`U7 → impl-medium (задача <id>), круг 1, r2`); the `tests-only` phase writes `U<n>-r<k>-tests-details.md`.
+  Each has a file of its own, because in a common one an old record passes for the new attempt's. Paste the short report into the reviewer's
+  packet with the path; the reviewer reads the file, from round 2 the files of every round.
 - **When the orchestrator opens the details file itself:** a High or risk-floor unit; any status but `DONE`;
   NEEDS FROM ORCHESTRATOR other than «нет»; files changed outside the unit's `Файлы`; and when
   `python3 "${CLAUDE_SKILL_DIR}/scripts/report_alarm.py" <details file> --concerns "<CONCERNS and NEEDS>"`
-  exits 1 — an alarm word (skipped, not run, a workaround, TODO) with nothing in CONCERNS. A report
+  exits 1 — an alarm word (skipped, not run, a workaround, TODO) with nothing in CONCERNS. Exit 2 — there is nothing to judge: the next rule. A report
   without NEEDS goes back to the executor unread.
-- **A details file that is not there** is asked for once per unit; then the unit goes on without it. Returned each
-  time, a unit whose executor never writes the file would never end.
+- **A details file that is not there**, or is empty, is asked for once a round (a two-phase unit: once a phase); then
+  the unit goes on without it. Returned each time, a unit whose executor never writes the file would never end. Until
+  the answer comes the unit is not accepted: no review, no commit.
   1. Look at the path in the report's `DETAILS` too: a file written elsewhere is copied to the packet's path.
   2. Note `git status --short` and the diff's hash (`git diff | git hash-object --stdin`) of the tree the executor
      works in, and write the request into the run report's «В работе» as a dispatch: `U7 → <executor> (задача <id>),
-     файл подробностей запрошен`. That line, and later the file of step 4, is how a session after a compaction knows
+     файл подробностей r<k> запрошен`. That line, and later the file of step 4, is how a session after a compaction knows
      it has asked.
   3. At once, while its conversation is still cached — the size limit of a fix (`references/fix-rounds.md`) is about
-     a later call and does not apply here — resume the same executor (`SendMessage` to its agent id): «Файла подробностей нет: <the packet's DETAILS FILE
+     a later call and does not apply here — resume the same executor (`SendMessage` to its agent id): «Файла подробностей нет или он пуст: <the packet's DETAILS FILE
      path — in a worktree its own `.pipeline-work/`>. Запиши его, код не меняй. Запись отклонена — пришли его
      содержание ответом». Not a new dispatch: only the one who did the work saw the red and the breaks, and a fresh
      one could only make them up. The tree differs afterwards by more
@@ -112,7 +120,7 @@ in a measured run its context grew by ~100,000 tokens per unit, a third of it ag
 
   What the report itself owes is not waived: an empty `RED OBSERVED` or `BREAK CHECK` is still a return (Step 5.3).
   What only the file held is judged by the review the unit gets anyway, in one round with its other findings: on a
-  High unit the missing «Правила» table is its P1, and the round counts like any other (`pipeline` →
+  High unit a «Правила» table that no round's file has is its P1, and the round counts like any other (`pipeline` →
   `references/convergence.md`), so it ends with the user, not in a circle; on a UI unit the reviewer has the report's
   SCREEN CHECK line, the screen spec and the frame.
 - **Checks run through `scripts/run_check.py <name> -- <command>`** — the unit's tests, `lint`, `typecheck`, the
@@ -222,9 +230,11 @@ in the same folder, the older one is finished in a worktree of its own, never by
 switching the main tree back and forth:
 
 1. `git worktree add ../<repo>-<old version> iteration/<old version>`;
-2. its plans folder comes with the branch (`plans/` is in git); the main tree's copy of it is not edited
-   meanwhile. A branch from before that rule has none: link the main tree's in — `ln -s <main
-   tree>/documentation/plans/<old version> ../<repo>-<old version>/documentation/plans/<old version>`;
+2. its plans folder comes with the branch (`plans/` is in git) and is read and written there; the main tree's copy of
+   it is not edited meanwhile. A branch from before that rule has none: copy the version's folder in from the main tree
+   (`cp -R`), run `pipeline/scripts/open_iteration.py <old version>` there — it stops `.gitignore` from hiding the folder —
+   and commit the reports by the command it prints. Never a link: the plan and its review would belong to one branch,
+   the commits to another, and `plan_state.py` refuses it;
 3. install dependencies there (`npm ci` / `uv sync`), copy the local test settings
    (`.env.test.local`) and regenerate the generated files the build needs
    (a bundled OpenAPI, the client);
@@ -233,4 +243,4 @@ switching the main tree back and forth:
    older one's, and say so.
 
 The `where` line of Step 1 stops only on a worktree with **no** plan; a worktree of
-the older iteration's branch, its folder committed or linked, is this case.
+the older iteration's branch, its folder committed there, is this case.

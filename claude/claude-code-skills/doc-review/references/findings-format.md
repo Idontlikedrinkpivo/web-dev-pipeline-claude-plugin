@@ -6,6 +6,7 @@ name.
 
 ```
 reviewer: <persona name, e.g. coherence-reviewer>
+count: <how many findings follow>
 
 finding: 1
 title: <short, specific, 10 words or fewer>
@@ -46,6 +47,8 @@ details: none
 
 Field meanings:
 
+- `count` and the numbers — findings are numbered 1, 2, 3… without a gap and
+  `count` is the last number: a reply cut off on its way is seen by them.
 - `severity` — `P0` must fix, `P1` should fix, `P2` could fix, `P3` low signal.
   Never "high" / "medium" / "low".
 - `finding_type` — `error` (the text says something wrong) or `omission`

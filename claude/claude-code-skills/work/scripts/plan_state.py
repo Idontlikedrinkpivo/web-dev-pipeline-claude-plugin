@@ -1,6 +1,8 @@
 """Where a plan's execution stands, from git — what `work` reads before its first dispatch and after a compaction.
 
     python3 plan_state.py <documentation/plans/<version>/plan.md> [--base <branch>] [--range <BASE>]
+    python3 plan_state.py <…/plan.md> --files U<n> [--tree <copy>] [--also <path>]…
+                                                    what is changed and not committed against the unit's «Файлы»
     python3 plan_state.py <project folder>          no plan: on a branch fix/<name> — what is done there; on any other
                                                     branch — where a fix outside an iteration starts
     python3 plan_state.py <project folder> --review review-medium|review-hard [<file> …]
@@ -21,6 +23,14 @@ Prints one line per fact:
     other     the iteration's other trailers (review-fix-<n>, health-<n>, decision-<n>, verify-skill, stand,
               chat-<n>), so a run numbers its next one from here
     count     «<done> из <total>» — the numbers of the progress file's count line
+    low-unreviewed  only when there are any: done units «Сложность: Low» that «Low-партии» of run-report.md does not list as
+              reviewed («U3, U4 → <review file>»); an impl-ui unit has a review of its own. Between waves they are normal
+
+--files prints `files` (the unit, how many files changed, in which folder), a line `outside` per changed file the unit's «Файлы»
+does not list — with the other units of the plan that list it, for in a shared folder it may be a neighbour's work — and `untouched`,
+the listed paths nothing was done to. New, deleted and both names of a renamed file count; the iteration's reports, the site
+(the commit hook adds it), agents' notes and worktrees inside the folder do not. --tree — an executor's worktree (else the
+plan's own tree); --also — a path added to the list by a decision the run report records. It changes nothing.
 
 With --range <BASE> (code-review-full, Step 1: BASE is the HEAD the last whole review covered), three more lines map
 every commit of BASE..HEAD to its «Plan-Unit: <version>/<kind>» trailer, read from the message body:
@@ -59,7 +69,11 @@ Done is read from the whole iteration branch, not from the run's start: a second
 appended to the plan after the first run, a fix plan) sees the first run's units as done and dispatches only the
 new ones. A unit with a trailer is never dispatched again.
 
-Exit 0: the gate passes and the branch is the iteration's. Exit 2: something to do first (the lines say what).
+The plan is this copy's own: one reached by a link, or lying in another worktree of the repository than the one the script
+runs in, is refused (exit 2) — its review and reports would be read from one branch and the commits from another.
+
+Exit 0: the gate passes and the branch is the iteration's. Exit 2: something to do first (the lines say what) — low-unreviewed
+too, once no unit is left in todo. With --files: 0 — nothing outside, 1 — something outside, 2 — it cannot be told.
 Exit 1: the plan cannot be read. For a project folder: 0; on a branch fix/<name> 2 when what is committed was not reviewed, and
 with --review 2 when there is no line to give. Standard library only.
 """
@@ -113,6 +127,120 @@ def units_of(text: str) -> list:
         deps = sorted({int(x) for x in re.findall(r"\bU(\d+)\b", d.group(1))}) if d else []
         out.append((int(m.group(1)), deps))
     return out
+
+
+def plan_lint():
+    """plan/scripts/plan_lint.py: how a unit's block and its «Файлы» are read. Loaded when asked for, as after_work below."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "plan" / "scripts"))
+    import plan_lint as module
+    return module
+
+
+ID = r"U\d+(?:[`\s]*(?:[–—-]|…|\.\.+)[`\s]*U?\d+)?"                 # `U3`, `U3–U5`, `U3-5`
+LISTED = re.compile(rf"({ID}(?:[`\s,/·+*]*(?:и\s+)?[`\s]*{ID})*)[`\s*]*→")
+
+
+def in_batches(report: str, ids: list) -> set:
+    """The units of `ids` that «Low-партии» of the run report lists as reviewed: «U3, U4 → <review file>», every run's line, a list
+    too. Only the numbers right before an arrow count: words («ждёт партии U7», «хелпер понадобится U5») name no reviewed unit, a file's name neither."""
+    out, on = set(), False
+    for line in report.splitlines():
+        label = re.match(r"[\s>#*_-]*Low-партии[\s*_]*[—–:-]*", line)
+        if not label and re.match(r"\s*(?:\*\*|#|\|)", line):
+            on = False
+        on = on or bool(label)
+        if not on:
+            continue
+        for part in (line[label.end():] if label else line).split(";"):
+            part = re.sub(r"(?<![^\s`,])(?!U\d+(?:/U\d+)+(?![^\s`,]))[^\s`,]*(?:/|\.md)[^\s`,]*", " ", part)   # «U3/U4» is no path
+            part = part.replace("->", "→")
+            said = " ".join(LISTED.findall(part))
+            if "→" not in part:
+                said = "" if re.search(r"[^\W\d_]", re.sub(r"\bU\d+", "", part)) else part
+            for a, b in re.findall(r"\bU(\d+)(?:[`\s]*(?:[–—-]|…|\.\.+)[`\s]*U?(\d+))?", said):
+                out.update(n for n in ids if int(a) <= n <= int(b or a))
+    return out
+
+
+def low_unreviewed(plan: Path, text: str, done: list) -> list:
+    field = lambda u, name: u["f"].get(name, "").strip("`* ")
+    low = [u["id"] for u in plan_lint().units(text) if u["id"] in done and field(u, "Сложность").startswith("Low")
+           and not field(u, "Исполнитель").startswith("impl-ui")]
+    report = plan.parent / "run-report.md"
+    seen = in_batches(report.read_text(encoding="utf-8", errors="replace"), low) if low and report.is_file() else set()
+    return [n for n in low if n not in seen]
+
+
+def unit_files(plan: Path, text: str, home: Path, asked: list) -> int:
+    """The --files lines."""
+    value = lambda name: [asked[i + 1] for i, a in enumerate(asked[:-1]) if a == name]
+    lint, name = plan_lint(), (value("--files") or [""])[0].lstrip("Uu")
+    us = lint.units(text)
+    unit = next((u for u in us if str(u["id"]) == name), None)
+    if not unit:
+        print(f"files     which unit? --files U<n>, one of the plan's (got «{name}»)")
+        return 2
+    tree = Path((value("--tree") or [home])[0]).resolve()
+    top = git(tree, "rev-parse", "--show-toplevel")
+    if not top or value("--tree") and Path(top).resolve() != tree:
+        print(f"files     {tree} is not the root of a working copy" + (f": it lies in {top}" if top else ""))
+        return 2
+    # both names of a moved file; the user's status.* settings and the index lock of a neighbour's git left alone
+    out, why = raw(Path(top), "--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
+    if out is None:
+        print(f"files     git does not answer in {top}: {why.splitlines()[0] if why else '?'}")
+        return 2
+    under = git(home, "rev-parse", "--show-prefix")   # home — the plan's folder: the project may be a folder of a bigger repository
+    under = under[:under.rfind("documentation/plans/")] if "documentation/plans/" in under else ""
+    short = lambda p: p[len(under):] if under and p.startswith(under) else p
+    apart = ("documentation/plans/", "documentation/_web-docs/", ".pipeline-work/", "pipeline-work/", ".claude/worktrees/")
+    changed = {}
+    for row in out.decode("utf-8", "replace").split("\0"):
+        if row and not row[3:].startswith(apart) and not short(row[3:]).startswith(apart):
+            changed[row[3:]] = "new" if "?" in row[:2] or "A" in row[:2] else "deleted" if "D" in row[:2] else "changed"
+
+    def listed(u: dict) -> set:
+        """What files_of reads, and any other name in backticks that is a changed path: `docs/Мой отчёт.md`."""
+        rest = {t.strip().rstrip("/") for t in re.findall(r"`([^`]+)`", u["f"].get("Файлы", ""))}
+        return lint.files_of(u) | {t for t in rest if any(within(t, p, set()) for p in changed)}
+
+    def within(one: str, path: str, folders: set) -> bool:
+        """Whether a name of the list takes this path. `b.ts` after `dir/a.ts` is written by its name alone, as plan_lint reads it
+        (folders — those the list names), unless the project's root has a file of that name: then it is that one."""
+        root = Path(top) / under
+        if not path.startswith(under):    # above a project that lies in a subfolder: a name the project has too means the project's
+            first = one.split("/")[0]
+            return "*" not in first and not (root / first).exists() and lint.covers({one}, path)
+        folder, _, name = short(path).rpartition("/")
+        return (lint.covers({one}, path) or lint.covers({one}, short(path))
+                or name == one and folder in folders and not (root / one).exists() and under + one not in changed)
+
+    folders = lambda names: {n.rsplit("/", 1)[0] for n in names if "/" in n}
+    mine = listed(unit) | {re.sub(r"^\./", "", p).rstrip("/") for p in value("--also")}
+    outside = [p for p in sorted(changed) if not any(within(one, p, folders(mine)) for one in mine)]
+    others = {u["id"]: listed(u) for u in us if u is not unit}
+    print(f"files     U{unit['id']} · {len(changed)} changed in {top}")
+    for p in outside:
+        whose = [f"U{n}" for n, names in others.items() if any(within(one, p, folders(names)) for one in names)]
+        print(f"outside   {p} — {changed[p]}" + (f" · in «Файлы» of {', '.join(whose)}" if whose else ""))
+    if not outside:
+        print("outside   —")
+    print("untouched " + (", ".join(sorted(one for one in mine if not any(within(one, p, folders(mine)) for p in changed))) or "—"))
+    return 1 if outside else 0
+
+
+def not_own(plan: Path) -> str:
+    """Why this plan is not the one of the copy the script runs in; "" — it is. Another project's plan, or a run from a folder outside
+    git, is the caller's business; a project reached whole by a link (/tmp on macOS) is itself."""
+    top = lambda at: git(at, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir").split("\n")
+    held, real, here = top(plan.parent.parent.parent), top(plan.resolve().parent), top(Path.cwd())
+    where = next((p for p in (plan, plan.parent, plan.parent.parent) if p.is_symlink()), None)
+    if where:
+        return f"{where} is a link to {where.resolve()}"
+    for a in (held, here):
+        if len(real) == len(a) == 2 and a[1] == real[1] and a[0] != real[0]:
+            return f"it lies in {real[0]}, and this copy is {a[0]}"
+    return ""
 
 
 def review_gate(plan: Path) -> tuple:
@@ -399,13 +527,11 @@ def main() -> int:
     if not args or args[0] in ("-h", "--help"):
         print(__doc__)
         return 0 if args else 1
-    plan = Path(os.path.abspath(args[0]))  # not resolved: a plans folder linked into a worktree stays the worktree's
+    plan = Path(os.path.abspath(args[0]))  # not resolved: a link to another copy's plan is to be seen (not_own)
     base = args[args.index("--base") + 1] if "--base" in args and args.index("--base") + 1 < len(args) else ""
     rbase = args[args.index("--range") + 1] if "--range" in args and args.index("--range") + 1 < len(args) else ""
     version = plan.parent.name
     cwd = plan if plan.is_dir() else plan.parent
-    while cwd.is_symlink():  # git runs in the tree that holds the link, not in the tree it points to
-        cwd = cwd.parent
     if not cwd.exists():
         cwd = Path.cwd()
 
@@ -420,6 +546,9 @@ def main() -> int:
         wl = git(cwd, "worktree", "list", "--porcelain").splitlines()
         main_tree = wl[0][len("worktree "):] if wl and wl[0].startswith("worktree ") else str(Path(common).parent)
 
+    if "--files" in args and not plan.is_file():
+        print(f"plan      not found: {plan} — --files compares with a unit of the plan")
+        return 2
     if asked is not None or not plan.is_file():
         here = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
         if here == "HEAD":   # detached: the fix branch whose tip this is
@@ -441,7 +570,16 @@ def main() -> int:
                   f"branch yet, so it lives in the main working tree {main_tree} — open the session there")
         return 1
 
+    foreign = not_own(plan)
+    if foreign:
+        print(f"plan      {plan} is not this copy's own: {foreign}. Its reviews and reports would be read from there, the commits from "
+              f"here.\n          The version is built in that copy — run this there. It is built here — take the link away if there is one, copy "
+              f"the folder {version}/ into documentation/plans/ of this copy and commit it on iteration/{version} by its paths "
+              "(git add -- …), sessions.md left out (work → references/run-hygiene.md → Finishing an older iteration while a newer one is open)")
+        return 2
     text = plan.read_text(encoding="utf-8", errors="replace")
+    if "--files" in args:
+        return unit_files(plan, text, cwd, args[1:])
     units = units_of(text)
     if not units:
         print(f"plan      {plan} · version {version} · no «### U<n>.» unit found")
@@ -466,7 +604,7 @@ def main() -> int:
     rng = f"{base}..{ref}" if base and git(cwd, "rev-parse", base) != git(cwd, "rev-parse", ref) else ref
     where = f"where     done read from {rng}"
     if linked and head == branch:
-        where += (" · a linked worktree with the plans folder linked in — finishing an older iteration "
+        where += (" · a linked worktree on the iteration's own branch — finishing an older iteration "
                   "(work → references/run-hygiene.md); one stand per machine")
     elif linked:
         where += (f" · this session runs in a linked worktree on {head or '?'}, not {branch}; the iteration's files "
@@ -502,6 +640,11 @@ def main() -> int:
     print("waiting   " + ("; ".join(f"U{n} ← {ids([d for d in deps[n] if d not in done_ids])}" for n in waiting) or "—"))
     print(f"other     {' '.join(other) or '—'}")
     print(f"count     {len(done)} из {len(units)}")
+    low = low_unreviewed(plan, text, done)
+    if low:
+        print(f"low-unreviewed {ids(low)} — committed, and «Low-партии» of run-report.md does not list them as reviewed («U3, U4 → <review "
+              "file>»): the next Low batch takes them (work → Step 3)" + ("" if todo else "; no unit is left to do, so it is due now, before the close"))
+        problems += 0 if todo else 1
     if rbase:
         print("\n".join(range_lines(cwd, version, rbase, plan_ids)))
     return 2 if problems else 0

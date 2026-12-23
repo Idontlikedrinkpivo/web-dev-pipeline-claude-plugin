@@ -33,7 +33,7 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 ## Which contract and layout apply
 
-The cases (architecture document, Framework-first, existing repo) and the contract's authority are in
+The cases (architecture document, existing repo) and the contract's authority are in
 `typescript/references/which-layout-governs.md`, shared by the backend and test skills of both stacks — read it
 first. Fastify's placement in them:
 
@@ -44,7 +44,6 @@ first. Fastify's placement in them:
   «Every named error is its own type», «One translation of failures to answers»).
   A failure of an outside call reaches the handler wrapped with its `cause`; where the client only sees a generic
   answer, the handler writes one warn line with the cause's name — never keys, addresses or secrets.
-- **Framework-first**: the request and response schemas are the boundary.
 - **Existing repo**: also its error body, validation status, casing and page shape, even where they differ from
   the spec defaults above; do not migrate the contract unasked. A new rule goes into the service or a domain module
   with no Fastify, Drizzle or Zod import.

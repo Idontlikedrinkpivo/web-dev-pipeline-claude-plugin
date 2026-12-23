@@ -11,7 +11,7 @@ cross-unit watch. It is written with Edit — it is not a progress file, so the 
 touch it — and committed only in the reports commit («chore: отчёты итерации <version>», the command
 `pipeline/scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close, and the resume note alone when a request from the chat is written into it (`pipeline` → `references/service-version.md` → The iteration's files in
 git), and by a chat change with its line (`references/chat-change.md`, step 6), never by a unit's commit: a unit stages only its own files, so the plan stays byte-identical and no
-unit's `Файлы` grows. So does the history of a unit's review rounds, `U<n>-returned.md` beside it (`references/fix-rounds.md`). The agents' details files (`U<n>-details.md`, reviews, logs, diffs) stay in
+unit's `Файлы` grows. So does the history of a unit's review rounds, `U<n>-returned.md` beside it (`references/fix-rounds.md`). The agents' details files (`U<n>-r<k>-details.md`, reviews, logs, diffs) stay in
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`, outside git. A second run
 in the iteration adds its own section under its own BASE. Append to it after every commit and read it back
 after a compaction. A run started before this rule has its report in `pipeline-work/<version>-run.md`: at the
@@ -32,7 +32,7 @@ Neither goes to a second executor as if new; in another chat than the one that l
 `references/pause-and-resume.md` → Picking up says how to tell what the executor left. Its «Low-партии» line — which
 Low units a batch review already covered — is read with «В работе» after a
 compaction: the next batch takes exactly the committed Low
-units not listed there, none skipped, none reviewed twice. A report started by plugin
+units not listed there — `plan_state.py` names them, `low-unreviewed` — none skipped, none reviewed twice. A report started by plugin
 1.2.318 may hold an «Очередь из чата» line: move its requests to the resume note.
 
 **The resume note.** On start read `documentation/plans/<version>/resume.md`

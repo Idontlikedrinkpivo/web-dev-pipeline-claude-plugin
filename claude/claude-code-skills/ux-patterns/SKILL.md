@@ -474,6 +474,7 @@ compares a screen with its frame. An item that cannot apply is skipped.
    scroll, the key content visible without scrolling, nothing stretched on
    an ultrawide screen (UX-74). At each size the screen is used: a wide table
    scrolled sideways and down keeps its fixed columns and header, with their background, over tall rows.
+   Each size and action leaves a screenshot, named in its line of the report.
 2. **Keyboard only:** the whole screen works without a pointer; focus is
    always visible and never covered (UX-63, UX-64, UX-65).
 3. **Contrast** of text and controls in every theme the product has (UX-7,

@@ -177,12 +177,13 @@ A unit is ready when every id in `Зависит от` is done — the `ready` l
 
 **The Low batch at a wave boundary.** When the last unit of a §4 wave is
 committed — and before Step 7 in any case — run `code-review-unit`'s Low
-batch over every committed Low unit not yet listed in the run report's
-«Low-партии» line, before the next wave's first dispatch, and write the batch
-there right after its verdicts land: a session resumed after a
-compaction reads there what was batched, so no Low unit is skipped or reviewed
-twice. Low units get no review of their own, so a run that skips this step
-commits them unreviewed. Its verdicts land as fix commits on top
+batch over the units `plan_state.py` names on its `low-unreviewed` line (no line — nothing is due),
+before the next wave's first dispatch, and write the batch into the run report's
+«Low-партии» right after its verdicts land, as `U3, U4 → <review file>`: the script
+compares the committed Low units with that line, so none is skipped or reviewed
+twice after a compaction. A Low unit that had a review of its own (a concern, a
+scope breach, an escalation) goes into the line too. The others get no review
+but this one, so a run that skips this step commits them unreviewed. Its verdicts land as fix commits on top
 (`references/fixes-and-decisions.md` → A fix after a commit).
 
 Do not re-scope the run into sessions ("phase 1 of 3 for today"). Context
@@ -248,12 +249,20 @@ dispatch.
 
 Per unit, in this order, and never skip to the next unit on a broken tree:
 
-1. **Inspect the real tree.** `git status` and the diff. The report's file list
-   is a hint; what the worker actually changed is the truth. A file outside the
-   unit's `Файлы` is a scope breach: revert it. If the unit truly needed it,
-   the plan mis-listed the footprint — record why in the run report and
-   re-dispatch with the corrected `Файлы` (Step 6), so the review sees the file
-   inside the unit's scope instead of flagging it as a breach. A deleted or loosened earlier test, or a left
+1. **Inspect the real tree.** Read the diff, and compare the changed files with the unit's `Файлы`:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/plan_state.py" documentation/plans/<version>/plan.md --files U<n>`.
+   The report's file list is a hint; what the worker actually changed is the truth.
+   For each `outside` line first settle whose file it is — the report, the units in «В работе», another session, the
+   user; the line names a unit of the plan that lists it.
+   - Somebody else's stays as it is, out of this unit's diff and commit: nothing brings back a neighbour's
+     uncommitted work.
+   - The executor's own is a scope breach: put it back by its path (`git restore -- <path>`, a new file deleted;
+     where others changed the same file, only the executor's lines), never the whole tree.
+   - The unit truly needed it: the plan mis-listed the footprint. Widening the list is a decision of its own, in the
+     run report before the re-dispatch with the corrected `Файлы` (`references/run-hygiene.md` → Files the plan did not
+     list); from then on add `--also <path>`, and the review sees the file inside the unit's scope.
+
+   `untouched` paths are held against the goal: the unit may be unfinished. A deleted or loosened earlier test, or a left
    `.only` / `.skip`, is a return; let grep find them rather than the eye —
    `git diff -U0 HEAD | grep -nE '^\+.*(\.(only|skip)\(|pytest\.mark\.(skip|xfail))|^-\s*((it|test)\(|def test_)'`
    (a new untracked test file is in `git status`: open it).
@@ -281,8 +290,8 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
    reconstructed after the fact, which is exactly why an empty one is a return
    and not a note in the report. The same for an empty `BREAK CHECK` on a Low, Mid or High
    unit, for new tests that failed in no break, and for a High unit whose details file has no «Правила» table
-   (`executor-catalog/references/worker-prompt.md` → RULE LIST, BREAK CHECK). No details file at all is another
-   case: asked for once, then the unit goes to its review, a High one too — there the review returns it for the
+   (`executor-catalog/references/worker-prompt.md` → RULE LIST, BREAK CHECK). No details file, or an empty one, is another
+   case: asked for once a round, then the unit goes to its review, a High one too — there the review returns it for the
    table (`references/run-hygiene.md` → A details file that is not there).
 4. **Review by grade** — first set the unit's row to `🔍 ревью` (the page shows the user where the run
    is); then `code-review-unit` does the review, and your part is its inputs and its verdict:
@@ -329,7 +338,7 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
 | `DONE_WITH_CONCERNS` | route the concern to a reviewer before committing — the grade's reviewer, or a single `review-medium` pass on that unit for grade 0 and Low; commit only after the concern is closed or explicitly accepted |
 | `BLOCKED` on a missing file or contract | if the plan simply mis-listed `Файлы`, re-dispatch with the corrected list; if a design decision is missing, **stop and ask the user** — the answer is a changed decision (below) before the re-dispatch |
 | `BLOCKED` / `HARDER_THAN_EXPECTED` on difficulty | escalate exactly one tier per `executor-catalog`, carrying the previous report. An `impl-ui` unit is not on that ladder: re-dispatch `impl-ui` with the report, round after round while it makes progress |
-| Scope breach | revert the out-of-scope part, re-dispatch the unit narrowed |
+| Scope breach | the executor's own part goes back by its paths, somebody else's file is left alone (Step 5.1); re-dispatch the unit narrowed |
 | A red test made green by editing its assertion | treat as `BLOCKED`, not a pass — it hides a real conflict between the scenario and the design |
 
 **Repeat until it passes.** How many rounds a unit gets, what each round
@@ -358,7 +367,8 @@ unit, and a plan carrying scars stops being a decision artifact.
 ### Step 7. Close the run
 
 Small requests from the chat still in `resume.md` go into the plan first (`references/chat-change.md` → While a run is in
-progress). When every unit in scope is committed, run the close checks yourself
+progress). When every unit in scope is committed and `plan_state.py` prints no `low-unreviewed` line
+(with nothing left to do it exits 2 on one: run that batch first), run the close checks yourself
 — the plan's §5 критерии готовности
 (a browser suite with its verify skill and parallel stands), health and mutants, and the dead-code report — as
 `references/close.md` → The checks lists them; read it now. Save each output under
@@ -377,7 +387,8 @@ an inline checklist here.
 
 Honor its verdict the same way: `PASS` closes the run, `FIX_THEN_CLOSE` routes
 mechanical findings to `mechanical-worker` as their own follow-up unit(s) before
-closing, `RETURN_TO_UNIT` re-opens the named unit through its own executor,
+closing, `RETURN_TO_UNIT` re-opens the named unit — with no `SIGNAL` through its own executor, with one
+through a fresh executor a tier up (`references/fixes-and-decisions.md`),
 `STOP` goes to the user with the findings attached — and the user's answer
 is a changed decision, landed in the documents before the fix.
 
@@ -430,7 +441,7 @@ change.
 - Every unit has an evidence strategy and the evidence it owes, taken from the
   worker's report, never reconstructed from the diff; every High and
   risk-floor unit had its red witnessed — Steps 4b, 5.3.
-- Every Low unit went through a batch review, every `impl-ui` unit through
+- Every Low unit went through a batch review — no `low-unreviewed` line — every `impl-ui` unit through
   its own — Steps 3, 5.4.
 - The plan document is byte-identical to how the run found it — Step 1.
 - The progress line came from `progress_link.py`: before the first dispatch,

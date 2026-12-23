@@ -32,7 +32,9 @@ skill calls BLOCKED returns before printing. Read the files back. With the
 typist: one correction dispatch per document, then the report; do not
 type the correction, and do not paste a finished document into its
 prompt — on PRINT doc-typist, writing those files yourself is a failed
-print. With PRINT self: fix what is off yourself, then the report.
+print, unless the typist cannot be started (the call is refused, there is
+no such agent): then go on as with PRINT self and say why in DELEGATED.
+With PRINT self: fix what is off yourself, then the report.
 
 PRINT           doc-typist (design-medium, design-hard) | self (design-lite)
 
@@ -251,7 +253,7 @@ DIAGRAM WRITTEN   architecture foundation: each
                   db: documentation/db/diagrams/er.d2.
                   `none` for OpenAPI. Add `svg: missing` if `d2` or
                   PlantUML did not run.
-LEVEL             Framework-first | Modest | Full | n/a (not architecture)
+LEVEL             Modest | Full | n/a (not architecture)
 ALSO CHANGED      architecture only: each document outside MODE you
                   added names to, with the names; or none
 DOWNSTREAM        increment only: each change with its type (ломает /
@@ -268,5 +270,6 @@ QUESTIONS         one line per row of QUESTIONS TO SETTLE:
 CONCERNS          only for DONE_WITH_CONCERNS
 BLOCKER           only for BLOCKED / HARDER_THAN_EXPECTED; a question for
                   the user is one question, prefixed `ВОПРОС:`
-DELEGATED         doc-typist (PRINT doc-typist), or none
+DELEGATED         doc-typist | none (PRINT self) | none — <why the typist
+                  could not be started>
 ```

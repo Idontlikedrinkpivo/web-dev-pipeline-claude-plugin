@@ -89,11 +89,10 @@ database, so the rule and the storage mechanism are welded together. Clean
 Architecture writes `repository.save(user)` — the model does not know how it
 is stored.
 
-**When framework-first is fine:** a throwaway prototype with a stated short
-life — nothing else in this pipeline. Standard CRUD is Modest (SKILL.md
-Step 2): the same layers in every repository keep the pattern an agent
-copies the same, and the full four rings with mappers wait for a Full
-trigger.
+**The framework is never the center here**, in a small program either. Plain
+CRUD is Modest (SKILL.md Step 2): the same layers in every repository keep the
+pattern an agent copies the same, and the full four rings with mappers wait
+for a Full trigger.
 
 **The working compromise — hybrid:** keep the framework, but the core never
 imports it. Adapters and controllers know Spring or Django; the domain does

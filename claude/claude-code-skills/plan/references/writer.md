@@ -30,7 +30,7 @@ not call `doc-versioning`. Read your MODE's section of
 
 Before slicing anything, extract only what changes unit boundaries:
 
-- Architecture **level** (Framework-first / Modest / Full) — it sets how many
+- Architecture **level** (Modest / Full) — it sets how many
   artifacts a unit may touch and whether ports are their own units.
 - The **file layout** tree — units are named by the files they own.
 - The **invariant table** — each quoted row is a test scenario somewhere, and
@@ -66,7 +66,7 @@ Slice along the architecture's own seams:
 | Query / read model | one unit per audience-shaped read |
 | HTTP surface | one unit per operation group sharing a controller |
 | Migration | one unit per new file in `documentation/db/migrations/`, ordered before its adapter |
-| Screen | one unit per screen with all its states, citing its screen spec and the `nodeId`. A screen of more than ~25 element rows or three nested steps, or a spec over ~100 KB, is split by its parts (the context limit below) — a form, a block, a dialog, a panel, as the annotation groups them: each unit cites `S-<n> эл. <from>–<to>` with the states and response errors those elements show; the first sets up the screen (route, data hook, layout) and the rest depend on it in order; together they cover every element once, and the last runs the whole screen's check |
+| Screen | one unit per screen with all its states, citing its screen spec and the `nodeId`. A screen is split when it holds two or more independent actions, each with its own operation and errors (a submit, an approval, a payment), or three or more nested steps, or when its spec is over ~100 KB. More than ~25 element rows is only a reason to weigh it: fields of one kind stay one unit. Split by its parts — a form, a block, a dialog, a panel, as the annotation groups them: each unit cites `S-<n> эл. <from>–<to>` with the states and response errors those elements show; the first sets up the screen (route, data hook, layout) and the rest depend on it in order; together they cover every element once, and the last runs the whole screen's check |
 | Common screen states (no network, session over, server error, a page that did not load) | built once, in shared code, before the screens that use them: a unit of its own, or part of the first screen unit when it fits the size limit; `Документы` cite the register's «Общие состояния» and the `общий обработчик` rows; its scenarios walk every row of `frontend/references/common-states.md` |
 | Theme (after a `ui-design` restyle or System) | one unit: the project's theme file — colours light and dark (every `Semantic` role, states and statuses included), radius, shadows, density, the type scale from the text styles, fonts with their Cyrillic subset — from the Figma variables and styles, and the values screens hardcode moved into it; `Документы` cite the register's «Визуальное направление» line and the `🎨 Tokens` `nodeId` (`Tokens <nodeId>` of its «Система в Figma» line); `impl-ui`; screen units that fix the look depend on it |
 | Mechanical batch | one unit for a repo-wide rename, codemod, or config sweep |
@@ -82,14 +82,15 @@ decision with mechanics, when two halves would land in separate commits
 anyway, or when its `Файлы` pass ~8 files of different kinds (a mechanical
 sweep of one shape is exempt) — an executor's context grows with its footprint. Merge two units when neither can land green alone.
 
-**Merge small units of one file or module.** Grade-0 and Low units whose `Файлы` are the same single file, or
-sibling files of one module with no unit between them that depends on only one of them, become one unit — one
-commit, one packet; the grade stays the higher of the two, 0 or Low, and the Low batch review covers it as today. Keep them apart only when a
-later unit depends on one part alone, when the parts need different executors, or when one part is a migration or
-config the other must see committed first. Why: the orchestrator's share of a unit — packet, dispatch,
+**Merge small units of one file or module.** Grade-0 and Low units with the same single file in `Файлы`, sibling
+files of one module folder and the same `Образец`, or the same `Цель`, and no unit between them that depends on only
+one of them, become one unit — one commit, one packet; the grade stays the higher of the two, 0 or Low, and the Low
+batch review covers it as today. Keep them apart only when a later unit depends on one part alone, when the parts need
+different executors, or when one part is a migration or config the other must see committed first, and write which in
+the paragraph «**Отдельный коммит** — <причина>» of the unit kept apart. Why: the orchestrator's share of a unit — packet, dispatch,
 integration, review hand-off — is fixed, about $5 of a unit's average $13 whatever its size; a grade-0 or Low unit
 costs $1–3 of executor and review but $1.3–1.5 of orchestrator, 45–98% of its price, so three mechanical units
-cost three times what one does for the same code (53 `mechanical-worker` dispatches in one iteration). `plan_lint.py` warns on two such units of one file.
+cost three times what one does for the same code (53 `mechanical-worker` dispatches in one iteration). `plan_lint.py` warns on each such group that has no reason written.
 
 **Split a unit whose executor would need more than ~250,000 tokens of context.** Past that an executor re-reads
 its own files and degrades: `impl-ui` ran at an average peak of 496,000 tokens per screen, `impl-medium` up to
@@ -99,12 +100,12 @@ scenarios. Rules of thumb:
 
 | The unit | Split it |
 |---|---|
-| Screen whose spec has more than ~25 element rows or more than three nested steps | by states or by nested step, as the screen row of the seam table above cites parts |
+| Screen that meets a split condition of the screen row in the seam table above | by its parts, as that row says |
 | Mid touching more than ~6 files or more than ~800 lines of existing code | by file group, each group landing green alone |
 | High over the limit | only along a seam the design names; with none, the unit stays whole and §1 says why |
 
-`plan_lint.py` names the plan's three largest units when they list more than 8 existing files over 4,000 lines: the size
-alone predicts little (in one measured iteration the heaviest executors had 5–9 files), so look at those three, not at every unit. Splitting
+`plan_lint.py` names the plan's three largest units whose existing files — `Файлы`, `Образец` and `code:<path>` — weigh
+over 64 KB: size alone predicts little, so look at those three, not at every unit. Splitting
 keeps the invariant: each part is one commit that lands green alone.
 
 Never produce: a 5-minute micro-step, a unit spanning unrelated concerns, a
@@ -241,6 +242,9 @@ mark has no mutation run. No unit of its own is planned for it.
 **Проверка** — the observable outcome that proves the unit done, as an
 outcome, not a shell recipe.
 
+**Отдельный коммит** — <причина>: only on a grade-0 or Low unit kept apart from one it would merge with (Step 2);
+otherwise no such paragraph.
+
 **Коммит** — the conventional message this unit lands under.
 ```
 
@@ -321,7 +325,7 @@ The file lands at `documentation/plans/<version>/plan.md`. Questions go in
 body — absolute paths do not survive a worktree. On PRINT doc-typist you do
 not write this file: the settlement is one line per unit field, not the
 template filled in, and `doc-typist` renders that template. On PRINT self
-(`plan-lite`) you render it yourself.
+(`plan-lite`), or when the typist cannot be started (`executor-catalog` → Nesting), you render it yourself.
 
 When the file already exists **for this same version** — a plan you are
 revising, or an open version a new change joins — edit it in place: keep the
@@ -361,7 +365,7 @@ with the D2 graph at DIAGRAM PATH, §3 Юниты (Step 4 blocks), §4 Волн�
 
 1. Every unit lands as one green commit; none crosses a ring without a stated
    reason, none recreates what the scaffold already has — Step 2, `plan/SKILL.md` → Inputs. No two grade-0/Low
-   units share one file or module without a reason to stay apart, and no unit's executor needs more than
+   units that would merge stay apart without «Отдельный коммит», and no unit's executor needs more than
    ~250,000 tokens of context — Step 2.
 2. Every `Документы` citation resolves to a real section or id; no unit invents a
    method, signature, status, or column the design never named — Step 4.
