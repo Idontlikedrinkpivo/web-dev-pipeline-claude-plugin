@@ -44,21 +44,25 @@ first time the order changes.
 | Place | What it holds |
 |---|---|
 | `SKILL.md` — the chain table, Two branches | the order and the numbers a person sees |
-| `scripts/where_am_i.py` | `NEW_ORDER` (the order, by stage id), `STAGE_NAMES`, `NEEDS` (inputs), `SESSION_STAGE`, `STAGE_FILES`, `REFUSED` and `OPEN_STAGE` (a stage by its word) |
-| `scripts/subsessions.py` | `STAGES` (its order is the chain), `OLD_CHAIN`, `PROGRESS` |
+| `scripts/where_am_i.py` | `ORDER` (the order, by stage id), `STAGE_NAMES`, `NEEDS` (inputs), `SESSION_STAGE`, `STAGE_FILES`, `REFUSED` and `OPEN_STAGE` (a stage by its word) |
+| `scripts/subsessions.py` | `STAGES` (its order is the chain), `PROGRESS` |
 | `scripts/after_work.py` | `CHECKS` — the ids of the two checks after the code |
 | `scripts/close_iteration.py` | the steps of the close that ask for a stage: the UI run, the audit, the kit, the stands and CI |
 | `scripts/progress_page.py`, `scripts/progress_link.py`, `hooks/session-start.sh` | the progress files by stage |
 | `references/next-stage.md`, `team.md`, `gates.md`, `parent-session.md` (the titles' words) | stage numbers, inputs, what is asked |
-| `references/old-order.md` | what differs in an iteration begun before the last move |
+| `scripts/older_files.py` | what an earlier plugin wrote about the order, and the step that rewrites it |
 | `references/transition-texts.md` | the question that starts the stage, its row in the first table |
 
 - **A stage's id never changes.** Ids are the numbers of the first order; the number a person sees is `place()`. A new stage
   takes a free id, a retired one's is not given away: `declined` lines and other computers' files hold it.
-- **An iteration under way keeps its own order** (`"chain"` in `documentation/.dev-pipeline.json`, `old-order.md`). After a
-  move check four things: a new iteration, one begun before it — what is offered next, the titles' numbers, the close — and
-  both on a fresh clone. `claude/tools/scripts_selftest.py` holds these: `test_chain_order` (both orders),
-  `test_order_tables` (the tables above agree), `test_chain_kept`.
+- **An iteration under way takes the new order at once.** The rules and the scripts know today's look only; what an earlier plugin
+  wrote is a step of `scripts/older_files.py`, which `project_format.py migrate` runs with no question. So a change of the look
+  of a service file — the order, `declined`, a resume note, a progress page, the list of sessions — comes with its step there in the
+  same release, and never as «before version …» in a skill: `claude/tools/check_plugin.py` refuses that. A step finds what is
+  done by the files, changes nothing on a second run and leaves a closed version alone. After a move check a new iteration, one begun
+  before it — what is offered next, the titles' numbers, the close — and both on a fresh clone; try the step on copies of real projects.
+  `claude/tools/scripts_selftest.py` holds these: `test_chain_order`, `test_older_files`, `test_order_tables` (the tables above agree),
+  `test_chain_kept`.
 
 ## Asymmetries, on purpose
 

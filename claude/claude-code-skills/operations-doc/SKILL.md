@@ -123,8 +123,7 @@ result goes into the chat in a line.
    covers, the queries proven, every gap from step 2 and every difference
    from step 1, which of them are now rows for the next version and for which stage, the list «Решено без вас». This is the chain's last
    stage, so the iteration's close follows at once, unasked — `pipeline` → End of the pipeline, with
-   `pipeline/scripts/close_iteration.py` showing the step; stopping at «документ готов» leaves the version open. In an
-   iteration of the old order (`scripts/where_am_i.py` says «Порядок этапов — прежний») CI is offered first. Report the
+   `pipeline/scripts/close_iteration.py` showing the step; stopping at «документ готов» leaves the version open. Report the
    differences in three groups, because each is fixed differently: **the code
    contradicts a document** (a defect — a fix in code; prove it on the stand
    when you can, and it is a row below whether you could or not), **a document is behind the code** (the document's owner

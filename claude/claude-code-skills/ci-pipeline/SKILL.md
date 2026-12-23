@@ -422,10 +422,7 @@ Example:
 ### Step 11. What comes next
 
 `pipeline` → Asking before a transition. After the stands the next thing is the meeting point of the branches (`pipeline` →
-Two branches): the documents check, or what the design branch still has to do. In an iteration of the old order
-(`scripts/where_am_i.py` says «Порядок этапов — прежний») CI is the last stage: the iteration's close follows at once,
-unasked — `pipeline` → End of the pipeline, with `pipeline/scripts/close_iteration.py` showing the step — because stopping
-at «CI добавлен» leaves the version open.
+Two branches): the documents check, or what the design branch still has to do.
 
 The iteration's summary has a row «CI» (`pipeline` → `references/summary.md`): the jobs, and whether a run on the server
 was seen.
@@ -463,7 +460,7 @@ was seen.
 - The file checker is clean and every job's commands ran green from a clean copy, or the report names what did not run and why; nothing started for it is left — Step 8.
 - The workflow is committed on the iteration branch with the trailer `Stage-Closed: ci <version>`, no row of `progress-ci.md` is open — Step 9.
 - The user was told the check names, to mark them required, that the skill did not enable branch protection, and that CI blocks nothing until they do — Step 10.
-- The next stage was offered, or, in an iteration of the old order, the iteration was closed — Step 11.
+- The next stage was offered — Step 11.
 
 ## References
 

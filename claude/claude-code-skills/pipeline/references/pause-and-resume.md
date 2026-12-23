@@ -16,9 +16,7 @@ resume note holds exactly that.
 ## The note
 
 `documentation/plans/<version>/resume.md`, for the security audit `resume-audit.md` — it runs beside the UI test run
-(`two-checks.md`), and each run removes its own note. An audit stopped on a plugin before 1.2.323 left `resume.md`: go on from
-it and move it to the new name. In git with the rest of
-`plans/`, pushed at a stop (Pausing, step 5) together with `work`'s run report (`run-report.md` beside it) and the
+(`two-checks.md`), and each run removes its own note. In git with the rest of `plans/`, pushed at a stop (Pausing, step 5) together with `work`'s run report (`run-report.md` beside it) and the
 patch of the unfinished item, so another machine picks up from them. Created when the run starts, written with the Edit tool, kept
 short, and refreshed at every step and every stop, so an abrupt end — the app quit, a compaction, a lost connection —
 still leaves it current: in `work` each step of a unit (`work` → `references/run-hygiene.md` → Context), in the UI run

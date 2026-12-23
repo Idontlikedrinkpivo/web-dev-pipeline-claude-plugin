@@ -5,7 +5,7 @@
     python3 after_work.py [<project dir>]                  # where each stands and what comes next
     python3 after_work.py [<project dir>] stand [--wait]   # may the audit send requests to the test stand now
 
-In an iteration of the new order both open together once `work` closes, and what they find goes into one fix plan
+In an iteration with a plan both open together once `work` closes, and what they find goes into one fix plan
 (pipeline → references/two-checks.md). Nothing about them is remembered by a session: each report says it itself, so another
 session and another machine read the same. Two lines of a report are read:
 
@@ -258,8 +258,8 @@ def chosen(folder: Path) -> tuple[list, list, list]:
 
 
 def applies(root: Path, folder: Path, version: str | None) -> bool:
-    """Both checks open together only in an iteration of the new order that has a plan; a small one goes by its own rules."""
-    return w.stands_first(root, version) and (folder / "plan.md").is_file()
+    """Both checks open together only in an iteration that has a plan; a small one goes by its own rules."""
+    return (folder / "plan.md").is_file()
 
 
 def state(root: Path, folder: Path, version: str, screens: bool | None) -> tuple[list, list]:
@@ -386,7 +386,7 @@ def main() -> None:
     for version in w.iterations(root / "documentation/plans")[0]:
         folder = root / "documentation/plans" / version
         if not applies(root, folder, version):
-            print(f"{version}: проверки идут по одной — итерация прежнего порядка или без плана")
+            print(f"{version}: проверки идут по одной — у итерации нет плана")
             continue
         lines, opens = state(root, folder, version, w.product_screens(root, folder, version))
         print("\n".join([f"{version}:"] + [f"  {x}" for x in lines] + [f"  - {x}" for x in opens]))

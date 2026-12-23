@@ -21,9 +21,8 @@ one, or one on origin not merged into main) is the open iteration, with the open
 When that branch is not the one checked out, its state is read without switching: from the folder where it is checked
 out, else from a temporary detached worktree outside the project, removed at once (branch_copy).
 A document committed on the iteration's branch but not stamped with its version marks its stage as still open
-(pipeline → Commit each document as soon as it is written). The numbers are those of the order the iteration was opened
-with, read from the iteration and not from the plugin's version (stands_first below; references/old-order.md). The user's
-folder, branch and index are never changed. Python 3.9+, standard library only.
+(pipeline → Commit each document as soon as it is written). Files an earlier plugin wrote are named in a line with
+the command that brings them up to date (older_files.py); this script never runs it. The user's folder, branch and index are never changed. Python 3.9+, standard library only.
 """
 from __future__ import annotations
 
@@ -626,33 +625,18 @@ def order(doc: Path, version: str | None) -> str:
     return answer(doc, "order", version)
 
 
-# A stage's id in this file and in open_questions.py is its number in the order before 1.2.322, when the stands, the kit and
-# the CI workflow were all built after the audit; the stands became a stage of their own with the new order, so their id
-# stands outside it. What is printed and what "declined" holds is the stage's place in the iteration's own order.
+# A stage's id in this file and in open_questions.py is a number of its own, not its place: the kit, the CI workflow and the stands
+# (KIT, CI, STANDS) have moved since the ids were given. What is printed is the place in ORDER.
 CI, KIT, STANDS = 17, 15, 20
 TAG = 21   # no stage: the version's tag, which the user may refuse too (tag_iteration.py --forget)
-NEW_ORDER = (1, 2, 3, 4, 5, 6, STANDS, CI, 7, 8, 9, 10, 11, 12, 13, 14, KIT, 16)
-STANDS_FIRST = "стенды и ci сразу после каркаса"   # the value of "chain"; answer() reads in lower case
-
-
-def stands_first(root: Path, version: str | None) -> bool:
-    """Whether this iteration goes by the order with the stands and CI right after the skeleton. The iteration says it
-    itself: open_iteration.py (or subsessions.py plan, when the list is made before the branch) writes "chain" beside the
-    other answers when the iteration starts. No line — it was opened before that order and is finished by the old one
-    (references/old-order.md), whatever plugin runs now. No version — nothing is open, the next iteration is a new one."""
-    if not version:
-        return True
-    if answer(root / "documentation", "chain", version) == STANDS_FIRST:
-        return True
-    return any(answer(root / "documentation", "chain", version, ref) == STANDS_FIRST
-               for ref in (f"refs/heads/iteration/{version}", f"refs/remotes/origin/iteration/{version}"))
+ORDER = (1, 2, 3, 4, 5, 6, STANDS, CI, 7, 8, 9, 10, 11, 12, 13, 14, KIT, 16)
 
 
 def stray_chain(root: Path, version: str | None) -> str:
-    """Said when this iteration goes by the old order while "chain" names a number the project does not have: most likely the
-    iteration was renamed in a way git does not show (two commits, a history cut short, a folder with nothing in git yet), and
-    without this line it would go by the old order in silence. A branch with nothing of its own is a rename's leftover."""
-    if not version or stands_first(root, version):
+    """Said when "chain" has no line of this iteration and names a number the project does not have: most likely the iteration was
+    renamed in a way git does not show (two commits, a history cut short, a folder with nothing in git yet), and what the user
+    answered under the former number is not read. A branch with nothing of its own is a rename's leftover."""
+    if not version or older_files().marked(root, version):
         return ""
     said = (answers(root) or {}).get("chain", "")
     heads = {str(x).partition("·")[0].strip() for x in (said if isinstance(said, list) else [said])} - {version}
@@ -665,17 +649,23 @@ def stray_chain(root: Path, version: str | None) -> str:
         return ""
     return (f"порядок этапов в documentation/.dev-pipeline.json записан для {', '.join(lost)}, а такой версии в проекте нет: ни папки, "
             f"ни метки, ни своей ветки. Если это прежний номер итерации {version} — поставить в файле {version} во всех записях с ним, "
-            "закоммитить и запустить снова; если нет — удалить эту запись. До этого итерация идёт по прежнему порядку")
+            "закоммитить и запустить снова; если нет — удалить эту запись. До этого ответы, данные под тем номером, не читаются")
 
 
-def place(stage: int, new: bool) -> int:
-    """The number a person sees for a stage id, in the iteration's order."""
-    return NEW_ORDER.index(stage) + 1 if new and stage in NEW_ORDER else stage
+def older_files():
+    """The one script that knows what earlier plugins wrote. It reads this file: imported when it is asked, not at the top."""
+    import older_files as module
+    return module
 
 
-def stage_at(number: int, new: bool) -> int:
+def place(stage: int) -> int:
+    """The number a person sees for a stage id."""
+    return ORDER.index(stage) + 1 if stage in ORDER else stage
+
+
+def stage_at(number: int) -> int:
     """place() read backwards."""
-    return NEW_ORDER[number - 1] if new and 0 < number <= len(NEW_ORDER) else number
+    return ORDER[number - 1] if 0 < number <= len(ORDER) else number
 
 
 WAYS = {"each": "на каждом этапе", "forks": "только на развилках и остановках"}
@@ -698,15 +688,9 @@ def transitions_line(doc: Path, version: str | None, nested: bool = False) -> st
 
 
 def order_line(doc: Path, version: str | None) -> str:
-    """Said at every close of an iteration opened by the old order: the chain table the session reads is the new one."""
-    if stands_first(doc.parent, version):
-        return ""
-    if answers(doc.parent) is None:
-        return (". Порядок этапов не прочитан: documentation/.dev-pipeline.json испорчен — поправить его и запустить снова, до этого "
-                "следующий этап не предлагать")
-    return (". Порядок этапов — прежний, с ним итерация открыта: отдельного этапа стендов нет, CI не после каркаса; после аудита "
-            "(14) — релиз (15: стенды, если их нет, и комплект), эксплуатация (16), CI (17), закрытие. Следующий этап — по "
-            "pipeline → references/old-order.md, а не по таблице SKILL.md")
+    """Said at every close while the answers file cannot be read: the refusals and the other answers in it are not seen."""
+    return (". Ответы пользователя не прочитаны: documentation/.dev-pipeline.json испорчен — поправить его и запустить снова, до этого "
+            "следующий этап не предлагать") if version and answers(doc.parent) is None else ""
 
 
 def stack_line(doc: Path, nested: bool) -> str:
@@ -728,20 +712,20 @@ REFUSED = ((r"стенд", STANDS), (r"ci\b", CI), (r"сверк", 10), (r"ui|п
 
 def refusals(doc: Path, version: str | None) -> tuple[dict, list]:
     """({stage id: reason}, [lines not understood]) of "declined" in documentation/.dev-pipeline.json: «<version> · <stage>
-    · <reason>» (pipeline → SKILL.md → Asking before a transition). The stage is its word, the same in either order. Lines
-    of plugins before 1.2.322 hold a number, written from the order the iteration goes by and read by it."""
+    · <reason>» (pipeline → SKILL.md → Asking before a transition). The stage is its word; what an earlier plugin wrote is read by
+    older_files.py until its `migrate` has rewritten it."""
     data = answers(doc.parent) or {}
     lines = data.get("declined", [])
-    out, odd, new, was = {}, [], stands_first(doc.parent, version), former_names(doc.parent, version, data)
+    out, odd, was = {}, [], former_names(doc.parent, version, data)
     for line in lines if isinstance(lines, list) else []:
         part = [x.strip() for x in str(line).split("·", 2)]
         if not version or not part[0] or part[0] not in {version, *was}:
             continue
         word = part[1].lower() if len(part) > 1 else ""
-        n = stage_at(int(word), new) if word.isdigit() else next((n for rx, n in REFUSED if re.match(rx, word)), None)
-        if n is None:
+        stages = older_files().refused(doc.parent, version, word) or [n for rx, n in REFUSED if re.match(rx, word)][:1]
+        if not stages:
             odd.append(str(line))
-        else:
+        for n in stages:
             out[n] = part[2] if len(part) == 3 and part[2] else "пользователь отказался"
     return out, odd
 
@@ -759,13 +743,12 @@ def built_anyway(root: Path, folder: Path | None, n: int) -> bool:
 
 
 def refusal_lines(doc: Path, version: str | None) -> list:
-    """What to say about the refusals, in the order of the iteration's chain; close_iteration.py prints them too."""
-    new = stands_first(doc.parent, version)
+    """What to say about the refusals, in the order of the chain; close_iteration.py prints them too."""
     said, odd = refusals(doc, version)
     live = declined(doc, version)
-    out = [f"отказ от этапа {place(n, new)}: {said[n]} — снова не предлагать, при закрытии перенести в итог" if n in live else
-           f"отказ от этапа {place(n, new)} больше не действует: этап сделан — убрать его строку из \"declined\""
-           for n in sorted(said, key=lambda n: place(n, new)) if n != TAG]
+    out = [f"отказ от этапа {place(n)}: {said[n]} — снова не предлагать, при закрытии перенести в итог" if n in live else
+           f"отказ от этапа {place(n)} больше не действует: этап сделан — убрать его строку из \"declined\""
+           for n in sorted(said, key=place) if n != TAG]
     if TAG in said:
         out.append(f"версия {version} остаётся без метки: {said[TAG]} — не напоминать" if TAG in live else
                    f"отказ от метки v{version} больше не действует: метка стоит — убрать его строку из \"declined\"")
@@ -850,12 +833,12 @@ OPEN_STAGE = ((r"этап (\d+)", None), (r"^deploy-topology \(стенды\)", 
               (r"план|plan-review", 11), (r"^work ", 12), (r"^deploy-topology", 15))  # their points name a fix plan
 
 
-def open_stage(point: str, new: bool) -> int | None:
+def open_stage(point: str) -> int | None:
     """The stage id an open point belongs to, read from its words; None for a resume note and the like."""
     for rx, n in OPEN_STAGE:
         m = re.search(rx, point)
         if m:
-            return stage_at(int(m.group(1)), new) if n is None else n
+            return stage_at(int(m.group(1))) if n is None else n
     return None
 
 
@@ -907,13 +890,14 @@ STAGE_NAMES = {1: ("бизнес-требования", "brainstorm"), 2: ("SRS"
                9: ("тест-кейсы", "ui-test-cases write"), 10: ("сверка документов", "docs-consistency"),
                STANDS: ("стенды", "deploy-topology MODE stands"), CI: ("CI", "ci-pipeline")}
 # what each stage needs on the branch before it starts (pipeline → references/team.md → What a stage needs)
-NEEDS = {3: (2,), 4: (2, 3), 5: (2, 3, 4), 6: (5,), 7: (2,), 8: (7, 4), 9: (8,), 10: (6, 9)}
+# the stands and CI are built before the documents meet, so that the first unit of code already has both
+NEEDS = {3: (2,), 4: (2, 3), 5: (2, 3, 4), 6: (5,), STANDS: (6,), CI: (STANDS,), 7: (2,), 8: (7, 4), 9: (8,), 10: (6, STANDS, CI, 9)}
 SESSION_STAGE = {"brd": 1, "srs": 2, "db": 3, "api": 4, "arch": 5, "scaffold": 6, "design": 7, "specs": 8, "cases": 9,
                  "check": 10, "stands": STANDS, "ci": CI}
 
 
-def session_rows(folder: Path | None, states: tuple = ("идёт", "передан")) -> dict:
-    """Stages a nested session holds now — rows «идёт» or «передан» of plans/<version>/sessions.md
+def session_rows(folder: Path | None, states: tuple = ("идёт",)) -> dict:
+    """Stages a nested session holds now — rows «идёт» of plans/<version>/sessions.md
     (pipeline → references/parent-session.md): {stage: (title, state)}."""
     out: dict = {}
     if not folder:
@@ -1155,25 +1139,21 @@ def stages_now(root: Path, docs: list, folder: Path | None, version: str | None,
     refused = declined(doc, version)
     if folder and (folder / "docs-consistency.md").is_file():
         have.add(10)
-    # the stands and CI are built before the documents meet, so that the first unit of code already has both; an
-    # iteration of the old order builds them after the audit and nothing here waits for them
-    new = stands_first(root, version)
-    needs = {**NEEDS, STANDS: (6,), CI: (STANDS,), 10: (6, STANDS, CI, 9)} if new else NEEDS
     unready: dict = {}   # begun and not done: {stage: why}
-    lack = stands_lack(root, folder) if new else ""
+    lack = stands_lack(root, folder)
     if lack and not lack.startswith("нет "):
         unready[STANDS] = lack
-    have |= {STANDS} if new and not lack else set()
+    have |= set() if lack else {STANDS}
     ci, said = ci_ready(root, folder)
-    if new and not ci and said.startswith("не закончен: "):
+    if not ci and said.startswith("не закончен: "):
         unready[CI] = said.partition(": ")[2]
-    have |= {CI} if new and ci else set()
+    have |= {CI} if ci else set()
     loose, busy, opened = uncommitted(root), session_rows(folder), session_rows(folder, ("ждёт",))   # opened ahead, waiting for «начинай»
     for d in docs:   # main() asks this of every document but the SRS
         if d.stage not in unready and (d.stage == 2 or d.gate == "review" and open_stages is None) and unstamped(root, d, version):
             unready[d.stage] = UNCLOSED
     unready.update({n: UNCLOSED for n in open_stages or {}})
-    ahead, planned = session_rows(folder, ("идёт", "передан", "ждёт", "не открыта", "остановлена")), set()
+    ahead, planned = session_rows(folder, ("идёт", "ждёт", "не открыта", "остановлена")), set()
     halfway = {HALFWAY.get(name) for name, *_, left in progress(folder) if left} if folder else set()
     span, changed = branch_span(root), None
     for n in have - unready.keys():
@@ -1198,7 +1178,7 @@ def stages_now(root: Path, docs: list, folder: Path | None, version: str | None,
     unready = {n: why for n, why in unready.items() if n not in refused}
     planned -= refused.keys()
     seen = set(have)   # a refused stage is no sign that the product has screens
-    have |= refused.keys() | ({CI} if new and STANDS in refused and not no_services(refused) else set())
+    have |= refused.keys() | ({CI} if STANDS in refused and not no_services(refused) else set())
     done = have - unready.keys() - planned
 
     # the order question's answer (references/branch-order.md): with «сначала экраны» the backend branch's stages wait
@@ -1221,7 +1201,7 @@ def stages_now(root: Path, docs: list, folder: Path | None, version: str | None,
                 hold[n].append("сверка экранов со спецификацией")
     if asked and 7 in done and not checked_ok:
         hold[8].append("сверка экранов со спецификацией")
-    return SimpleNamespace(have=have, done=done, unready=unready, planned=planned, busy=busy, opened=opened, refused=refused, needs=needs, new=new,
+    return SimpleNamespace(have=have, done=done, unready=unready, planned=planned, busy=busy, opened=opened, refused=refused,
                            ci=ci, shown=shown, recorded=recorded, absent=absent, hold=hold)
 
 
@@ -1230,7 +1210,7 @@ def lacking(now: SimpleNamespace, stage: int) -> list:
     def name(m: int) -> str:
         why = "идёт в подсессии" if m in now.busy else now.unready.get(m) or ("в этой версии ещё не сделан" if m in now.planned else "")
         return STAGE_NAMES[m][0] + (f" ({why})" if why else "")
-    return [(m, name(m)) for m in now.needs.get(stage, ()) if m not in now.done] + [(None, x) for x in now.hold.get(stage, ())]
+    return [(m, name(m)) for m in NEEDS.get(stage, ()) if m not in now.done] + [(None, x) for x in now.hold.get(stage, ())]
 
 
 def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, version: str | None = None) -> list:
@@ -1238,14 +1218,14 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     start when every input it needs is done; it waits otherwise; a stage a nested session holds is named with that session, not
     offered. The chain's order between the branches is not assumed: after the API the architecture and the screen specs are both ready."""
     now = stages_now(root, docs, folder, version, open_stages)
-    done, busy, unready, new, shown = now.done, now.busy, now.unready, now.new, now.shown
-    chain = [n for n in NEW_ORDER if n in STAGE_NAMES and n > 2] if new else list(range(3, 11))
+    done, busy, unready, shown = now.done, now.busy, now.unready, now.shown
+    chain = [n for n in ORDER if n in STAGE_NAMES and n > 2]
     late = 2 in now.have and 10 in done   # after the meeting point the chain is one, but the stands and CI may have been passed over
     if 2 not in done and not late:   # before the SRS everything waits for it
         why = "идёт в подсессии" if 2 in busy else unready.get(2) or ("в этой версии ещё не сделан" if 2 in now.planned else "")
         return [f"Готовность этапов: начинать пока нечего — остальные этапы ждут SRS ({why}): сначала закоммитить его и закрыть этап"] if why else []
     if late:
-        chain = [n for n in (STANDS, CI) if new and n not in now.have]
+        chain = [n for n in (STANDS, CI) if n not in now.have]
         if not chain:
             return []
         busy, unready = ({n: v for n, v in x.items() if n in chain} for x in (busy, unready))
@@ -1264,7 +1244,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
                 x + (" (если есть экраны)" if n == 10 and m in look else "") for m, x in missing) + look.get(n, ""))
         else:
             can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(
-                STAGE_NAMES[m][0] for m in now.needs[n] if m not in now.refused and not (m == CI and STANDS in now.refused and not no_services(now.refused))
+                STAGE_NAMES[m][0] for m in NEEDS[n] if m not in now.refused and not (m == CI and STANDS in now.refused and not no_services(now.refused))
                 and m not in now.absent)
                        + (f"; подсессия «{now.opened[n][0]}» уже открыта, ждёт «начинай»" if n in now.opened else "") + look.get(n, ""))
     lines = ["Пропущено раньше: не собрано и отказа нет — предложить до следующего этапа:" if late else
@@ -1280,7 +1260,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
                      "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
                      "добавляет экран — тогда исправить строку о браузерах)")
-    if new and STANDS in now.refused and CI not in now.refused and not no_services(now.refused) and not now.ci:
+    if STANDS in now.refused and CI not in now.refused and not no_services(now.refused) and not now.ci:
         lines.append("  CI не предлагать: он повторяет тестовый стенд, а от стендов отказались — в итог идёт та же причина")
     lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" + (" · этап закрыт, следующему не мешает" if n in done else "")
               for n, (t, st) in sorted(busy.items())]
@@ -1289,7 +1269,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     return lines
 
 
-def question_opens(opens: list, rows: list, pos: int, open_stages: dict, new: bool) -> None:
+def question_opens(opens: list, rows: list, pos: int, open_stages: dict) -> None:
     """One open point per addressee stage still ahead (or open now), right before that stage's own point — so the
     answer names the stage's questions with the stage; blocks before every staged point."""
     by: dict = {}
@@ -1299,7 +1279,7 @@ def question_opens(opens: list, rows: list, pos: int, open_stages: dict, new: bo
     for (stage, name), rs in sorted(by.items()):
         point = (f"вопросы «Блокирует старт»: {len(rs)} — ответить до следующего этапа" if stage == 0
                  else f"вопросы для этапа «{name}»: {len(rs)} — решить на нём")
-        marks = [open_stage(o, new) for o in opens]
+        marks = [open_stage(o) for o in opens]
         at = next((i for i, s in enumerate(marks) if s == stage and stage), None)
         if at is None:
             at = next((i for i, s in enumerate(marks) if s is not None and s > stage), len(opens))
@@ -1566,7 +1546,6 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
     if odd:
         print(f"!! {memory.unread(odd)}")
     folder = plans / cur if cur else None
-    new = stands_first(root, it_version)
     stray = stray_chain(root, it_version)
     if stray:
         print(f"!! {stray}")
@@ -1575,7 +1554,9 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
     for line in wrong:
         print(f"!! {line}")
         opens.append(line)
-    at = lambda stage: place(stage, new)
+    if it_version and not copy and not unread and (late := older_files().line(root, it_version)):
+        print(f"!! {late}")
+    at = place
 
     for note in ("resume.md", "resume-audit.md") if folder else ():   # the audit runs beside the acceptance: a note each
         if not (folder / note).is_file():
@@ -1696,7 +1677,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
     for label, p in extra:
         if p.is_file():
             print(f"  {label}: {p.relative_to(root)}")
-    if new and (root / "docker-compose.test.yml").is_file():
+    if (root / "docker-compose.test.yml").is_file():
         lack = stands_lack(root, folder)
         print(f"  {at(STANDS)}. стенды: docker-compose.test.yml" + (f" · не закончены: {lack}" if lack else ""))
         if stands_moved(root):
@@ -1764,7 +1745,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
         for line in oq.pending(rows):
             print(f"  {line}")
         after_close = bool(closed or git(root, "tag", "--list", "v*"))
-        question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages, new)
+        question_opens(opens, rows, position(root, docs, it_version, folder, after_close), open_stages)
 
     # the list of nested sessions stays on the machine that opened them (pipeline → references/parent-session.md)
     if folder and folder.is_dir() and not (folder / "sessions.md").is_file():

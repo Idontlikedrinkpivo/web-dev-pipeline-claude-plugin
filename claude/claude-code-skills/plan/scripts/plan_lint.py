@@ -37,7 +37,7 @@ Warnings (exit 0 when only these):
     not one per unit: a warning on 60 units of 70 pointed at none;
   - a screen the plan builds whose spec has rows of «Ошибки ответов» (those the screen answers itself) or «Фокус» that no
     scenario names; a spec that existed at the last release tag is checked by its new and changed rows only;
-  - no unit has the row «Мутации» — a plan from before 1.2.310: `work` then picks the places itself.
+  - no unit has the row «Мутации» — a warning, the plan is not refused: `work` then picks the places itself.
 Мутации other than `—` or one of the four kinds (plan → references/writer.md → Step 4) is an error.
 
 A unit already committed (its `Plan-Unit:` trailer is in the branch) is out of the `.claude/` and security-audit rules,

@@ -14,39 +14,41 @@ its folder. The site, the servers, the stands, the lessons and release/ are this
 (moved_on) what is uncommitted or unstamped, running or open there is its own and holds the old version no longer.
 
 One line per step, ✅ done or ✗ what is missing, in order:
+  0 files     only when an earlier plugin's service files are left in a version not closed yet (older_files.py): they are brought up
+              to date first, by the command the step prints
   0 patch     only when an older version came out after this one was opened (patches): a fix its users already have would be missing
               from the next release. Its tag, or its content by another way (plan_state.came_in), is in this branch, or the summary says «Патч
               <v> перенесён: <коммит>». Asked until this version is closed
-  0 changes   a small iteration of the new order only: no plan.md, on disk or ever in git, so no final review looks at the version as
+  0 changes   a small iteration only: no plan.md, on disk or ever in git, so no final review looks at the version as
               a whole. Each of its commits that changes code (after_work.is_code; documentation/ goes by the user's word) is answered for
               by a line of run-report.md, «chat-1 · база <sha> · файлы: … · ревью: COMMIT (review-medium) · тесты: …»: the commit's
               mark, its files, the verdict — a line that was not there before the commit: a file changed once more after its review
               needs a new one. A commit with no mark — a colleague's, say — is reviewed and named by its number. Taken
               without a line: a fix branch merged in with «Reviewed:», and the stand's and the kit's own files in their stage's commits
               (unreviewed). A version already closed with no such line was closed before this rule and is not asked
-  0 stands    the new order with a plan only: the test stand is built and proven, CI is done (where_am_i.py: stands_lack, ci_ready), or the
+  0 stands    an iteration with a plan only: the test stand is built and proven, CI is done (where_am_i.py: stands_lack, ci_ready), or the
               user's no with its reason stands in "declined" or in the summary's row («не собирались — …», «не подключался — …»); no
               stand — no CI either. What changed since the proof is said on the passed step. A closed version is not asked
-  0 checks    in the new order one rule for the acceptance and the audit (checked): it ended, what it found is fixed or left
+  0 checks    one rule for the acceptance and the audit (checked): it ended, what it found is fixed or left
               with a reason, and the code it looked at is the code that goes out — by the files' contents (after_work.stale),
               nothing of it left uncommitted, until the tag stands; the user's exceptions are said in the check's own row of the
               summary, with a reason: «пропущен — …», «без перепроверки — …». A refusal written only in "declined" is not carried
               over yet; a PASS written only in the summary shows no code. The acceptance needs no report when there are no
               screens to look at or a small iteration touched none (unshown)
   0 audit     security-audit.md says PASS, or FIX with every P0 and P1 answered for (undecided), or the summary's «Безопасность» row
-              says «пропущен» (the user's skip): the audit ran or was declined, not forgotten. The old order takes PASS alone,
-              from the row too (ai-initiatives 2.2.0 went to the release
+              says «пропущен» (the user's skip): the audit ran or was declined, not forgotten. A version closed before the
+              stands had a stage of their own (older_files.closed_before) is asked for PASS alone, from the row too (ai-initiatives 2.2.0 went to the release
               without it; the owner's question found a P1)
-  0 release   in every version (in an iteration of the old order: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
+  0 release   in every version (in one closed before that, as above: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
               reports, or the summary's «Релиз» row is filled: every version gets its kit (ai-initiatives 2.3.0–2.3.3 closed with none — the stage list dropped deploy-topology as done).
-              In the new order, until the version is closed, the kit here counts only when scan/images.json vouches for every image of its
+              Until the version is closed, the kit here counts only when scan/images.json vouches for every image of its
               archive (deploy_check.kit_scan_problems: a stopped, missing, foreign or older report does not) and the scan stops nothing: a
               secret always does, a CRITICAL until the row permits it by number — «принятый риск — <CVE>, до <дата>, сборка <тег>: <причина>»
-              (summary.md): the date not past, the build this kit's. A closed version and one of the old order: by scan/summary.txt, where the words
+              (summary.md): the date not past, the build this kit's. A closed version: by scan/summary.txt, where the words
               «принятый риск» are enough; but a permission that has a date and a build is held to them, on the day the version was closed
               And it is the build the two checks went on: the line «Сборка: <tag>» of their reports names the kit's tag, or the row says
               «проверки шли на другой сборке — <причина>» (other_build)
-              With no kit folder here the row is all that is left (release/ is out of git), so in the new order, until the version is
+              With no kit folder here the row is all that is left (release/ is out of git), so until the version is
               closed, it counts only as «не собирался — <причина>», the user's no, or as release/<version>/ with the image tag; a permission in it is
               held to the same rule
   1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
@@ -100,6 +102,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import after_work  # noqa: E402
 import leftovers  # noqa: E402
+import older_files  # noqa: E402 — a version closed by an earlier plugin
 import project_memory as memory  # noqa: E402
 import project_scope  # noqa: E402
 import where_am_i as w  # noqa: E402
@@ -281,7 +284,7 @@ def other_build(folder: Path, cell: str, tags: set) -> str:
 
 
 def kit_step(root: Path, version: str, folder: Path, strict: bool, closed: bool, day: date) -> tuple[bool, str]:
-    """Step «0 релиз»: (done, what is missing). strict — an iteration of the new order not closed yet; closed — the version is, in
+    """Step «0 релиз»: (done, what is missing). strict — an iteration not closed yet; closed — the version is, in
     either order; day — the one a permission must reach: today, or the day the version was closed."""
     home = root / "release" / version
     kit = list(home.glob("*.tar")) and list((home / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
@@ -476,9 +479,14 @@ def as_closed(root: Path, version: str, commit: str, wins: bool, documents: bool
         yield copy if documents else root, copy / where
 
 
-def new_order(root: Path, docs: Path, version: str) -> bool:
-    """stands_first here or in the closed version's own answers: the next iteration writes its line over this one's."""
-    return w.stands_first(root, version) or docs != root and w.stands_first(docs, version)
+def todays(root: Path, docs: Path, version: str) -> bool:
+    """Whether today's records are asked of this version: all but one closed before them, which answers as it did then."""
+    return not older_files.closed_before(root, docs, version)
+
+
+def todays_look(root: Path, docs: Path, version: str) -> bool:
+    """Nothing of an earlier plugin is left in the version's files, or it was closed by one."""
+    return older_files.closed_before(root, docs, version) or not older_files.left(root, version)
 
 
 def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Path | None = None) -> tuple[bool, str] | None:
@@ -491,7 +499,7 @@ def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Pa
     cell = stage_cell(folder, stage)
     verdict = w.read(folder / file).partition("\n")[0].strip()
     state, _, sha = after_work.report(folder, key)
-    new = new_order(root, docs, version)   # an iteration of the old order goes by what it wrote itself, as it always did
+    new = todays(root, docs, version)   # a version closed before today's records goes by its own
     if key == "ui" and not new:
         return None
     skipped, again = excused(cell, "^пропущен[а-я]*"), excused(cell, "без перепроверки")
@@ -512,7 +520,7 @@ def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Pa
     if new and (state == "остановлена" or state == "идёт" and not again):
         return False, (f"{name}: {'остановлена и не начата заново' if state == 'остановлена' else 'отчёт говорит «идёт»'} — закончите её, "
                        f"а если пользователь отказался, запишите в итоге строку «| {stage} | … | {skip} — <причина> |»")
-    # in the new order what the audit found is answered for like the acceptance's (undecided); left here: it has not ended, or its
+    # what the audit found is answered for like the acceptance's (undecided); left here: it has not ended, or its
     # line says PASS and «релиз заблокирован», the mark of an open P0, at once
     unsure = not new or not ended or state == "пройдена"
     if key == "audit" and unsure and not ("PASS" in verdict and "заблокирован" not in verdict or "PASS" in cell):
@@ -857,21 +865,25 @@ def main() -> None:
         # the cleanup removes plan.md: it was there when git has ever held it
         planned = (folder / "plan.md").exists() or bool(git(root, "log", "-1", "--format=%h", ref, "--",
                                                             f"documentation/plans/{version}/plan.md")[1])
+        if not (tagged or kept) and w.answers(docs) is None:
+            steps.append(("0 служебные файлы", False, "documentation/.dev-pipeline.json испорчен — сначала поправить его: ответы, данные в этой версии, не читаются"))
+        elif not (tagged or kept) and not todays_look(root, docs, version):
+            steps.append(("0 служебные файлы", False, older_files.line(root, version)))
         if not kept and (step := patches(root, version, folder, ref)):
             steps.append(("0 патч", *step))
-        if not planned and new_order(root, docs, version) and (step := unreviewed(root, version, folder, ref, bool(sealed) or later)):
+        if not planned and todays(root, docs, version) and (step := unreviewed(root, version, folder, ref, bool(sealed) or later)):
             steps.append(("0 правки", *step))
-        if planned and new_order(root, docs, version) and not (sealed or later):   # a small iteration builds neither
+        if planned and todays(root, docs, version) and not (sealed or later):   # a small iteration builds neither
             steps.append(("0 стенды и CI", *proving(root, version, folder)))
         for key, name in (("ui", "0 UI-тесты"), ("audit", "0 аудит")):
             if step := checked(root, version, folder, key, ref, docs):
                 steps.append((name, *step))
 
-        # the kit is asked in every version. In the old order the build script came with the stands and told that a kit is
-        # possible; in the new one its absence says nothing: waiting for it would let the first version close unasked
+        # the kit is asked in every version. That the build script is not there says nothing: waiting for it
+        # would let the first version close unasked. Only a version closed before that is asked by its script
         script = git(root, "cat-file", "-e", f"{kept}:./scripts/build-images.sh")[0] == 0 if kept else \
             (root / "scripts" / "build-images.sh").exists()
-        new = new_order(root, docs, version)
+        new = todays(root, docs, version)
         if new or script:
             # a version already closed is not opened again over what its row says, nor when a permission runs out later
             shut = git(root, "for-each-ref", "--format=%(creatordate:short)", sealed)[1] if sealed else \
@@ -935,7 +947,7 @@ def main() -> None:
         if tagged and not later:   # until the next work starts, a commit here is one the close forgot
             if after := forgot(root, version):
                 late = f"после метки ещё коммиты в документах ({len(after)}) — метка не несёт их"
-        full = full_set(folder, new_order(root, docs, version), root, ref, docs)
+        full = full_set(folder, todays(root, docs, version), root, ref, docs)
         steps.append(("4 метка", (tagged or bool(untagged)) and not late and not full,
                       full or late or (f"без метки: {untagged}" if untagged else "" if tagged else
                                        f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку")))

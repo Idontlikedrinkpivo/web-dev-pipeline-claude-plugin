@@ -157,11 +157,8 @@ One line each from a nested session (`SendMessage` to the parent):
   (`references/next-stage.md`); «· остановиться» — say where the iteration stands and start nothing. «· схемы: <file> — <caption>; …»
   at its end — show them here too, before your own line ("The stage's diagrams"): the user reads this chat and may never
   open the stage's;
-- «<stage> ПЕРЕДАН · …» — only from a session on a plugin before 1.2.293: never clear it (in `auto` the classifier
-  refused the clear); send it «продолжай здесь с <item>: контекст сжимает приложение, не останавливайся»
-  and `mark … идёт` (`references/context.md` → Compaction). The parent and its nested sessions stay in one
-  permission mode: a session in another mode holds cross-session messages for the user's approval and the chain
-  silently stalls, so the parent never changes one session's mode alone;
+- «<stage> ПЕРЕДАН · …» — a session opened under an older plugin wants to hand its work over: never clear it, send «продолжай здесь
+  с <item>: контекст сжимает приложение, не останавливайся», and its row stays «идёт»;
 - «ОСТАНОВЛЕНА · <причина>» → `mark … остановлена "<причина>"`, so that the list says why the row stands: «по просьбе пользователя» when
   the user stopped it, there or here, else the reason as it came. «Жду ответа …» is not a stop: mark it as a stage on a
   question (below), with no `reflect`. Tell the user, with the session's title; then — and on the user's own stop here
@@ -276,8 +273,8 @@ session not to repeat it; what it asked in its own window, the parent does not r
 ### Checks, the close, the state
 
 - **The two checks after the code** start together: «ЭТАП разработка ЗАКРЫТ · дальше: UI-тесты, аудит безопасности» → «начинай»
-  to both in the same turn (`mark … закрыт` names them; a report that names one — only that one). In an iteration of the old
-  order the report names one at a time. What they share: `references/two-checks.md`.
+  to both in the same turn (`mark … закрыт` names them; a report that names one — only that one). What they
+  share: `references/two-checks.md`.
 - **A check that sends work back** — the UI tests with `DEFECTS`, the audit with `FIX` — sends it to the sessions that
   already hold the plan and the code: «план» and «разработка». They know the units, the decisions and the traps; the
   check's session would plan and build from scratch what it only looked at from outside. No new session is opened.
@@ -335,8 +332,7 @@ chain order by name and by creation; by activity the last active comes first, an
 user's sort. A title keeps the row's words; a topic may follow after a colon («1.0.0 · 02 SRS: письма через
 Postbox»), never before the number. The words, in order: бизнес-требования ·
 SRS · схема БД · API · архитектура · каркас · стенды · CI · макеты · ТЗ на экраны · тест-кейсы · сверка документов · план · разработка
-(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · эксплуатация · закрытие; in an iteration of the old
-order (`references/old-order.md`) there are no «стенды», and CI stands before the close. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
+(the plan's run, `work`) · UI-тесты · аудит безопасности · релиз · эксплуатация · закрытие. The requirements document is «SRS» — never «ТЗ», which the user keeps for the screen specs
 («ТЗ на экраны»).
 
 **The waiting prompt of a session** (Russian, as the user reads it). It says only what the session needs before «начинай»
@@ -432,5 +428,5 @@ It runs its stage as the stage's skill says, with the user, in this session. The
   — in `work` after the unit in flight is committed — and it picks up from `resume.md`, the progress file and git
   (`references/context.md` → Compaction). It writes what the chat settles to its file at once, so any moment is safe
   to compact. It runs in the parent's permission mode: a session in another mode holds cross-session messages for
-  the user's approval, which silently stalls the chain.
+  the user's approval, which silently stalls the chain — so the parent never changes one session's mode alone.
 - In the sidebar every session of the iteration shows as one list under the parent (seen in Claude Desktop, 2026-10-31), in the user's sort: by name or by creation the titles' numbers make it read as the iteration's plan.

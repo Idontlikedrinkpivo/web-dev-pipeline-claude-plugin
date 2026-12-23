@@ -4,8 +4,8 @@ Read when the stage runs as `MODE kit`: after the UI run and the security audit,
 file says which of them run. The kit is optional and always asked: the user decides whether this version is handed over.
 
 **It needs the stands.** `deploy.md` is written from the test stand's containers and its resources are measured there. Before
-anything else check `docker-compose.test.yml` and the verify skill. They are missing — in an iteration of the old order
-(`pipeline` → `references/old-order.md`), or because the user refused the stands — → say one line, «Комплект проверяется на
+anything else check `docker-compose.test.yml` and the verify skill. They are missing, for
+the user refused the stands or the project never had them → say one line, «Комплект проверяется на
 тестовом стенде, его ещё нет: сначала соберу стенд», and run the steps of `references/stands-mode.md` first, as rows of this
 mode's progress file.
 

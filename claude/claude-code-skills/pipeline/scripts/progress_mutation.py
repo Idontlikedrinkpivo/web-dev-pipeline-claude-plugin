@@ -42,7 +42,7 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 S_TOTAL = re.compile(r"with (\d+) mutants?\(?s?\)?")
 S_PROGRESS = re.compile(r"(\d+)/(\d+) tested \((\d+) survived, (\d+) timed out\)")
 M_PROGRESS = re.compile(r"(\d+)/(\d+)\s+🎉\s*(\d+)\s+🫥\s*(\d+)\s+⏰\s*(\d+)\s+🤔\s*(\d+)\s+🙁\s*(\d+)\s+🔇\s*(\d+)")
-SURVIVORS = "## Тесты по мутантам"   # the session's section; «Выжившие и эквивалентные» on a page from before 1.2.310
+SURVIVORS = "## Тесты по мутантам"   # the session's section
 
 
 def num(n: int | None) -> str:

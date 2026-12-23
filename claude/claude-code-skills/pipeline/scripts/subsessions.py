@@ -35,7 +35,7 @@ plan    the stages kept for this iteration (keys below, any order) become rows i
 set     a row's session id, once opened (state → ждёт). One session holds one row: an id that stands in another row, or is the
         parent's, refuses, and so does a row another session holds. --replace — that session is gone (deleted): the new one takes its row.
         --swap — the ids of two rows were mixed up: the rows exchange them.
-mark    a row's state: ждёт · идёт · закрыт · передан (a plugin before 1.2.293) · остановлена · убран.
+mark    a row's state: ждёт · идёт · закрыт · остановлена · убран.
         «идёт» for a stage starting for the first time asks where_am_i.py what it waits for (lacking) and refuses while an input is not
         committed or its stage not closed; an input that is nowhere, in the list neither, is only named. A row for corrections, one
         that was stopped or closed, and a stage the product does without are not asked. --anyway="<words>" — the user wants it now:
@@ -52,7 +52,7 @@ add     a row «<version> · NN <word>: правки» for a stage whose documen
         stage's own row keeps its state. The parent opens it in a user turn and sends it «РЕШЕНИЕ ИЗМЕНЕНО» —
         never runs that document's writer itself (pipeline → references/decision-changes.md → Under a parent
         session). A «правки» row of the stage not yet closed is reused, not added twice.
-        The two checks after the code — «UI-тесты» and the audit — open together in an iteration of the new order (pipeline →
+        The two checks after the code — «UI-тесты» and the audit — open together in an iteration with a plan (pipeline →
         references/two-checks.md): `mark` of the run's close names both, `show` the one that may start beside the other.
 fix     a check found what to fix («ИСПРАВИТЬ · …»): the plan's row goes back to «идёт», the run's waits «после план», the
         check's «после разработка» — so `mark … закрыт` of each prints the next one. The sessions are the ones already
@@ -91,9 +91,9 @@ closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nes
         parent shows them in its chat. None drawn — no such part.
 
 Stage keys, in chain order (pipeline → SKILL.md, the chain table): brd srs db api arch scaffold stands ci design specs
-cases check plan work ui audit deploy ops close. An iteration opened before the stands had a stage of their own keeps its
-order and its numbers — no `stands`, and `ci` after `ops` (pipeline → references/old-order.md); which of the two an
-iteration goes by is written in it: `plan` records it for an iteration that has not started, open_iteration.py for the rest.
+cases check plan work ui audit deploy ops close. The iteration says that it goes
+by this order: `plan` records it for one that has not started, open_iteration.py for the rest, older_files.py for one an earlier
+plugin opened.
 Standard library only.
 """
 from __future__ import annotations
@@ -140,9 +140,7 @@ STAGES = {
     "ops": ("эксплуатация", "operations-doc", False),
     "close": ("закрытие", "pipeline — End of the pipeline", False),
 }
-NEW_CHAIN = list(STAGES)
-OLD_CHAIN = [k for k in STAGES if k not in ("stands", "ci", "close")] + ["ci", "close"]
-CHAIN = NEW_CHAIN   # main() takes the order this iteration goes by
+CHAIN = list(STAGES)
 FIX = "по решению"   # «Когда» of a «правки» row: opened for a changed decision, not by the chain
 CHECKS = ("check", "ui", "audit")   # the stages that send work back
 AFTER_RUN = f"после {STAGES['work'][0]}"
@@ -154,7 +152,7 @@ ADDS = "сейчас — новые задачи"   # the plan's «правки�
 ADD_UNITS = ("«ИСПРАВЛЕНИЯ · разработка · решение: <было> → <стало> · документы: <коммит> · просьбы: «<слова>» · начинай: "
              "/dev-pipeline:plan MODE increment — в открытый план» (чего нет, того не писать)")
 FIXES = "ИСПРАВЛЕНИЯ · задачи: <номера> · hotfix: <строки> · начинай"   # a part that has nothing is left out
-STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "остановлена", "убран")
+STATES = ("не открыта", "ждёт", "идёт", "закрыт", "остановлена", "убран")
 PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md"], "specs": ["progress-screen-specs.md"],
             "cases": ["progress-test-cases.md"], "work": ["progress.md", "progress-mutation.md"], "ui": ["test-run.md"],
             "audit": ["security-audit.md"], "stands": ["progress-stands.md"], "ci": ["progress-ci.md"], "deploy": ["progress-deploy.md", "progress-stands.md"]}
@@ -316,13 +314,15 @@ def repair(root: Path, commit: str) -> bool:
 
 
 def start_chain(root: Path, version: str, created: bool = False) -> str:
-    """Record that an iteration just starting goes by the order with the stands after the skeleton. One that is under way —
-    its folder holds a file, or its branch a commit of its own other than the file's repair — keeps the order it was opened with, so nothing is written
-    for it. A start cut off before this line is still a start: no files, no commits. The problem to say, or ""."""
+    """Record the order of the stages for an iteration just starting. One that is under way — its folder holds a file, or its branch
+    a commit of its own other than the file's repair — was opened by an earlier plugin and gets its line from older_files.py, with
+    the rest of what that plugin wrote. A start cut off before this line is still a start: no files, no commits. The problem to
+    say, or ""."""
     if w is None:
         return ""
+    import older_files   # beside this script; it reads this file too
     renumber(root, version)
-    if w.stands_first(root, version):
+    if older_files.marked(root, version):
         return ""
     folder = root / "documentation" / "plans" / version
     if folder.is_dir() and any(folder.iterdir()):
@@ -334,7 +334,7 @@ def start_chain(root: Path, version: str, created: bool = False) -> str:
                 "--remotes")[1].split()):
             return ""
     # another iteration still open keeps its line: the next one's list can be made while this one runs
-    line = beside_open(root, "chain", version, f"{version} · стенды и CI сразу после каркаса")
+    line = beside_open(root, "chain", version, f"{version} · {older_files.CHAIN}")
     # when it was opened, for reflect and the price in the summary: a commit's date moves with a rebase, the folder's with a clone
     at = beside_open(root, "opened", version, f"{version} · {time.strftime('%Y-%m-%d %H:%M', time.gmtime())}")
     return "" if record(root, "chain", line) and record(root, "opened", at) else (
@@ -494,7 +494,7 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     waits = any(r["when"] == NEW_UNITS and r.get("state") == "ждёт" for r in rows)
     adding = waits and planning
     held = waits or any(r["stage"] in CHECKS and r["when"] == AFTER_RUN and r.get("state") == "ждёт" for r in rows)
-    pair = CHAIN is NEW_CHAIN and checks is not None and checks.applies(root, folder, folder.name)
+    pair = checks is not None and checks.applies(root, folder, folder.name)
     kept = next((r for r in rows if r["when"] == BOTH), None)
     no = refused(root, folder.name)
     open_checks = [r for r in rows if r["stage"] in PAIR and r["stage"] not in no and r.get("state") in ("идёт", "ждёт", "остановлена", "не открыта")
@@ -503,7 +503,6 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
                                      and r["stage"] not in no), None)
     queued = lambda r: r["when"] == "по очереди" or r["when"].startswith("после ")
     unopened = [r for r in rows if r.get("state") in ("не открыта", "", None) and queued(r)]
-    later = [r for r in rows if r.get("state") in ("не открыта", "", None) and not queued(r) and r["when"] not in (FIX, ADDS)]
     fixes = [r for r in rows if r.get("state") in ("не открыта", "", None) and r["when"] == FIX]
     waiting = [r for r in rows if r.get("state") == "ждёт" and r["when"].startswith("после ")]
     print()
@@ -570,9 +569,6 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     if fixes:
         print("правки закрытых этапов — открыть в ход пользователя и отправить «РЕШЕНИЕ ИЗМЕНЕНО»: " + "; ".join(
             f"{rows.index(r) + 1}. «{r['title']}»" for r in fixes))
-    if later:   # a part from a list made before 1.2.256: a stage now goes on in its own session after a clear
-        print("старые строки частей — не открывать, этап продолжается в своей подсессии (mark … убран): " + "; ".join(
-            f"{rows.index(r) + 1}. «{r['title']}»" for r in later))
 
 
 def bare(sid: str | None) -> str:
@@ -629,14 +625,7 @@ def main() -> None:
     broken = start_chain(root, version) if cmd == "plan" else ""
     if broken:
         sys.exit(f"sessions: {broken}")
-    global CHAIN
-    CHAIN = NEW_CHAIN if w is None or w.stands_first(root, version) else OLD_CHAIN
-    together = lambda: CHAIN is NEW_CHAIN and checks is not None and checks.applies(root, path.parent, version)
-    if cmd in ("plan", "add") and "stands" in rest and CHAIN is OLD_CHAIN:
-        sys.exit("sessions: итерация открыта по прежнему порядку — отдельного этапа стендов в ней нет, стенды делает «релиз» "
-                 "(deploy); нужны раньше — его сессии, которая ждёт, отправить «начинай: /dev-pipeline:deploy-topology MODE stands», "
-                 "а add deploy — только если её в списке нет (pipeline → references/old-order.md)")
-
+    together = lambda: checks is not None and checks.applies(root, path.parent, version)
     if cmd == "plan":
         bad = [k for k in rest if k not in STAGES]
         if bad or not rest:
@@ -651,13 +640,13 @@ def main() -> None:
             if own and all(r.get("state") == "закрыт" and not r.get("id") for r in own):   # restored from git
                 own[0]["state"] = "не открыта"
                 print(f"sessions: «{STAGES[key][0]}» по git закрыт — открывается снова, раз он назван")
-            staged = {r["stage"] for r in rows if " · часть " not in r["title"]}   # an older title of the stage counts
+            staged = {r["stage"] for r in rows}   # a former title of the stage counts
             for r in rows_for(version, key):
                 if r["title"] not in have and key not in staged:
                     if key == "specs" and "api" in (set(rest) | staged) and "api" not in done:
                         r["when"] = f"после {STAGES['api'][0]}"   # the screen specs need the contract
                     rows.append(dict(r, id="", state="не открыта"))
-        rows.sort(key=lambda r: order_key(r["stage"]))   # stable: a part stays after its stage
+        rows.sort(key=lambda r: order_key(r["stage"]))
         write(path, version, parent, rows)
         show(rows, root, path.parent)
     elif cmd == "set" and len(rest) == 2 and rest[0].isdigit() and 0 < int(rest[0]) <= len(rows):

@@ -29,7 +29,11 @@ changes, so «не нужно» to either is recorded for both.
 The changes are shown **one at a time**, one per message, so each is answered before the next appears; the script
 hands out one change per call.
 
-0. **The set.** `python3 "${CLAUDE_SKILL_DIR}/scripts/project_format.py" set .` — what the code shows, each
+0. **The plugin's own service files first**, with no question: `python3 "${CLAUDE_SKILL_DIR}/scripts/project_format.py"
+   migrate .` — it commits them apart and prints the line for the chat; «Сейчас нельзя: …» names what to wait for, and the
+   work here goes on. Not in a nested session.
+
+   **The set.** `python3 "${CLAUDE_SKILL_DIR}/scripts/project_format.py" set .` — what the code shows, each
    document of the set with «есть», «нет», «неполный», «не нужен» or «пропущен», and how many files of the
    project's own lie under `documentation/`. Say it in two or three plain lines. Then the missing ones, **one per
    message**, in chain order: `set . --next`, after an answer `set . --next --after <id>`. For each: «Документ N из

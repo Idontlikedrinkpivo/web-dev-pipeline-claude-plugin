@@ -49,6 +49,11 @@ project's root and answer from its output. It prints, in this order:
    (`references/project-memory.md`). With none open they are an open point, and the line about them goes after
    «Что делаем дальше?», whose own text stays as it is (the same reference); with one open the line only says how many it
    did not take.
+   **«Служебные файлы плагина — прежнего вида»** — an earlier plugin wrote them. The parent or the only session runs the printed
+   command before the next step, without a question: only the plugin's own notes change, in a commit apart, and the line it
+   gives for the chat is said as it stands. The order of the stages may be another one after it: run the script again and answer
+   from that. «Привести их сейчас нельзя: …» — go on with the work and run it in the nearest pause, when what the line names is
+   settled. A nested session never runs it: two chats would commit at once.
 3. **A resume note** — `resume.md` (`work`, the UI test run) or `resume-audit.md` (the security audit) in the open
    folder means a long run stopped mid-way, or goes on in another session now; both can be there. Read it
    before anything else and check its claims against git, the tree and
@@ -99,7 +104,7 @@ project's root and answer from its output. It prints, in this order:
    runs the review again before `work`), the units with `Plan-Unit:` on
    the branch, the UI run's and the audit's verdicts (`DEFECTS` / `FIX` —
    a fix plan, `plan` MODE fix; under a parent session `subsessions.py … fix`,
-   `references/parent-session.md`). In an iteration of the new order the two go together, and the script reads both
+   `references/parent-session.md`). In an iteration with a plan the two go together, and the script reads both
    reports and the commits after them: which check can start now, whose findings wait for the user's choice or for the
    other check, which one has to look again after the fixes (`references/two-checks.md`). No `plan.md` but a `Plan-Unit: <version>/chat-<n>` commit on the branch (or the
    summary's «Малая итерация» row) is a small iteration (`SKILL.md` → A small iteration): its open point is the
@@ -113,10 +118,8 @@ project's root and answer from its output. It prints, in this order:
    «Блокирует старт» one before every staged point: the answer names the stage with the questions it settles, and
    a blocking question is answered before the next stage starts. A question for a stage already closed is not an
    open point here — `docs-consistency` returns it to that stage.
-8. **«Порядок этапов — прежний»**, in the line of the transitions, when the iteration was opened before the stands moved
-   up: the chain's end is `references/old-order.md`, and the numbers printed are already its own.
-   With a line «!! порядок этапов … записан для X, а такой версии в проекте нет» beside it, settle that first: the iteration
-   was probably renamed and its answers kept the former number, so the order printed may be the wrong one. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
+8. **«!! порядок этапов … записан для X, а такой версии в проекте нет»** — settle that first: the iteration was probably renamed
+   and its answers kept the former number, so they are not read. **«Переходы между этапами»** — how the user chose to be asked at a close (`SKILL.md` → Asking before a transition), or
    that nobody chose yet. **«Готовность этапов»** — the stages up to the document set check by readiness (`references/next-stage.md`): which can start now (inputs
    committed and closed — `references/next-stage.md` → Read the state), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or

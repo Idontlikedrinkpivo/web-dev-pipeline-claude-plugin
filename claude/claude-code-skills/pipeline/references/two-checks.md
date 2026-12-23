@@ -1,8 +1,7 @@
 # The two checks after the code
 
 Read at the close of `work`, by the UI acceptance run and the security audit, and by the parent session while either is under
-way. It holds for an iteration of the new order that has a plan; one of the old order runs them one after the other
-(`references/old-order.md`), and a small iteration or a hotfix by its own rules.
+way. It holds for an iteration that has a plan; a small iteration or a hotfix goes by its own rules.
 
 The acceptance looks at the running application, the audit reads the code: neither waits for the other's result. Run one
 after the other, each brought its own fix plan, with its review, its run and a check of the fixes. So they open together, and

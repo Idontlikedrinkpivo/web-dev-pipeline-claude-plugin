@@ -55,8 +55,7 @@ mockups; an analyst writes the schema, the API and the architecture while
 the designer draws, then pulls the frames and writes the screen specs; the
 person who runs the plan takes stage 12 and everything after it.
 
-The numbers are the new order's; an iteration of the old one: `references/old-order.md`. The stands are proven on the machine that
-built them: whoever goes on elsewhere starts them by the verify skill first.
+The stands are proven on the machine that built them: whoever goes on elsewhere starts them by the verify skill first.
 
 ## Handing over
 

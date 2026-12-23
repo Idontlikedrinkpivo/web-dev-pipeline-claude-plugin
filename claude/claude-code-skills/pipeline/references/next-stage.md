@@ -53,8 +53,7 @@ not a stand; a compose file changed after «Стенд проверен: …» i
 the check waits for neither, and CI is not offered: it repeats the stand. Unless the stands are not needed at all — no
 database, queue or store to hold: write that refusal as «не нужны — <почему>», and CI stays on offer, because its checks
 run without a stand. The architecture's change on an increment
-decides whether they are touched at all (`SKILL.md` → Increments): they are there and nothing new is named → done. An
-iteration of the old order has no such stages here (`references/old-order.md`).
+decides whether they are touched at all (`SKILL.md` → Increments): they are there and nothing new is named → done.
 
 The block also holds stages back by the order the user chose
 (`references/branch-order.md`): with «сначала экраны» the backend's stages

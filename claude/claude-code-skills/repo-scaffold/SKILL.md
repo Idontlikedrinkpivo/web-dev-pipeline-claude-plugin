@@ -446,6 +446,5 @@ and the commit. A map-only run names the map path and the commit and
 stops — it does not ask the next stage again if a plan already exists.
 
 Read `pipeline` and ask about the next stage per "What to offer at a close":
-the stands (`deploy-topology`, `MODE stands`) on this skeleton — in an iteration of the old order what
-`scripts/where_am_i.py` names — per "Asking before a transition". Do not list the rest of the pipeline,
+the stands (`deploy-topology`, `MODE stands`) on this skeleton, per "Asking before a transition". Do not list the rest of the pipeline,
 and do not start the next stage on a no.

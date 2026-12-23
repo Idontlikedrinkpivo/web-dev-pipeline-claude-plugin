@@ -191,9 +191,9 @@ The «every-stage» section is printed after the stage's own.
 - Every gap found is a row of `documentation/operations/open-questions.md`, in the stage's commit, addressed to the
   stage that can close it: `план` when only the code departs, the design stage when its document lacks something.
 - The chain's last stage: after its commit the iteration's close follows at once, unasked (`SKILL.md` → End of the
-  pipeline). In an iteration of the old order CI comes after it.
+  pipeline).
 
 ## ci-pipeline
 
 - The workflow runs the same checks as the project's own scripts; its commands are tried on a clean copy before the
-  commit. Next is the meeting point of the branches; in an iteration of the old order — the close.
+  commit. Next is the meeting point of the branches.

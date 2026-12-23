@@ -82,7 +82,7 @@ at the merge. With a workflow in the project and the branch sent, look at the ru
   hold the close. `gh` missing — `missing-tool.md`.
 
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
-question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on
+question is not. `release/` is out of git, so on
 another machine this row is the only trace of the kit: `scripts/close_iteration.py` step 0 wants
 `release/<version>/` with its tar, or this row filled (several versions in a row closed with no kit and nothing said). With
 no kit folder on the machine the row counts only as «не собирался — <причина>», or as `release/<version>/` with the image

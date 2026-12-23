@@ -474,7 +474,7 @@ def main() -> None:
     import subsessions   # beside this script
     broken = subsessions.start_chain(root, version, created)   # before this run's own commits, which would read as work
     if broken:   # stopped with nothing of the iteration written: a commit or a file here would make the next run read it as
-        fail(f"{broken}. Ветка {branch} открыта, в ней ничего не записано.")   # under way, of the old order
+        fail(f"{broken}. Ветка {branch} открыта, в ней ничего не записано.")   # under way
     folder.mkdir(parents=True, exist_ok=True)
     commit_gitignore(root, gitignore(root), notes)
     said = subsessions.commit_answers(root, version)
@@ -497,7 +497,8 @@ def main() -> None:
     if waits:
         print(waits)
     import where_am_i   # beside this script; asked here too, since a new iteration may open with no «где я» before it
-    for late in [*where_am_i.untagged(root), where_am_i.stray_chain(root, version)]:
+    import older_files
+    for late in [*where_am_i.untagged(root), where_am_i.stray_chain(root, version), older_files.line(root, version)]:
         if late:
             print(f"!! {late}")
     if not has_origin:

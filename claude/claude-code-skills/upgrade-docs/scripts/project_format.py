@@ -14,6 +14,10 @@
                                                          # the user put these code changes into an iteration's plan, to be its
                                                          # first units: recorded, so that no later chat asks about them again
     python3 project_format.py stamp <project dir>        # record the installed version — only when nothing is pending
+    python3 project_format.py migrate <project dir> [--dry]
+                                                         # bring the plugin's own service files of the open version up to date
+                                                         # and commit them apart, with no question; --dry only names them.
+                                                         # The parent or the only session runs it, a nested one never
     python3 project_format.py born  <project dir>        # a new project's first document (brainstorm or srs-writer, when
                                                          # documentation/ did not exist at the stage's start): record the
                                                          # installed version at once, committed with that document — its
@@ -52,7 +56,9 @@ and `next` mark them, `skip` and `stamp` take the record off. "id" is the projec
 stamp once a commit can give it. Changes up to the
 stamped version count as done, but for the "always" ones; a project without a stamp is checked against all, and so is one whose stamp is the other
 plugin's (stamped_version below). The refusals hold under any stamp.
-Read-only except skip, plan, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
+`migrate` is not one of the changes: what it knows is in pipeline/scripts/older_files.py, and `hook` and where_am_i.py say when it
+is due. Exit 1 — something waits, the line says for what.
+Read-only except skip, plan, stamp, migrate and born. Standard library only. Adding a row: ../references/adding-a-change.md.
 """
 from __future__ import annotations
 
@@ -308,6 +314,12 @@ def mark(chosen: dict, c: dict) -> str:
     return f"\n  Решение пользователя: в план — выбрано, для {'версии ' + v if v else 'следующей версии'}"
 
 
+def older():
+    """The script that knows the former look of the service files; imported only where it is asked."""
+    import older_files
+    return older_files
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -315,6 +327,8 @@ def main() -> None:
     if cmd == "hook":
         if not (root / "documentation").is_dir():
             return
+        if late := older().line(root, older().open_version(root)):
+            print(f"dev-pipeline: {late}. The session-start hook only reports it.")
         todo = pending(root)
         if not todo:
             return
@@ -383,6 +397,14 @@ def main() -> None:
         behind = holds(root, c["applies"]) and holds(root, c["behind"])
         print("still behind" + left(root, c) if behind else "done")
         sys.exit(1 if behind else 0)
+    if cmd == "migrate":
+        version = older().open_version(root)
+        if not version:
+            print("Открытой версии в этой папке нет: приводить нечего. Версия на другой ветке — сначала перейти на неё (open_iteration.py)")
+            return
+        code, lines = older().migrate(root, version, installed(), "--dry" in sys.argv)
+        print("\n".join(lines))
+        sys.exit(code)
     if cmd == "born":
         st = stamp_of(root, write=True)
         if "plugin" in st:

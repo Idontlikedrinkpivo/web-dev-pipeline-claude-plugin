@@ -405,9 +405,6 @@ When the stands are built, before the branches meet:
   C. Остановиться.
 ```
 
-In an iteration of the old order (`old-order.md`) the first question is not asked, and the second comes last, after the
-instruction for support.
-
 ## Screen specs and tests
 
 ```text
@@ -558,7 +555,7 @@ change of the program: then the question above.
 
 B is written into the summary's «Релиз» row: «проверки шли на другой сборке — <причина>».
 
-One check alone — the other was refused or is done, the product has no screens, an iteration of the old order, a small one:
+One check alone — the other was refused or is done, the product has no screens, the iteration is a small one:
 
 ```text
 **Проверить приложение?**

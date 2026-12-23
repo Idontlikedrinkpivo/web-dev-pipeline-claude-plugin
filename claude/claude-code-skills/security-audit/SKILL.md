@@ -50,7 +50,7 @@ No OpenAPI (a worker, a CLI): trace the entry points the architecture names
 instead — queue consumers, scheduled jobs, CLI commands — with the same
 lenses.
 
-**The UI acceptance run goes on beside the audit** in an iteration of the new order: `pipeline` → `references/two-checks.md` says
+**The UI acceptance run goes on beside the audit** in an iteration with a plan: `pipeline` → `references/two-checks.md` says
 what the two share. Steps 1–3 only read files, so start them at once; the stand is the acceptance's until it ends (Step 4).
 The build under audit is the candidate, the images the customer will get: its scan is already done, and the report names it
 (`two-checks.md` → One build for both; the line «Сборка: …» and the section «Образы»: `references/report.md`). Not fresh by `python3 scripts/candidate.py
@@ -96,7 +96,7 @@ application. When the project has a verify skill (`.claude/skills/verify/`),
 read its Traps first — a proxy or a cache already met there applies to the
 scanners too — and add any network trap the scanners meet. Without one, do
 not write it here: the stands are `deploy-topology`'s, and the user refused
-them or the iteration goes by the old order. Run each scanner from
+them. Run each scanner from
 `references/scanners.md` over the repository root,
 through its Docker image (nothing installed on the machine); without
 Docker, the local tool, then say which way it ran. Save each raw output

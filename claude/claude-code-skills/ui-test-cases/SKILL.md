@@ -260,7 +260,7 @@ review is named in the report and blocks nothing. Then the push (`pipeline`
 user chose to go on without it). Cases must exist; without them, offer
 mode write first.
 
-**The security audit goes on beside this run** in an iteration of the new order: `pipeline` → `references/two-checks.md` says what
+**The security audit goes on beside this run** in an iteration with a plan: `pipeline` → `references/two-checks.md` says what
 the two share — the test stand is this run's until its verdict, the code stays as it is until both end, one fix plan takes
 the findings of both. Read it before the first dispatch.
 

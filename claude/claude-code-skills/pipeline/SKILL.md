@@ -78,8 +78,8 @@ After the SRS the pipeline runs **two branches**: the design branch
 (schema, API, architecture, skeleton, the stands, CI). Neither needs the other's documents, so they
 can run in parallel — but a person who sees the screens live often changes
 the requirements, so the user chooses: the screens first, or everything at
-once (`references/branch-order.md`). They meet before the plan. An iteration opened before 1.2.322 keeps the order it
-started with, the stands and CI at the end: `scripts/where_am_i.py` says so, and `references/old-order.md` has its rows.
+once (`references/branch-order.md`). They meet before the plan. «Служебные файлы плагина — прежнего вида» from
+`scripts/where_am_i.py`: run the command of that line before the next step (`references/where-am-i.md`, 2).
 
 ```
 1 → 2 ─┬─ 3 → 4 → 5 → 6 → 7 → 8 ─┐
@@ -188,7 +188,7 @@ by whom: "Commit each document as soon as it is written".
 The pipeline ends after stage 18, or after the last stage that ran when 16–18 were skipped. The
 stage that ran last hands over to this section; it does not end the sitting itself. In this order:
 
-1. **The last stamp**, in two moves:
+1. **The last stamp**, in two moves, after `scripts/close_iteration.py` names no «0 служебные файлы» (its command, first):
    - **1a. Working files into owner documents.** What only a working file still holds moves into its
      owner document through `references/decision-changes.md`: an accepted risk of `security-audit.md`
      missing from architecture §1 «Принятые риски», a decision recorded only in a run report — those
