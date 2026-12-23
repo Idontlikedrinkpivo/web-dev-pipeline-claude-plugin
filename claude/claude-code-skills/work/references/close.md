@@ -11,6 +11,19 @@ it), run these yourself and save each output under
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/` — `code-review-full` reads them by path and does not re-run them.
 
 1. **Критерии готовности** — every command in the plan's §5, with its exit code, on HEAD after the last commit.
+   A variable in the command goes before `python3`:
+   `CONTRACT_PENDING="" python3 …/run_check.py contract -- npx vitest run …`.
+   «не обслуживается: `deleteOrder`» from the contract test is an operation nobody built:
+   - this version added or changed it, and the documents say all it needs → build it now, without asking: the steps of
+     `references/fixes-and-decisions.md` → A decision that needs a new unit, then the command again;
+   - it is left from an earlier version, or a document leaves something it needs undecided → ask: «Операция `deleteOrder`
+     («Удалить заказ») есть в описании API, но в приложении её нет: <что пользователь не сможет сделать>. Сделать её
+     сейчас или отложить до следующей версии? Если отложить — почему?» On «отложить» the same steps change the plan with
+     no new unit: §1's line «Отложенные операции» with the user's reason and the names in this command, then
+     `plan-review`, whose `checked:` no longer matches the plan. The operation also gets a row in
+     `documentation/api/open-questions.md`, class `Решить при: план`: the closed plan is removed, and the next version's
+     plan reads that row.
+   A name is never added only to make the command pass.
 2. **The verify skill catches up** — when the run built a role or a feature its map lacks, which is always so in the first
    run: the stands stage wrote it on an empty skeleton, with no way to sign in. Bring the test stand up on images of
    `HEAD` by the skill, add each role's test sign-in and one drive per feature built (in the browser; with no screens, an API

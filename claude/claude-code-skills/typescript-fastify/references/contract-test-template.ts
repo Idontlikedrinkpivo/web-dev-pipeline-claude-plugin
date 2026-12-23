@@ -11,9 +11,12 @@
  *   - a different set of statuses (500, 503 and `default` aside — the global handler answers them, not the route);
  *   - a different request body or success-response body: media types, property names, `required`, `type`,
  *     `nullable`, `enum`, string `format`, length / range / item bounds, `pattern`;
- *   - a different query or header parameter: its name, whether it is required, its schema.
+ *   - a different query or header parameter: its name, whether it is required, its schema;
+ *   - with CONTRACT_PENDING set, an operation the app does not serve and the variable does not name. The plan's §5 sets
+ *     it at the end of the run: the `operationId`s its §1 defers, or an empty value.
  * What does not fail:
- *   - a contract operation the app does not serve yet — logged; the plan builds it;
+ *   - without CONTRACT_PENDING, a contract operation the app does not serve yet — logged; the plan builds it;
+ *   - an operation the contract marks `deprecated` and the app no longer serves — retired, not unbuilt;
  *   - descriptions, titles, examples, defaults, error-body schemas (one handler renders them all);
  *   - the forms two generators write differently for the same thing: 3.0 `nullable` vs 3.1 `anyOf [..., null]`,
  *     `$ref` vs inline, `allOf` merged, numeric `format`s, Zod's safe-integer bounds, the 3.0 boolean
@@ -265,8 +268,16 @@ describe("the app's OpenAPI against documentation/api/openapi.yaml", () => {
       if (c === undefined) found.push(`${key}: the app serves it, the contract has no such operation`)
       else compare(key, c, s, found)
     }
-    const pending = [...expected.keys()].filter((k) => !actual.has(k)).sort()
-    if (pending.length > 0) console.warn(`contract operations not served yet: ${pending.join(", ")}`)
+    const pending = [...expected].filter(([key]) => !actual.has(key)).sort(([a], [b]) => a.localeCompare(b))
+    if (pending.length > 0) console.warn(`contract operations not served yet: ${pending.map(([key]) => key).join(", ")}`)
+    const deferred = process.env.CONTRACT_PENDING // an empty value is a value: nothing is deferred
+    if (deferred !== undefined) {
+      const named = new Set(deferred.split(/[\s,;]+/))
+      for (const [key, { op }] of pending) {
+        const id = typeof op.operationId === "string" ? op.operationId : key.replace(" ", ":")
+        if (op.deprecated !== true && !named.has(id)) found.push(`не обслуживается: ${id}`)
+      }
+    }
     expect(found, "the app differs from documentation/api/openapi.yaml").toEqual([])
   })
 })

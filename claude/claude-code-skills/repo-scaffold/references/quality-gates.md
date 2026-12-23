@@ -80,6 +80,8 @@ The numbers are the defaults; foundation §6 may tighten them, never loosen them
   `typescript-fastify/references/contract-test-template.ts` or `fastapi/references/contract-test-template.py`. It
   builds the app's own OpenAPI with no database, compares it with the contract per operation, and lists the contract
   operations not served yet without failing, so it is green on the scaffold and turns red only when a route differs.
+  With `CONTRACT_PENDING` set, even to an empty value, an operation it does not name fails too: the plan's §5 runs it so
+  (`plan/references/plan-template.md`). `make test` and CI leave the variable unset.
 - **Coverage, both stacks:** the threshold lives once, in the tool's config — `coverage.thresholds` in the Vitest
   config, `fail_under` in `[tool.coverage.report]` — and applies only to a run with coverage on.
 - **Go:** the gates come with the skeleton — `references/stack-go.md` → The gates.

@@ -3091,5 +3091,67 @@
       ]
     },
     "fix": "playwright-cli → references/test-config.md: убрать webServer из playwright.config.ts, baseURL — из E2E_BASE_URL, по умолчанию адрес тестового стенда из docker-compose.test.yml. Где тесты запускались командой, которая полагалась на webServer (package.json, файл CI), перед ними поднять стенд: make up-test. Проверить: стенд поднят, npm run test:e2e идёт по его адресу."
+  },
+  {
+    "id": "contract-pending",
+    "version": "1.2.346",
+    "title": "Тест контракта находит операции, которые никто не сделал",
+    "kind": "code",
+    "what": "Раньше операция из описания API, которой в приложении нет, только попадала в список, а тест оставался зелёным: версию можно было закрыть с несделанной работой. Теперь при сдаче тест запускается с переменной CONTRACT_PENDING и падает на каждой такой операции, кроме отложенных в плане с причиной. Обычный запуск тестов не меняется.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "tests/contract/*.ts",
+            "pattern": "not served yet"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/tests/contract/*.ts",
+            "pattern": "not served yet"
+          }
+        },
+        {
+          "grep": {
+            "path": "tests/contract/*.py",
+            "pattern": "not served yet"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/tests/contract/*.py",
+            "pattern": "not served yet"
+          }
+        },
+        {
+          "grep": {
+            "path": "internal/bootstrap/contract_test.go",
+            "pattern": "not served yet"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/bootstrap/contract_test.go",
+            "pattern": "not served yet"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "tests/contract/*.ts",
+          "*/tests/contract/*.ts",
+          "tests/contract/*.py",
+          "*/tests/contract/*.py",
+          "internal/bootstrap/contract_test.go",
+          "*/internal/bootstrap/contract_test.go"
+        ],
+        "where": "not served yet",
+        "pattern": "CONTRACT_PENDING"
+      }
+    },
+    "fix": "Перенести в тест контракта проекта чтение CONTRACT_PENDING, остальное в файле сохранить. Fastify: typescript-fastify → references/contract-test-template.ts, строки с pending и deferred. FastAPI: fastapi → references/contract-test-template.py, то же и import os. Go: repo-scaffold → assets/go/internal/bootstrap/contract_test.go, TestContractOperationsNotServedYet, retired, notDeferred и TestOnlyADeferredOperationMayStayUnserved. Проверить: обычный запуск теста зелёный, как был; запуск с CONTRACT_PENDING=\"\" называет несделанные операции. Их список показать пользователю и спросить о каждой: сделать (plan) или отложить и почему; отложенную записать в documentation/api/open-questions.md с классом «Решить при: план». Если план ещё выполняется, добавить в него строку «Отложенные операции» и команду (plan → references/plan-template.md, разделы 1 и 5) и повторить plan-review."
   }
 ]

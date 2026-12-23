@@ -82,4 +82,14 @@ No stream — no table.
 ## 5. Критерии готовности
 The plan-wide gate: lint contracts from the foundation §6 pass, the end-to-end path
 runs, every quoted invariant row has a test, every AC is covered.
+When the backend has the contract test, the command that fails on an operation nobody built. `CONTRACT_PENDING` holds the operations of
+§1's line «Отложенные операции» by `operationId`, separated by spaces; no such line — the empty value, never no
+variable: without it the test only lists them. The test reads the whole contract, so on an increment run the command
+once with the empty value before the plan is settled: every operation it names is in a unit of this plan or in §1's
+line, one an earlier version left included. A test file without `CONTRACT_PENDING` in it is an old one and stays green
+whatever is missing: the plugin change `contract-pending` is then this plan's first unit. Of the three, the backend's
+own, from its folder:
+- `CONTRACT_PENDING="deleteOrder exportOrders" npx vitest run tests/contract/openapi.contract.test.ts` (Fastify)
+- `CONTRACT_PENDING="deleteOrder exportOrders" uv run pytest tests/contract/test_openapi_contract.py` (FastAPI; with Poetry — `poetry run`)
+- `CONTRACT_PENDING="deleteOrder exportOrders" go test -count=1 -run TestContractOperationsNotServedYet ./internal/bootstrap` (Go)
 ```

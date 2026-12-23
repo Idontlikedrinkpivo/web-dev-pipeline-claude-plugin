@@ -10,9 +10,12 @@ What fails, per operation the app serves:
   - a different set of statuses (500, 503 and `default` aside — the global handler answers them, not the route);
   - a different request body or success-response body: media types, property names, `required`, `type`,
     `nullable`, `enum`, string `format`, length / range / item bounds, `pattern`;
-  - a different query or header parameter: its name, whether it is required, its schema.
+  - a different query or header parameter: its name, whether it is required, its schema;
+  - with CONTRACT_PENDING set, an operation the app does not serve and the variable does not name. The plan's §5 sets
+    it at the end of the run: the `operationId`s its §1 defers, or an empty value.
 What does not fail:
-  - a contract operation the app does not serve yet — reported as a warning; the plan builds it;
+  - without CONTRACT_PENDING, a contract operation the app does not serve yet — a warning; the plan builds it;
+  - an operation the contract marks `deprecated` and the app no longer serves — retired, not unbuilt;
   - descriptions, titles, examples, defaults, error-body schemas (one handler renders them all);
   - the forms two generators write differently for the same thing: 3.0 `nullable` vs 3.1 `anyOf [..., null]`,
     `$ref` vs inline, `allOf` merged, numeric `format`s, the 3.0 boolean `exclusiveMinimum`.
@@ -25,6 +28,7 @@ comment — never an operation added to NOT_IN_CONTRACT to make the test pass.
 from __future__ import annotations
 
 import json
+import os
 import re
 import warnings
 from dataclasses import dataclass
@@ -280,4 +284,10 @@ def test_every_served_operation_matches_the_contract() -> None:
     pending = sorted(set(expected) - set(actual))
     if pending:
         warnings.warn(f"contract operations not served yet: {pending}", stacklevel=1)
+    deferred = os.environ.get("CONTRACT_PENDING")  # an empty value is a value: nothing is deferred
+    if deferred is not None:
+        named = set(re.split(r"[\s,;]+", deferred))
+        unbuilt = [(key, expected[key].op) for key in pending if expected[key].op.get("deprecated") is not True]
+        ids = [str(op.get("operationId", key.replace(" ", ":"))) for key, op in unbuilt]
+        found.extend(f"не обслуживается: {name}" for name in ids if name not in named)
     assert not found, "the app differs from documentation/api/openapi.yaml:\n" + "\n".join(found)

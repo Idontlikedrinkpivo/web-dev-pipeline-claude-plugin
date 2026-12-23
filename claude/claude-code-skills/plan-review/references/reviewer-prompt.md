@@ -167,7 +167,18 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     «Тестовые сценарии»; every "covered by a unit" line belongs to some
     unit's «Документы» or «Файлы» (it needs no test line of its own); an
     operations gap may instead be deferred in §1 with a reason — in neither
-    place is P1, the gap is lost for another version. Name anything with no unit, and
+    place is P1, the gap is lost for another version. An operation named with its
+    reason in §1's line «Отложенные операции» is deferred, not without a unit; one
+    named there without a reason is not deferred.
+    When the REPO FILE TREE has the contract test
+    (`tests/contract/openapi.contract.test.ts`, `tests/contract/test_openapi_contract.py`,
+    `internal/bootstrap/contract_test.go`, in the backend's folder) or a unit
+    adds it, §5 has its command with `CONTRACT_PENDING`
+    (<SKILLS ROOT>/plan/references/plan-template.md → 5. Критерии готовности), and
+    it names exactly the operations of that line, or is empty when there is no
+    line: no command, no variable, or a name on one side only is P1 — an
+    operation nobody built would close with the version. No such test (another
+    stack, a project with no openapi.yaml) — no such finding. Name anything with no unit, and
     anything two units both claim. The ledger is already scoped: an id
     outside it — built by an earlier version — is not a finding.
     A screen split into part units (`S-<n> эл. <from>–<to>`): the ranges

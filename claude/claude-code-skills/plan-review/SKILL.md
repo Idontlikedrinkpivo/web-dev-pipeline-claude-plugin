@@ -100,7 +100,8 @@ cites the cascade rule or floor it rests on; "feels like Mid" is not a finding.
 Extract from the design documents, once, a coverage ledger in two parts:
 **covered by a test** — invariant rows and acceptance criterion ids;
 **covered by a unit** — use cases, operations, screens, foundation §1
-«Решения по NFR» rows, and §4 configuration variables. Only the ids **in
+«Решения по NFR» rows, and §4 configuration variables. An operation may be deferred instead, by
+§1's line «Отложенные операции», when the line gives its reason. Only the ids **in
 scope** go in: on an increment, the ones this version added or changed —
 named in the changelog rows whose «Версия» is this version, or in the
 unstamped diff since the last tag — and the rows of `operations/open-questions.md`
@@ -131,7 +132,7 @@ there, so the session's copy and the packet cannot drift; the session dispatches
 | **Grade calibration** | judgment | does the cascade on the unit's own fields give its grade, floors and gates included? |
 | **Files completeness** | structural | is every use of a changed symbol in `Файлы` or «Не затрагивается» (`plan/references/files-field.md`)? |
 | **Citation integrity** | structural | does every `Документы` entry resolve — a report row (`TC-n`, `F<n>`, `code-audit-<date>.md A<n>`) included? |
-| **Coverage** | structural | does every in-scope ledger line have its unit, once? |
+| **Coverage** | structural | does every in-scope ledger line have its unit, once, and does §5 fail on an operation left unbuilt? |
 | **Test-first writability** | judgment | can each scenario's expected outcome be written before the code? |
 | **Cross-unit rules** | judgment | does every rule several units carry sit in §1 «Общие правила» with an existing owner, and is every superseded symbol deleted by some unit? |
 | **Executor validity** | structural | is every `Исполнитель` / `Вложенный` on the assignable list, with no model slug? |

@@ -76,6 +76,8 @@ The thresholds of `quality-gates.md` are in the skeleton's files: golangci-lint 
 errors and a transaction begun outside `pg.InTx`, go-arch-lint the layers, `deadcode` what nothing calls. Generated code
 and `make gen-check` hold the contract's fields and types, the tests its values and routes: every answer that goes
 through `newClient` is checked against the operation, and a route the contract does not have fails `contract_test.go`.
+There too, with `CONTRACT_PENDING` set, an operation nobody serves and the variable does not name fails; unset, it is
+only listed (`quality-gates.md` → Contract test).
 The coverage threshold is `COVERAGE_MIN` in the Makefile, `go test -race` finds race conditions. Property tests — the
 standard `testing/quick` or a fuzz test. Mutation testing has no tool here; the run's close says so.
 

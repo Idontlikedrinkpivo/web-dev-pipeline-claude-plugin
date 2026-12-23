@@ -6,10 +6,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	"example.com/service/internal/api"
 	"example.com/service/internal/config"
@@ -30,7 +32,8 @@ func TestMain(m *testing.M) {
 }
 
 // The generated code holds the paths, the fields and the statuses to the contract, so what is left to see is which
-// operations no area serves yet. The list is in the log (go test -v), and the last unit of the plan empties it.
+// operations no area serves yet. The list is in the log (go test -v). With CONTRACT_PENDING set, an operation it does not
+// name fails the test: the plan's §5 sets it at the end of the run, to the operations its §1 defers or to an empty value.
 func TestContractOperationsNotServedYet(t *testing.T) {
 	has, missing := served(operations{}), []string{}
 	for method := range reflect.TypeFor[api.StrictServerInterface]().Methods() {
@@ -40,6 +43,57 @@ func TestContractOperationsNotServedYet(t *testing.T) {
 	}
 	slices.Sort(missing)
 	t.Logf("not served yet: %d %v", len(missing), missing)
+	deferred, set := os.LookupEnv("CONTRACT_PENDING")
+	if !set {
+		return
+	}
+	for _, name := range notDeferred(missing, deferred+" "+retired(t)) {
+		t.Errorf("не обслуживается: %s", name)
+	}
+}
+
+// retired names the operations the contract marks deprecated: their code may be gone while the contract still lists them.
+func retired(t *testing.T) string {
+	t.Helper()
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, item := range spec.Paths.Map() {
+		for _, operation := range item.Operations() {
+			if operation.Deprecated {
+				names = append(names, operation.OperationID)
+			}
+		}
+	}
+	return strings.Join(names, " ")
+}
+
+// notDeferred leaves the operations the text does not name. The text has the contract's operationId, the generated code
+// its Go form (delete-order → DeleteOrder), so only letters and digits are compared, without their case.
+func notDeferred(missing []string, deferred string) []string {
+	sign := func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }
+	plain := func(name string) string { return strings.ToLower(strings.Join(strings.FieldsFunc(name, sign), "")) }
+	var named []string
+	for _, name := range strings.FieldsFunc(deferred, func(r rune) bool { return unicode.IsSpace(r) || r == ',' || r == ';' }) {
+		named = append(named, plain(name))
+	}
+	return slices.DeleteFunc(slices.Clone(missing), func(name string) bool { return slices.Contains(named, plain(name)) })
+}
+
+func TestOnlyADeferredOperationMayStayUnserved(t *testing.T) {
+	missing := []string{"DeleteOrder", "ExportOrders"}
+	for deferred, want := range map[string][]string{
+		"":                           missing,
+		"deleteOrder":                {"ExportOrders"},
+		"delete-order; exportOrders": {},
+		"deleteOrders":               missing,
+	} {
+		if got := notDeferred(missing, deferred); !slices.Equal(got, want) {
+			t.Errorf("%q: %v", deferred, got)
+		}
+	}
 }
 
 // Without it an operation of an area would silently answer «not served yet».
