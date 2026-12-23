@@ -61,10 +61,25 @@ report it has no («План», «Код») get `—` with «малая итер
 `scripts/close_iteration.py` refuses step 3 until the row names what was skipped, so a version with no plan
 never reads as a forgotten one.
 
+An older version released while this one was open and brought in some other way than by merging its tag gets a line of its own
+below the table, «Патч 2.3.1 перенесён: <коммит>»: `scripts/close_iteration.py`, step «0 патч», reads it.
+
 The «Стенды» and «CI» rows are written when the stands or the workflow were made or changed in this iteration, or refused;
 otherwise `—` with «без изменений, подтверждено в <версия>», so the reader sees how old the proof is. The version comes from the
 last summary: the one it was written in, or, where that row itself says «без изменений», the one it points to; neither names a
 proof → «без изменений, подтверждения нет». A CI file is no proof that it ran: write what was run and what has not been yet.
+
+**The run on the server.** The trial run was on this machine; the server's can still be red, and the user would find out
+at the merge. With a workflow in the project and the branch sent, look at the run of the last sent commit:
+`gh run list --branch iteration/<version> --commit "$(git rev-parse origin/iteration/<version>)" --json databaseId,name,status,conclusion,url`
+(GitLab, CircleCI — their own tools; read only, nothing is started or re-run). One look, no waiting:
+
+- **green** → «запуск на сервере: зелёный», with the commit;
+- **red** → `gh run view <id> --log-failed`, then tell the user which job fell and what that means for them — «не прошли
+  тесты входа», not a log — and offer to fix it (`work` → `references/chat-change.md`). A red `e2e` in a project with no browser test
+  yet is no fault: say that. The user leaves it → the row says «красный: <что>, оставлено», and the close goes on;
+- **still running, no run for that commit, no `gh`, no access** → write that in the row and go on: a run is no reason to
+  hold the close. `gh` missing — `missing-tool.md`.
 
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
 question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on

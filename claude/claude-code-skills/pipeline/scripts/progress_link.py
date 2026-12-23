@@ -42,7 +42,7 @@ LABEL = {
     "progress.md": "План", "progress-design.md": "Макеты", "progress-screen-specs.md": "ТЗ на экраны",
     "progress-test-cases.md": "Тест-кейсы", "test-run.md": "UI-тестирование",
     "security-audit.md": "Аудит безопасности",
-    "progress-scaffold.md": "Каркас", "progress-stands.md": "Стенды", "progress-deploy.md": "Релиз", "progress-mutation.md": "Мутации",
+    "progress-scaffold.md": "Каркас", "progress-stands.md": "Стенды", "progress-ci.md": "CI", "progress-deploy.md": "Релиз", "progress-mutation.md": "Мутации",
 }
 
 # the words a status cell may start with, before any colon (pipeline → references/progress-files.md → Statuses);
@@ -134,7 +134,7 @@ def count_of(md: Path) -> str:
 
 
 DERIVED_NAMES = {"progress-design.md", "progress-screen-specs.md", "progress-test-cases.md", "security-audit.md",
-                 "progress-scaffold.md", "progress-stands.md", "progress-deploy.md"}
+                 "progress-scaffold.md", "progress-stands.md", "progress-ci.md", "progress-deploy.md"}
 
 
 def bar_mismatch(md: Path, count: str) -> str:

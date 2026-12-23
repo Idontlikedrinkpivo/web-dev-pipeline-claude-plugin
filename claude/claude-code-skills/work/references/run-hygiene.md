@@ -11,7 +11,8 @@ orchestrator, the executors and the reviewers, and nothing else keeps them apart
   of `docker-compose.test.yml`, or a temporary database the helper creates — never
   on the one the running stand (`dev`, `demo`, the e2e stand) serves. The test
   helper reads `TEST_DATABASE_URL` and **fails when it is unset, when the
-  database name has no «test», or, outside CI, when it equals `DATABASE_URL`**;
+  database name has no «test», or, outside CI, when it is the database of `DATABASE_URL`** — the same server, port
+  and name, not the same text: `localhost` is `127.0.0.1`, and another login opens the same data;
   it never falls back to a default address. Locally the host's tests get a
   database of their own on the test server (`<project>_test_host`, created once
   — the verify skill's doctor names both and says they differ), not the one the
@@ -24,7 +25,7 @@ orchestrator, the executors and the reviewers, and nothing else keeps them apart
   required in the same way; the packet of a unit with such tests names it. Unlike the database it may be the stand's
   server: every test has its own key prefix (`redis/SKILL.md` → Tests).
 - **`run_check.py` holds both rules below the model:** it refuses a test run whose `TEST_DATABASE_URL`
-  equals `DATABASE_URL` or names a database without «test», and a second run on a test database another
+  is the database of `DATABASE_URL` or has no «test» in its name, a test command with `DATABASE_URL` alone, and a second run on a test database another
   `run_check` is still using (exit 3, the line says who holds it). Run every suite through it.
 - **One test-suite run at a time on a shared database.** Before starting a suite
   on the shared test database, make sure the previous one has ended (its task is

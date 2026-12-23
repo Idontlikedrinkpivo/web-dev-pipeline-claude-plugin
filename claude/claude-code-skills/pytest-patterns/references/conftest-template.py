@@ -50,7 +50,7 @@ import subprocess
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 os.environ.setdefault("SECRET_KEY", "test-secret-not-for-production")  # before importing src.*
@@ -70,11 +70,16 @@ from src.auth.service import create_access_token  # noqa: E402
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
 
 
+def _place(url: str) -> tuple:
+    """Server, port, database: one database has many addresses — localhost and 127.0.0.1, another login or driver."""
+    u = make_url(url)
+    return "localhost" if u.host in (None, "127.0.0.1", "::1", "0.0.0.0") else u.host, u.port or 5432, u.database or ""
+
+
 def _refuse_unsafe_test_database() -> None:
     """No default address: fail the database tests rather than drop a schema a stand or a person uses."""
-    name = TEST_DATABASE_URL.rsplit("/", 1)[-1].split("?", 1)[0]
-    same_as_app = TEST_DATABASE_URL == os.environ.get("DATABASE_URL") and not os.environ.get("CI")
-    if not TEST_DATABASE_URL or "test" not in name or same_as_app:
+    app_url = "" if os.environ.get("CI") else os.environ.get("DATABASE_URL", "")
+    if not TEST_DATABASE_URL or "test" not in _place(TEST_DATABASE_URL)[2] or (app_url and _place(app_url) == _place(TEST_DATABASE_URL)):
         pytest.fail(
             "TEST_DATABASE_URL must name a separate test database (its name contains «test»; outside CI "
             "not DATABASE_URL): these tests drop and rebuild its schema",

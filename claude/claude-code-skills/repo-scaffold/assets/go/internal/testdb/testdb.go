@@ -101,11 +101,31 @@ func refuse(server string) string {
 		return "TEST_DATABASE_URL is not set or is not an address"
 	case !strings.Contains(cfg.Database, "test"):
 		return "the database of TEST_DATABASE_URL has no «test» in its name"
-	case server == os.Getenv("DATABASE_URL") && os.Getenv("CI") == "":
-		return "TEST_DATABASE_URL is the stand's DATABASE_URL"
+	case os.Getenv("CI") == "" && isStand(cfg):
+		return "TEST_DATABASE_URL is the stand's DATABASE_URL, or that one cannot be read"
 	default:
 		return ""
 	}
+}
+
+// isStand compares the server, the port and the name: one database has many addresses — localhost and 127.0.0.1, another login.
+func isStand(test *pgx.ConnConfig) bool {
+	address := os.Getenv("DATABASE_URL")
+	if address == "" {
+		return false
+	}
+	stand, err := pgx.ParseConfig(address)
+	if err != nil {
+		return true // nobody can say it is another database
+	}
+	return host(stand) == host(test) && stand.Port == test.Port && stand.Database == test.Database
+}
+
+func host(cfg *pgx.ConnConfig) string {
+	if cfg.Host == "127.0.0.1" || cfg.Host == "::1" || cfg.Host == "0.0.0.0" {
+		return "localhost"
+	}
+	return cfg.Host
 }
 
 func stamp(id uuid.UUID) string { return strings.ReplaceAll(id.String(), "-", "") }

@@ -178,8 +178,9 @@ if [ ! -x "$D2" ]; then D2="$(command -v d2 || true)"; fi
 Embed it next to the Flow, Key Decision, or Requirements group it
 illustrates: `![<concept>](diagrams/<concept>.svg)`, with the path relative to the
 document. If `d2` is not installed, still write
-the `.d2` and the image link, and say in the closing summary that the SVG
-was not rendered. Do not invent an SVG.
+the `.d2` and the image link, go through `pipeline` →
+`references/missing-tool.md`, and without it say in the closing summary that
+the SVG was not rendered. Do not invent an SVG.
 
 Quantitative comparisons (bar charts, scatter plots) are a table with the
 data; let prose or a caption carry the interpretation.

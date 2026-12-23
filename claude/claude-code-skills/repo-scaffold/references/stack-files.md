@@ -84,8 +84,10 @@ follow it, do not restate it here. Create:
 - `tsconfig.json` with the compiler flags of `quality-gates.md` → By
   stack, the bundler / framework config, ESLint config (ESLint 10.7 or
   later), the Vitest config with `coverage.thresholds` (as for the
-  backend), `playwright.config.ts` with `baseURL`, `webServer` pointing
-  at the dev server and a project per promised engine (the same Browsers section)
+  backend), the build target from the browsers row of the architecture's §1 «Решения по NFR», and
+  `playwright.config.ts` as `playwright-cli` → `references/test-config.md` gives it: a project per engine
+  that row promises, the address from `E2E_BASE_URL` (`E2E_API_URL` for a test that seeds through the API).
+  No `webServer`: it would start a second copy beside the stand, and a test could pass against the wrong one
 - the app shell from the profile (root layout or `main.tsx` + router) with
   one placeholder route; no screens, no API client yet — the first screen
   unit runs `api:gen` and builds the app-wide error handler (`frontend`)

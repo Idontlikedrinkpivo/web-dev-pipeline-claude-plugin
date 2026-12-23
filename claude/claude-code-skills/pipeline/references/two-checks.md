@@ -60,7 +60,7 @@ follows it.
 2. **The plan starts when both have ended** — passed, refused, or with the rows chosen. However grave the finding, it waits: nothing
    ships meanwhile, the kit comes after. A live secret in the code is the exception — tell the user to revoke it at once.
 3. `plan` `MODE fix` takes the rows of both reports. One cause behind a case and a finding is one unit citing both, at least Mid.
-   Small defects of the acceptance may go as hotfixes as ever; rows of the audit never do.
+   Small defects of the acceptance may go as hotfixes as ever; rows of the audit never do, nor a defect that shares its cause with one.
 4. **After the run both look again**, a check that found nothing too: it saw the code before the fixes. Each decides for its own
    report what changed since its `коммит`. Any change of the code counts, with a unit's mark or without: `after_work.py` compares the
    files, since a fix nobody marked changes the program as well. Documents alone touch nothing (a changed test case counts for the acceptance: it has not been run); the API contract, the

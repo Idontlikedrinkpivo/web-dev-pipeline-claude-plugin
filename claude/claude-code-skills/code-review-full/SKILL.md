@@ -83,6 +83,7 @@ report lists:
 | `stand` | the test stand made copyable (`ui-test-cases` → `references/parallel-stands.md`) |
 | `chat-<n>` | a change asked in chat (`work/references/chat-change.md`) |
 | `fix/<name>` (the whole value, no version) | a fix made on its own branch and merged while the iteration ran. `chat-change.md` asks for its review and tests there, but this run holds no proof of them: read its diff where it meets the run's files |
+| `v<version>` (a tag merged in; its commits need no trailer) | a patch of the released version, brought into this one (`chat-change.md` → A defect in the released version). It was reviewed and closed as that version; read what the merge settled by hand, and where the patch meets the run's files |
 
 A commit on the `unmapped` line is unmapped: name it, its subject and what it
 touches, and read its diff with the rest — it is not by itself a sign that

@@ -51,7 +51,7 @@ write it as a question addressed to «план» in `documentation/deploy/open-q
 A chat line alone would reach nobody by the time the plan is written. A start that fails for another reason is a defect of the
 image or the skeleton: fix it here.
 
-**No Docker on this machine.** Write the files, run the tests that need no Docker, and say plainly that the stand was not
+**No Docker on this machine.** Ask about it once (`pipeline` → `references/missing-tool.md`). Without it write the files, run the tests that need no Docker, and say plainly that the stand was not
 brought up. Step 7a's skill is then a draft, and its opening lines say so; CI's trial run cannot prove the stand either.
 
 ## On an increment

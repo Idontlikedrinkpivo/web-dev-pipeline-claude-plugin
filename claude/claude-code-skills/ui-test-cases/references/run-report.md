@@ -37,7 +37,9 @@ top, labelled by its section's heading: «Общий итог», then «Прог
    («все кейсы» in the project's first iteration). Under the heading the
    scope line, from `affected_cases.py`: «Объём: 14 из 55 — экраны S-1, S-4
    (ТЗ изменено), операции cancelBooking, bookRoom, blockRoom, упал в прошлый
-   раз 1» — so a reader sees why the other cases are not here. Its bar
+   раз 1» — so a reader sees why the other cases are not here. Under it, when
+   the runner wrote tests it did not run: «Написано, ещё не запускалось: 3 —
+   TC-44, TC-45, TC-51; запустит полный набор перед меткой». Its bar
    is the share of the run's cases checked; its count «Проверено: N из M ·
    успешно … · не прошли … · заблокировано … · не автоматизированы …»; its
    table holds every case once in each browser (each case × browser, and ×
@@ -74,7 +76,8 @@ top, labelled by its section's heading: «Общий итог», then «Прог
    close, before the tag (`pipeline` → End of the pipeline): the cases
    that have not passed on the final code in every chosen browser
    (`affected_cases.py --rest`): no run took them, a browser is missing, or
-   the code of their screen changed after they passed.
+   the code of their screen, or what the program is built from, changed after
+   they passed.
    «Объём: 41 из 55 — 38 не входили ни в один прогон, 3 на экранах,
    изменённых после прогона 2», then bar, count and
    table as in run 1, its разбор and повторы as «Полный набор · …». Its
@@ -248,7 +251,9 @@ against what was expected and the screenshot path.
 
 - **A run, a repeat:** `⏳ ждёт`, `🔄 в работе`, then the outcome
   `✅ прошёл`, `❌ не прошёл`, `⛔ заблокирован: <причина>`,
-  `⏭ не автоматизирован: <причина>`. A run's count line is «Проверено: N
+  `⏭ не автоматизирован: <причина>` — also of every row in a browser whose engine
+  did not install; the words «не проверено» are no status, and the close would count
+  the case as not passed. A run's count line is «Проверено: N
   из M · успешно … · не прошли … · заблокировано … · не автоматизированы …»,
   a repeat's «Повторено: N из M · прошли … · снова не прошли …».
 - **Разбор (pass 2):** `⏳ ждёт`, `🔍 проверка`, then `✅ тест исправлен, прошёл`,

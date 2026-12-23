@@ -35,6 +35,9 @@ itself, as before, and the host compacts it in place (`references/context.md` �
   - the run («разработка») is under way, a small change → its session: «ПРАВКА ИЗ ЧАТА · «<слова пользователя>»». It
     becomes a unit of the open plan, with no question. A session of its own here would edit the same files beside
     the run. Tell the user in one line: «Передал в «<title>»: станет задачей плана, когда закончатся текущие»;
+  - a defect people meet in a version already released, the next one open → the parent asks «Когда пользователи получат исправление»,
+    every time, a run under way or not (`chat-change.md` → A defect in the released version). On the patch the run's session puts its
+    work aside first, then the patch gets a session of its own, then the run's session brings the patch in;
   - a new screen or operation → an increment: the stage that writes it first is the SRS, so it goes to that stage's
     session (`subsessions.py … add srs` when it is closed), not to a session that draws or codes;
   - a small change, no run under way → the parent asks «Как вносим правку» itself (`chat-change.md` → The question): the

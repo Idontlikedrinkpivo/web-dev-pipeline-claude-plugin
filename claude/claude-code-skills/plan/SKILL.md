@@ -102,7 +102,7 @@ written in each source file.
    пользователь»): a plan
    for each report is another writer, review and run. `fix` over a `test-run.md` — before anything else read
    `work` → `references/chat-change.md` → Rows of an acceptance report and sort the rows by it: a small defect can go as a
-   hotfix, with no unit and no plan review; one whose repair leaves a choice of how to do it is the plan's, however short its row. When at least one row fits and the run has no units left to do, ask «Как
+   hotfix, with no unit and no plan review; one whose repair leaves a choice of how to do it is the plan's, however short its row, and so is one with the same cause as an audit finding chosen to fix. When at least one row fits and the run has no units left to do, ask «Как
    исправляем дефекты приёмки», one question, before any other; otherwise every row goes to the plan and nothing is asked.
    The user's list of what to fix chose the defects, not the way: taking them all into the plan in silence spends a writer
    and two reviews on a label. The steps below are for the rows that stay, and with none left this stage closes. Read the inputs

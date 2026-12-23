@@ -3,7 +3,8 @@
 Read when the user asks in the chat for a change to code the pipeline built — «сделай поле необязательным»,
 «убери предупреждение», «поправь текст на кнопке» — and when `plan` has the defects of an acceptance run to fix (Rows of
 an acceptance report). With no run of `work` in progress, or after it closed: Size it first, The question, then Steps. In
-the middle of a run only While a run is in progress holds: nothing goes in as a hotfix there.
+the middle of a run only While a run is in progress holds: nothing goes in as a hotfix there. One case comes before both: the
+defect is in a version already released and the next one is open — A defect in the released version.
 
 Such a change is still code the user will ship with the rest. Without this procedure it went from the executor straight
 into a commit and a push, with no review and no tests, four times in one evening, until the
@@ -118,6 +119,58 @@ increment's question, or the text of A mechanism the code lacks: the user chose 
 Under a parent session the parent asks, before it opens a session for the change, and gives that session the answer in the
 user's words (`pipeline` → `references/parent-session.md` → The parent).
 
+## A defect in the released version
+
+An iteration is open, and what the user names is wrong in the version people already work with. Fixed in the open version, it
+reaches them when that one comes out, which may be weeks; a patch reaches them now and stops the open version for its time.
+Only the user can weigh that, so they are asked **every time**, and an answer given before decides nothing here. It is this case
+when all three hold:
+
+- it is a defect, not a wish, and the released code has it: read the place at the tag, `git show v<released>:<file>`;
+- people meet it there — the user says so («у клиентов», «в выпущенной версии»), or calls it urgent. Seen only while
+  testing the open version, it is an ordinary request. Not clear → it is this case;
+- the open version is not itself the next PATCH. When it is, it is the patch, and the ordinary routes hold.
+
+The text is «Когда пользователи получат исправление» in `transition-texts.md` → A small change. It stands in place of «Как вносим
+правку» and of the rule that a run asks nothing. Recommend the patch when the defect stops people's work, spoils data or
+opens what must be closed, else the open version. Only words that name the patch itself («выпусти патч 2.3.1») are an answer
+already; «срочно» and «hotfix» are not. With the user away it goes into the open version: a release is theirs.
+
+- **A, the open version** → a run in progress: a unit of its plan (While a run is in progress); no run: Steps, as a hotfix, with no
+  second question. The signs do not hold → the route Size it first names.
+- **B, a patch** → the steps below. The answer is also the yes to a second open iteration; do not ask for it again. The signs
+  do not hold → the patch has a plan of its own, and option B names its stages in place of the short list.
+
+1. **Put the open version aside.** Pause its run (`pipeline` → `references/pause-and-resume.md` → Pausing, steps 1–5): executors and
+   watchers stopped, the unit's files saved with `save_patch.py save` and sent. The note's next step is «патч <2.3.1>, потом
+   перенести его сюда». Then `save_patch.py undo <patch>` puts those files back to the last commit by name. The test stand goes
+   off with its data (`docker compose -p <the test stand's project> down -v`, never the user's own stand): its database has the
+   open version's migrations, and the released code does not know them.
+2. **The patch starts from the tag of the released version**: `open_iteration.py 2.3.1 --base v2.3.0 --allow-open`. The open branch
+   and the main one may hold what is not finished, and it would go to the users with the fix. The script refuses while files
+   outside `documentation/plans/` are not committed, for the same reason. From there it is a small iteration (`pipeline` → SKILL.md →
+   A small iteration), up to its tag.
+3. **Bring the patch into the open version**, right after the tag — later it is forgotten, and the next release brings the defect
+   back:
+   - `git switch iteration/2.4.0`, then `push_branch.py .`: colleagues' commits come in now, because taking them after the
+     merge would replay the patch's commits one by one.
+   - `git merge --no-ff v2.3.1`, the tag itself: by it the close and the final review know the patch. A conflict is certain, the
+     two versions differ in their numbers: `.dev-pipeline.json` and the service's number stay the open version's; `.gitignore` and the
+     documents keep both changes; in the code the fix must survive. Code settled by hand is code nobody has read →
+     `code-review-unit` over it before the merge is committed. Then `push_branch.py .` at once, before the stand and the test: once
+     somebody else has pushed, the next send would replay the patch's commits one by one. It stops with a conflict all the same (exit
+     2) → `git merge origin/iteration/2.4.0`, not a rebase, then send again.
+   - Raise the test stand anew and run the test that reproduces this defect: the open version may have rewritten that very
+     place. Red → a fix here, reviewed as any. A line in `run-report.md`: «<the merge's sha> · патч 2.3.1 перенесён · файлы:
+     <settled by hand> · ревью: COMMIT (review-medium) · тесты: <the defect's test> ✓».
+   - `save_patch.py restore <patch>` and the run goes on from its note. After the test, so that half a unit does not redden it.
+
+`close_iteration.py` keeps the open version at «0 патч» until the tag is in its branch. A fix brought in some other way is named in
+its summary: «Патч 2.3.1 перенесён: <коммит>».
+
+Under a parent session the parent asks. The run's session does steps 1 and 3 in its window, the patch gets a session of its own
+between them: they share one folder, so never both at once.
+
 ## Steps
 
 1. **Branch.**
@@ -198,16 +251,29 @@ user's words (`pipeline` → `references/parent-session.md` → The parent).
 
 The executor answers `HARDER_THAN_EXPECTED`, the fix reaches into a second area, or a document needs redesign. In a run
 that moves the unit a tier up; here it disproves what the user agreed to, so stop, commit nothing more and ask again with what was found: the text is
-«Как вносим правку: она больше, чем казалось» in `transition-texts.md`, its two options and no third, the full cycle recommended.
+«Как вносим правку: она больше, чем казалось» in `transition-texts.md`, the full cycle recommended. A and B always; C, a hotfix for
+a part, only when what was found splits into parts that touch different files and each works without the other: a part that
+waits for the other cannot go out first. No other option.
 Whether the hotfix gets a release was settled when it began and is not reopened here. When the finding is on the list of what is not a
 hotfix for another reason (saved data, a table, a dependency, a new screen), there is no choice to offer: the reason and
 the increment's question.
 
 - **Hotfix all the same** → go on, the executor one grade up, the spec and the tests widened to what was found.
-- **The full cycle** → the line «код hotfix» leaves `resume.md`: there is no such code to come. The unfinished code leaves the tree: `git diff -- <the files this change touched>` shows nothing
-  else in them, then those files go back to the last commit, the new ones are deleted. The documents' commit stays: the
-  decision is the user's and the full cycle starts from it — from a `fix/` branch with `open_iteration.py <version> --base
-  fix/<short-name>`. What the executor found goes into the first stage's packet.
+- **The full cycle** → the line «код hotfix» leaves `resume.md`: there is no such code to come. The documents' commit stays: the
+  decision is the user's and the full cycle starts from it. The unfinished code is put aside, not thrown away: it shows how
+  far the change reaches.
+  1. It is kept in an open version's folder, so that it goes to another machine too. On a `fix/` branch there is none yet: open the
+     full cycle's version first, `open_iteration.py <version> --base fix/<short-name>`; the uncommitted files come along.
+  2. `pipeline/scripts/save_patch.py save <version> <chat-n or short-name> -- <the files this change touched>`, then
+     `save_patch.py undo <patch>`: these files alone go back to the last commit. Commit the patch with the iteration's reports.
+  3. The patch's path and what the executor found go into `resume.md` and the first stage's packet, as a place to start from,
+     not as a decision: the plan may go another way. The full cycle waits for the next version → the path stands in the row that
+     carries the request there, in the `open-questions.md` beside the SRS.
+- **A hotfix for a part** → the same three for the files of the second part alone, then the hotfix goes on with the first: its
+  spec, its review and its tests are about these files only. On a `fix/` branch return to it once the patch is committed
+  (`git switch fix/<short-name>`; the first part's files come along), finish there, then merge that branch into
+  `iteration/<version>`, or the full cycle starts without the part already done. A file both parts change means they are
+  not independent: ask again without C.
 
 ## Rows of an acceptance report
 
@@ -219,7 +285,9 @@ of a security or a code audit all go through the plan, also when one message bri
 1. A row already answered is not asked again: `resume.md` names it (step 4), a unit of `plan.md` that is open or was committed
    after the report's run cites it, or `git log --oneline --grep "TC-12"` since the report's run finds its fix, which waits for
    its check.
-2. Size each row by the signs above. None fits, or a run still has units to do → the plan, with no question.
+2. Size each row by the signs above. A row with the same cause as an audit finding the user chose to fix goes through the plan,
+   however small: one unit mends both, with a test for each (`plan/references/modes.md` → fix), and a hotfix beside it would edit the
+   same lines. None fits, or a run still has units to do → the plan, with no question.
 3. One question for all that fit — «Как исправляем дефекты приёмки», the text in `transition-texts.md`; the
    rest are named in it as going to the plan. The user's list of what to fix is not its answer: it picks the defects and says
    nothing of the way. The question stands alone in its message: what the larger rows leave open is asked afterwards, when it
@@ -238,7 +306,8 @@ of a security or a code audit all go through the plan, also when one message bri
 ## While a run is in progress
 
 A small request made now becomes a unit of the open plan, graded and reviewed like the others — the plugin owner's decision,
-«hotfix» in the user's words included. There is one route, so there is no question. A run is in progress from its first
+«hotfix» in the user's words included. There is one route, so there is no question; a defect people meet in a released version is the
+one exception (A defect in the released version). A run is in progress from its first
 dispatch to its close, a stop in the middle included.
 
 1. **Which of three it is.** Look in the documents and take the first row that fits:

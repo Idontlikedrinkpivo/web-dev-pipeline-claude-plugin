@@ -14,6 +14,9 @@ its folder. The site, the servers, the stands, the lessons and release/ are this
 (moved_on) what is uncommitted or unstamped, running or open there is its own and holds the old version no longer.
 
 One line per step, ✅ done or ✗ what is missing, in order:
+  0 patch     only when an older version came out after this one was opened (patches): a fix its users already have would be missing
+              from the next release. Its tag, or its content by another way (plan_state.came_in), is in this branch, or the summary says «Патч
+              <v> перенесён: <коммит>». Asked until this version is closed
   0 changes   a small iteration of the new order only: no plan.md, on disk or ever in git, so no final review looks at the version as
               a whole. Each of its commits that changes code (after_work.is_code; documentation/ goes by the user's word) is answered for
               by a line of run-report.md, «chat-1 · база <sha> · файлы: … · ревью: COMMIT (review-medium) · тесты: …»: the commit's
@@ -609,6 +612,27 @@ def commits_of(root: Path, version: str, ref: str, closed: bool) -> list[str] | 
     return [sha for sha in since() if sha in own]
 
 
+def patches(root: Path, version: str, folder: Path, ref: str) -> tuple[bool, str] | None:
+    """Step «0 патч»: (whether the older versions released while this one was open are in it, what to do); None — there were none.
+    Released after the opening is told by the dates the commits were written on, which sending a branch keeps: the tagged commit against this
+    version's first. Tags from before it are not asked about, though a squash merge leaves them out of every later history."""
+    line = set(git(root, "rev-list", "--first-parent", ref)[1].split())   # a fix branch merged in may be older than the version
+    first = next((sha for sha in commits_of(root, version, ref, False) or [] if sha in line), "")
+    written = lambda commit: int(git(root, "log", "-1", "--format=%at", commit)[1] or 0)
+    since = written(first) if first else 0
+    out = [v for t in git(root, "tag", "--list", "v*")[1].split() if memory.VERSION.fullmatch(v := t[1:]) and memory.vkey(v) < memory.vkey(version)
+           and first and written(f"refs/tags/{t}") > since]
+    within = lambda sha: git(root, "merge-base", "--is-ancestor", sha, ref)[0] == 0
+    said = lambda v: re.search(rf"Патч\W+{re.escape(v)}\W+перенес[её]н\W+([0-9a-f]{{7,40}})\b", w.read(folder / "summary.md"), re.I)
+    left = [v for v in sorted(out, key=memory.vkey) if not (plan_state.came_in(root, f"refs/tags/v{v}", v, ref) or (m := said(v)) and within(m.group(1)))]
+    if not left:
+        return (True, "") if out else None
+    v = left[-1]
+    return False, (f"{', '.join(left)}: выпущено, пока {version} была в работе, а исправления здесь нет — на ветке iteration/{version}: git merge v{v}, потом "
+                   "повторите тест той ошибки (work → references/chat-change.md → A defect in the released version); перенесено иначе — строка в "
+                   f"итоге «Патч {v} перенесён: <коммит в этой ветке>»")
+
+
 def brought(root: Path, sha: str) -> list[str]:
     """The files of the program one commit changes. A merge changes what differs from both its sides and from what git makes of them
     itself: a conflict solved by hand."""
@@ -751,6 +775,8 @@ def main() -> None:
         # the cleanup removes plan.md: it was there when git has ever held it
         planned = (folder / "plan.md").exists() or bool(git(root, "log", "-1", "--format=%h", ref, "--",
                                                             f"documentation/plans/{version}/plan.md")[1])
+        if not kept and (step := patches(root, version, folder, ref)):
+            steps.append(("0 патч", *step))
         if not planned and new_order(root, docs, version) and (step := unreviewed(root, version, folder, ref, bool(sealed) or later)):
             steps.append(("0 правки", *step))
         for key, name in (("ui", "0 UI-тесты"), ("audit", "0 аудит")):

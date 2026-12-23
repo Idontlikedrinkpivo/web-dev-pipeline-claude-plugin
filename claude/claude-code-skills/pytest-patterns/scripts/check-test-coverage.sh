@@ -15,7 +15,9 @@
 #   COVERAGE   coverage command (default: "uv run coverage")
 #
 # Exit codes: 0 pass, 1 tests failed, 2 coverage below threshold,
-#             3 pytest could not run (interrupted, usage error, no tests collected).
+#             3 pytest could not run (interrupted, usage error, no tests collected),
+#             4 wrong options of this script (nothing was run),
+#             5 tests passed and coverage was measured, but no threshold is set: nothing was checked against.
 
 set -euo pipefail
 
@@ -27,7 +29,16 @@ read -r -a PYTEST_CMD <<< "${PYTEST:-uv run pytest}"
 read -r -a COVERAGE_CMD <<< "${COVERAGE:-uv run coverage}"
 
 # ─── Parse arguments ────────────────────────────────────────────────────────────
+wrong_options() {
+    echo "$1" >&2
+    exit 4
+}
+
 while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --output-dir | --fail-under | --cov-source)
+            [[ $# -ge 2 && "$2" != --* ]] || wrong_options "Option $1 needs a value." ;;
+    esac
     case "$1" in
         --output-dir)
             OUTPUT_DIR="$2"
@@ -46,8 +57,7 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         *)
-            echo "Unknown option: $1" >&2
-            exit 1
+            wrong_options "Unknown option: $1"
             ;;
     esac
 done
@@ -111,6 +121,10 @@ set -e
 case "$REPORT_EXIT" in
     0)
         echo "HTML report: ${HTML_DIR}/index.html"
+        # 0 is coverage.py's own default: `report` passes at any number
+        if [[ -z "$FAIL_UNDER" ]] && "${COVERAGE_CMD[@]}" debug config 2>/dev/null | grep -Eq '^ *fail_under: *0(\.0+)?$'; then
+            finish "NO THRESHOLD" "Tests passed and coverage was measured; no fail_under is set, so there is nothing to compare it with." 5
+        fi
         finish "PASS" "Tests passed and coverage meets the threshold." 0 ;;
     2)
         echo "Review missing coverage in: ${HTML_DIR}/index.html"

@@ -30,7 +30,8 @@ if [ ! -x "$D2" ]; then D2="$(command -v d2 || true)"; fi
 "$D2" "er.d2" "er.svg"
 ```
 
-If `d2` is not installed, still write the `.d2` and the `## ER` image
+If `d2` is not installed, go through `pipeline` →
+`references/missing-tool.md`. Without it still write the `.d2` and the `## ER` image
 link. Say in the stage close that the SVG was not rendered and name
 `~/.local/bin/d2`. Do not invent an SVG. The orchestrator runs this
 same command once when the `.svg` is missing. It does not edit the

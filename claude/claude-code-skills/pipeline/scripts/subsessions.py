@@ -139,7 +139,7 @@ FIXES = "ИСПРАВЛЕНИЯ · задачи: <номера> · hotfix: <ст
 STATES = ("не открыта", "ждёт", "идёт", "закрыт", "передан", "остановлена", "убран")
 PROGRESS = {"scaffold": ["progress-scaffold.md"], "design": ["progress-design.md"], "specs": ["progress-screen-specs.md"],
             "cases": ["progress-test-cases.md"], "work": ["progress.md", "progress-mutation.md"], "ui": ["test-run.md"],
-            "audit": ["security-audit.md"], "stands": ["progress-stands.md"], "deploy": ["progress-deploy.md", "progress-stands.md"]}
+            "audit": ["security-audit.md"], "stands": ["progress-stands.md"], "ci": ["progress-ci.md"], "deploy": ["progress-deploy.md", "progress-stands.md"]}
 QUIET = 30   # minutes without a write after which «идёт» has to be checked
 TECHNICAL = "Технические решения: "
 SOURCE = re.compile(r"(пользователь|по поручению)\s*:\s*[«\"].*\w.*[»\"]|(документ|макет)\s+\S.*", re.S)

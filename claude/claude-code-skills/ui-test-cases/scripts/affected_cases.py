@@ -7,16 +7,21 @@ usage: python3 affected_cases.py <project dir> [--since <tag or ref>] [--plan <p
 Prints one line per case in scope, `TC-<n><TAB><reason>[; <reason>…]`, then `затронуто: …` (the touched surface,
 for the chat line) and last `всего: N из M`. A case is in scope when its «Экран» line or «Трассировка» names a
 screen `S-n` (directly, by a frame nodeId of that screen, or by a modal `M-n` of it) or an operationId touched since
-`--since`, when the case itself is new or changed since then, or when it failed (❌, ⛔) in the last run of `--failed`
-in any browser and has not passed in that same browser later: a pass in one browser never hides a failure in another.
-Touched: screen specs and frames-register rows changed in `git diff <since>..HEAD -- documentation`; operations whose
+`--since`, when the case itself is new or changed since then, or when it failed (❌, ⛔) and has not passed since in that
+same browser and mode: a pass in one browser never hides a failure in another. The failures are read from the whole of this
+version's test-run.md and of the previous one's, taken from its tag (the close removes the file; a tag without one — the
+tag before it); `--failed <test-run.md>`: from that file instead. A report that is not there is named on a «не видно:» line.
+What the program is built from — libraries, build settings, Docker (BUILD below) — takes every case, «сборка: <file>».
+Without `--until` the folder as it lies is compared with `--since`, new files git does not know included.
+Touched: screen specs and frames-register rows changed in `git diff <since> -- documentation`; operations whose
 block or `operationId:` line the diff of `documentation/api` changes; SRS headings and lines naming UC-/BR-/FR- ids
 (matched to the cases' «Проверяет» line); `--plan`: S-ids, screen-spec paths and operationIds in each unit's
 «Документы», «Файлы» and «Цель»; `--touch`: screens and operations named by hand (a small iteration's unit).
 `--rest <test-run.md>`: instead, the cases that have not passed on the code as it is now — the close's full set, 0 when
 each has. Every case answers by its latest result in the report, a repeat's and a разбор's included, and by the commit of
 the section that gave it (a repeat with none in its heading — its run's): out of every run; not passed, unless the user left it
-(«Исправить:» without it); passed, but the code after that commit reaches its screen or operation, or its own text changed. A
+(«Исправить:» without it); passed, but the code after that commit reaches its screen or operation, or its own text changed, or
+what the program is built from did. A
 cross-cutting case comes back after any change of the program (after_work.changed: not the suite, the kit, the stamps; nor the
 tests beside the code). What is not automated comes back only when its text changed. A section with no commit, or with one git
 does not know, proves nothing: its cases are named with the reason. «Полный набор перед меткой — заменён …» is the user's no to
@@ -41,20 +46,22 @@ at the close's full set. A set with no such case gets the line «сквозны�
 code outside the screens changed.
 `--code-only`: the touched surface from the code alone, not from the documents — a re-stamp of the SRS, the API and
 every screen spec touches nearly every case (991 of 1010 in ai-initiatives 2.3.0) while the code changed in three
-places; a `--plan` unit counts only when the files its «Файлы» list changed. New and changed cases and `--failed`
-count as always.
+places; a `--plan` unit counts only when the files its «Файлы» list changed. New and changed cases and the failed
+ones count as always.
 `--since` defaults to the newest `v*` tag reachable from HEAD that is not the current version (the branch
 `iteration/<v>`); none → every case, reason «первая итерация». Exit 0 always; 1 — no test-cases folder, or no such --until.
 Standard library only, Python 3.9+.
 """
 from __future__ import annotations
-import argparse, re, subprocess, sys, tempfile
+import argparse, json, re, subprocess, sys, tempfile
 from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_trace import CASE, TRACE, NODE, OP  # noqa: E402  the same parsing as the trace check
 import code_reach  # noqa: E402  the screens a code change reaches
+sys.path.append(str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+import after_work  # noqa: E402  what counts as a change of the program
 
 SID = re.compile(r"\bS-\d+\b")
 SMOKE = re.compile(r"^\*\*Сквозной:\*\*\s*да\b", re.M)
@@ -72,6 +79,24 @@ BROWSERS = (("Chrome", r"chrom|edge|яндекс"), ("Firefox", r"firefox"), ("S
 UNNAMED = "браузер не записан"
 WAITS = ("", "⏳", "🔄", "🔍")   # the first sign of a status that is no result yet
 COMMIT = re.compile(r"\bкоммит\w*\s+`?([0-9a-f]{7,40})\b")
+# What the program is built from: a change here can break any screen. The files of the tests, the linters and the dev stand
+# are not in it; after_work.changed has already left out a version or Playwright written into a manifest.
+BUILD = re.compile(r"""
+      (?:.*/)?(?:
+          package(?:-lock)?\.json | npm-shrinkwrap\.json | pnpm-(?:lock|workspace)\.yaml | yarn\.lock | bun\.lockb?
+        | pyproject\.toml | uv\.lock | poetry\.lock | requirements(?!-(?:dev|test))[\w-]*\.txt | requirements/(?!dev|test)[\w-]+\.txt | go\.(?:mod|sum|work)
+        | \.nvmrc | \.npmrc | \.python-version | \.babelrc
+        | (?:vite|next|webpack|babel|postcss|tailwind|svelte)\.config\.[cm]?[jt]s
+        | [jt]sconfig(?!\.(?:test|spec|vitest|e2e|eslint)\.)(?:\.[\w-]+)?\.json
+        | (?!(?:Dockerfile\.dev|dev\.Dockerfile)$)(?:Dockerfile[^/]*|[^/]*\.Dockerfile)
+        | (?:docker-)?compose(?![^/]*\bdev\b)[^/]*\.ya?ml
+      )
+    | (?:(?!(?:src|app|lib|internal|pkg)/)[^/]+/)?(?:docker|nginx)/(?!(?:.*/)?(?:Dockerfile\.dev|dev\.Dockerfile)$).*""", re.X)
+# tables of pyproject.toml that set up the linters and the tests, not the program
+CHECKERS = re.compile(r"^\[\[?tool\.(?:ruff|mypy|pytest|coverage|black|isort|pyright)\b[^\n]*\n(?:(?!\[)[^\n]*\n?)*", re.M)
+
+# a whole line of comment; the first lines of a Dockerfile that look like one can be orders to the builder
+COMMENT = re.compile(r"^[ \t]*#(?![ \t]*(?:syntax|escape|check)[ \t]*=).*$", re.M | re.I)
 
 
 def git(root: Path, *args: str) -> str | None:
@@ -109,7 +134,7 @@ def documents(root: Path, ref: str | None, pat: re.Pattern) -> dict[str, str]:
 def graph_at(root: Path, ref: str, build: type) -> "code_reach.Graph":
     """The import graph of a commit. code_reach.py reads the disk, and there may lie another branch or the next version: a graph of
     those would miss a screen. So the sources of the commit are laid out aside, unless the disk holds the same."""
-    if git(root, "diff", "--quiet", ref, "--", ".") is not None:
+    if git(root, "diff", "--quiet", ref, "--", ".") is not None and not any(f.endswith(code_reach.SRC) for f in untracked(root)):
         return build(root)
     rows = [r.split("\t", 1) for r in (git(root, "ls-tree", "-r", "-z", ref) or "").split("\0") if r]
     want = [(meta.split()[2], name) for meta, name in rows if meta.startswith("100") and
@@ -132,10 +157,30 @@ def graph_at(root: Path, ref: str, build: type) -> "code_reach.Graph":
             code_reach.tracked = listed
 
 
-def changed(root: Path, since: str, path: str, until: str = "HEAD") -> list[tuple[int, str]]:
-    """(new-side line number, text) of every added or removed line of the diff since `since`."""
+@lru_cache(None)
+def untracked(root: Path, *paths: str) -> tuple[str, ...]:
+    """The new files git does not know yet, under `paths`."""
+    out = git(root, "--no-literal-pathspecs", "ls-files", "-z", "--others", "--exclude-standard", "--", *(paths or (".",)))
+    return tuple(f for f in (out or "").split("\0") if f)
+
+
+def span(since: str, end: str | None) -> list[str]:
+    """What git diff compares; no end — `since` against the folder as it lies."""
+    return [f"{since}..{end}"] if end else [since]
+
+
+def names(root: Path, since: str, end: str | None, *paths: str) -> list[str]:
+    """The files under `paths` that differ since `since`, with no end the new ones too."""
+    out = git(root, "--no-literal-pathspecs", "diff", "--relative", "--name-only", *span(since, end), "--", *paths) or ""
+    return [f for f in out.split("\n") if f] + ([] if end else list(untracked(root, *paths)))
+
+
+def changed(root: Path, since: str, path: str, end: str | None = "HEAD") -> list[tuple[int, str]]:
+    """(new-side line number, text) of every added or removed line of the diff since `since`; every line of a new file."""
+    if not end and path in untracked(root):
+        return list(enumerate(text_at(root, None, path).splitlines(), 1))
     out, line = [], 0
-    for d in (git(root, "diff", "-U0", f"{since}..{until}", "--", path) or "").splitlines():
+    for d in (git(root, "diff", "-U0", *span(since, end), "--", path) or "").splitlines():
         m = HUNK.match(d)
         if m:
             line = int(m.group(1))
@@ -145,9 +190,9 @@ def changed(root: Path, since: str, path: str, until: str = "HEAD") -> list[tupl
     return out
 
 
-def touched_ops(root: Path, since: str, until: str | None = None) -> set[str]:
+def touched_ops(root: Path, since: str, until: str | None, end: str | None) -> set[str]:
     ops = set()
-    for f in (git(root, "diff", "--relative", "--name-only", f"{since}..{until or 'HEAD'}", "--", "documentation/api") or "").splitlines():
+    for f in names(root, since, end, "documentation/api"):
         lines = text_at(root, until, f).splitlines()
         blocks, cur = [], None  # (start, end, operationId) per method block
         for i, ln in enumerate(lines, 1):
@@ -158,7 +203,7 @@ def touched_ops(root: Path, since: str, until: str | None = None) -> set[str]:
                     blocks.append(cur)
             if cur and OPID.match(ln):
                 cur[2].append(OPID.match(ln).group(1))
-        for n, text in changed(root, since, f, until or "HEAD"):
+        for n, text in changed(root, since, f, end):
             if OPID.match(text):
                 ops.add(OPID.match(text).group(1))
             for j, b in enumerate(blocks):
@@ -166,6 +211,36 @@ def touched_ops(root: Path, since: str, until: str | None = None) -> set[str]:
                 if b[1] <= n < end:
                     ops.update(b[2])
     return ops
+
+
+def of_product(text: str) -> str:
+    """A package.json without what sets up the linters and the tests."""
+    try:
+        d = json.loads(text)
+        d = {k: v for k, v in d.items() if k not in ("lint-staged", "eslintConfig", "prettier", "jest", "vitest")}
+        d["scripts"] = {k: v for k, v in (d.get("scripts") or {}).items() if not re.match(r"(?:lint|format|typecheck|check)\b", k)}
+        return json.dumps(d, sort_keys=True)
+    except (ValueError, AttributeError):
+        return text
+
+
+def built(root: Path, files: list[str], since: str, end: str | None) -> list[str]:
+    """Those of the program's changed files it is built from. A pyproject.toml that differs in its linters and tests is not one,
+    nor a Dockerfile, a compose or an nginx file that differs in its comments: the kit writes there after the checks."""
+    def same(f: str) -> bool:
+        name = f.rpartition("/")[2]
+        if name == "pyproject.toml":
+            strip = lambda text: CHECKERS.sub("", after_work.bare(f, text)).strip()
+        elif name == "package.json":
+            strip = lambda text: of_product(after_work.bare(f, text))
+        elif "ockerfile" in name or name.endswith((".yml", ".yaml", ".conf", ".txt", ".toml")):
+            strip = lambda text: "\n".join(x.rstrip() for x in COMMENT.sub("", text).splitlines() if x.strip())
+        else:
+            return False
+        was, now = (strip(text_at(root, ref, f)) for ref in (since, end))
+        return was == now != ""
+    # not code_reach.is_test: by its name docker-compose.test.yml is a test, and it is the very stand the cases run on
+    return [f for f in dict.fromkeys(files) if BUILD.fullmatch(f) and not re.search(r"(?:^|/)(?:tests?|__tests__|__mocks__)/", f) and not same(f)]
 
 
 def passed(status: str) -> bool:
@@ -226,10 +301,11 @@ def modes(rows: dict) -> set[str]:
     return set() if "" in said else said
 
 
-def results(text: str, browsers: list[str]) -> dict[str, dict[str, dict[tuple, tuple[str, str, str, bool]]]]:
+def results(text: str, browsers: list[str], final: bool = False) -> dict[str, dict[str, dict[tuple, tuple[str, str, str, bool]]]]:
     """TC -> browser -> {its row: (latest status, the section that gave it, that section's commit, whether the row named its browser)}.
     The browser is "" when the report names none at all. In a browser, a case run in several modes has a row for each and is through
-    when all are; a section that names the case otherwise answers for all of its rows there, but for a mode it does not have."""
+    when all are; a section that names the case otherwise answers for all of its rows there, but for a mode it does not have.
+    final: only a pass or a failure is a result, a row with anything else is passed over."""
     out: dict[str, dict[str, dict]] = {}
     commits: dict[str, str] = {}
     several = len(browsers) > 1
@@ -250,6 +326,8 @@ def results(text: str, browsers: list[str]) -> dict[str, dict[str, dict[tuple, t
         fresh: dict[tuple[str, str], dict] = {}
         for first, cells in tables(part):
             status, named = cells["Статус"], browsers_in(cells.get("Браузер", ""))
+            if final and not (passed(status) or failed(status)):
+                continue
             row = (re.sub(r"TC-\d+", "", first).strip(" ,*"), *(cells.get(h, "") for h in ("Кейс", "Режим", "Роль")))
             if not named and several and passed(status):
                 status = f"{UNNAMED}: {status}"
@@ -269,22 +347,39 @@ def results(text: str, browsers: list[str]) -> dict[str, dict[str, dict[tuple, t
     return out
 
 
-def last_failed(report: Path) -> dict[str, list[str]]:
-    """{a case that failed in the report's last run: the browsers it failed in}: from its last «## Прогон <n> —» heading to the end."""
-    text = report.read_text(errors="replace") if report.exists() else ""
-    starts = [m.start() for m in re.finditer(r"^## Прогон \d+ —", text, re.M)]
-    got = results(text[starts[-1]:] if starts else "", chosen_browsers(text)[0])
-    bad = {c: [b for b, rows in by.items() if any(failed(r[0]) for r in rows.values())] for c, by in got.items()}
+def still_failed(reports: list[str]) -> dict[str, list[str]]:
+    """{a case that failed and has not passed since: the browsers it failed in}, by the whole of each report, the oldest first.
+    The newest report that names browsers says which count."""
+    browsers, by_line = next((x for x in map(chosen_browsers, reversed(reports)) if x[0]), ([], False))
+    got = results("\n".join(reports), browsers, final=True)
+    bad = {c: [b for b, rows in by.items() if (not by_line or b in browsers) and any(failed(r[0]) for r in rows.values())]
+           for c, by in got.items()}
     return {c: bs for c, bs in bad.items() if bs}
 
 
+def history(root: Path, until: str | None, current: str | None) -> tuple[list[str], list[str]]:
+    """(the run reports of the previous version and of this one, what to say when one is missing). The previous one is read
+    from its tag, the close removes the file; a tag without one (a patch with no run) is passed over."""
+    opened = after_work.w.iterations(root / "documentation/plans")[0]
+    version = current[1:] if current else opened[-1] if opened else ""
+    report = lambda ref, v: text_at(root, ref, f"documentation/plans/{v}/test-run.md")
+    tags = (git(root, "tag", "--merged", until or "HEAD", "--list", "v*", "--sort=-v:refname") or "").split()
+    tags = [t for t in tags if t != f"v{version}"]
+    before = next((text for t in tags if (text := report(t, t[1:]))), "")
+    now = report(until, version) if version else ""
+    gap = [] if before or now and not tags else \
+        ["отчёта прогона в метках прошлых версий нет — упавшие в них не добавлены" if now else
+         "отчёта прогона нет ни у этой версии, ни в метках прошлых — упавшие раньше не добавлены"]
+    return [x for x in (before, now) if x], gap
+
+
 def scope(root: Path, cases: dict, order: list[str], since: str, until: str | None, a: argparse.Namespace,
-          files: list[str] | None = None) -> tuple[dict[str, list[str]], list[str]]:
+          files: list[str] | None = None, fell: dict[str, list[str]] = {}) -> tuple[dict[str, list[str]], list[str]]:
     """({case: why it is touched since `since`}, the touched surface). files — for --rest: what changed in the program, by the same
     count the close goes by, the API contract and the migrations included."""
     reasons: dict[str, list[str]] = {c: [] for c in order}
     surface: list[str] = []
-    end = until or "HEAD"
+    end = None if files is None and until is None else until or "HEAD"   # None: the folder as it lies
     register = "\n".join(documents(root, until, REGISTER).values())
     node_screen, modal_screen = {}, {}
     for row in re.findall(r"^\|\s*(S-\d+)\s*\|(.*)$", register, re.M):
@@ -300,8 +395,7 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
     screens: dict[str, str] = {}  # S-n -> why
     ops: dict[str, str] = {}
     reqs: dict[str, str] = {}
-    doc_diff = "" if a.code_only else git(root, "diff", "--relative", "--name-only", f"{since}..{end}", "--", "documentation") or ""
-    for f in doc_diff.splitlines():
+    for f in [] if a.code_only else names(root, since, end, "documentation"):
         name = Path(f).name
         if "/screen-specs/" in f and SID.match(name):
             screens.setdefault(SID.match(name).group(0), "ТЗ изменено")
@@ -317,11 +411,11 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
                 for r in REQ.findall(text + " " + head):
                     reqs.setdefault(r, "требование изменено")
     api = any(f.startswith("documentation/api/") for f in files or [])
-    for o in (touched_ops(root, since, until) if api or not a.code_only else []):
+    for o in (touched_ops(root, since, until, end) if api or not a.code_only else []):
         ops.setdefault(o, "OpenAPI изменён")
     known_ops = {o for c in cases.values() for o, _ in OP.findall(c[0])}
-    code = (git(root, "--no-literal-pathspecs", "diff", "--relative", "--name-only", f"{since}..{end}", "--", ".", ":(exclude)documentation") or "").split("\n") \
-        if files is None else [f for f in files if not f.startswith("documentation/")]
+    code = names(root, since, end, ".", ":(exclude)documentation") if files is None \
+        else [f for f in files if not f.startswith("documentation/")]
     code = [f for f in code if f and not f.startswith(".")]   # .context/, .claude/: notes, not the app
     named_op = set()
     for f in code:
@@ -335,7 +429,15 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         screens.setdefault(s, f"код: {fs[0]}" + (f" и ещё {len(fs) - 1}" if len(fs) > 1 else ""))
     if files:   # what no screen owns is named here in full: a dependency, the image, a migration
         other = [f for f in files if f not in shell and not any(f in fs for fs in reached.values())]
-    other = [f for f in other if f not in named_op]
+    program = files
+    if program is None:
+        program = (after_work.changed(root, since, end) or []) + ([] if end else [f for f in untracked(root) if after_work.is_code(f)])
+    build = built(root, program, since, end)
+    if build:
+        why = f"сборка: {build[0]}" + (f" и ещё {len(build) - 1}" if len(build) > 1 else "")
+        for c in order:
+            reasons[c].append(why)
+    other = [f for f in other if f not in named_op and f not in build]
     smoke = [c for c in order if SMOKE.search(cases[c][1])]
     for c in smoke if files is None or files else []:
         reasons[c].append("сквозной" if files is None else "сквозной, а код менялся")
@@ -355,7 +457,6 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         t = t.strip()
         if t:
             (screens if SID.fullmatch(t) else ops)[t] = "названо вручную"
-    fell = last_failed(Path(a.failed)) if a.failed else {}
 
     old = cases_of(documents(root, since, CASE_FILE))
     for c in order:
@@ -380,12 +481,12 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
         if c in fell:
             reasons[c].append("упал в прошлом прогоне" + (f" ({', '.join(fell[c])})" if any(fell[c]) else ""))
     surface += [f"экран {s}" for s in sorted(screens)] + [f"операция {o}" for o in sorted(ops)]
-    for label, fs in (("каркас приложения", shell), ("код вне экранов", other)):
+    for label, fs in (("сборка", build), ("каркас приложения", shell), ("код вне экранов", other)):
         if fs:
             surface.append(f"{label}: {', '.join(fs[:3])}" + (f" и ещё {len(fs) - 3}" if len(fs) > 3 else ""))
     if smoke and files is None:
         surface.append(f"сквозных кейсов: {len(smoke)}")
-    elif not smoke and (shell or other):
+    elif not smoke and not build and (shell or other):
         surface.append("сквозных кейсов в наборе нет — каркас и код вне экранов этим прогоном не проверены")
     surface += [f"{r} изменено" for r in sorted(reqs)] + ([f"упали в прошлый раз: {len(fell)}"] if fell else [])
     return reasons, surface
@@ -394,8 +495,6 @@ def scope(root: Path, cases: dict, order: list[str], since: str, until: str | No
 def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | None, a: argparse.Namespace) -> tuple[dict, list, list, dict]:
     """({case: why it has not passed on the code as it is}, the touched surface, what could not be compared, {case: the browsers it
     lacks} for one that some of the chosen browsers have and some do not)."""
-    sys.path.append(str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
-    import after_work   # noqa: E402  only here: the other modes need nothing of the pipeline
     text = report.read_text(errors="replace") if report.is_file() else ""
     browsers, by_line = chosen_browsers(text)
     got, version = results(text, browsers), report.resolve().parent.name
@@ -454,7 +553,7 @@ def rest(root: Path, cases: dict, order: list[str], report: Path, until: str | N
             unseen.append(f"коммита {sha} из заголовка раздела {labels} здесь нет, сверено с коммитом отчёта {base[:8]}: код коллег, который "
                           "попал в ветку до него, так не виден")
         # a changed unit test or a session's notes (.agents/) change nothing on a screen
-        files = [f for f in files if not f.startswith(".") and not code_reach.is_test(f)]
+        files = [f for f in files if BUILD.fullmatch(f) or not f.startswith(".") and not code_reach.is_test(f)]
         touched, where = scope(root, cases, order, base, until, a, files)
         surface += where
         stale: dict[tuple, list] = {}
@@ -502,19 +601,26 @@ def main() -> None:
         sys.exit(0)
 
     if a.rest:
-        a.plan = a.touch = a.failed = None
+        a.plan = a.touch = None
         a.code_only = True
         out(*rest(root, cases, order, Path(a.rest), until, a))
     since = a.since
+    branch = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    current = "v" + branch.split("/", 1)[1] if branch.startswith("iteration/") else None
     if since is None:
-        branch = (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
-        current = "v" + branch.split("/", 1)[1] if branch.startswith("iteration/") else None
         tags = (git(root, "tag", "--merged", "HEAD", "--list", "v*", "--sort=-v:refname") or "").split()
         since = next((t for t in tags if t != current), None)
     if since is None or git(root, "rev-parse", "--verify", "-q", since + "^{commit}") is None:
         why = "первая итерация" if since is None else f"метки {since} нет — весь набор"
         out({c: [why] for c in order}, [])
-    out(*scope(root, cases, order, since, until, a))
+    if a.failed is None:
+        reports, gaps = history(root, until, current)
+    else:
+        given = Path(a.failed)
+        reports = [given.read_text(errors="replace")] if given.is_file() else []
+        gaps = [] if reports else [f"отчёта {a.failed} нет — упавшие раньше не добавлены"]
+    reasons, surface = scope(root, cases, order, since, until, a, fell=still_failed(reports))
+    out(reasons, surface or [f"после {since} в экранах, операциях и сборке изменений нет"], gaps)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ see.
    own connection from the pool.
 10. A surviving mutant that breaks a written requirement gets a test for that requirement (shared rule 5).
 11. **The test database is named, never defaulted**: the database helper reads `TEST_DATABASE_URL` and throws
-   when it is unset, when its database name has no «test», or, outside CI (`CI` unset), when it equals `DATABASE_URL`
+   when it is unset, when its database name has no «test», or, outside CI (`CI` unset), when it is the database of `DATABASE_URL` (same server, port and name, `localhost` = `127.0.0.1`)
    — locally it is a database of its own, not the one a running stand serves; a fallback address
    once sent these tests to a running stand and wiped its data. A test that creates a database of its own names it
    `tmp_test_<uuid>`, and the `globalSetup` drops every `tmp_test_` database with no open connection before the run:

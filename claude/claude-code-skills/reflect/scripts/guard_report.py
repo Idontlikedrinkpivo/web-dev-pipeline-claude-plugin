@@ -20,7 +20,7 @@ from pathlib import Path
 
 NAMES = {"commit-sweeps-index": "коммит без путей при чужих файлах в индексе", "commit-chained": "коммит склеен с проверкой", "commit-on-main": "коммит в main во время итерации",
          "merge-before-close": "слияние в main до закрытия итерации",
-         "plan-unit-trailer": "Plan-Unit, который git не прочитает", "sed-i": "sed -i по-GNU",
+         "plan-unit-trailer": "Plan-Unit, который git не прочитает", "sed-i": "sed -i в виде для другой системы",
          "progress-from-shell": "файл прогресса из оболочки", "wipe-shared-tree": "stash / reset / clean в общей папке",
          "edit-outside-worktree": "правка основной папки из worktree", "bar-by-hand": "полоса прогресса в Edit руками",
          "container-unlabelled": "контейнер без меток проекта и этапа", "other": "другое"}

@@ -30,8 +30,9 @@ For each share it writes, under <git dir>/pipeline-work/<version>/mutation/:
                       json with the report in this folder, and its concurrency;
   parts.json          for pipeline/scripts/progress_mutation.py — names, ranges, workers, logs, dry-run counts;
 and prints one command per share — its environment, `npx stryker run <config>`, the output to its log — to start in
-the background, then the progress command. It refuses a share whose database is shared with another share or whose
-database name has no «test». Standard library only.
+the background, then the progress command. It refuses a share whose database is shared with another share — also
+under another login or spelling of the server — or whose database name has no «test»: every share is checked before the
+first file is written. Standard library only.
 """
 from __future__ import annotations
 
@@ -41,7 +42,8 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
+
+from run_check import db_name, db_place
 
 
 NOT_HERE = re.compile(r"(?:^|/)(?:tests?|__tests__|e2e)/|\.(?:test|spec)\.[^/]+$|(?:^|/)test_[^/]*\.py$|\.(?:tsx|jsx|vue|svelte|s?css|less)$")
@@ -98,27 +100,33 @@ def main() -> None:
         sys.exit("mutation_config: в spec нет «since» — коммита, с которого начат прогон (BASE): мутируются только "
                  "строки, изменённые после него")
     out = gitdir / "pipeline-work" / version / "mutation"
+    dbs: dict[tuple, str] = {}
+    scopes: dict[int, tuple[list[str], list[str]]] = {}
+    for i, p in enumerate(spec["parts"], 1):   # all of them first: a refusal leaves no half of a run behind
+        if p.get("skip"):
+            continue
+        url = (p.get("env") or {}).get("TEST_DATABASE_URL", "")
+        if url:
+            if "test" not in db_name(url).lower():
+                sys.exit(f"mutation_config: «{p['name']}» — в имени базы «{db_name(url)}» нет «test»")
+            if db_place(url) in dbs:
+                sys.exit(f"mutation_config: «{p['name']}» и «{dbs[db_place(url)]}» на одной базе — у каждой доли своя "
+                         "(health.md → In parallel, each stream with its own data)")
+            dbs[db_place(url)] = p["name"]
+        if not p.get("mutate"):
+            sys.exit(f"mutation_config: у «{p['name']}» нет файлов mutate")
+        scopes[i] = scope(root, root / p.get("dir", "."), since, p["mutate"])
     out.mkdir(parents=True, exist_ok=True)
-    dbs: dict[str, str] = {}
+    head_commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     parts, commands = [], []
     for i, p in enumerate(spec["parts"], 1):
         if p.get("skip"):
             parts.append({"name": p["name"], "skip": p["skip"]})
             continue
         url = (p.get("env") or {}).get("TEST_DATABASE_URL", "")
-        if url:
-            name = urlparse(url).path.lstrip("/").split("?")[0]
-            if "test" not in name.lower():
-                sys.exit(f"mutation_config: «{p['name']}» — в имени базы «{name}» нет «test»")
-            if url in dbs:
-                sys.exit(f"mutation_config: «{p['name']}» и «{dbs[url]}» на одной базе — у каждой доли своя "
-                         "(health.md → In parallel, each stream with its own data)")
-            dbs[url] = p["name"]
-        if not p.get("mutate"):
-            sys.exit(f"mutation_config: у «{p['name']}» нет файлов mutate")
         s = slug(p["name"], i)
         work = root / p.get("dir", ".")
-        p["mutate"], empty = scope(root, work, since, p["mutate"])
+        p["mutate"], empty = scopes[i]
         for name in empty:
             print(f"mutation_config: {name} — строки не менялись, в прогон не входит")
         if not p["mutate"]:
@@ -141,10 +149,10 @@ def main() -> None:
         commands.append(f"cd {shlex.quote(str(work))} && {env + ' ' if env else ''}npx stryker run "
                         f"{shlex.quote(str(cfg))} > {shlex.quote(str(log))} 2>&1")
         workers = f"{overrides['concurrency']} поток" + ("" if overrides["concurrency"] == 1 else "а" if overrides["concurrency"] < 5 else "ов")
-        db = f" · база {urlparse(url).path.lstrip('/').split('?')[0]}" if url else ""
+        db = f" · база {db_name(url)}" if url else ""
         parts.append({"name": p["name"], "scope": ", ".join(p["mutate"]), "workers": workers + db, "tool": "stryker",
                       "log": str(log), **({"mutants": p["mutants"]} if p.get("mutants") else {})})
-    (out / "parts.json").write_text(json.dumps({"budget": spec.get("budget", ""), "parts": parts},
+    (out / "parts.json").write_text(json.dumps({"budget": spec.get("budget", ""), "commit": head_commit, "parts": parts},
                                                ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"mutation_config: долей {len(commands)}, конфиги и parts.json — в {out}")
     print("Запустить каждую в фоне (run_in_background), все сразу:")

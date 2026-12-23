@@ -128,7 +128,8 @@ and the lines; the values are cut before it is written, and only the owner can r
 
 ## When a scanner cannot run
 
-No Docker and no local tool, no network for the rule packs, an image that
+No Docker and no local tool: `pipeline` → `references/missing-tool.md` first — the user may
+want the tool installed. Refused, nobody to ask, no network for the rule packs, or an image that
 will not pull: write the row `⏭ пропущено: не запускался — <причина>` and name it in
 the verdict line. The audit still runs its trace; the gap is the user's to
 see, not the audit's to hide.

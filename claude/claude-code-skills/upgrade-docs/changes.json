@@ -3016,5 +3016,80 @@
       }
     },
     "fix": "clean-architecture-design, инкремент: references/increment.md → What changes in each document, уровень «Modest» (references/architecture-level.md) — строка «Уровень» основы, её дерево и правила линтера, доменная модель и сценарии всех областей; там же, → The level went up, — что сказать пользователю. Код: строка в documentation/architecture/open-questions.md «Решить при: план» — «привести код к устройству Modest: <части>»; план берёт её задачами, часть за частью."
+  },
+  {
+    "id": "ci-iteration-branches",
+    "version": "1.2.343",
+    "title": "Проверки на GitHub идут и на ветке версии",
+    "what": "Файл проверок запускался при отправке только в main, поэтому у версии до запроса на слияние не было ни одного запуска. Теперь он запускается и на ветке iteration/<версия>, и перед закрытием версии видно, прошли ли проверки на GitHub.",
+    "kind": "code",
+    "applies": {
+      "any": [
+        {
+          "exists": ".github/workflows/*.yml"
+        },
+        {
+          "exists": ".github/workflows/*.yaml"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "grep": {
+            "path": ".github/workflows/*.yml",
+            "pattern": "\\A(?![\\s\\S]*(?:iteration/|['\"]\\*\\*['\"]))(?=[\\s\\S]*^[ \\t]+push:[ \\t]*\\n(?:[ \\t]*#.*\\n)*[ \\t]+branches:)(?=[\\s\\S]*^[ \\t]+pull_request:)(?=[\\s\\S]*\\b(?:(?:es)?lint|ruff|mypy|typecheck|(?:py|vi)?tests?|jest|check)\\b)"
+          }
+        },
+        {
+          "grep": {
+            "path": ".github/workflows/*.yaml",
+            "pattern": "\\A(?![\\s\\S]*(?:iteration/|['\"]\\*\\*['\"]))(?=[\\s\\S]*^[ \\t]+push:[ \\t]*\\n(?:[ \\t]*#.*\\n)*[ \\t]+branches:)(?=[\\s\\S]*^[ \\t]+pull_request:)(?=[\\s\\S]*\\b(?:(?:es)?lint|ruff|mypy|typecheck|(?:py|vi)?tests?|jest|check)\\b)"
+          }
+        }
+      ]
+    },
+    "fix": "ci-pipeline → Step 5 и references/ci-skeleton.md: в файле проверок кода добавить 'iteration/**' в on.push.branches. Задание e2e не должно запускаться на каждой такой отправке — условие if: из ci-skeleton.md → Optional: the e2e job. Файл, который публикует сайт или выпускает версию, не трогать. Проверить: actionlint (ci-pipeline → Step 8)."
+  },
+  {
+    "id": "playwright-no-webserver",
+    "version": "1.2.343",
+    "title": "Тесты в браузере проверяют тестовый стенд",
+    "what": "В настройке Playwright убран webServer: он запускал вторую копию приложения, и тест мог пройти на ней, а не на стенде. Адрес берётся из E2E_BASE_URL, по умолчанию — тестовый стенд.",
+    "kind": "code",
+    "applies": {
+      "all": [
+        {
+          "exists": "docker-compose.test.yml"
+        },
+        {
+          "any": [
+            {
+              "exists": "playwright.config.*"
+            },
+            {
+              "exists": "*/playwright.config.*"
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "grep": {
+            "path": "playwright.config.*",
+            "pattern": "^[ \\t]*webServer[ \\t]*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/playwright.config.*",
+            "pattern": "^[ \\t]*webServer[ \\t]*:"
+          }
+        }
+      ]
+    },
+    "fix": "playwright-cli → references/test-config.md: убрать webServer из playwright.config.ts, baseURL — из E2E_BASE_URL, по умолчанию адрес тестового стенда из docker-compose.test.yml. Где тесты запускались командой, которая полагалась на webServer (package.json, файл CI), перед ними поднять стенд: make up-test. Проверить: стенд поднят, npm run test:e2e идёт по его адресу."
   }
 ]

@@ -53,6 +53,7 @@ PROGRESS = {  # file -> (stage, which statuses mean «not finished»)
     "progress-test-cases.md": ("ui-test-cases write", "⏳🔄🔍🔁⛔"),
     "progress-scaffold.md": ("repo-scaffold", "⏳🔄🔍🔁⛔"), "progress.md": ("work", "⏳🔄🔍🔁⛔"),
     "progress-stands.md": ("deploy-topology (стенды)", "⏳🔄🔍🔁⛔"), "progress-deploy.md": ("deploy-topology", "⏳🔄🔍🔁⛔"),
+    "progress-ci.md": ("ci-pipeline", "⏳🔄🔍🔁⛔"),
     "test-run.md": ("ui-test-cases run", "⏳🔄"), "security-audit.md": ("security-audit", "⏳🔄🔍"),
 }
 STATUS_WORD = {"⏳": "ждут", "🔄": "в работе", "🔍": "на проверке", "🔁": "возвращены", "⛔": "остановлены"}
@@ -715,7 +716,7 @@ def declined(doc: Path, version: str | None) -> dict:
 
 
 def built_anyway(root: Path, folder: Path | None, n: int) -> bool:
-    return (n == STANDS and stands_ready(root, folder) or n == CI and bool(ci_files(root)) or
+    return (n == STANDS and stands_ready(root, folder) or n == CI and ci_ready(root, folder)[0] or
             n == TAG and bool(folder) and git_ok(root, "rev-parse", "-q", "--verify", f"refs/tags/v{folder.name}"))
 
 
@@ -964,6 +965,48 @@ def ci_files(root: Path) -> list:
                                                                   if p.is_file()]
 
 
+# what the workflow repeats besides its own files (ci-pipeline → Step 2, 3, 4), and the commands of package.json
+CI_REPEATS = re.compile(r"\.github/workflows/[^/]+\.ya?ml|\.gitlab-ci\.yml|\.circleci/config\.yml|docker-compose\.test\.yml|(?:[^/]+/)?Makefile")
+CHECKS = re.compile(r"\b(?:(?:es)?lint|ruff|mypy|typecheck|(?:py|vi)?tests?|jest|check)\b")
+
+
+def ci_ready(root: Path, folder: Path | None) -> tuple[bool, str]:
+    """(CI is done, what to say about it). Done: a committed workflow and a commit that closed the stage (`Stage-Closed: ci
+    <version>`, any version). A project from before that line has only the workflow — then it has to run a check: a file that
+    publishes a site was taken for CI. The stage stopped half way is not done. What changed since the closing commit in what the
+    workflow repeats is only said: it asks for Step 8 again and opens nothing."""
+    files = [p.relative_to(root).as_posix() for p in ci_files(root)]
+    if not files:
+        return False, ""
+    if folder and any(name == "progress-ci.md" and left for name, *_, left in progress(folder)):
+        return False, "не закончен: продолжить с первого незакрытого шага progress-ci.md"
+    dirty = [f for f in files if git(root, "status", "--porcelain", "--untracked-files=all", "--", f)]
+    clean = [f for f in files if f not in dirty]
+    if not clean:
+        return False, "не закончен: файл не закоммичен"
+    closed = git(root, "log", "-n", "1", "--format=%H", "-E", "--grep=^Stage-Closed: ci( |$)")
+    if not closed:
+        return (True, "") if any(CHECKS.search(read(root / f)) for f in clean) else (False, "проверок кода в этих файлах нет")
+    changed = [f for f in git(root, "diff", "--name-only", "--relative", closed).splitlines() if CI_REPEATS.fullmatch(f)]
+    for p in [root / "package.json", *sorted(root.glob("*/package.json"))]:   # its version moves in every release, the commands do not
+        name = p.relative_to(root).as_posix()
+        if p.is_file() and commands(read(p)) != commands(git(root, "show", f"{closed}:./{name}")):
+            changed.append(f"{name} (scripts)")
+    return True, f"изменились {', '.join(changed)} — повторить пробный прогон (ci-pipeline, шаг 8)" if changed else ""
+
+
+def commands(text: str) -> object:
+    try:
+        return json.loads(text or "{}").get("scripts")
+    except (ValueError, AttributeError):
+        return None
+
+
+def no_services(refused: dict) -> bool:
+    """The stands were refused because nothing needs them, not for want of time: CI then has checks to run and no stand to miss."""
+    return bool(re.search(r"\bне нуж(?:ен|н)", refused.get(STANDS, ""), re.I))
+
+
 def stands_ready(root: Path, folder: Path | None) -> bool:
     """The test stand and the skill that says how to run it are there, and no stage is still half way through them."""
     half = folder is not None and any(name == "progress-stands.md" and left for name, *_, left in progress(folder))
@@ -999,7 +1042,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     needs = {**NEEDS, STANDS: (6,), CI: (STANDS,), 10: (6, STANDS, CI, 9)} if new else NEEDS
     if new:
         have |= ({STANDS} if stands_ready(root, folder) or STANDS in refused else set()) | (
-            {CI} if ci_files(root) or CI in refused or STANDS in refused else set())
+            {CI} if ci_ready(root, folder)[0] or CI in refused or STANDS in refused and not no_services(refused) else set())
     done = {n for n in have if n not in open_stages}
     if 2 not in done:   # before the SRS everything waits for it
         return []
@@ -1071,7 +1114,7 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
                      "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
                      "добавляет экран — тогда исправить строку о браузерах)")
-    if new and STANDS in refused and CI not in refused and not ci_files(root):
+    if new and STANDS in refused and CI not in refused and not no_services(refused) and not ci_ready(root, folder)[0]:
         lines.append("  CI не предлагать: он повторяет тестовый стенд, а от стендов отказались — в итог идёт та же причина")
     lines += [f"  идёт в подсессии: {STAGE_NAMES[n][0]} — «{t}» ({st})" for n, (t, st) in sorted(busy.items())]
     lines += [f"  не закрыт здесь: {STAGE_NAMES[n][0]} — дописать и закрыть этап" for n in sorted(open_stages)
@@ -1306,7 +1349,8 @@ def main() -> None:
               " · не закончены: нет скилла verify или этап остановлен на полпути"))
     ci = ci_files(root)
     if ci:
-        print(f"  {at(CI)}. CI: {', '.join(c.name for c in ci)}")
+        said = ci_ready(root, folder)[1]
+        print(f"  {at(CI)}. CI: {', '.join(c.name for c in ci)}" + (f" · {said}" if said else ""))
 
     if folder:
         print(f"Итерация {cur}:")

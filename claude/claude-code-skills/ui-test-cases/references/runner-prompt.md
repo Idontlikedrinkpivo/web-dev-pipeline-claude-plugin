@@ -80,7 +80,8 @@ RULES
   its file names); each test titled with its TC- id. Every case of CASE
   FILES has its test, because `test:e2e` runs the whole suite: a case
   outside CASES keeps its test as it is, one with no test yet gets it
-  written (the close's full set runs it); only CASES run in pass 1. Build each case from
+  written (the close's full set runs it); only CASES run in pass 1, and those
+  you wrote and did not run stand under «Объём» (run-report.md). Build each case from
   its body and its «Трассировка» line: the step's visible label and the
   element the trace names (`шаг N → эл. M`, the spec's control name and
   role) give the role/label locator; the trace's operationId and status
@@ -103,7 +104,10 @@ RULES
   Install Playwright non-interactively (`npm install -D @playwright/test`,
   `npx playwright install <the engines of BROWSERS, and chromium for the
   sign-in>`); never `npm init playwright`, which waits for answers nobody
-  gives. The config has a project for every browser the product promises: add
+  gives. An engine that will not install: its rows are «⏭ не автоматизирован:
+  движок <имя> не поставился — <причина>», the list under «Браузеры:» says
+  «не проверен: <причина>» of that browser, and the run goes on in the
+  others; say it in your reply too, so that nobody reads the browser as passed. The config has a project for every browser the product promises: add
   the missing ones, and `--project=chromium` to `test:e2e`, both as
   test-config.md → Browsers says.
 - Every browser of BROWSERS gets every case of CASES, in pass 1 and in a

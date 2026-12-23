@@ -160,7 +160,8 @@ After a UI acceptance run with the verdict `DEFECTS`
 `FIX` (`security-audit.md`), for the rows the user chose to fix — REPORT
 ROWS in the packet, `TC-n` or `F<n>`, often of both reports at once: the two checks share one fix plan. The plan of this version already
 ran; fix units join it. An acceptance row the user sent as a hotfix is not in REPORT ROWS and gets no unit: it is
-done before the run opens (`work/references/chat-change.md` → Rows of an acceptance report). Rows of an audit are always units.
+done before the run opens (`work/references/chat-change.md` → Rows of an acceptance report). Rows of an audit are always units, and so is an acceptance row
+with the same cause as one of them.
 
 From a code audit (`documentation/plans/code-audit-<date>.md`, rows
 `A<n>` the user chose to fix or to rewrite — `upgrade-code` →
@@ -192,7 +193,9 @@ it anew by the documents, and removes the old code in its last unit.
   the row itself («ожидалось»; the finding's «Что»).
 - **The first scenario reproduces the row.** The case's steps, or the
   finding's exploit request, as a test that fails now for the reason the
-  row gives — then passes after the fix. A unit that only patches code
+  row gives — then passes after the fix. A unit for a shared cause has such
+  a test for every row it names, one for `TC-12` and one for `F2`: one of
+  them green says nothing of the other. A unit that only patches code
   without that test has not proven the defect gone.
 - **A row that is not a defect is not a unit.** A spec gap, a case the
   user rules «так и должно быть», a finding whose fix reverses a settled

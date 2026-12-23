@@ -183,7 +183,8 @@ LARGE FILES     A diff or a plan over ~25,000 tokens is read in parts: the diff'
     says «не бывает: <reason>» — a missing row is P1.
   Мутации — the row marks the units that parse outside data, do an important
     calculation, decide access rights or status transitions, and no other:
-    a unit of these kinds with «—» is P2, so is a mark on anything else. No
+    a unit of these kinds with «—» is P2, so is a mark on anything else, and a
+    mark without its requirement (or outside source) and what goes wrong. No
     such row in the whole plan: one P2 line, not one per unit.
   Executor validity — every «Исполнитель» and «Вложенный» name is one of
     LEGAL EXECUTOR NAMES; no model slug anywhere in the plan; «Вложенный»

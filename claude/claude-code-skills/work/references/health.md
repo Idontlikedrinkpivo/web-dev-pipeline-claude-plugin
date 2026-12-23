@@ -22,7 +22,8 @@ reason — noted, never skipped silently.
 
 **A tool that is not there.** Use the project's own install of each tool (its dev dependencies, its scripts); a
 one-off run through the package runner (`npx jscpd@5.4.3`, `uvx mutmut@3.10.0`) is fine when it needs no setup —
-always by an exact version, never `@latest`. A tool that
+always by an exact version, never `@latest`. A program of the machine itself that is missing (Node, Docker, a
+system scanner) is the user's to allow: `pipeline` → `references/missing-tool.md`. A tool that
 cannot run — not installed and not fetchable, a mutation runner the project never configured, a stack it does
 not support — leaves its row «не измерено: <tool> — <причина>» and the rest of the table goes on. Never add a
 dependency or a config file to the project for this step: that is a change no unit planned. The review reads
@@ -61,6 +62,15 @@ explained in a short parenthesis the first time.
 part is dropped for being long. The run is not repeated — not after the tests it led to, not after the final review,
 not after the fixes a check sent back; those are proved by their own break check. Only a share that broke (an
 overloaded machine, an interrupted process) is run again, that share alone.
+
+**The user stopped it.** Stop the shares and the watch by their own tasks, run `progress_mutation.py <page> <parts.json>
+--done` and put the files back (**Never in place**, below). It prints what stayed unchecked, for the report line: «Мутации:
+остановлены пользователем — <причина>; код <коммит>; проверено <n> из <m>; не проверено — <часть: файл и строки>» — an
+unnamed gap would read as checked code. Read the survivors found so far as usual; the other checks of the close go on, and
+the run is not offered again. When the user asks to finish it, run `mutation_config.py` on the same spec and start only the
+shares without `✅`: Stryker goes on from the share's incremental file. If a file of such a share changed since the named
+commit, delete that share's `<slug>.incremental.json` first, so that it starts over; for mutmut start the share anew. The
+shares with `✅` stay as they are.
 
 Ranges go to the tool as lines, not files: Stryker `--mutate "src/a.ts:40-72,src/b.ts:10-31"` (one argument,
 comma-separated: **a repeated `--mutate` keeps only the last one**); mutmut — the paths in `[tool.mutmut]` of
@@ -130,8 +140,8 @@ shares on their own databases run side by side and nothing else can join them.
    numbers against the tool's own final summary once: a mismatch means the log format changed — say so and fix
    that row by hand.
 5. The section «Тесты по мутантам» below the table is the session's, kept with Edit: one row per survivor that breaks
-   a written requirement — the mutant (file:line, mutator), the requirement, the test, its status. The other survivors
-   get no rows: they are in the count.
+   a written requirement or waits for the user's decision — the mutant (file:line, mutator), the requirement, the test,
+   its status. The other survivors get no rows: they are in the count.
 
 The run's `progress.md` carries one line while it runs: «Мутации: см. progress-mutation» with the link.
 
@@ -153,13 +163,18 @@ wrote — a BR, an FR, an acceptance criterion, a row of the domain model or of 
 - **Yes** → a test for that requirement. All of them are one `impl-medium` unit «Тесты по мутантам»: each test carries
   the requirement's id, the executor makes the mutant's change by hand, sees the new test fail, and restores the line. It
   passes `code-review-unit` and lands before `code-review-full` as `Plan-Unit: <version>/health-<n>`.
-- **No** → nothing: it is counted in «выжило», not explained one by one, not a finding and not a later task.
+- **No** → no test, no finding, no later task. In the report line «выжило» is split into groups, each with one reason for
+  all of it — «равнозначные 30 — порядок ключей в журнале; требования нет 18 — тексты подсказок» — never one by one.
+- **It cannot be told** — two readings of a requirement, or none where the result clearly matters → its own row in «Тесты
+  по мутантам» with `❓ ждёт решения`, and one question to the user, in product words: what the program does now, what
+  it would do instead, which is right (`pipeline/references/question-format.md`). The answer makes it a Yes or a No;
+  without the user the row stays and the report names it.
 
 **The product's code is never changed for a mutant** — not simplified, not marked with a disable comment: that would be
 a change no unit planned. When a new test shows the code itself breaks the requirement, that is a defect: fix it like any
 finding of this run (`references/fixes-and-decisions.md`) and say so in the run report.
 
-The run report gets one line: «Мутации: <сколько> мутантов в <каких местах>, поймано <n>, выжило <n>, тестов добавлено
+The run report gets one line: «Мутации: <сколько> мутантов в <каких местах>, поймано <n>, выжило <n> (<группы с причинами>), тестов добавлено
 <n>, дефектов <n>, шло <время>».
 
 ## Simplify

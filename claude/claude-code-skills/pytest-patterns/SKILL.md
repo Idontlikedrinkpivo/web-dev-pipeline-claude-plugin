@@ -108,7 +108,8 @@ error-path tests above, not by a percentage.
 
 - If the project has no `[tool.coverage.*]` section, read `references/coverage-config.md` for the house block.
 - Run `uv run pytest --cov=<package> --cov-report=term-missing`, or `scripts/check-test-coverage.sh` for a saved
-  report (exit 1 tests failed, 2 coverage below threshold, 3 pytest could not run).
+  report (exit 1 tests failed, 2 coverage below threshold, 3 pytest could not run, 4 wrong options, 5 measured but no
+  threshold is set — say so, it is not a pass).
 - A coverage number that looks too low for async SQLAlchemy code is a configuration question before it is a testing
   gap (`references/version-checks.md` → coverage of async paths).
 

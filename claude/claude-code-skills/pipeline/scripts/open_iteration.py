@@ -3,8 +3,10 @@
     python3 open_iteration.py <version> [<project dir>]
         [--init]                # not a git repository yet: create one (git init, branch main) — the user said yes
         [--allow-unmerged]      # the user chose to start from main although an earlier iteration is not merged
-        [--base <branch>]       # the user chose to start from that branch (an earlier iteration not merged yet)
-        [--allow-open]          # the user wants a second open iteration beside the one already open
+        [--base <branch or tag>]  # the user chose to start from there (an earlier iteration not merged yet; a patch — from
+                                # the tag of the released version)
+        [--allow-open]          # the user wants a second open iteration beside the one already open; refused while the open one has
+                                # files not committed outside documentation/plans/: they would come along and go out with the second
 
 What it does, in order (pipeline → references/service-version.md):
 1. With a remote: fetch it and fast-forward the local main branch (main, else master) from it.
@@ -269,6 +271,14 @@ def design_line(root: Path, picked_up: bool = False) -> str:
             "otherwise at the fork after the SRS (pipeline → references/design-owner.md).")
 
 
+def unfinished_files(root: Path) -> list[str]:
+    """What is not committed here, new files too — but for the iterations' reports and the project's answers file, which is asked and
+    committed by itself."""
+    r = subprocess.run(["git", "-C", str(root), "--no-literal-pathspecs", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
+                        "--", ":(top)", ":(exclude)documentation/plans", ":(exclude)documentation/.dev-pipeline.json"], capture_output=True)
+    return sorted(x[3:] for x in r.stdout.decode("utf-8", "replace").split("\0") if x)
+
+
 def after_release(root: Path, version: str, notes: list) -> str | None:
     """Commit the list of what was found after a release by its own path, and name the rows to ask about."""
     if git(root, "status", "--porcelain", "--", memory.AFTER).stdout.strip() and (root / memory.AFTER).is_file():
@@ -337,6 +347,12 @@ def main() -> None:
     if others and "--allow-open" not in flags:
         fail(f"iteration {', '.join(others)} is open (no summary.md): it is the current iteration — reuse it. "
              f"Open {version} beside it only on the user's yes: rerun with --allow-open.", 2)
+
+    if "--allow-open" in flags and out(root, "symbolic-ref", "-q", "--short", "HEAD") != branch and (files := unfinished_files(root)):
+        fail(f"not committed here: {plan_state.files_named(files)}. They would come along into {branch}, and unfinished code of the open "
+             "iteration would go out with it. Save the open unit's files and put them back to the last commit (pipeline/scripts/save_patch.py save, "
+             "then undo — work → references/chat-change.md → A defect in the released version); ask the user about files that are not yours. "
+             "Nothing was changed.")
 
     has_origin = "origin" in out(root, "remote").split()
     remote = has_origin

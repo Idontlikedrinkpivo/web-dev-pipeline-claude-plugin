@@ -418,7 +418,8 @@ push and prod are the owner's steps» is no substitute: it ended a run with the 
 
 **In the middle of a run** a small request is written into `resume.md` and becomes a unit of the open plan, all of them in one
 pass when the planned units are done; nothing goes in as a hotfix and nothing is asked —
-`references/chat-change.md` → While a run is in progress.
+`references/chat-change.md` → While a run is in progress. One exception, run or no run: a defect people meet in a version already
+released is a question every time, the open version or a patch now (there → A defect in the released version).
 
 When no run is in progress and the user asks in the chat for a change to the
 built code — «сделай поле необязательным», «убери предупреждение» — the user first chooses how it goes in: a hotfix or the

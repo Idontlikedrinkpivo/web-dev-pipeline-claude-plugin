@@ -260,8 +260,8 @@ RULES
   worktree: no `cd` out of it, no `for` / `;` chains around git, no
   variable in an option's place; a longer script is a file you Write first,
   then one call. The harness refuses what it cannot verify stays inside.
-- The shell is zsh on macOS: change files with Edit, not `sed -i` (a hook refuses `sed -i` without a suffix
-  argument — BSD sed takes the next word as one); quote
+- Change files with Edit, not `sed -i`: its form differs between macOS and Linux, and a hook refuses the one that
+  spoils files here. Quote
   every argument with `*`, `?` or `[` — an unquoted glob stops the command.
 - In a stream (WORKTREE yes and a TEST_DATABASE_URL in the packet): run only this
   unit's tests, on that database, with `--maxWorkers=2` (pytest `-n 2`), and e2e

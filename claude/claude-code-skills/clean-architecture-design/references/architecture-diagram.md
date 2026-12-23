@@ -85,7 +85,8 @@ any `.d2` whose `.svg` is missing. It does not edit the `.d2`.
 ### No renderer on this machine
 
 Check once per sitting: `d2 --version` (or `~/.local/bin/d2 --version`) for the D2 views, `plantuml -version` or
-the `docker` form below for the sequence views. When the tool is neither installed nor reachable:
+the `docker` form below for the sequence views. When the tool is neither installed nor reachable, `pipeline` → `references/missing-tool.md` says who asks
+about it; without it:
 
 - **The source and the embed are still written** — every `.d2` / `.puml`, and the embed or «Последовательность»
   link pointing at the `.svg` path all the same, so the document is final and only the picture is pending.

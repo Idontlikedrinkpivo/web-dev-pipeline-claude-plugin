@@ -16,7 +16,7 @@ Read at writer Step 4 (`writer.md`), for calibration: match its density, not its
 | **Параллельно** | no — U5 тоже правит `src/orders/domain/order.ts` |
 | **Сложность** | Low |
 | **Почему** | rule 5 — переход задан BR-3, прецедент в invoice |
-| **Мутации** | переходы статусов — `src/orders/domain/order.ts` |
+| **Мутации** | переходы статусов — `src/orders/domain/order.ts` — BR-3: оплаченный заказ удалось бы изменить |
 | **Исполнитель** | impl-lite |
 | **Вложенный** | — |
 | **Что делает вложенный** | — |

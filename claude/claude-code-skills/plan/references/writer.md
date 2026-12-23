@@ -194,7 +194,7 @@ unused number. Deletion leaves a gap; gaps are fine.
 | **Параллельно** | yes / yes (своя БД) / yes (свой стенд) / no — and with what it contends when no |
 | **Сложность** | 0 / Low / Mid / High |
 | **Почему** | the one signal that set the grade (see `references/complexity.md`) |
-| **Мутации** | `—`, or the kind and the file when the unit writes code where a mistake is silent: `разбор внешних данных` · `важный расчёт` · `права доступа` · `переходы статусов` — «разбор внешних данных — `src/jaga/parse-task.ts`» |
+| **Мутации** | `—`, or, when the unit writes code where a mistake is silent, «kind — file — requirement: what would come out wrong». Kinds: `разбор внешних данных` · `важный расчёт` · `права доступа` · `переходы статусов` — «разбор внешних данных — `src/jaga/parse-task.ts` — BR-3: задача без срока попадёт в просроченные»; no requirement — the outside source by name in its place |
 | **Исполнитель** | executor name from `executor-catalog` |
 | **Вложенный** | executor name, or `—` |
 | **Что делает вложенный** | the mechanics to delegate, or `—` |
@@ -237,7 +237,8 @@ added or changed. `plan_lint.py` lists the rows no scenario names.
 **Мутации** is the only place that decides what `work`'s close puts through the mutation run
 (`work/references/health.md` → Mutation runs): the four kinds above and nothing else — not a screen, a style, a text, a
 log, a setting, a query or a plain mapping, however high its grade. Most plans mark a few units or none; a plan with no
-mark has no mutation run. No unit of its own is planned for it.
+mark has no mutation run. No unit of its own is planned for it. The requirement and what goes wrong are what a surviving
+mutant is judged by later: with a file alone nobody can tell a harmless change from a defect.
 
 **Проверка** — the observable outcome that proves the unit done, as an
 outcome, not a shell recipe.

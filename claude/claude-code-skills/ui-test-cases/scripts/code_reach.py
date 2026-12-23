@@ -5,7 +5,8 @@ usage: python3 code_reach.py <project dir> <changed file> [<changed file> …]
 Used by affected_cases.py (the scope of a run); run alone, it prints the same answer for the files named.
 
 A shared file (a button, a form field, the API wrapper, a hook) names no screen and no operation, so the trace of a
-case cannot tie it to the change. The graph can: every tracked source file of the frontend is parsed for its imports
+case cannot tie it to the change. The graph can: every source file of the frontend, a new one
+not committed yet included, is parsed for its imports
 (`import … from`, `export … from`, `import("…")`, `require("…")`, side-effect `import "…"`), resolved relative to the
 file or through the `paths` of the nearest tsconfig.json / jsconfig.json (`@/` → `src/` when none is set), with the
 `.js` → `.ts` swap of ESM TypeScript. A type-only import (`import type …`) is no edge, and a `.d.ts` file is no
@@ -51,8 +52,10 @@ OPENS = re.compile(r"^\s*(?://+|/\*+|\*|<!--|\{/\*)\s*(?:ТЗ\s+)?S-\d+")   # th
 
 
 def tracked(root: Path) -> list[str]:
-    r = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=false", "ls-files"], capture_output=True, text=True)
-    return r.stdout.splitlines() if r.returncode == 0 else []
+    """The files of the project as they lie here: git's own and the new ones it does not know yet."""
+    r = subprocess.run(["git", "-C", str(root), "-c", "core.quotepath=false", "ls-files", "--cached", "--others", "--exclude-standard"],
+                       capture_output=True, text=True)
+    return [f for f in r.stdout.splitlines() if (root / f).is_file()] if r.returncode == 0 else []
 
 
 def is_test(f: str) -> bool:

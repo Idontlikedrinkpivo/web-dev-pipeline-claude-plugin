@@ -44,7 +44,9 @@ every commit of BASE..HEAD to its «Plan-Unit: <version>/<kind>» trailer, read 
               plan lacks: short sha, subject, files touched — read its diff with the rest. «fix/<name>» counts as mapped
               only when the commit came in by a merge: written straight on this branch it is not a fix made elsewhere.
               A squashed or fast-forwarded fix cannot be told from that and stays here too.
-              The merge of a fix branch itself is left out when it changed no file; any other merge is listed
+              The merge of a fix branch itself is left out when it changed no file; any other merge is listed.
+              A patch released meanwhile and merged by its tag is mapped as v<version>, all of it: the stamp of its documents, its
+              kit and the merge commit have no trailer, and its own close has looked at them
 
 On a branch `fix/<name>` there is no plan and no version being built (work → references/chat-change.md): with the project
 folder, or a plan path that does not exist, the lines are `fix` (the branch and where it starts: main, or the tag of a
@@ -489,10 +491,19 @@ def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
     straight = set(git(cwd, "log", "--first-parent", f"{base}..HEAD", "--format=%h").split())
     merges = set(git(cwd, "log", "--merges", f"{base}..HEAD", "--format=%h").split())
     commits = [c.strip("\n").split("\x1f", 2) for c in log.split("\x1e") if c.strip()]
+    patch: dict = {}   # a commit of a version merged in → its tag
+    for tag in [t for t in git(cwd, "tag", "--merged", "HEAD", "--sort=v:refname", "--list", "v*").split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]:
+        tip = git(cwd, "log", "-1", "--format=%h", tag)
+        if tip not in straight:   # the tag of a version this one stands on is on the branch's own line: that is no merge
+            patch.update({s: patch.get(s, tag) for s in git(cwd, "log", f"{base}..{tag}", "--format=%h").split() if s not in straight})
+            patch.update({m: tag for m in straight & merges if git(cwd, "log", "-1", "--format=%h", f"{m}^2") == tip})
     kinds: dict = {}
     units = set()
     unmapped = []
     for sha, subject, body in commits:
+        if sha in patch:
+            kinds[patch[sha]] = kinds.get(patch[sha], 0) + 1
+            continue
         found = re.findall(rf"^Plan-Unit:\s*{re.escape(version)}/(\S+)\s*$", body, re.M)
         # a fix made on its own branch and merged while the iteration ran: it is not on this branch's own line
         fixed = [] if sha in straight else re.findall(r"^Plan-Unit:\s*(fix/\S+)\s*$", body, re.M)
@@ -509,9 +520,9 @@ def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
             if files and all(f.startswith("documentation/plans/") or f == "documentation/.dev-pipeline.json" for f in files):
                 continue   # the iteration's reports, or the user's answers kept for it (how transitions are asked) — no unit of the run
             if not files and sha in merges:
-                brought = git(cwd, "log", "--no-merges", "--format=%B%x1e", f"{sha}^1..{sha}").split("\x1e")
-                if all(re.search(r"^Plan-Unit:\s*fix/\S+\s*$", b, re.M) for b in brought if b.strip()):
-                    continue   # the merge of a fix branch: its commits are mapped above, it changed nothing itself
+                brought = [b.split("\x1f") for b in git(cwd, "log", "--no-merges", "--format=%h%x1f%B%x1e", f"{sha}^1..{sha}").split("\x1e") if b.strip()]
+                if all(b[0].strip() in patch or re.search(r"^Plan-Unit:\s*fix/\S+\s*$", b[1], re.M) for b in brought):
+                    continue   # the merge of a fix branch or of a patch: its commits are mapped above, it changed nothing itself
             why = f" · trailer {', '.join(found)} is not a kind of this run" if found else ""
             unmapped.append(f"unmapped  {sha} {subject} — {len(files)} files{why}")
     out = [f"range     {base}..HEAD · {len(commits)} commits",

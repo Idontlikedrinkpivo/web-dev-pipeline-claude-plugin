@@ -27,6 +27,8 @@ files say it is something else.
   version or the next.
 - A run of `work` is in progress → no hotfix and no question: a small request becomes a unit of the open plan
   (`chat-change.md` → While a run is in progress).
+- The defect is in a version already released, and people meet it there → every time one question, during a run too: fix it in
+  the open version, or put out a patch now (`chat-change.md` → A defect in the released version).
 - Under a parent session the parent sizes the request and asks; the session that does the work gets the answer
   (`references/parent-session.md` → The parent).
 

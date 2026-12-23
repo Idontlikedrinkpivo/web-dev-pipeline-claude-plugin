@@ -198,7 +198,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
      the iteration's close) — nothing differs, nothing is committed.
 2. **The site.** Rebuild the documentation site (`docs-site`) and commit it when it changed.
 3. **The summary** — `references/summary.md`: its shape, where each number comes from, what the last version promised, the two tables the user fills;
-   committed like the iteration's other reports.
+   committed like the iteration's other reports. Before its row «CI», look at the server's run for the commit that was sent
+   (`references/summary.md` → The run on the server): red → say in plain words what fell and offer to fix it.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
    took a scope: **the full set once** on the final code — the cases that have not passed on it (`ui-test-cases` →
    Mode run → Scope, `--rest`), the same runner, its own section «Полный набор перед меткой» in `test-run.md`.
@@ -289,7 +290,8 @@ Two rules keep this honest:
 that state it, committed at once with no version change, unasked: `references/decision-changes.md`. **A code change
 asked in the chat between stages** is not typed by the session: hotfix or the full cycle is asked, and a hotfix goes
 through `work` → "A change asked in chat outside a run" (an executor, a review, the affected tests on the branch); in
-the middle of a run it becomes a unit of the open plan. A new screen or operation is an increment: it starts here, at
+the middle of a run it becomes a unit of the open plan. A defect in a version already released, with the next one open, is asked
+about every time: `chat-change.md` → A defect in the released version. A new screen or operation is an increment: it starts here, at
 the SRS.
 
 The plan is the exception `doc-versioning` already names: every iteration gets a **new** `plans/<version>/` folder
@@ -413,7 +415,7 @@ set check, the UI run, the audit, the release kit, the operations document — a
 (each text has its own words for it): go on to the next stage of the chain and **record the refusal at once**. Until
 the close it lives nowhere else, and the next session would offer the stage again: add `"<version> · <stage> ·
 <reason>"` to the list `"declined"` of `documentation/.dev-pipeline.json` (Edit, the file's other keys kept; the reason
-in the user's words, «пользователь отказался» when they gave none — do not ask for one) and commit the file by its path.
+in the user's words, «пользователь отказался» when they gave none — do not ask for one; stands no check needs: «не нужны — <почему>», which keeps CI on offer) and commit the file by its path.
 The stage is its word, never its number, which differs between the two orders: `стенды`, `CI`, `сверка документов`,
 `UI-тесты`, `аудит`, `комплект`, `эксплуатация`.
 `scripts/where_am_i.py` prints these lines: such a stage is not offered again in this iteration, and when the user asks

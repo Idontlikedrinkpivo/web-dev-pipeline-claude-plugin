@@ -311,10 +311,13 @@ regression outside the touched surface is caught once at the close (below)
 and by CI's `test:e2e`. A case is affected when its «Экран» line or
 «Трассировка» names a screen (`S-n`, a frame `nodeId` or a modal of that
 screen), an element or an `operationId` the iteration touched, when the
-case itself is new or changed, or when it failed (`❌`, `⛔`) in any browser in
-the last run of the previous iteration. Every `**Сквозной:** да` case is in scope too, always.
-«Touched» is read from git and the files, never
-from memory — the code changed since the tag (an operationId in its lines;
+case itself is new or changed, or when it failed (`❌`, `⛔`) in this version's
+report or the previous one's and has not passed there since. Every `**Сквозной:** да` case is in scope too, always.
+A change of what the program is built from — libraries, build settings,
+Docker — takes every case («сборка: <файл>»), since any screen can break; a
+version bump, the settings of tests and linters and the dev stand do not.
+«Touched» is read from git and the files, never from memory — the code changed
+since the tag, what is not committed yet included (an operationId in its lines;
 a screen whose page the frontend's imports lead up to from a changed file —
 `scripts/code_reach.py`), the plan's units («Документы», «Файлы», «Цель»), the diff of
 `documentation/` since the previous iteration's tag `v<prev>` (screen specs,
@@ -322,12 +325,13 @@ frames-register rows, OpenAPI operations, SRS rows), the test-case files
 changed since it. Before the dispatch run, from the repository root:
 
 `python3 "${CLAUDE_SKILL_DIR}/scripts/affected_cases.py" . [--plan
-documentation/plans/<version>/plan.md] [--failed documentation/plans/<prev>/test-run.md]`
+documentation/plans/<version>/plan.md]`
 
-— `--plan` when the open folder has a plan, `--failed` when the previous
-iteration's report exists. It prints `TC-n<tab>reason` per case in scope,
-`затронуто: …` and `всего: N из M`; no previous tag (the project's first
-iteration) — every case, «первая итерация». The ids go to the runner as
+— `--plan` when the open folder has a plan. It reads both reports itself, the
+previous one from its tag, and says on a «не видно:» line when there is none.
+It prints `TC-n<tab>reason` per case in scope, `затронуто: …` and `всего: N из
+M`; no previous tag (the project's first iteration) — every case, «первая
+итерация». The ids go to the runner as
 `CASES`; the chat line names the count and why, from its last two lines
 («в прогон 14 кейсов из 55: 2 экрана и 3 операции изменены, 1 упал в
 прошлый раз»), and the run's section records it as its «Объём» line. The
@@ -337,8 +341,8 @@ shared code); the cross-cutting cases are what checks those, so the chat line
 says it; a set with none of them gets one from the writer (`MODE increment`)
 before the run. A
 `DEFECTS` re-run after a fix plan takes the failed cases plus the cases of
-the screens the fix plan touched (`--since` the last run's commit, `--failed`
-with this iteration's report, `--plan` with the fix plan when there is one, and `--code-only`
+the screens the fix plan touched (`--since` the last run's commit,
+`--plan` with the fix plan when there is one, and `--code-only`
 when documents were re-stamped since — a re-stamp touches nearly every case,
 the code only a few); a small iteration
 has no plan and names its unit's screens and operations with `--touch

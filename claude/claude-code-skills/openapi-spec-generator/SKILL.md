@@ -41,7 +41,7 @@ accepted. The session dispatches the typist only for a print defect or a check's
    0: commit the move on its own («docs: OpenAPI разложен по файлам»); it is
    a move, not a version event, and the change that follows has its own
    commit (step 5). Exit 1: the bundles differ — show the
-   lines it printed and stop. Exit 3 (no Node or network): split by hand
+   lines it printed and stop. Exit 3 (no Node — `pipeline` → `references/missing-tool.md` — or no network): split by hand
    into the same layout — each path item and each component moved into its
    file and replaced in the root by its `$ref`, nothing else touched — say
    in the close that the bundle comparison did not run, and commit the same

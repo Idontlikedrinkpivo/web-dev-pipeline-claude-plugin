@@ -283,7 +283,8 @@ def main() -> None:
     dirty = [l for l in git(root, "status", "--porcelain")[1].splitlines() if l.strip()]
     if fetched == 0 and dirty:
         print("push: в дереве незакоммиченные правки — ребейз пропущен, пробую отправить как есть")
-    if fetched == 0 and not dirty:
+    # nothing of others' to take — nothing to replay: a rebase would take apart a merge made here, a patch's tag (work → chat-change.md)
+    if fetched == 0 and not dirty and git(root, "merge-base", "--is-ancestor", f"origin/{branch}", "HEAD")[0]:
         top, prefix = (raw(root, "rev-parse", x).stdout.rstrip("\n") for x in ("--show-toplevel", "--show-prefix"))
         code, out, site_fixed = rebase_onto(top, f"origin/{branch}", prefix + SITE)
         if code:

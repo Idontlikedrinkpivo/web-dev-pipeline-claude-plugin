@@ -23,7 +23,8 @@ It rewrites the file from its top down to the first `## ` heading — the bar, t
 state line — and keeps every section below it (the survivors, which the session keeps with Edit); a missing file is
 created with an empty survivors section. Then it redraws the page beside the file: like progress_e2e.py, it is an
 allowed writer of a progress file outside Edit/Write (pipeline → references/progress-keeping.md → How). It prints one
-line per part whose status changed since the last call, then the summary line. A part that has passed ~5% timed-out
+line per part whose status changed since the last call, then the summary line; with --done also one «не проверено» line
+per part that ended early — its files and lines, for the run report. A part that has passed ~5% timed-out
 mutants is marked for a look: the machine was overloaded (work → references/health.md). Standard library only.
 """
 from __future__ import annotations
@@ -119,7 +120,8 @@ def top(version: str, parts: list[dict], results: list[dict], budget: str, finis
             f"{num(r.get('total'))} | {num(r.get('tested'))} | {num(r.get('killed'))} | {num(r.get('survived'))} | "
             f"{num(r.get('timeout'))} | {num(r.get('nocov'))} |" for p, r in zip(parts, results)]
     running = [p["name"] for p, r in zip(parts, results) if r["status"].startswith("🔄")]
-    state = "закончен" if finished or not any(r["status"].startswith(("🔄", "⏳")) for r in results) else (
+    cut = sum(r["status"].startswith("⛔") for r in results)
+    state = f"остановлен, не проверено частей: {cut}" if cut else "закончен" if finished or not any(r["status"].startswith(("🔄", "⏳")) for r in results) else (
         "идут: " + ", ".join(running) if running else "ждёт старта")
     return "\n".join([
         f"# Прогресс мутационной проверки — итерация {version}",
@@ -191,10 +193,15 @@ def main() -> None:
     for p, r in zip(parts, results):
         if was.get(p["name"]) != r["status"]:
             print(f"часть «{p['name']}»: {r['status']}")
+        if finished and r["status"].startswith("⛔"):
+            print(f"не проверено — «{p['name']}»: {p.get('scope', '—')} ({r['status'].partition(': ')[2]})")
+    if finished and spec.get("commit"):
+        print(f"код прогона: {spec['commit']}")
     total = sum(r.get("total") or 0 for r in results)
     tested = sum(r.get("tested") or 0 for r in results)
     left = [p["name"] for p, r in zip(parts, results) if r["status"].startswith(("🔄", "⏳"))]
-    print(f"мутации: {tested} из {total} · " + ("все части закончены" if not left else f"осталось частей: {len(left)}"))
+    cut = sum(r["status"].startswith("⛔") for r in results)
+    print(f"мутации: {tested} из {total} · " + (f"остановлена, не проверено частей: {cut}" if cut else "все части закончены" if not left else f"осталось частей: {len(left)}"))
 
 
 if __name__ == "__main__":

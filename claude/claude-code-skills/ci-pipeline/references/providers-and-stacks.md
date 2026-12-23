@@ -12,7 +12,7 @@ carries each part move.
 | Part (Step) | GitHub Actions | GitLab CI | CircleCI |
 |---|---|---|---|
 | File | `.github/workflows/ci.yml` | `.gitlab-ci.yml` | `.circleci/config.yml` |
-| Triggers (5) | `on: push` (default branch) + `pull_request` | `workflow: rules:` — merge-request pipelines plus the default branch | every pushed branch by default; PR-only builds are a project setting |
+| Triggers (5) | `on: push` (default branch and `iteration/**`) + `pull_request` | `workflow: rules:` — merge-request pipelines plus the default branch and `iteration/` branches | every pushed branch by default; PR-only builds are a project setting |
 | Job per toolchain (1) | one `jobs.<id>` each | one job each, its own `image:` | one job each, listed in a `workflows:` entry |
 | Least-privilege token (6) | `permissions: contents: read` | job-token scope — a project setting; name it to the user | no file key; keep secrets out of contexts this workflow uses |
 | Pinning (6) | action at a full commit SHA | `image:` by digest; `include:` with `ref:` at a commit SHA | orbs at an exact `x.y.z`, never `volatile` or a dev orb |
@@ -42,7 +42,8 @@ SKILL Step 8, item 1.
 | GitLab CI | `glab ci lint` | Needs the user's `glab`, signed in: GitLab's own linter lives on the server, so treat the file as sent there and ask first. Without it: parse the YAML, and say that the first pipeline is the check |
 | CircleCI | `circleci config validate` | As GitLab: the user's CLI, ask first; check its current options with `--help` |
 
-Do not install a tool or sign in for this check: what is missing is named in the close.
+Neither the tool nor its image runs here → `pipeline` → `references/missing-tool.md`: nothing is installed without a yes.
+Never sign in for this check.
 
 ## Toolchain: the setup step and its cache
 

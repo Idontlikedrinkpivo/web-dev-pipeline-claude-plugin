@@ -584,7 +584,7 @@ At the end of the code, when the plan asks for the browser tests:
   C. Остановиться.
 ```
 
-When CI is asked for and there is no test stand for it to mirror:
+When CI is asked for, its checks need a service, and there is no test stand for it to mirror:
 
 ```text
 **Тестового стенда нет, а автоматические проверки кода повторяют его. Собрать стенд?**
@@ -601,6 +601,23 @@ the third. After an A in the third, CI follows the stands with no question of it
 skeleton already, the stands are asked about here once more: what is lost is now concrete. On an A the stands stage removes
 that refusal, and CI, which fell away with it, is asked about at that stage's close («Включить автоматические проверки
 кода?») — before going back to the check the stand was built for.
+
+### A program is missing
+
+A check needs a program this machine does not have, and Docker cannot replace it (`missing-tool.md`):
+
+```text
+**Для проверки нужна программа <название>, а её на компьютере нет. Установить?**
+
+<Что она проверяет, одним предложением. Почему не вышло через Docker.>
+
+  A. Да, установи. Выполню команду `<команда>`.
+     Минусы: на компьютере появится ещё одна программа.
+  B. Нет, обойдёмся. Больше о ней не спрашивай.
+     Минусы: <что останется непроверенным и когда ошибка обнаружится>.
+```
+
+There is no «Остановиться»: B costs one check, not the stage.
 
 ## Launch
 
@@ -670,6 +687,32 @@ The version is released and the change alters what it does:
   придёт и она.»
 - The user already said «hotfix»: the same question without C, its title «Выпускаем правку отдельной версией?».
 
+A defect in the released version while the next one is open (`work` → `references/chat-change.md` → A defect in the released version):
+
+```text
+**Вопрос 1 из 1. Когда пользователи получат исправление**
+
+В выпущенной версии 2.3.0 ошибка: дневной отчёт считает отменённые брони. Версия 2.4.0 в работе: впереди ещё 6 задач
+разработки, проверка приложения и аудит безопасности.
+
+  A. Исправить в версии 2.4.0. Исправление станет задачей её плана: код, ревью, тест на эту ошибку. Разработка не
+     останавливается. Пользователи получат исправление вместе с 2.4.0, до этого ошибка у них останется.
+  B. Выпустить сейчас отдельную версию 2.3.1 только с этим исправлением (рекомендую). Версию 2.4.0 приостановлю, начатое
+     сохраню. Исправлю ошибку в коде выпущенной версии, поэтому ничего недоделанного из 2.4.0 к пользователям не попадёт:
+     код, ревью, тесты отчёта, вопросы об аудите безопасности и комплекте поставки, итог и метка. Потом перенесу
+     исправление в 2.4.0, проверю эту ошибку и там и продолжу разработку. Версия 2.4.0 выйдет позже на это время.
+
+Рекомендую B: по этому отчёту уже считают выручку, и ждать версии 2.4.0 долго.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+- No run is under way: A says «Внесу как hotfix: код, ревью, тест на эту ошибку» in place of the sentence about the plan's unit and
+  the one after it.
+- Documents change: both options name them before the code — «строка в SRS (FR-9), код, ревью…».
+- The defect hinders little → «(рекомендую)» stands at A, and the reason is about it: «Рекомендую A: ошибка только в подписи, работе она не
+  мешает, а отдельный выпуск задержит версию 2.4.0.»
+
 The defects of an acceptance run that the user chose to fix:
 
 ```text
@@ -690,7 +733,8 @@ TC-3 — на кнопке «Сохранить» написано «ОК»; TC-
 
 The sentence after «идёт через план:» is the reason found for that row, one of these: the repair reaches several parts of the
 system, as here; the way to do it still has to be chosen («такого механизма в коде ещё нет, и способ нужно выбрать»); tables or
-saved data change; a new library is needed; a document has to be redesigned.
+saved data change; a new library is needed; a document has to be redesigned; an audit finding has the same cause («причина та же,
+что у находки аудита F2: исправим их одной задачей, с тестом на каждую»).
 
 A hotfix turned out bigger than it looked:
 
@@ -703,12 +747,18 @@ A hotfix turned out bigger than it looked:
 
   A. Всё равно hotfix. Исполнитель меняет все три места, ревьюер проверяет правку, прогоняются тесты всех трёх
      частей. Плана и итогового ревью кода нет.
-  B. Полный цикл, версия 1.3.0 (рекомендую). Начатый код убираем, найденное берём в работу: сверка документов между
-     собой → план → ревью плана → разработка с ревью каждой задачи → итоговое ревью кода → приёмка затронутых
-     тест-кейсов → аудит безопасности.
+  B. Полный цикл, версия 1.3.0 (рекомендую). Начатый код откладываем: он сохранён, с него и с найденного начнём
+     работу. Сверка документов между собой → план → ревью плана → разработка с ревью каждой задачи → итоговое ревью
+     кода → приёмка затронутых тест-кейсов → аудит безопасности.
 
 Ответьте сообщением: буква или свой текст.
 ```
+
+- What was found splits into parts that touch different files, and each works without the other → one option more, after B. Not in
+  this example: with the field optional and the report untouched, the report breaks. In another, the user asked to correct a name in
+  the menu, and it turned up in the letters too: «C. Hotfix для меню, письма — полным циклом. Название в меню исправим
+  сейчас: код, ревью, тесты меню. Письма пойдут версией 1.3.0 через этапы из варианта B, начатый для них код сохранён.
+  Меню будет готово быстрее, но если части всё-таки окажутся связаны, его придётся править ещё раз.»
 
 The user's words chose the hotfix and the signs hold — one line, no question. Which of the two, the documents decide:
 

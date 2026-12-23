@@ -15,7 +15,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000', // each stand passes its own address
+    baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:<port>', // the test stand's address from docker-compose.test.yml; each stand passes its own
     trace: 'on-first-retry',
   },
   // No webServer: the stand (database, API, front) is started by the project's verify skill or
@@ -30,7 +30,9 @@ export default defineConfig({
 })
 ```
 
-- The default address is today's local one; a stand passes `E2E_BASE_URL` (and `E2E_API_URL` when a test seeds through
+- The default address is the test stand's, never the dev server's (`localhost:3000`, `5173`): a run that forgot the variable
+  would otherwise check another copy of the application. Before the stands exist, write the port the architecture gives the
+  test stand. A stand passes `E2E_BASE_URL` (and `E2E_API_URL` when a test seeds through
   the API), never an edited config. A project whose config already reads another variable keeps it and names it in
   the verify skill.
 - Log in once in `e2e/auth.setup.ts`, save `page.context().storageState({ path })`; add `playwright/.auth` to `.gitignore`. A setup project (rather than `globalSetup`) shows up in the HTML report, records traces, and can use fixtures. Several roles: one setup test and one state file per role (`playwright/.auth/<role>.json`).
@@ -75,7 +77,9 @@ passed by the engine's run:
   the engine there is: `{ name: 'setup', testMatch: /.*\.setup\.ts/, use: { browserName: 'webkit' } }` — otherwise
   it asks for a Chromium nobody installed.
 - Install the engines the run takes, and Chromium for `setup`: `npx playwright install chromium webkit` (on Linux
-  add `--with-deps`).
+  add `--with-deps`). An engine that will not install (no build for this system, no network): its rows are
+  «⏭ не автоматизирован: движок <имя> не поставился — <причина>», the report's list of browsers says «не проверен: <причина>» of
+  it, and the run goes on in the others — a green answer for a browser nobody started would be a lie.
 - The first time an engine is used, run one case behind the sign-in in it before the rest. Engines keep cookies by
   rules of their own (a `Secure` cookie over plain `http://`), and then every case fails for that one cause, which
   is the stand's and not the cases'.

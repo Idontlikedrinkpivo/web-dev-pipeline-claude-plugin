@@ -26,7 +26,7 @@ name: CI
 
 on:
   push:
-    branches: [<default-branch>]
+    branches: [<default-branch>, 'iteration/**']
   pull_request:
 
 permissions:
@@ -99,7 +99,8 @@ the toolchain runs on the runner, which is why every URL in `env:` uses
 `127.0.0.1` instead of the compose service hostname. Lint and typecheck
 come before the infra start so a style failure reports without waiting on
 containers. Drop the `Migrate` step when the test suite migrates itself
-(Step 3).
+(Step 3). Checks that need no service (SKILL → Inputs) have neither `Start test
+infrastructure` nor `Migrate`, and no URL in `env:`.
 
 ## Variant B: GitHub Actions service containers
 
@@ -115,7 +116,7 @@ name: CI
 
 on:
   push:
-    branches: [<default-branch>]
+    branches: [<default-branch>, 'iteration/**']
   pull_request:
 
 permissions:
@@ -202,7 +203,7 @@ guardrail applies.
 ## Optional: the `e2e` job (both variants)
 
 SKILL Step 4, «Browser e2e». Append under `jobs:` of either variant. The job runs on pull requests and on pushes
-to the default branch only, so a push to `iteration/<version>` (even when the file's `push.branches` lists it)
+to the default branch only, so a push to `iteration/<version>`, which `push.branches` lists too,
 runs lint, typecheck and the unit suite and skips this job: the suite is the longest part of CI, the iteration
 branch gets a push at every stage's close and stop, and the PR and `main` runs still catch a regression before it
 ships. The condition is on the job, so the workflow keeps one `on:` block.
@@ -213,7 +214,14 @@ ships. The condition is on the job, so the workflow keeps one `on:` block.
     runs-on: ubuntu-latest
     timeout-minutes: <e.g. 30>
     steps:
-      # checkout, setup, install, browsers and the stand as SKILL Step 4 says; then `npm run test:e2e`
+      # checkout, setup, install, `npx playwright install --with-deps chromium` (the engine of `test:e2e`)
+      - name: Start the test stand
+        run: make up-test              # with shards: scripts/e2e-stands.sh, as on a developer's machine
+      - name: Browser tests
+        run: npm run test:e2e
+        env:
+          E2E_BASE_URL: <the test stand's address from its compose file>
+          E2E_API_URL: <only when a test seeds through the API>
 ```
 
 On GitLab the same is `rules: - if: $CI_PIPELINE_SOURCE == "merge_request_event"` plus

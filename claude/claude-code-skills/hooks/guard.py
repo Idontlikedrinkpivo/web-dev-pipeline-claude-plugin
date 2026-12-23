@@ -19,8 +19,8 @@ Refused:
 - Bash `git commit` without paths in a shared folder while the index holds files this command did not add — it would
   take another session's staged work into its own commit (commit e5a1fb2 took six files of unit U60, Project manager
   assistant 0.1.0); name the paths (pipeline → references/parent-session.md → One tree, one index);
-- Bash `sed -i` without a suffix argument (`sed -i ''` and `sed -i.bak` pass) — BSD sed on macOS takes the next
-  argument as the backup suffix and corrupts files; Edit instead;
+- Bash `sed -i` in the form this machine's sed spoils files with: on BSD sed (macOS) `-i` without a suffix argument
+  takes the next word as one, on GNU sed (Linux, WSL) `-i ''` reads the script as a file; Edit instead;
 - Bash that writes a progress file (documentation/plans/…/progress*.md, test-run.md, security-audit.md) by a
   redirect, tee, sed -i / perl -i or a Python heredoc — also when the same command runs a progress script — the page
   is redrawn only after Edit/Write or by the progress scripts (pipeline → references/progress-keeping.md → How). In
@@ -446,15 +446,23 @@ def merge_issue(bare: str, branch_at, open_iteration: str | None, tagged: bool) 
     return None
 
 
-def bad_sed(cmd: str) -> bool:
-    """`sed -i` written the GNU way: on macOS the next word becomes the backup suffix. `sed -i ''`, `sed -i.bak` pass."""
+def bad_sed(cmd: str, gnu: bool = False) -> bool:
+    """`sed -i` written for the other sed. BSD takes the next word as the backup suffix, so it wants `-i ''`; to GNU that
+    empty word is the script. `-i''` reaches either as a bare `-i`; `-i.bak` works on both."""
     for m in re.finditer(r"(?:^|[\s;&|(])sed\s+((?:-[A-Za-z]+\s+)*)-i(\S*)(?:\s+(\S+))?", cmd):
-        if m.group(2):          # -i.bak, -i'' — a suffix attached
+        if m.group(2) not in ("", "''", '""'):   # -i.bak — a suffix attached
             continue
-        if m.group(3) in ("''", '""'):
-            continue
-        return True
+        if (not m.group(2) and m.group(3) in ("''", '""')) == gnu:
+            return True
     return False
+
+
+def gnu_sed() -> bool:
+    """Only GNU sed (and busybox, which takes its forms) knows `--version`. The system's name would not do: a Mac may have GNU sed first."""
+    try:
+        return subprocess.run(["sed", "--version"], stdin=subprocess.DEVNULL, capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def py_writes_progress(body: str, argv: list[str]) -> bool:
@@ -835,7 +843,7 @@ def unlabelled_container(bare: str) -> bool:
 
 def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: str | None = None,
            worktree_root: str | None = None, main_root: str | None = None, project: str = "",
-           worktrees: list[str] | None = None) -> str | None:
+           worktrees: list[str] | None = None, gnu_sed: bool = False) -> str | None:
     """A refusal text, or None to let the call through."""
     if tool == "Bash":
         cmd = str(inp.get("command", ""))
@@ -843,10 +851,11 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
         why = commit_issue(cmd, bare, bodies, branch, open_iteration)
         if why:
             return why
-        if bad_sed(bare):
-            return deny("`sed -i` without a suffix argument: BSD sed on macOS takes the next word as the backup "
-                        "suffix and corrupts the file. Change files with the Edit tool (or `sed -i ''` if a shell "
-                        "edit is unavoidable).")
+        if bad_sed(bare, gnu_sed):
+            return deny(("`sed -i ''` on GNU sed: the empty word is read as the script and the script as a file. " if gnu_sed else
+                         "`sed -i` without a suffix argument: BSD sed takes the next word as the backup suffix and corrupts "
+                         "the file. ") + "Change files with the Edit tool; if a shell edit is unavoidable, "
+                        "`sed -i.bak '…' file && rm file.bak` works on every system.")
         if writes_progress(bare, bodies):
             return deny("this command writes a progress file from the shell; the page the user watches is redrawn "
                         "only after Edit/Write or by the progress scripts. Change rows with Edit, the bar and count "
@@ -1024,7 +1033,8 @@ def main() -> None:
         listed = git(cwd if is_worktree else project, "worktree", "list", "--porcelain")
         worktrees = [line[len("worktree "):] for line in listed.splitlines() if line.startswith("worktree ")] or None
     why = decide(tool, inp, cwd, branch=branch, open_iteration=open_iteration(project) if branch else None,
-                 worktree_root=top if is_worktree else None, main_root=main_root, project=project, worktrees=worktrees) or sweep
+                 worktree_root=top if is_worktree else None, main_root=main_root, project=project, worktrees=worktrees,
+                 gnu_sed=tool == "Bash" and bool(re.search(r"\bsed\s.*-i", str(inp.get("command", "")))) and gnu_sed()) or sweep
     if why:
         try:
             log_refusal(project, tool, inp, why)

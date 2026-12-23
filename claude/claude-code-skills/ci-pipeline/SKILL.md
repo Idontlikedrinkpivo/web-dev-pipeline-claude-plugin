@@ -45,7 +45,7 @@ instead of trusting the run report.
 | Input | Required | Source |
 |---|---|---|
 | The project's own check commands | **yes** | `Makefile`/`package.json`/task runner — `lint`, `typecheck`, `test`, and any per-language test command |
-| `docker-compose.test.yml` | **yes** | `deploy-topology` — the exact fixture credentials, images, and versions this workflow's service containers must match |
+| `docker-compose.test.yml` | when the checks need a service | `deploy-topology` — the exact fixture credentials, images, and versions this workflow's service containers must match |
 | Stack / language | **yes** | architecture §1 Стек — picks the setup action and cache strategy |
 | CI provider | ask if not obvious | GitHub Actions is the default below; for another provider see `references/providers-and-stacks.md` |
 
@@ -61,14 +61,31 @@ a backend and a frontend needs `lint`, `typecheck` and `test` in each, and
 a part missing one is a stop that names it, never a job that quietly
 skips it — the quality gates are `repo-scaffold/references/quality-gates.md`.
 The dependency audit of every part lives in the `security` job (Step 7).
-Without `docker-compose.test.yml`,
-stop the same way: do not invent infra services or emit a workflow —
-hand back to `deploy-topology` (`MODE stands`, the stage before this one), since CI can only mirror a test topology
-that already exists. Ask «Тестового стенда нет, а автоматические проверки кода повторяют его…» (`pipeline` →
-`references/transition-texts.md` → No stand), also a user who asked for CI directly or has a library with nothing to deploy.
+
+**Without `docker-compose.test.yml`, find out first whether the checks need a service at all**: the architecture's §1
+Стек, `TEST_DATABASE_URL` and `TEST_REDIS_URL` in the tests, a client of a database, a queue or an object store among the
+dependencies.
+
+- **None** (a library, a command-line tool, a frontend without its own backend): write the workflow with install, lint,
+  typecheck and test, without the infra and the migration steps, and ask nothing about a stand — there is nothing for it
+  to hold.
+- **Some**: do not invent infra services or emit a workflow — hand back to `deploy-topology` (`MODE stands`, the stage
+  before this one), since CI can only mirror a test topology that already exists. Ask «Тестового стенда нет, а
+  автоматические проверки кода повторяют его…» (`pipeline` → `references/transition-texts.md` → No stand), also a user who
+  asked for CI directly.
 
 The stage runs right after the stands, while the application is still the empty skeleton: every check has a command
 and almost nothing to check. That is the point — the first unit of code lands under checks that are known to be green.
+
+## Keep the steps
+
+Create `documentation/plans/<version>/progress-ci.md` before Step 1, per `pipeline` → `references/progress-files.md`: one
+row per Step 1–10, `⏳ ждёт`. Post its line in the chat
+(`python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_link.py" <the file>`, pasted as printed), and set each row
+`🔄 в работе` → `✅ готово` as you go, the line after each. An open row is what tells the next session that the stage is
+half way: a workflow file alone looks finished. **The file is there with open rows** → go on from the first of them; the
+rows above it stay done unless what they read has changed since (`git status`, `git log` of the workflow, the compose file
+and the command files).
 
 ## On an increment
 
@@ -76,8 +93,14 @@ Once the workflow exists, it changes only with what it repeats. Come back when t
 project got a check command (a new toolchain, `test:e2e`, an audit target), or when a fixture value moved. Look at
 `git diff` of `docker-compose.test.yml` and of the command files since the workflow's last commit, and edit the lines that
 answer to it: the service in both the `up --wait` list and the runner's env (Step 2), the command as a step or a job (Steps
-1 and 4). The rest of the file stays, the pinned actions too. Then Steps 8–10. A difference that CI does not repeat
+1 and 4). The rest of the file stays, the pinned actions too. Then Steps 8–10; in
+`progress-ci.md` the steps the difference does not need are `⏭ пропущено: не менялось`, since an open row says the stage is half
+way. A difference that CI does not repeat
 (a dev-stand value, a log setting) needs no edit: say so and close.
+
+`pipeline` → `scripts/where_am_i.py` says «изменились … — повторить пробный прогон» when the compose file, the Makefile
+or the `scripts` of a `package.json` changed after the stage was closed: the proof is older than what it proves. Do the
+above; with nothing to edit, Step 8 alone and Step 9's empty commit.
 
 ## Output
 
@@ -204,8 +227,10 @@ env:check as a step of the backend job, after the install: `npm run env:check` i
 **Browser e2e** (a frontend with a `test:e2e` target — `repo-scaffold`,
 `frontend`): add it as its own job, `e2e`, that installs the engine
 `test:e2e` runs and Chromium for the sign-in (the config names more: `playwright-cli` → `references/test-config.md` →
-Browsers), starts the app the way the config's `webServer`
-does, and runs `npm run test:e2e` — the same command a developer runs. A
+Browsers), starts the test stand with the project's own command — `make up-test`, or `scripts/e2e-stands.sh up 1` in a
+project that has the script — with its address in `E2E_BASE_URL` (and `E2E_API_URL`), and runs `npm run test:e2e`: the
+same stand and the same command as on a developer's machine, so a test cannot pass here against another copy of the
+application. A
 suite of several test files is split into shards by file — a matrix of
 `--shard=<i>/<N>` jobs, each with its own stand, and a last job that merges
 the reports (`ui-test-cases` → `references/parallel-stands.md` → In CI).
@@ -219,9 +244,11 @@ close (Step 10) says that browser tests are not in CI.
 
 ### Step 5. Triggers
 
-`push` on the default/integration branch, and `pull_request` on every
+`push` on the default branch and on `iteration/**`, and `pull_request` on every
 branch — a check that only runs after merge catches the break too late to
-be a gate. Do not add a schedule/cron trigger here; that belongs to whatever
+be a gate. The iteration branches are listed because their pull request is
+opened after the close: without them the iteration has no run on the server
+to look at before its tag (`pipeline` → End of the pipeline, step 3). Do not add a schedule/cron trigger here; that belongs to whatever
 periodic job the project needs (dependency audit, etc.), a different concern
 from "does this change break the build" with different failure handling
 (nobody is blocked on a nightly job) — a separate workflow file if the
@@ -320,7 +347,7 @@ work from a clean start would wait until then. Two checks here:
 
 1. **The file.** GitHub Actions: `actionlint` over the repository — the installed tool, else its image; the command, what
    to use for GitLab and CircleCI, and what each of them sends out are in `references/providers-and-stacks.md` → Checking the
-   file. Every finding is fixed.
+   file. Every finding is fixed. Neither the tool nor Docker here: `pipeline` → `references/missing-tool.md`.
 2. **The commands.** Run what the jobs run, in the jobs' order, from a clean copy of `HEAD` plus this change
    (`git worktree add --detach`, the workflow and the edited command files copied in): install, the infra of Step 2, the
    migration, lint, typecheck, the tests with coverage. The clean copy matters: in the working folder a file nobody
@@ -344,8 +371,13 @@ iteration's tag and every push of the branch carry only what is
 committed, and a workflow left in the tree never runs. One commit,
 `ci: проверки на каждый push и PR`, staged by name — the workflow file and
 the audit target when this stage added it to the Makefile or `package.json`
-(Step 7) — never `git add .`. An architecture fix has its own commit first
+(Step 7), and `progress-ci.md` with Step 10's row closed too — never `git add .`. An architecture fix has its own commit first
 (Guardrails).
+
+The message ends with the trailer `Stage-Closed: ci <version>`: `git commit -m "ci: …" -m "Stage-Closed: ci 1.2.0"`. It is what
+says the stage is finished, because a workflow file can be half made or belong to something else (publishing a site). So no
+commit carries it before Step 8 is done. A repeated trial run that changed no file closes with an empty commit:
+`git commit --allow-empty -m "ci: проверки повторены" -m "Stage-Closed: ci <version>"`.
 
 ### Step 10. Say what was tried and what the user still has to do
 
@@ -414,14 +446,14 @@ was seen.
 - `.github/workflows/ci.yml` (or the provider's path) with `name`, `on`,
   `jobs` — Output.
 - One job per toolchain — Step 1.
-- Fixture values match `docker-compose.test.yml` exactly — Step 2.
+- Fixture values match `docker-compose.test.yml` exactly, or the checks need no service and there is no infra step — Inputs, Step 2.
 - Migration once, before tests, or confirmed redundant — Step 3.
 - Every check step calls an existing local command — Step 4.
-- `push` + `pull_request`, no schedule — Step 5.
+- `push` (the default branch and `iteration/**`) + `pull_request`, no schedule — Step 5.
 - Every Step 6 hardening item is present; no `<sha>` or `<digest>` placeholder is left; on an increment, only the lines its difference asks for changed.
 - `security` job present (or declined), advisory, thresholds and flags checked against the pinned tool versions, no secrets — Step 7.
 - The file checker is clean and every job's commands ran green from a clean copy, or the report names what did not run and why; nothing started for it is left — Step 8.
-- The workflow is committed on the iteration branch — Step 9.
+- The workflow is committed on the iteration branch with the trailer `Stage-Closed: ci <version>`, no row of `progress-ci.md` is open — Step 9.
 - The user was told the check names, to mark them required, that the skill did not enable branch protection, and that CI blocks nothing until they do — Step 10.
 - The next stage was offered, or, in an iteration of the old order, the iteration was closed — Step 11.
 
