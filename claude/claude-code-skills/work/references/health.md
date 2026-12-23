@@ -106,8 +106,8 @@ stream are the default to avoid, not the safe choice.
    budget and share nothing.
 5. **Watch the timeouts.** When «timed out» passes ~5% of a share's mutants, the machine is overloaded: lower the
    workers and rerun that share; a mutant timed out by load is not killed.
-6. **Clean up at the end:** drop the `_test_mut_<k>` databases and the buckets, remove the worktrees and temporary
-   configs. The run report names the streams («3 потока на своих базах, фронтенд — 4 потока»).
+6. **Clean up at the end:** drop the `_test_mut_<k>` databases and the buckets, the temporary configs and the shares' worktrees,
+   each by its path (`git worktree remove --force <path>`: the mutants left in them count as unsaved edits, and `leftovers.py` would refuse). The run report names the streams («3 потока на своих базах, фронтенд — 4 потока»).
 
 Each backend share takes a temporary test-runner config holding only the tests of its mutated code.
 

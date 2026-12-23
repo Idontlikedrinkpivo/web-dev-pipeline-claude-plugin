@@ -12,8 +12,9 @@ The «every-stage» section is printed after the stage's own.
 
 - Every line the user reads is in the user's language — answers, questions, and the short lines between tool calls
   («Коммичу.», «Ошибся — правлю через Edit.», never «Committing.»), right after a compaction too (`pipeline` → Names).
-- Before the stage's close report, remove what the stage started and run `pipeline/scripts/leftovers.py . --stage=<the stage's key>`; its last
-  line goes into the report (`pipeline` → `references/handover-check.md` → The stage's leftovers).
+- Before the stage's close report and before its resume note goes, `pipeline/scripts/leftovers.py . --stage=<the stage's key> --remove`
+  removes what the stage started; what it only shows is not removed by hand; its last line goes into the report (`pipeline` →
+  `references/handover-check.md` → The stage's leftovers).
 - Each container left behind by `docker run` or `docker create` carries `--name <stand>-<what>` and both labels,
   `dev-pipeline.project` and `dev-pipeline.stage`; a one-off one, `docker compose run` too, — `--rm`. The main test stand goes off only at the iteration's close.
 - A decision made or changed in the chat goes into its document before the stage closes (`pipeline` →
@@ -36,7 +37,7 @@ The «every-stage» section is printed after the stage's own.
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
 - The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, the project's lessons and the summary with its price, tag, the review of the plugin (its
-  author only), servers and the main test stand (`down` without `-v`). `scripts/tag_iteration.py` sends the
+  author only), servers, the main test stand with its data and the working files (`leftovers.py --close`). `scripts/tag_iteration.py` sends the
   branch and tags it, never `git tag` by hand: sending may rewrite commits, and the tag must stand on one that is on the
   branch. Not sent (exit 1) — no tag, and the closing lines say so instead of giving the command that pushes it.
   Exit 4 with a question (others' code under the closed commit) is the user's; `git tag` by hand only on their yes, with the

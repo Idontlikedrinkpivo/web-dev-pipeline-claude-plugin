@@ -79,10 +79,12 @@ alone (`pipeline` → `references/progress-keeping.md`). Keeping the run moving 
 The audit is a long run, so it keeps the resume note too (`pipeline` →
 `references/pause-and-resume.md`): read
 `documentation/plans/<version>/resume-audit.md` first when one is there — a name of its own, since the acceptance run
-keeps `resume.md` at the same time — refresh it
+keeps `resume.md` at the same time — and, before anything is started, remove what a broken-off audit left:
+`python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --stage=audit --remove` (`pipeline` →
+`references/handover-check.md` → The stage's leftovers). Refresh the note
 after each row — a scanner, an area, the verify pass — with the auditors still
-out and the findings not yet verified, and delete it when the verdict line is
-written. A note left behind sends the next session after an audit that is
+out and the findings not yet verified, and with what the audit started in «Запущено»; when the verdict line is
+written, the same call again, then delete the note. A note left behind sends the next session after an audit that is
 over.
 
 ## Steps

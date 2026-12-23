@@ -907,6 +907,9 @@ def run_options(args: list[str], bare: str) -> tuple[dict[str, list[str]], str]:
 
 
 LABELS = ("dev-pipeline.project", "dev-pipeline.stage")
+# the keys of pipeline/scripts/subsessions.py STAGES, the image check of deploy, the user's own: leftovers.py knows no other
+STAGE_KEYS = ("brd", "srs", "db", "api", "arch", "scaffold", "stands", "ci", "design", "specs", "cases", "check", "plan", "work", "ui", "audit",
+              "deploy", "ops", "close", "smoke", "user")
 
 
 def unlabelled_container(bare: str) -> str:
@@ -939,6 +942,9 @@ def unlabelled_container(bare: str) -> str:
             return f"{which} has no {' and no '.join(lacks)}"
         if labels[LABELS[0]][0] not in "/$":
             return f"{which}: {LABELS[0]} is not the project's full path"
+        stage = labels[LABELS[1]].rpartition("/")[2]
+        if "$" not in stage and "`" not in stage and stage not in STAGE_KEYS:
+            return f"{which}: `{stage}` in {LABELS[1]} is no stage's key ({', '.join(STAGE_KEYS)})"
     return ""
 
 

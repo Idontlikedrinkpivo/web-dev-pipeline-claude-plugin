@@ -84,7 +84,7 @@ closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nes
         ON DISK, MISSING and DIFFERENT both none. A finding is not closed by a commit, only by the report of a second look.
         `--nothing-asked` when the digest holds no word of the user's (a line «USER:» refuses), `--no-transcript` when sessions.py
         found no transcript — each said in the message. Closed, the files get the name `<key>-closed-<time>…`: a stage closed
-        again needs a digest of its own, and the refusal gives its --since. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
+        again needs a digest of its own, and the refusal gives its --since; those of `close` go for good. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
         leftovers.py: anything left refuses, unless `--keep=<why>` names why it stays. A screen-spec stage closed
         with no check at all is what this refuses (pipeline → references/handover-check.md). The line ends with the
         diagrams the stage drew or redrew, «· схемы: <file> — <caption>; …» (diagrams/scripts/stage_diagrams.py): the
@@ -101,6 +101,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -979,13 +980,13 @@ def closing(root: Path, version: str, key: str, nxt: str, flags: set[str]) -> No
             sys.exit(f"sessions: не закрываю «{word}» — отчёт проверки передачи не понять: {unclear} ({report}). Попросите "
                      "проверяющего прислать его ещё раз по форме (handover-check.md → The report)")
         check = "проверка передачи: всё на диске"
-    left = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "leftovers.py"), str(root), "--new", f"--stage={key}"],
-                          capture_output=True, text=True)
+    look = [str(Path(__file__).resolve().parent / "leftovers.py"), str(root), "--new", f"--stage={key}", f"--version={version}"]
+    left = subprocess.run([sys.executable, *look], capture_output=True, text=True)
     lines = [l for l in left.stdout.splitlines() if l.strip()]
     keep = next((f.split("=", 1)[1] for f in flags if f.startswith("--keep=")), "")
     if left.returncode and not keep:
         sys.exit("sessions: не закрываю — этап оставил за собой:\n" + "\n".join(lines)
-                 + "\nуберите своё и запустите снова, или --keep=<почему остаётся>")
+                 + f"\nуберите одним вызовом — python3 {shlex.join([*look, '--remove'])} — и запустите снова, или --keep=<почему остаётся>")
     stands = lines[-1] if lines else "стенды: не проверены"
     if left.returncode:
         stands = f"{stands} — остаётся: {keep}"
@@ -993,6 +994,12 @@ def closing(root: Path, version: str, key: str, nxt: str, flags: set[str]) -> No
     for part in ("", "-report", "-details"):   # the next close of this stage needs a check of its own
         if (work / f"{key}{part}.md").exists():
             (work / f"{key}{part}.md").rename(work / f"{key}-closed-{stamp}{part}.md")
+    if key == "close":   # leftovers.py --close has taken the version's folder away: these must not bring it back
+        for p in work.glob("close-closed-*.md"):
+            p.unlink()
+        for d in (work, work.parent):
+            if d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
     tail = nxt if re.match(r"(ждёт|остановиться)", nxt) else f"дальше: {nxt}"
     print(f"ЭТАП {word} ЗАКРЫТ · {tail} · {check} · {stands}{diagrams(root, version, key)}")
 

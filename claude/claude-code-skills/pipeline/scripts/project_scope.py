@@ -39,6 +39,7 @@ STAMP, PLANS = "documentation/.dev-pipeline.json", "documentation/plans"
 MARKS = (STAMP, "documentation/requirements/srs/srs.md",
          "documentation/requirements/business-requirements/business-requirements.md", PLANS)
 # a path in git that marks a project: its folder, at most three deep and not inside a documentation/
+SCRIPT_COPY = re.compile(r"/dev-pipeline-(?:read|tag|close|review)-")   # a temporary folder of the plugin's scripts: nobody's work
 MARKED = re.compile(r"((?:(?!documentation/)[^/]+/){0,3})(?:" + "|".join(map(re.escape, MARKS[:-1])) + rf"|{PLANS}/.+)", re.S)
 
 

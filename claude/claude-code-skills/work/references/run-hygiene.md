@@ -215,7 +215,8 @@ orchestrator checks it when the unit returns:
 - a link to installed dependencies (`ln -s …/node_modules`) is made only inside the
   executor's own worktree, and only where no folder of that name exists;
 - a worktree is removed only after its unit is committed — before that the executor
-  may still be resumed for a review fix;
+  may still be resumed for a review fix — and reset only after `worktree_saved.py` says that everything in it is kept
+  (`references/parallel-waves.md` → Before a worktree is reset);
 - a shared registry that parallel units would all edit — the lint ratchet list, a
   shared config, a barrel file — is not edited by the units: each reports its lines,
   and the orchestrator writes them once when it brings the wave home;

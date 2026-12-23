@@ -74,8 +74,10 @@ One line per step, ✅ done or ✗ what is missing, in order:
               (project_memory.kept) has sections of <version> that read it without a gap from its opening to the iteration's
               last commit (the tag's, else the one a waiting tag belongs on, else HEAD's; by its author date) — a part of it does not
               count (project_memory.covered). Logs that could not be read whole are said, never a ✗: they cannot be mended
-  6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
-              stand nor a container a stage left (leftovers.py --close; the user's own dev / live stand stays)
+  6 servers   leftovers.py --close finds nothing of the plugin's own left: no progress or documentation-site server, no test stand or
+              its data, no container, volume, worktree, old image, no working files of the version. What it only shows is named with
+              ⚠ and holds nothing; Docker silent, with compose files in the project, does. Once the next work has started, only this
+              version's progress server is looked at: the rest serves that work
 
 The first ✗ is the next thing to do; a later step that is ✅ while an earlier one is ✗ is reported as out of order.
 Exit 0 — every step done; 2 — something left (the first ✗ says what), or nothing checked: several projects here, and project_scope.py asks which. The version: --version, else the iteration branch.
@@ -86,8 +88,8 @@ from __future__ import annotations
 import contextlib
 import json
 from collections import Counter
-import os
 import re
+import shlex
 import shutil
 from datetime import date, datetime, timezone
 import subprocess
@@ -115,15 +117,6 @@ def git(root: Path, *args: str) -> tuple[int, str]:
     # a caller's GIT_LITERAL_PATHSPECS would read «:!documentation/plans» as a file's name
     p = subprocess.run(["git", "-C", str(root), "--no-literal-pathspecs", *args], capture_output=True, text=True)
     return p.returncode, p.stdout.strip()
-
-
-def alive(marker: Path) -> bool:
-    try:
-        pid = int(marker.read_text().split()[0])
-        os.kill(pid, 0)
-        return True
-    except (OSError, ValueError, IndexError):
-        return False
 
 
 def stopped_by_scan(scan: Path) -> tuple[int, int]:
@@ -411,6 +404,23 @@ def moved_on(root: Path, version: str, since: str) -> bool:
     if here.startswith("fix/") or here.startswith("iteration/") and here != f"iteration/{version}":
         return True
     return bool(git(root, "log", "-1", "--format=%h", "-E", "--grep=^Plan-Unit:[[:space:]]*fix/", f"{since}..HEAD")[1])
+
+
+def cleaned(root: Path, version: str, later: bool) -> tuple[bool, str]:
+    """Whether the close left nothing of the plugin's own behind: leftovers.py's own answer, which removes by the same one. What it
+    only shows — another version's, somebody else's, not proven — is named and holds nothing."""
+    if later:   # the stand, the site's server and the folders serve the next work now
+        pages = [f for _, f, _, _ in leftovers.servers(root, version, [], set()) if f == root / leftovers.PLANS / version]
+        return not pages, f"работает сервер: {pages[0].relative_to(root)}" if pages else ""
+    found = leftovers.look(root, version=version, close=True)
+    own = leftovers.lines(found["own"])
+    shown = leftovers.lines(found["shown"]) + [x.partition("\n")[0].rstrip(":") for x in found["words"] if not x.startswith("docker не отвечает")]
+    silent = bool(found["unread"]) and bool(leftovers.compose_files(root))
+    some = lambda x: "; ".join(x[:4]) + (f" и ещё {len(x) - 4}" if len(x) > 4 else "")
+    why = [f"осталось: {some(own)} — убрать: python3 {shlex.quote(str(Path(leftovers.__file__)))} {shlex.quote(str(root))} --close --version={version} --remove"] if own else []
+    why += [f"docker не отвечает — не проверены: {', '.join(dict.fromkeys(found['unread']))}"] if found["unread"] else []
+    why += [f"⚠ не тронуто: {some(shown)}"] if shown else []
+    return not own and not silent, "; ".join(why)
 
 
 def elsewhere(root: Path, version: str, name: str) -> str:
@@ -947,16 +957,7 @@ def main() -> None:
         if memory.ask_standing(root):   # a report alone used to keep the review going; now the user's word does
             lost = "прежние отчёты есть, а о постоянном разборе не спрашивали — задайте этот вопрос один раз (reflect → The standing review)"
         steps.append(("5 reflect", not why, why or lost))
-        # the site's server and the stands serve the whole project: once the next work has started they are its own
-        servers = [root / "documentation" / "plans" / version / ".progress-server",
-                   *([] if later else [root / "documentation" / "_web-docs" / ".site-server"])]
-        running = [m for m in servers if m.exists() and alive(m)]
-        mine, _ = leftovers.containers(root)
-        stand = [] if later else leftovers.left_containers(mine or [])
-        why = [f"работают: {', '.join(str(m.parent.relative_to(root)) for m in running)}"] if running else []
-        why += ["осталось в docker: " + "; ".join(stand[:4]) + (f" и ещё {len(stand) - 4}" if len(stand) > 4 else "")] if stand else []
-        why += ["docker не отвечает — контейнеры не проверены"] if mine is None else []
-        steps.append(("6 серверы и стенд", not running and not stand, "; ".join(why)))
+        steps.append(("6 серверы и стенд", *cleaned(root, version, later)))
 
     first = next((i for i, (_, ok, _) in enumerate(steps) if not ok), None)
     for i, (name, ok, why) in enumerate(steps):

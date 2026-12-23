@@ -374,15 +374,8 @@ def save(*args: str) -> None:
 
 
 # ---- restore, send, undo, drop ---------------------------------------------------------------------------------------
-def opened(arg: str) -> tuple[Path, bytes, dict[str, tuple[str, str]]]:
-    """The patch, its text and its files: path → (contents before, contents after), "" — no file, "?" — only the mode changed."""
-    path = Path(arg).resolve() if Path(arg).is_file() else \
-        next((p.resolve() for p in (project() / arg, Path(TOP) / arg) if p.is_file()), None)
-    if not path:
-        fail(f"нет такого файла: {arg}")
-    data = path.read_bytes()
-    if data.count(b"\n") == data.count(b"\r\n"):   # checked out under core.autocrlf; its own lines never end so
-        data = data.replace(b"\r\n", b"\n")
+def contents(data: bytes) -> dict[str, tuple[str, str]]:
+    """The files of a patch: path → (contents before, contents after), "" — no file, "?" — only the mode changed."""
     files = {}
     for part in re.split(rb"^(?=diff --git )", data, flags=re.M)[1:]:
         name = part.partition(b"\n")[0][len(b"diff --git "):]
@@ -391,6 +384,19 @@ def opened(arg: str) -> tuple[Path, bytes, dict[str, tuple[str, str]]]:
         ids = re.search(rb"^index ([0-9a-f]+)\.\.([0-9a-f]+)", part, re.M)
         path_, now = os.fsdecode(name[2:]), tuple(i.decode().strip("0") and i.decode() for i in ids.groups()) if ids else ("?", "?")
         files[path_] = (files[path_][0], now[1]) if path_ in files else now   # a link made a file is two parts: gone, new
+    return files
+
+
+def opened(arg: str) -> tuple[Path, bytes, dict[str, tuple[str, str]]]:
+    """The patch, its text and its files."""
+    path = Path(arg).resolve() if Path(arg).is_file() else \
+        next((p.resolve() for p in (project() / arg, Path(TOP) / arg) if p.is_file()), None)
+    if not path:
+        fail(f"нет такого файла: {arg}")
+    data = path.read_bytes()
+    if data.count(b"\n") == data.count(b"\r\n"):   # checked out under core.autocrlf; its own lines never end so
+        data = data.replace(b"\r\n", b"\n")
+    files = contents(data)
     if not files:
         fail(f"{path} — не патч: правок в нём нет")
     return path, data, files

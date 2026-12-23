@@ -37,7 +37,8 @@ units not listed there — `plan_state.py` names them, `low-unreviewed` — none
 
 **The resume note.** On start read `documentation/plans/<version>/resume.md`
 when a run left one (`pipeline` → `references/pause-and-resume.md` → Picking
-up). Refresh it at each step of a unit (`references/run-hygiene.md` → Context) and at every stop, keeping its «Просьбы из чата, ещё не в плане» until the plan has them
+up). Then, with a note or without, before anything is raised: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --stage=work --remove`
+removes what a broken-off run left (`pipeline` → `references/handover-check.md` → The stage's leftovers). Refresh it at each step of a unit (`references/run-hygiene.md` → Context) and at every stop, keeping its «Просьбы из чата, ещё не в плане» until the plan has them
 (`references/chat-change.md` → While a run is in progress), and delete it when the run
 closes (Step 7): a note left behind sends the next session after a run that
 is over.

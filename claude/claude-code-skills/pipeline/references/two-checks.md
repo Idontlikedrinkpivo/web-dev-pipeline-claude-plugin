@@ -54,13 +54,15 @@ its images with these lines. No script, no Docker → the line is «Сборка
   исправлений`, and the plan does not wait for it. Under a parent session only the
   parent can stop it, so the check that heard the words reports «ИСПРАВИТЬ СЕЙЧАС · …» (`references/parent-session.md` → Checks,
   the close, the state). In one session nothing has to be stopped: the second check simply starts after the fixes.
-- **Stopped for good** means: what it raised is removed, the verdict line says so, its resume note is deleted — a note
+- **Stopped for good** means, in this order: what it raised is removed, the verdict line says so, its resume note is deleted — a note
   would make the next session go on from the middle — and the report is committed. It starts over when the other check and the
   fixes are through: a whole run on the code as it is then, its first act the verdict line «идёт …». It is not a refusal, so the
   version does not close on it: it is finished, or the summary names the refusal. An ordinary «стоп» is a pause and keeps the note.
 - **Each keeps its own note**: the acceptance `resume.md`, the audit `resume-audit.md`.
-- **Each removes only what it raised.** `leftovers.py . --stage=<ui | audit>` names the other's stand copies, containers
-  and temporary databases and does not count them as left. The main test stand stays up for both and goes off at the iteration's close.
+- **Each removes only what it raised**, by the one call (`handover-check.md` → The stage's leftovers). `leftovers.py . --stage=<ui |
+  audit> --remove` knows the other's by its label and by «Запущено» of the other's note, leaves them and names them in its last line; what
+  nobody wrote down stays too while the other runs («владелец не подтверждён»). So each writes down at once what it raises. The main
+  test stand stays up for both and goes off at the iteration's close.
 
 ## One fix plan
 

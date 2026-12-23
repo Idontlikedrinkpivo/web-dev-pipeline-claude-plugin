@@ -42,36 +42,49 @@ is the session's own; this check is a second reader that did not write the stage
 
 ## The stage's leftovers
 
-**What a stage starts says whose it is.** A stand comes up by compose, under the `name:` of its file or a copy's
+**What a stage starts says whose it is**, in its labels and in the note's «Запущено»
+(`references/pause-and-resume.md` → The note). A stand comes up by compose, under the `name:` of its file or a copy's
 `-p <name>-e2e-<n>`: compose labels it. Each container started by `docker run` or `docker create` and left behind carries
 `--name <stand>-<what>`, `--label dev-pipeline.project="<the project's folder, full path>"` and
-`--label dev-pipeline.stage=<version>/<stage>` — `stage=user` for one the user asked for themselves; a one-off
+`--label dev-pipeline.stage=<version>/<stage's key>` — the key `--stage` takes below (`work`, `ui`, `audit`, `deploy` …), `stage=user` for
+one the user asked for themselves; a one-off
 command takes `--rm` and no `-d`, `docker compose run` always `--rm`. The plugin's hook refuses the rest: five nameless
 containers on one machine belonged to nobody, and a test database started by hand outlived its stage by six hours. An
 image built from the project carries `dev-pipeline.image=<the project's number>`, never `dev-pipeline.project`: every
 container inherits its image's labels, the user's own stand too (`deploy-topology` → `references/compose-shape.md`).
 
-Every stage, nested or not, before its close report — «ЭТАП … ЗАКРЫТ», `work`'s run report, a UI run's verdict:
+**One call removes it**, and looks again:
 
-1. Remove what the stage started — the note's «Запущено» (`references/pause-and-resume.md` → The note): stand
-   copies (`scripts/e2e-stands.sh down`, or `docker compose -p <copy> down -v`), stream containers (`docker rm -f
-   <stand>-s<k>-pg`), worktrees (`git worktree remove`), buckets, temporary databases (`DROP DATABASE` of the
-   `tmp_test_` ones on the stand's server). Only its own: the main stand the next stage waits for, another live
-   stage's worktree, the user's `dev` stay — and nothing is pruned wholesale.
-2. Check: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --stage=<the stage's key: ui, audit, work …>` lists the
-   project's containers and volumes beside
-   the main stand, the worktrees beside the main one, and temporary databases on its postgres. What it lists is
-   removed if the stage's, or named with whose it is. What belongs to another stage running now — the UI run's stand copies while the
-   audit closes — it names apart, «не трогать»: the two checks work side by side (`two-checks.md`). It knows the stand by the `name:` of the compose files, never by the
-   folder's name, and says when it could not tell. A container known by its name alone — no label, no compose folder of
-   this project — it lists apart as «чьё — не доказано» and does not count: remove it only when «Запущено» names it.
-3. Its last line goes into the close report — «стенды удалены: …», or what is left and why. A stage that skips
-   this leaves the next one a slower machine: 79 dead test databases held 3.5 GB of the Docker VM, and stream
-   containers outlived their streams.
+```bash
+python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --stage=<the stage's key: ui, audit, work …> --remove
+```
+
+When:
+
+- **Before the close report** of every stage, nested or not — «ЭТАП … ЗАКРЫТ», `work`'s run report, a UI run's verdict.
+- **At the start** of `work`, the UI run and the audit, before anything is raised: a run that broke off left its own behind.
+  On picking a run up — after its patches are laid back (`references/pause-and-resume.md` → Picking up).
+- Always **while the resume note is still there**, and with none of the stage's executors at work: the note's «Запущено» is what
+  proves a worktree to be the plugin's, and the call takes every container of the stage.
+
+It removes what is proven to be the plugin's — by the labels, by a copy's name and folder, by `worktree: <path>` in «Запущено» — and only
+shows the rest: the user's stands, a neighbour stage's things, whatever it cannot tell. With several versions open add `--version=<yours>`. Without
+`--remove` it only looks.
+
+What it prints:
+
+- **«не удалилось»** — the reason names the next act. «не сохранено: <files>»: bring these edits home, or save them as a patch,
+  then the same call. A worktree with settings git ignores stays: the user says whether they are wanted.
+- **«показываю, не трогаю»** and «чьё — не доказано» — leave them. Nothing from there is removed by hand, however much it looks like
+  this stage's: the script did not find a proof, and nothing brings a volume back. The user asks — name the thing and whose it may be.
+- It does not know buckets and databases of other names (`_test_mut_<k>`): the stage removes those itself, by «Запущено».
+- **The last line** goes into the close report: «стенды удалены: …» — with what stays for a neighbour — or «осталось: …» and why.
+
+A single container in the middle of a stage: `docker rm -f -v <name>` — without `-v` its nameless volume stays for good.
 
 **The main test stand** works between the stages and goes off once, at the iteration's close (the plugin owner's decision;
-`SKILL.md` → End of the pipeline, step 7): `docker compose -p <name> down`, **without `-v`** — its data stays,
-the next iteration starts it again. Not at a stage's close, not on «на сегодня всё». A stand the user asked to start for
+`SKILL.md` → End of the pipeline, step 7), by the same script with `--close` (`references/closing-cleanup.md`), together with
+its data: the next iteration raises a new one. Not at a stage's close, not on «на сегодня всё». A stand the user asked to start for
 themselves (`dev`, `live`, `stage=user`) is never touched.
 
 ## The packet

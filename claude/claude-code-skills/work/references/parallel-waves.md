@@ -25,23 +25,31 @@ one commit — and most plans never need this file.
 - **Streams.** A plan's §4 may group independent chains of units into streams: a stream runs its units in order
   in one worktree, beside the others. Each stream gets, without a question to the user:
   - its own postgres container, started from the project's postgres image with the data in memory —
-    `docker run -d --name <stand>-s<k>-pg --label dev-pipeline.project="<the project's folder>" --label dev-pipeline.stage=<version>/work --tmpfs /var/lib/postgresql/data -e POSTGRES_HOST_AUTH_METHOD=trust
+    `docker run -d --name <stand>-s<k>-pg --label dev-pipeline.project="<the project's folder>" --label dev-pipeline.stage=<version>/work --tmpfs <data> -e POSTGRES_HOST_AUTH_METHOD=trust
     -e POSTGRES_DB=<project>_test -p <free port>:5432 <image> -c fsync=off -c synchronous_commit=off -c full_page_writes=off`, the migrations
-    applied, its `TEST_DATABASE_URL` in the packet;
+    applied, its `TEST_DATABASE_URL` in the packet. `<data>` goes by the image's version: `/var/lib/postgresql` for postgres 18 and
+    newer, `/var/lib/postgresql/data` for 17 and older. The other one leaves the database on the disk, in a volume with no name;
   - its own bucket and env when the tests need object storage, its own ports when they need a stand;
-  - a line in `resume.md` → «Запущено» (container, port, bucket, worktree), so the stage's close removes
-    them (`pipeline` → `references/handover-check.md` → The stage's leftovers).
+  - a line in `resume.md` → «Запущено» (container; port; bucket; `worktree: <full path>`).
 
   Inside a stream the executor runs only the unit's own tests, with `--maxWorkers=2` (pytest `-n 2`); the full
   suite runs once the unit's patch lands in the main tree (Step 5). Streams at once: about one per four cores,
   at most three — a full run takes every core, and two more beside it turn into timeouts. After a unit of a stream
-  is committed, the stream's worktree moves onto that commit (`git -C <worktree> reset -q --hard <sha>`): its
+  is committed, the stream's worktree moves onto that commit (`git -C <worktree> reset -q --hard <sha>`, after the check below): its
   changes are in it, and the next unit starts from the main line with every stream's work so far.
+- **Every worktree stands in «Запущено»** — a wave's too, as `worktree: <the path git worktree list shows>`, from its executor's dispatch on:
+  `.claude/worktrees/` also holds the user's own chats, and by that line alone the clean-up tells them apart (`pipeline` →
+  `references/handover-check.md` → The stage's leftovers).
+- **Before a worktree is reset** — each time, whoever gives the command:
+  `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/worktree_saved.py" <worktree>`. Exit 0 — every edit in it is in a commit of another branch or in a
+  saved patch. Exit 1 names the files that are nowhere else: a reset wipes them without a word, so take them home or save the
+  patch first, then ask again.
 - **A worktree that started elsewhere.** The executor compares its HEAD with `START COMMIT` before anything else and
   returns `BLOCKED · worktree at <sha>` when they differ. Nothing is written there yet: move it —
   `git -C <worktree> reset -q --hard <START COMMIT>` — and resume the same executor; not a new dispatch, not an escalation.
   When your own session runs in a worktree, the hook lets you clean only that one: give this command, or the one that
-  moves a stream on after its unit's commit, to the resumed executor as its first step — in its copy it passes.
+  moves a stream on after its unit's commit, to the resumed executor as its first step — in its copy it passes. The check
+  before it is yours: run it, then resume the executor.
 - **Bring the wave home, one unit at a time.** A worker never commits or stages (`executor-catalog` →
   `references/worker-prompt.md` → RULES), so its worktree branch carries nothing: what comes home is the
   worktree's changes, as a patch. When the wave's workers have returned, for each unit in plan order:
@@ -65,7 +73,8 @@ one commit — and most plans never need this file.
   The wave's `Файлы` are disjoint by its conditions, so each patch applies cleanly on the commits before it; one
   unit at a time keeps «one unit, one commit» — two patches in the tree at once let one unit's checks and staging
   pick up the other's half. A stream does not wait for the others: its unit comes home as soon as it returns, in
-  the queue of returned units. A worktree is removed only after its unit — a stream's last unit — is committed: until then its executor may be
+  the queue of returned units. The wave's worktrees and containers go at the stage's close, by one call (`references/close.md` →
+  The stage's leftovers) — or right after the wave, when nothing else the stage raised is needed. A worktree is removed only after its unit — a stream's last unit — is committed: until then its executor may be
   resumed for a review fix, which comes home the same way — the unit's files in the main tree back to HEAD (by
   name; a new file deleted), then the worktree's new patch applied. A patch that does not apply means the files
   were not disjoint: run the rest of the wave serially.

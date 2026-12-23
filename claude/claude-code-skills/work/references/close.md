@@ -55,9 +55,9 @@ it), run these yourself and save each output under
    `git commit --allow-empty --only -m "ci: проверки повторены на чистой копии" -m "Stage-Closed: ci <version>"`
    (several projects in the repository — one more `-m "Проект: <its folder>"`). The script compares with the last such
    commit, so without it the line stays. Red and not fixable here → no commit, a line in the run report.
-6. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases:
-   removed and checked per `pipeline` → `references/handover-check.md` → The stage's leftovers; the line goes
-   into the run report.
+6. **The stage's leftovers** — the streams' containers and worktrees, stand copies, temporary databases — go by one call,
+   before `resume.md` is deleted: `leftovers.py . --stage=work --remove` (`pipeline` → `references/handover-check.md` → The
+   stage's leftovers); its last line goes into the run report.
 
 ## Fixes after the final review
 

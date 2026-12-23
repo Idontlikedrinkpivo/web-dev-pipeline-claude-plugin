@@ -52,6 +52,7 @@ CHECKS = {"ui": ("test-run.md", "проверка приложения", "ui-tes
           "audit": ("security-audit.md", "аудит безопасности", "security-audit", 14)}
 CASES = re.compile(r"documentation/ui/(?:.+/)?test-cases(?:/(?!README)[^/]+)?\.md")
 NOTES = {"ui": "resume.md", "audit": "resume-audit.md"}
+UI_NOTE = re.compile(r"#[^\n]*(UI|приёмк|проверк\w+ приложения|тест-кейс)")   # resume.md may be the code's run
 CODE = re.compile(r"U\d+|chat-\d+")
 ROWS = re.compile(r"(?<![\w-])(?:TC-\d+|F-?\d+)\b")
 QUIET = 60   # minutes a running acceptance may leave its report untouched: one long case, not a dead run
@@ -209,9 +210,8 @@ def dead_notes(root: Path, folder: Path) -> list[str]:
     """Resume notes nobody goes on from: their check was refused, or stopped for good and starts over."""
     refused = w.declined(root / "documentation", folder.name)
     dead = [k for k in CHECKS if (folder / NOTES[k]).is_file() and (CHECKS[k][3] in refused or report(folder, k)[0] == "остановлена")]
-    # resume.md may be another run's: the code's, for one
     return [NOTES[k] for k in dead if k == "audit"
-            or re.match(r"#[^\n]*(UI|приёмк|проверк\w+ приложения|тест-кейс)", w.read(folder / NOTES[k]))]
+            or UI_NOTE.match(w.read(folder / NOTES[k]))]
 
 
 def quiet(root: Path, folder: Path, key: str = "ui") -> float:

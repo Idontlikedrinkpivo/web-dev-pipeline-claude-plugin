@@ -26,7 +26,12 @@ each case, in the audit each scanner, area and the verify pass. «Обновле
 `scripts/where_am_i.py` compares it with the last commit of the code and says when the note is behind. **Removed when the run ends** — finished, or
 closed with its report: a note left behind tells the next session that a
 run stopped mid-way when none did (`scripts/where_am_i.py` reports any note
-it finds as a stopped run).
+it finds as a stopped run). The clean-up goes first (`references/handover-check.md` → The stage's leftovers): `leftovers.py` reads
+«Запущено» to tell the run's own from the neighbour's and from the user's, so a thing goes into that line the moment it is
+raised, by the very name `docker ps` or `git worktree list` shows. An executor's worktree is an item of its own, `worktree: <full path>`:
+those words let the script remove it, and a path mentioned in any other way does not. Items are parted by «;», a remark goes in
+brackets, not after a comma. The user's chats and stands are not listed there; «не трогать» in an item keeps the thing. For example:
+«shop-test-e2e-1; shop-s1-pg (поток 1); worktree: /full/path/wt-a; worktree: /full/path/wt-b».
 
 ```markdown
 # Продолжение — <stage> · <version>
@@ -37,7 +42,7 @@ it finds as a stopped run).
 - **Следующий шаг:** <the exact next action>
 - **Открытые замечания и что пробовали:** <F-id — attempt 1 → result; attempt 2 → result; premise checked: …>
 - **Незакоммиченное:** <the path save_patch.py printed, the last one when there are several — what it holds; «только на этом компьютере» when it said so> | нет
-- **Запущено:** <stands by compose project, stream containers, worktrees, buckets, temporary databases, watchers by task id> | ничего
+- **Запущено:** <each stand copy by its compose project, container by its name, `worktree: <full path>` for each executor's, bucket, temporary database, watcher by task id — parted by «;»> | ничего
 - **Решения по ходу, ещё не в документах:** <decision → its owner document> | нет
 - **Просьбы из чата, ещё не в плане:** <`work` only — each in the user's words: `work` → `references/chat-change.md`> | нет
 - **Подвохи:** <what the next session must know that no file says>
@@ -65,9 +70,9 @@ saying they are leaving with the run unfinished:
 
    The folder stays as it is: whoever goes on here has the edits in place, and a return of the whole folder to the last
    commit wipes other sessions' and the user's drafts. No `wip:` commit on the iteration branch either — one unit is one commit.
-3. Stop the watchers; stands, stream containers, worktrees and temporary databases follow the stage's cleanup
+3. Stop the watchers; stands, stream containers, worktrees and temporary databases go by the stage's one call
    (`references/handover-check.md` → The stage's leftovers), or stay up and are named in the note's «Запущено»
-   when the user said they resume soon — the session that picks up removes them at its close.
+   when the user said they resume soon — the session that picks up removes them at its start.
 4. Bring the note up to date and post its link with the progress line.
 5. Commit the note, the progress, `work`'s run report (`run-report.md`), the patch and the other reports of
    `plans/<version>/` by their paths, «chore: отчёты итерации <version>», then send the branch, your own of them named —
@@ -149,6 +154,10 @@ Run it on any machine: where the run stopped the edits are still in the folder, 
 files: commits changed them since — as «наложить вручную» in Pausing, step 5; they hold uncommitted edits — an executor
 of this item may have gone on after the patch, then go on from them, and anyone else's are the user's to settle. A patch
 that stayed on another computer: say so, the item starts over from its last commit. Refresh the note right after.
+
+**Then what the broken-off run left** — stand copies, stream containers, its worktrees: the one call of
+`references/handover-check.md` → The stage's leftovers, before anything is raised. After the executor's details file and the patch
+have been read: a worktree goes with its `.pipeline-work/`.
 
 **Once the item is committed its patches go**, or the next session is offered work already done: `save_patch.py drop
 <version> <item>` deletes this chat's, and the restored one of another chat when it is named after them. The deletion is

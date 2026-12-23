@@ -280,7 +280,7 @@ uses the test stub the architecture names; when there is none, that is a
 **Parallel stands.** Tests that share one stand run one at a time; speed
 comes from more stands, each with its own database and storage and its
 share of the test files. Before the dispatch, read
-`references/parallel-stands.md`: measure how many stands this machine
+`references/parallel-stands.md`: remove what a broken-off run left (its Cleanup), measure how many stands this machine
 holds, start them with the project's `scripts/e2e-stands.sh`, and pass them to the runner
 as `STANDS`. A stand that cannot be copied yet (a fixed port, a
 `container_name`, no `scripts/e2e-stands.sh`) is not a reason to run long

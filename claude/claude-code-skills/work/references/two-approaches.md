@@ -65,7 +65,10 @@ decision is a stop for the user, never two approaches. A UI unit
    worktree and `git apply` it in the main tree, by the recipe of
    `references/parallel-waves.md` → Bring the wave home; then the unit's
    usual review and its one commit (`Plan-Unit:`). Nothing is taken from
-   the loser: remove its worktree and branch now, the winner's once the
-   unit is committed.
+   the loser, but its changes are saved the same way, `U<n>-loser.patch`: the
+   script removes no worktree with something kept nowhere else. Both worktrees
+   stand in `resume.md` → «Запущено» (`worktree: <full path>`) from the dispatch on and go, once the unit
+   is committed, with the stage's leftovers (`references/close.md` → The stage's leftovers);
+   the branches stay.
 6. **Record** one line in the run report and the progress row's Ревью
    cell: «U14: два подхода — A «…» прошёл, B «…» упал на <check>».

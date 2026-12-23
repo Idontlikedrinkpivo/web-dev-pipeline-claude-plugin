@@ -812,7 +812,8 @@ repository's git data, outside the project's files: the tag, the version, the pl
   `references/transition-texts.md` → Checks). A: `make up-candidate`, the doctor, the smoke, every case marked «Сквозной: да» (none marked → the
   whole set), then «Сборка:» rewritten in both reports with «· проверены сквозные кейсы». B: the words the text gives go into row 8 of
   `progress-deploy.md`, and the summary's «Релиз» row takes them from there.
-- Old candidates stay in Docker until somebody removes them by name; nothing is pruned.
+- Old candidates stay in Docker until the iteration's close: once the kit is packed, `leftovers.py --close` removes the version's earlier
+  ones by their records (`pipeline` → `references/closing-cleanup.md`); nothing is pruned.
 
 ## Hand-over: one tar and the release folder
 

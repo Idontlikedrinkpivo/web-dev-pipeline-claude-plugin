@@ -1314,7 +1314,6 @@ def starts_over(root: Path, folder: Path, name: str) -> bool:
 
 
 COPY_PREFIX = "dev-pipeline-read-"   # the temporary worktree's folder: <COPY_PREFIX><pid>-…
-SCRIPT_COPY = re.compile(r"/dev-pipeline-(?:read|tag|close|review)-")   # a temporary folder of the plugin's scripts: nobody's work
 COPY_SECONDS = 20   # a checkout that takes longer: the branch is not read, the answer does not wait for it
 # what the state is read from; the rest of a branch is not checked out, so a big repository costs no more
 READ_FROM = re.compile(r"(?:^|/)(?:documentation|\.claude|\.github|\.circleci)/|(?:^|/)(?:docker-compose[^/]*|\.gitlab-ci\.yml|package\.json|Makefile)$")
@@ -1340,7 +1339,7 @@ def checked_out_in(root: Path, branch: str) -> Path | None:
     for block in git(root, "worktree", "list", "--porcelain").split("\n\n"):
         m = re.search(r"^worktree (.+)$", block, re.M)
         if (m and re.search(rf"^branch refs/heads/{re.escape(branch)}$", block, re.M) and Path(m.group(1)).is_dir()
-                and not SCRIPT_COPY.search(m.group(1))):
+                and not project_scope.SCRIPT_COPY.search(m.group(1))):
             return Path(m.group(1))
     return None
 
