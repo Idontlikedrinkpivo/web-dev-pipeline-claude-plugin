@@ -2,12 +2,12 @@
 
 The parent is `design-medium`, `design-hard`, `plan-medium` or `plan-hard`. It has already
 settled the document. This row prints. `srs-author`, `design-lite` and `plan-lite` print
-themselves by this packet's RULES, and so does any of the four whose call to this row is refused (`executor-catalog` → Nesting). The parent is the session in two cases, both
+themselves by this packet's RULES, and so does any of the four whose call to this row is refused (`executor-catalog` → Nesting). The parent is the session in three cases, all
 `MODE revise` with one `SETTLEMENT` line per change: a decision the user
 changed after the document was finished (`pipeline` →
-`references/decision-changes.md`), and a print defect the session found
-on inspection and spelled out as a finished line (`executor-catalog` →
-Nesting). A subagent gets no conversation history. What
+`references/decision-changes.md`), a print defect the session found
+on inspection and spelled out as a finished line, and the lines a check
+returned (`executor-catalog` → Nesting). A subagent gets no conversation history. What
 is not in the packet does not exist for it.
 
 The parent does not paste the finished document into this prompt. A

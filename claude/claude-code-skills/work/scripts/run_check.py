@@ -45,9 +45,9 @@ from urllib.parse import parse_qsl, unquote, urlparse
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
-def git_dir() -> Path:
+def git_dir(which: str = "--absolute-git-dir") -> Path:
     try:
-        out = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True).stdout.strip()
+        out = subprocess.run(["git", "rev-parse", "--path-format=absolute", which], capture_output=True, text=True).stdout.strip()
         if out:
             return Path(out)
     except OSError:
@@ -291,7 +291,7 @@ def main() -> None:
         sys.exit(3)
     folder = logs()
     folder.mkdir(parents=True, exist_ok=True)
-    lock = take_lock(git_dir() / "pipeline-work" / "checks", name)   # one place for every version: the database is the same
+    lock = take_lock(git_dir("--git-common-dir") / "pipeline-work" / "checks", name)   # one for every worktree and version: they may share the database
     log = folder / f"{name}-{datetime.now():%Y%m%d-%H%M%S-%f}.log"
     line = " ".join(cmd)
     unfiltered = (re.search(r"playwright\s+test\b", line) and "--list" not in line

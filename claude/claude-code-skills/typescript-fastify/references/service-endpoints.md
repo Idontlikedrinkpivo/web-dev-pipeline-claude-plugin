@@ -6,6 +6,14 @@ this is how Fastify does it. The file names are the architecture §5 tree's — 
 below are only the defaults (a flat tree has, say, `src/server.ts`, `src/service-routes.ts`); adding these files to
 an existing project is a changed architecture decision (`pipeline` → `references/decision-changes.md`).
 
+Contents:
+
+- The logger and the request id — inside `buildServer()` in `bootstrap/server.ts`
+- The service routes and the histogram — `bootstrap/service-routes.ts`
+- The entry point — the one file that calls `listen` (`src/index.ts`)
+- Configuration
+- The check
+
 ## The logger and the request id — inside `buildServer()` in `bootstrap/server.ts`
 
 ```typescript
@@ -288,12 +296,13 @@ process.once("SIGINT", shutDown)
 `LOG_LEVEL` (optional; one of pino's levels, default `info`) and `SHUTDOWN_TIMEOUT_SEC` (optional; a positive
 integer, default `25` — under Kubernetes' default 30 s grace period) are entries of the config schema with the other
 variables, and the config module parses the environment from it. So is `TRUSTED_PROXIES` (`trustedProxies`: a
-comma-separated list of networks, empty by default). Each variable is described once, as a schema entry (`block`,
+comma-separated list of networks, empty by default) and `PORT` (`port`, default `3000`). Each variable is described once, as a schema entry (`block`,
 `required`, `secret`, `purpose`, `default`, `prod`, `example`, `details`); a new one is a new entry and
 `npm run env:doc`, which re-renders the kit file, DEPLOY.md's tables and `.env.example` — never a hand edit of those
 (`deploy-topology` → `references/env-and-config-contract.md`, template `references/env-doc-typescript.md`).
 `APP_VERSION` and `CI_COMMIT_SHORT_SHA` (`appVersion`, `commitSha`) come from the image, `dev` and `unknown` outside
-one, and are not schema entries.
+one, and are not schema entries. The template's `loadConfig` returns the variables under their own names
+(`LOG_LEVEL`): the project's config module gives them the names the entry point above uses, once.
 
 ## The check
 

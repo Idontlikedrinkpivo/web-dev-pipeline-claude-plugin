@@ -194,7 +194,7 @@ unused number. Deletion leaves a gap; gaps are fine.
 | **Параллельно** | yes / yes (своя БД) / yes (свой стенд) / no — and with what it contends when no |
 | **Сложность** | 0 / Low / Mid / High |
 | **Почему** | the one signal that set the grade (see `references/complexity.md`) |
-| **Мутации** | `—`, or, when the unit writes code where a mistake is silent, «kind — file — requirement: what would come out wrong». Kinds: `разбор внешних данных` · `важный расчёт` · `права доступа` · `переходы статусов` — «разбор внешних данных — `src/jaga/parse-task.ts` — BR-3: задача без срока попадёт в просроченные»; no requirement — the outside source by name in its place |
+| **Мутации** | `—`, or, when the unit writes code where a mistake is silent, «kind — file — requirement: what would come out wrong». Kinds: `разбор внешних данных` · `важный расчёт` · `права доступа` · `переходы статусов` — «разбор внешних данных — `src/tasks/parse-task.ts` — BR-3: задача без срока попадёт в просроченные»; no requirement — the outside source by name in its place |
 | **Исполнитель** | executor name from `executor-catalog` |
 | **Вложенный** | executor name, or `—` |
 | **Что делает вложенный** | the mechanics to delegate, or `—` |

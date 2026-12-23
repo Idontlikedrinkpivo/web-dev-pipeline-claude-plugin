@@ -6,9 +6,9 @@
 
 **Three-bucket structure is the internal draft, not the user-facing artifact.** It does its scope-thinking job during stage 1 and dissolves when Phase 3 writes the doc: Stated content informs Requirements, Inferred content informs Key Decisions, Out-of-scope content informs Scope Boundaries. The doc has no parallel `## Synthesis` section — only the scoping synthesis prose embeds, as `## Summary`. See "Doc shape after confirmation" below for the routing.
 
-This content is loaded when Phase 2.5 fires — after Phase 2 (approaches chosen) and before Phase 3 (write the requirements-only unified plan). The synthesis is the user's last opportunity to correct the agent's interpretation before the artifact lands. It serves two purposes: synthesis confirmation (the user agreed to many individual things in dialogue but never saw the whole) and a transition checkpoint ("about to write the Product Contract").
+This content is loaded when Phase 2.5 fires — after Phase 2 (approaches chosen) and before Phase 3 (write the business requirements document). The synthesis is the user's last opportunity to correct the agent's interpretation before the artifact lands. It serves two purposes: synthesis confirmation (the user agreed to many individual things in dialogue but never saw the whole) and a transition checkpoint ("about to write the Product Contract").
 
-Fires for **all tiers** including Lightweight. The skill is interactive by design — brainstorming requires dialogue with a synchronous user. There is no non-interactive mode; if an automated workflow needs a Product Contract without dialogue, the right move is to write the unified plan artifact from context directly, not to invoke `brainstorm`.
+Fires for **all tiers** including Lightweight. The skill is interactive by design — brainstorming requires dialogue with a synchronous user. There is no non-interactive mode; if an automated workflow needs a Product Contract without dialogue, the right move is to write the document from context directly, not to invoke `brainstorm`.
 
 ---
 
@@ -37,7 +37,7 @@ The scoping synthesis has up to four named sections, each **render-conditional**
 3. **What's not in scope** (conditional) — 1–3 bullets, or fold into a single sentence. Render only when deferred items would surprise a downstream reader if absent.
 4. **Call outs** (conditional) — 0–3 bullets. Residual forks the dialogue didn't resolve: post-dialogue consequences (combining user answers surfaced something they couldn't see during Q&A), silent agent inferences, or — in pre-loaded contexts with no dialogue — scope bets the user is seeing for the first time. **Not "questions the agent could have asked during Phase 1.3 but didn't"** — if a call-out reads like a missed dialogue question, Phase 1.3's integration check failed; flag the gap rather than padding the section.
 
-Session-settled decisions render as `Carrying forward:` lines — one line each, placed before Call outs (where Call outs would sit when none survive): `Carrying forward: <decision> over <rejected alternative> — <one-line reason>.` They are statements, never questions and never call-outs: the confirmation covers the overall shape, not decisions the user already made.
+Session-settled decisions render as `Уже решено:` lines — one line each, placed before Call outs (where Call outs would sit when none survive): `Уже решено: <решение>, а не <отклонённый вариант> — <причина одной строкой>.` They are statements, never questions and never call-outs: the confirmation covers the overall shape, not decisions the user already made.
 
 Each section answers a different question:
 
@@ -46,9 +46,9 @@ Each section answers a different question:
 - **What did we cut?** → deferred items a reader would expect to see acknowledged
 - **Where might you redirect?** → residual forks: post-dialogue consequences, silent inferences, late-cycle bets
 
-Then the confirmation, which names **what actually happens next** so the user knows what is coming and can interrupt without ambiguity. When a doc is expected — the common case — that is the artifact write: *"Confirm and I'll write the requirements-only plan next, drawing on our dialogue and this synthesis. Or tell me what to change."*
+Then the confirmation, which names **what actually happens next** so the user knows what is coming and can interrupt without ambiguity. When a doc is expected — the common case — that is the artifact write: *«Если всё верно, напишите «да» — запишу бизнес-требования. Если нет — напишите, что поменять.»*
 
-When a doc is already ruled out — the user declined one, or `brainstorm-sections.md`'s "Decide whether a doc is warranted at all" criteria plainly hold — name where the decisions actually go instead, which is whichever of that rule's alternatives *this run* established (the SRS stage, the user's commit message): *"Confirm and we're done here — the scope above carries straight into [the destination the dialogue established]. Or tell me what to change."* When the dialogue named none, drop the clause rather than picking one: *"Confirm and we're done here — no doc, as you asked. Or tell me what to change."*
+When a doc is already ruled out — the user declined one, or `brainstorm-sections.md`'s "Decide whether a doc is warranted at all" criteria plainly hold — name where the decisions actually go instead, which is whichever of that rule's alternatives *this run* established (the SRS stage, the user's commit message): *«Если всё верно, напишите «да» — на этом закончим: решённое уйдёт в [место, которое назвал разговор]. Если нет — напишите, что поменять.»* When the dialogue named none, drop the clause rather than picking one: *«Если всё верно, напишите «да» — на этом закончим, документа не будет, как вы и просили. Если нет — напишите, что поменять.»*
 
 Do not hardcode a destination. This phase writes no commit message and hands off at Phase 4, so asserting a downstream action the run will not take is the same overreach as promising the doc. Phase 3, not this phase, owns the doc-warranted decision, so promising the write here makes a user who already declined a doc decline it a second time.
 
@@ -81,7 +81,7 @@ Each conditional section has its own keep test. Sections are render-conditional 
 
 Cut anything that doesn't match a keep-test category, including:
 
-- Session-settled decisions — already chosen; they render as `Carrying forward:` lines, never call-outs
+- Session-settled decisions — already chosen; they render as `Уже решено:` lines, never call-outs
 - Mechanical items where there is no real alternative
 - Implementation choices that will be settled in the design stages
 - Items already implied by the scoping synthesis prose
@@ -107,7 +107,7 @@ A useful test: read the bullets aloud. If two or more sound like "and also" exte
 
 ### Detail level: conversational, not documentary
 
-Each bullet is **1 line ideally, 2 lines maximum**. The reference shape is what two collaborators would say to each other in conversation, not what a Product Contract would say in its body. The synthesis is a forcing function for shape confirmation; the requirements-only unified plan is where the substance lives. If a bullet reads like a doc paragraph, it's wrong-shaped — the agent has compressed horizontally (fewer bullets) without compressing vertically (less per bullet), and the cap is meaningless if individual bullets bloat to fill it.
+Each bullet is **1 line ideally, 2 lines maximum**. The reference shape is what two collaborators would say to each other in conversation, not what a Product Contract would say in its body. The synthesis is a forcing function for shape confirmation; the business requirements document is where the substance lives. If a bullet reads like a doc paragraph, it's wrong-shaped — the agent has compressed horizontally (fewer bullets) without compressing vertically (less per bullet), and the cap is meaningless if individual bullets bloat to fill it.
 
 Two tests:
 
@@ -138,38 +138,40 @@ Each anti-pattern below produces a bullet that fails its section's keep test, or
 
 ## Prompt templates
 
-This is directional guidance — adjust phrasing to fit dialogue context. Open-ended feedback per Interaction Rule 5 (an option menu would unintentionally influence the user toward the parts the menu lists, away from anything else they might want to change).
+This is directional guidance — adjust phrasing to fit dialogue context. The user reads it, so it is written in the language they write in; the samples are in Russian. Open-ended feedback per Interaction Rule 5 (an option menu would unintentionally influence the user toward the parts the menu lists, away from anything else they might want to change).
 
 **Prose discipline for "What we're building" (required):** forward-looking (what *will* be in the doc), not retrospective (what's been discussed). Lead with the actual thing being built in plain words. No qualifiers ("comprehensive," "thoughtful," "substantive"). No re-stating dialogue context the user just lived through. If the work can't be said in 1–3 sentences without filler, the synthesis isn't ready yet.
 
 ### Path B template (questions were asked)
 
 ```
-Based on our dialogue, here's the scope I'm proposing for the Product Contract:
+Вот что, по нашему разговору, войдёт в бизнес-требования:
 
-**What we're building:** [1–3 sentences — the shape that emerged from dialogue, forward-looking, plain words]
+**Что строим:** [1–3 sentences — the shape that emerged from dialogue, forward-looking, plain words]
 
-**Key trade-offs:** [render only when real trade-offs exist]
+**Чем ради этого поступаемся:** [render only when real trade-offs exist]
 - [explicit choice + brief why]
 - [explicit choice + brief why]
 
-**What's not in scope:** [render only when deferred items would surprise a reader]
+**Что не входит:** [render only when deferred items would surprise a reader]
 - [deferred item]
 - [deferred item]
 
-**Call outs:** [render only when one or more survived the keep test]
+[`Уже решено:` lines, when there are session-settled decisions]
+
+**Проверьте отдельно:** [render only when one or more survived the keep test]
 - [scope-level fork or non-obvious consequence the user can affirm or redirect]
 - [same]
 
-[Closing line — name what actually happens next, per "the confirmation" above. Doc expected (the common case):] Confirm and I'll write the requirements-only plan next, drawing on our dialogue and this synthesis. Or tell me what to change — even something I captured correctly earlier is fair game to revise (you may have changed your mind or want to correct an unstated assumption). [Doc already ruled out — user declined one, or the skip criteria plainly hold:] Confirm and we're done here — the scope above carries straight into [the destination this run established; drop this clause when none was named]. Or tell me what to change — even something I captured correctly earlier is fair game to revise.
+[Closing line — what actually happens next, per "the confirmation" above. The document is expected (the common case):] Если всё верно, напишите «да» — запишу бизнес-требования. Если нет — напишите, что поменять, даже то, о чём мы уже договорились. [The document is already ruled out — the user declined it, or the skip criteria plainly hold:] Если всё верно, напишите «да» — на этом закончим: решённое уйдёт в [the destination this run established; drop this clause when none was named]. Если нет — напишите, что поменять, даже то, о чём мы уже договорились.
 ```
 
 ### Path A template (no questions were asked — typically Phase 0.2 short-circuit)
 
 ```
-Proposing: [1–3 line shape — what the doc will say in plain words].
+Предлагаю: [1–3 lines — what the document will say, in plain words].
 
-No open decisions — writing the requirements-only plan now. Interrupt if the shape is wrong.
+Открытых решений нет — записываю бизнес-требования. Остановите меня, если я понял неверно.
 ```
 
 Proceed to Phase 3 doc-write in the same turn — do NOT end the turn waiting for an acknowledgment. The "interrupt if wrong" affordance means the user can revise after the doc lands, not before. Lightweight Path A docs are short, so post-hoc revision is cheap.
@@ -181,22 +183,22 @@ Ask the user open-ended on Path B (no `AskUserQuestion` menu). The justification
 For a notification-mute feature where the internal draft had 5 Stated items, 4 Inferred items, and 3 Out-of-scope items, the compressed Stage 2 looks like:
 
 ```
-Based on our dialogue, here's the scope I'm proposing for the Product Contract:
+Вот что, по нашему разговору, войдёт в бизнес-требования:
 
-**What we're building:** Per-channel mute on notification rules, with a 24h preset for the support team's 3 AM ping problem. Mute lives on the rule itself and survives rule edits.
+**Что строим:** отключение уведомлений по каналу, с готовым сроком 24 часа, чтобы ночные сообщения не будили поддержку в три часа. Отключение хранится в самом правиле и не пропадает, когда правило меняют.
 
-**Key trade-offs:**
-- Per-channel over per-user — support team isn't a single user
-- Mute on the rule, not a separate entity — pause state survives edits
+**Чем ради этого поступаемся:**
+- По каналу, а не по человеку — поддержка не один сотрудник
+- В правиле, а не отдельной записью — пауза переживает правку правила
 
-**What's not in scope:**
-- Presence-based mute and quiet-hours schedules — deferred for later
-- Cross-rule mute groups — would force a rule-grouping concept we don't have
+**Что не входит:**
+- Отключение по присутствию и тихие часы — позже
+- Общее отключение для группы правил — групп правил у нас нет
 
-**Call outs:**
-- Rule-delete silently loses pause state — confirm no warning needed
+**Проверьте отдельно:**
+- Удалили правило — пауза пропадает молча. Предупреждать об этом не нужно?
 
-Confirm and I'll write the requirements-only plan next, drawing on our dialogue and this synthesis. Or tell me what to change.
+Если всё верно, напишите «да» — запишу бизнес-требования. Если нет — напишите, что поменять.
 ```
 
 What got cut from the 12-item internal draft and why:
@@ -215,7 +217,7 @@ What survived: a scoping synthesis with substance proportional to the dialogue, 
 
 Before emitting the scoping synthesis, re-read the draft as a user would read it. Two failure modes to catch:
 
-- **The scoping synthesis reads like a Product Contract preview.** Prose enumerates what's in/out, bullets are documentary instead of conversational. The synthesis is a shape-confirmation checkpoint, not a doc preview — if it reads as preview, Phase 2.5 and Phase 3 have collapsed into one step. Revise to conversational shape, or accept that the requirements-only unified plan itself will contain the detail and the synthesis should be lighter.
+- **The scoping synthesis reads like a Product Contract preview.** Prose enumerates what's in/out, bullets are documentary instead of conversational. The synthesis is a shape-confirmation checkpoint, not a doc preview — if it reads as preview, Phase 2.5 and Phase 3 have collapsed into one step. Revise to conversational shape, or accept that the business requirements document itself will contain the detail and the synthesis should be lighter.
 - **The bullet count fits the cap but each bullet is over-detailed.** Hitting 5 bullets in Standard while each bullet is a paragraph means the agent met the count cap by compressing horizontally (fewer bullets) without compressing vertically (less per bullet). The cap is meaningless if individual bullets bloat to fill it. Re-cut to sentence-level bullets.
 
 This is one mental act — re-read as the user — not a checklist to mechanically run. The forcing function is putting yourself in the user's reading shoes briefly, with explicit attention to detail level alongside the keep tests. Revise before emitting if either failure mode fires.
@@ -264,7 +266,7 @@ This support exists because the scoping synthesis is an honest checkpoint. If th
 
 ## Doc shape after confirmation
 
-After user confirmation (or after the soft-cut decision proceeds), Phase 3 writes the requirements-only unified plan. The internal draft does NOT carry into the artifact as a `## Synthesis` section. Only the "What we're building" prose embeds, as `## Summary` inside the Product Contract. Internal-draft content dissolves into the Product Contract's body sections:
+After user confirmation (or after the soft-cut decision proceeds), Phase 3 writes the business requirements document. The internal draft does NOT carry into the artifact as a `## Synthesis` section. Only the "What we're building" prose embeds, as `## Summary` inside the Product Contract. Internal-draft content dissolves into the Product Contract's body sections:
 
 | Internal-draft element | Where it goes in the doc |
 |---|---|

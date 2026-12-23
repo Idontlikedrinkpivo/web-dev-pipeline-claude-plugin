@@ -61,8 +61,9 @@ S3-compatible image works; verify it pulls.
           AWS_SECRET_ACCESS_KEY: <same fixture value as compose>
         ports:
           - 8333:8333
+        # the image has wget, not curl — the same command as the compose healthcheck; inside `>-` a `#` is not a comment
         options: >-
-          --health-cmd "wget -qO- http://127.0.0.1:8333/healthz"   # the image has wget, not curl — the same command as the compose healthcheck
+          --health-cmd "wget -qO- http://127.0.0.1:8333/healthz"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10

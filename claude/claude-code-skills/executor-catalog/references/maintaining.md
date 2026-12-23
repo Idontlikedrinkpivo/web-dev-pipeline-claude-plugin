@@ -12,7 +12,8 @@ not need it.
 - **A new row needs a dispatcher and an agent file, not a unique model.**
   Fill `Dispatched by` with the skill and the moment it fires, and add
   `_agents/<name>.md` (frontmatter `name`, `description`, `model`, `effort`,
-  and `tools` when the row is read-only; a short body — see the existing
+  and `tools` — all but the two Figma rows, which carry `disallowedTools`:
+  `_agents/README.md` → Какие инструменты запрещены; a short body — see the existing
   files), list it in `.claude-plugin/plugin.json` → `agents` (the plugin loads
   only the files listed there; `install.sh` warns when one is missing). Two
   rows may share a model when their packets differ; no row may exist without a

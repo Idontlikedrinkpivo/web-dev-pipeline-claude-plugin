@@ -11,7 +11,8 @@ disable-model-invocation: true
 `frontend` says what a screen must do; this skill says how its React code stays changeable. The rules come from
 react.dev (Rules of React, You Might Not Need an Effect, Choosing the State Structure) and from what an audit of a
 real project found: one oversized page holding all its state and effects, network calls in components, a reference
-list loaded several ways. Examples «так / не так»: `references/examples.md`.
+list loaded several ways. Examples «так / не так»: `references/examples.md` — read it before a new page,
+a data hook or a form.
 
 ## Essentials
 

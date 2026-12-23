@@ -38,6 +38,9 @@ VERIFICATION
 EVIDENCE STRATEGY THE UNIT WAS GIVEN
   <test-first | characterization-first | smoke | none>
 
+SKILLS ROOT  <absolute folder holding the plugin's skills>; a `<skill>/…` path in a lens or a
+  skill's text resolves under it
+
 STACK REVIEW RULES
   <one line per stack skill `work` picked for this unit's files
    that «Sections by subject» of `work/references/stack-skills.md` lists

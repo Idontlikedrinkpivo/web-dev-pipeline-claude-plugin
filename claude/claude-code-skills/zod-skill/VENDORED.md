@@ -10,4 +10,4 @@ the installed version» in `references/version-checks.md`, and a section on fron
 
 The folder and skill keep the upstream name `zod-skill`, unlike the sibling stack skills, so the vendored source
 stays traceable to its repository and `THIRD_PARTY_NOTICES.md`; a rename would touch `work`'s stack-skills and
-Context7 tables, the Fastify references and the Codex build in one change.
+Context7 tables and the Fastify references in one change.

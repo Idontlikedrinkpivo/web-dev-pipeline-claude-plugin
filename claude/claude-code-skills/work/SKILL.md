@@ -179,7 +179,7 @@ A unit is ready when every id in `Зависит от` is done — the `ready` l
 committed — and before Step 7 in any case — run `code-review-unit`'s Low
 batch over the units `plan_state.py` names on its `low-unreviewed` line (no line — nothing is due),
 before the next wave's first dispatch, and write the batch into the run report's
-«Low-партии» right after its verdicts land, as `U3, U4 → <review file>`: the script
+«Low-партии» right after its verdicts land, as `U3, U4 → <the review's details file, or its verdict when it wrote none>`: the script
 compares the committed Low units with that line, so none is skipped or reviewed
 twice after a compaction. A Low unit that had a review of its own (a concern, a
 scope breach, an escalation) goes into the line too. The others get no review
@@ -264,7 +264,7 @@ Per unit, in this order, and never skip to the next unit on a broken tree:
 
    `untouched` paths are held against the goal: the unit may be unfinished. A deleted or loosened earlier test, or a left
    `.only` / `.skip`, is a return; let grep find them rather than the eye —
-   `git diff -U0 HEAD | grep -nE '^\+.*(\.(only|skip)\(|pytest\.mark\.(skip|xfail))|^-\s*((it|test)\(|def test_)'`
+   `git diff -U0 HEAD | grep -nE '^\+.*(\.(only|skip|fixme)\(|pytest\.mark\.(skip|xfail)|\.Skip(f|Now)?\()|^-\s*((it|test)(\.each)?\(|(async +)?def test_|func Test)'`
    (a new untracked test file is in `git status`: open it).
 2. **Check the diff against the unit spec.** Does it implement the cited
    design, or something adjacent? Does it re-decide something the design
@@ -448,7 +448,7 @@ change.
   risk-floor unit had its red witnessed — Steps 4b, 5.3.
 - Every Low unit went through a batch review — no `low-unreviewed` line — every `impl-ui` unit through
   its own — Steps 3, 5.4.
-- The plan document is byte-identical to how the run found it — Step 1.
+- The plan changed only through `plan` (new units, a deferred operation), never by this skill's own hand — Step 6.
 - The progress line came from `progress_link.py`: before the first dispatch,
   after every commit and stop, and last — Step 1.
 - Every changed decision is under «Изменённые решения» and committed in

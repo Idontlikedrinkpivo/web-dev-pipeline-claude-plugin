@@ -240,6 +240,8 @@ if it does not apply, why.
 worse, or worse with its finding or the run report's reason.
 **Dead code** — each detector entry this diff added or left unreferenced, with
 its finding; older entries as one line.
+**OPEN** — the reviewer's `OPEN` lines, for the user: doubts about the design, weaknesses outside this run's
+diff. Omit the line when there are none.
 **Dismissed** — findings ruled out, and which rule applied.
 **Not blocking** — P2/P3, for the record.
 ```
@@ -259,7 +261,7 @@ A filled report, for calibration — match its density, not its domain:
 **Undeclared surface** — none.
 **Критерии готовности** — по выводу команд из `work` Step 7: lint-контракты met (`npm run lint:deps`, код 0). E2E UC-2 met (`npm run test:e2e -- pay-order`, код 0). Покрытие BR-1…BR-5: met.
 **Браузеры и даты** — браузеры: неприменимо, в прогоне нет кода интерфейса; даты: срок счёта — дата без времени от миграции до ответа API (`src/adapters/invoice-repo.ts:toDto`).
-**Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; мутации: 214 мутантов в разборе ответа Jaga, поймано 196, выжило 18, тестов добавлено 3, 40 минут (коммит упрощения `4c2d8e1`).
+**Code health** — дубликаты 1,2 % → 1,1 %; функций выше порогов 0 → 0; файлов выше порогов 0 → 0; мутации: 214 мутантов в разборе ответа платёжного сервиса, поймано 196, выжило 18, тестов добавлено 3, 40 минут (коммит упрощения `4c2d8e1`).
 **Dead code** — отчёт knip: `src/app/health-stub.ts` не используется (F2); остальное — до этого прогона.
 **Dismissed** — «даты в двух форматах в U4 и U7»: foundation §1 задаёт ISO для API и epoch для событий (правило 2).
 **Not blocking** — none.

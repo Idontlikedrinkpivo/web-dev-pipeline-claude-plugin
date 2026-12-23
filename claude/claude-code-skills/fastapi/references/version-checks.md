@@ -39,8 +39,9 @@ lockfile); an answer written beside a point is a dated hint, so confirm it again
   graceful shutdown (it does from 0.29: under the default SIGTERM handler the process then ends with 143, hence the
   no-op handlers); whether the installed `fastapi run` has gained a shutdown-timeout option and leaves logging to the
   app (fastapi-cli 0.0.32 has neither) — only then may the container start through it.
-- **The route template** — that the matched route sits on the ASGI scope after the call (`scope["route"]`, an
-  `APIRoute` whose `path` is the template with the router's prefix), so a middleware can label by it.
+- **The route template** — where a middleware finds the full template, `include_router` prefixes too, after the call:
+  up to 0.136 it is `scope["route"].path`; from 0.137 that one lacks the prefixes, and the whole path is on
+  `scope["fastapi"]["effective_route_context"]`. A test asks a route included with a prefix and reads the label.
 - **prometheus-client** — the current release; `Histogram`'s signature, `generate_latest` and
   `CONTENT_TYPE_LATEST` (its `version=` follows the text format); the multiprocess mode (`PROMETHEUS_MULTIPROC_DIR`,
   `MultiProcessCollector`, `mark_process_dead`).

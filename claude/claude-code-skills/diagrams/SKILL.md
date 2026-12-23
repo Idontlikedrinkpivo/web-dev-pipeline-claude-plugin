@@ -23,7 +23,7 @@ A diagram has one place; other documents link to it. The file lies in `diagrams/
 | Document | Diagram | Drawn when | File | Page |
 |---|---|---|---|---|
 | Business requirements | business process (BPMN) | work passes from one role to another | `process-<process>.svg` | `references/bpmn.md` |
-| SRS §6 | Use Case | there are use cases: one per role; over 12 use cases of a role — split by topic | `use-cases-<role>.svg` | `references/use-case.md` |
+| SRS §6 | Use Case | there are use cases: one per role and per external system that starts them; over 12 use cases of a role — split by topic | `use-cases-<role>.svg` | `references/use-case.md` |
 | SRS §5 | states | an object has statuses with transitions | `states-<object>.svg` | `references/states.md` |
 | Architecture §1 | context | always | `context.svg` | `references/context.md` |
 | Architecture §1 | containers | always, a single process too | `containers.svg` | `references/containers.md` |

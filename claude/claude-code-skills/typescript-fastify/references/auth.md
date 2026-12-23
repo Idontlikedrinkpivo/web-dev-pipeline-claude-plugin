@@ -4,7 +4,8 @@ Read this only when the task implements registration, login, password hashing, t
 guard. The decisions themselves — token kind and lifetime, where the token travels, hashing, roles — come from
 architecture §1 «Решения по безопасности», or, with no architecture document, from the existing code or the user.
 If those name an external identity provider (SSO), the token is the issuer's: check it by the issuer's keys as §1
-says, and of this file only the guard rules (401 / 403, role from the database) apply. The Python twin is
+says, and of this file only the guard rules (401 / 403, role from the database) apply. With server-side sessions the
+token rules do not apply (`redis/SKILL.md` → Sessions), the rest does. The Python twin is
 `fastapi/references/jwt-auth.md`; the two say the same, so a project with both stacks has one auth behaviour.
 
 ## Libraries (house choice)

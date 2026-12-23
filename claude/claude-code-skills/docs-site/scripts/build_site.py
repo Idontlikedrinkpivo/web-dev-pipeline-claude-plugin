@@ -16,7 +16,6 @@ nothing and an edited document changes its own page, not every page.
 """
 from __future__ import annotations
 
-import datetime as dt
 import hashlib
 import html
 import json
@@ -214,8 +213,7 @@ def recorded(site: Path) -> dict:
 def plugin_version() -> str:
     """The installed plugin's version, written into the site: open-docs rebuilds a site another version built."""
     root = Path(__file__).resolve().parents[2]
-    for manifest in (root / ".claude-plugin" / "plugin.json", root / ".codex-plugin" / "plugin.json",
-                     root / "plugin.json"):
+    for manifest in (root / ".claude-plugin" / "plugin.json", root / "plugin.json"):
         try:
             return str(json.loads(manifest.read_text(encoding="utf-8")).get("version", ""))
         except (OSError, ValueError):

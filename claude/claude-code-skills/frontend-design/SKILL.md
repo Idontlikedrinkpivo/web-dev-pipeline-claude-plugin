@@ -143,9 +143,8 @@ Spend boldness in one place; keep everything around it quiet and
 disciplined; cut decoration that does not serve the brief. Build to the
 quality floor without announcing it: `ux-patterns` → «Полнота макета»,
 plus the items of «Проверка экрана перед сдачей» a frame can show —
-every width in the register, desktop first; contrast in every theme;
-long values; icons from one set; texts (its items on widths, contrast,
-value lengths, icons and texts). Screenshot each frame as you go and
+the main size of the register, and a narrow one where the layout
+changes (UX-74); contrast in every theme; long values; icons from one set; texts. Screenshot each frame as you go and
 critique it; before handing over, remove one decorative element.
 
 The directions the user turned down are kept in the frames register's

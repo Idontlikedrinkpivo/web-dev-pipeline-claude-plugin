@@ -54,7 +54,7 @@ exists comes first, as in the normal chain; a missing one above it is read from 
    отклонения», and the list is emptied.
 7. **Screen specs** come from the frontend: a screen `S-n` per route, in route order; its elements, the states the
    code renders, the operations it calls by `operationId`. There are no frames: where a spec cites a `nodeId` it
-   cites the component's file, and the spec says «кадров нет — по коду». The frames register is not written; a
+   cites the component's file, and the spec's frontmatter says `figma: нет — по коду`. The frames register is not written; a
    later `ui-design` run can draw the screens and add it.
 8. **The deploy document** is `deploy-topology` Step 8 alone, from the project's own Dockerfiles and compose files
    as they are. Rebuilding them to the plugin's shape is `upgrade-code`'s `devops-ready` change.

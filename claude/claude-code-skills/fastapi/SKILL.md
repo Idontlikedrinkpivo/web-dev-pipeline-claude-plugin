@@ -48,7 +48,7 @@ The container, and any run the platform stops, starts through the production ent
 
 - **`Annotated` everywhere** — machine-checked (Ruff `FAST002`, `python` → The machine checks); the why: signatures stay callable outside FastAPI and the types stay honest.
 - **Dependency aliases.** Give each reusable dependency a type alias named as a noun without suffix — `DbSession = Annotated[AsyncSession, Depends(get_db)]`, `CurrentUser = Annotated[User, Depends(get_current_user)]`, `CurrentAdmin` — and use the alias in every signature, unless asked not to. Reuse the names the repo already has; the same names appear in `fastapi-sqlalchemy`.
-- **No class dependencies.** Do not pass a class to `Depends()`. Write a function dependency that takes the parameters and returns the instance (a dataclass is fine), so the request parameters are explicit. The one exception is FastAPI's own `OAuth2PasswordRequestForm` in the login route (`Annotated[OAuth2PasswordRequestForm, Depends()]`, `references/jwt-auth.md`): it is the framework's parser of the login form, and its fields are fixed by the OAuth2 spec.
+- **No class dependencies.** Do not pass a class to `Depends()`. Write a function dependency that takes the parameters and returns the instance (a dataclass is fine), so the request parameters are explicit. The one exception is FastAPI's own `OAuth2PasswordRequestForm` (`Annotated[OAuth2PasswordRequestForm, Depends()]`) in a login route whose contract describes a form (`references/jwt-auth.md`): it is the framework's parser of that form, and its fields are fixed by the OAuth2 spec.
 
 ### Models and responses
 
@@ -163,7 +163,7 @@ Outside `work`, read the file and check each point you rely on against the insta
 6. **A new or changed operation matches the contract** — the contract test covers it and passes.
 7. **`/health/live` touches nothing; `/health/ready` checks only stores the app cannot serve without**, each bounded,
    never a partner's API — a partner outage must not take every pod out of rotation.
-8. **No metric label or log field comes from raw input**: `route` is the template (`scope["route"].path`), never
+8. **No metric label or log field comes from raw input**: `route` is the full path template, `include_router` prefixes too, never
    the request path; no user id, email, token or body in a label or a log line. A label takes a small fixed set of values (the route template, the method, the status class): an id from the path or a user's value in a label makes a new series per value.
 9. **A write takes the request model's fields by name**: no `**body.model_dump()` into a record or an update, and
    a field the client may not set — the owner, a role, a status, a price — is not in the request model; request

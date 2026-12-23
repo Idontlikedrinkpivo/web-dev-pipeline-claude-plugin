@@ -78,7 +78,8 @@ async getRules(branchId: number): Promise<LoanRules> {
     const stamp = await this.stamp(branchId);            // before the source is asked
     key = this.keys.loanRules(branchId, stamp);
     const cached = await this.redis.get(key);
-    if (cached !== null) return loanRulesSchema.parse(JSON.parse(cached));
+    const rules = cached === null ? undefined : this.parseRules(cached);
+    if (rules !== undefined) return rules;
   } catch (error) {
     if (isRedisDown(error)) key = undefined;
     this.log.warn({ err: error }, 'loan rules cache skipped');
@@ -91,6 +92,18 @@ async getRules(branchId: number): Promise<LoanRules> {
       .catch((error: unknown) => this.log.warn({ err: error }, 'loan rules not cached'));
   }
   return rules;
+}
+
+/** An unfit value is a miss. It is logged without the error: the texts of JSON.parse and of Zod quote the value. */
+private parseRules(cached: string): LoanRules | undefined {
+  try {
+    const parsed = loanRulesSchema.safeParse(JSON.parse(cached));
+    if (parsed.success) return parsed.data;
+  } catch {
+    // not JSON: the same miss
+  }
+  this.log.warn('loan rules in the cache do not fit the schema');
+  return undefined;
 }
 
 private async stamp(branchId: number): Promise<string> {

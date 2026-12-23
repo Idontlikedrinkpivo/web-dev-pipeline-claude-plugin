@@ -620,8 +620,8 @@ def answer(doc: Path, key: str, version: str | None, ref: str = "") -> str:
 
 
 def order(doc: Path, version: str | None) -> str:
-    """The answer to the order question (pipeline → references/branch-order.md); with none — an iteration opened before
-    the rule, or one with no screens to draw — nothing is held back."""
+    """The answer to the order question (pipeline → references/branch-order.md); with none — it was never asked,
+    or there are no screens to draw — nothing is held back."""
     return answer(doc, "order", version)
 
 
@@ -989,7 +989,7 @@ def ci_files(root: Path) -> list:
     top = project_scope.repository(root)
     if at(root) or top in (None, root):
         return at(root)
-    name = re.compile(rf"(?<![\w/-]){re.escape(project_scope.named(root, top))}(?![\w-])")
+    name = re.compile(rf"(?<![\w/.!-])(?:\./)?{re.escape(project_scope.named(root, top))}(?![\w-])")
     return [p for p in at(top) if not neighbours(root) or name.search(read(p))]
 
 
@@ -1286,11 +1286,11 @@ def question_opens(opens: list, rows: list, pos: int, open_stages: dict) -> None
         opens.insert(at, point)
 
 
-def starts_over(root: Path, folder: Path, name: str) -> bool:
+def starts_over(folder: Path, name: str) -> bool:
     """A report of one of the two checks that was stopped for good: it is not finished, it starts anew."""
     import after_work   # it reads this file: imported here, not at the top
     key = next((k for k, c in after_work.CHECKS.items() if c[0] == name), None)
-    return bool(key) and after_work.applies(root, folder, folder.name) and after_work.report(folder, key)[0] == "остановлена"
+    return bool(key) and after_work.applies(folder) and after_work.report(folder, key)[0] == "остановлена"
 
 
 COPY_PREFIX = "dev-pipeline-read-"   # the temporary worktree's folder: <COPY_PREFIX><pid>-…
@@ -1586,7 +1586,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
             print("Файлы прогресса:")
         for name, stage, state, tail, verdict, unfinished in rows:
             print(f"  {name} ({stage}): {state}" + (f" · {tail}" if tail else "") + (f" · Verdict: {verdict}" if verdict else ""))
-            if unfinished and not starts_over(root, folder, name):   # the line about the two checks says what to do with it
+            if unfinished and not starts_over(folder, name):   # the line about the two checks says what to do with it
                 opens.append(f"{stage} не закончен ({name}: {tail})")
 
     docs = registry(root)
@@ -1622,7 +1622,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
                 bits.append("штампа нет (ворота не записаны)")
                 opens.append("SRS без штампа: допрос и ревью не записаны — спросить о допросе")
             else:
-                subj, grill, review, after, dirty_srs = st
+                _, grill, review, after, dirty_srs = st
                 bits.append(f"допрос: {grill} · ревью: {review}")
                 if after or dirty_srs:
                     bits.append("после штампа: " + ", ".join(x for x in (f"коммитов {after}" if after else "",
@@ -1689,7 +1689,7 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
 
     if folder:
         print(f"Итерация {cur}:")
-        early_line, early_issue, early_ok = screens_check(root, folder)
+        early_line, early_issue, _ = screens_check(root, folder)
         asked = order(doc, it_version)
         if early_line:
             print(f"  {at(7)}. {early_line}")
@@ -1714,14 +1714,14 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
         if units:
             print(f"  {at(12)}. задач с Plan-Unit на ветке: {len(set(units))}")
         # no plan, but the summary's row or a chat-change commit of this version: a small iteration (pipeline →
-        # SKILL.md → A small iteration) goes to its close — else «else stage 10» sent it back to the plan
+        # SKILL.md → A small iteration) goes to its close, not back to the plan
         if not (folder / "plan.md").is_file() and (re.search(r"^\| Малая итерация \|", read(folder / "summary.md"), re.M)
                                                    or any(u.startswith(f"{cur}/chat-") for u in units)):
             print(f"  {at(12)}. малая итерация — плана нет, одна правка из чата")
             opens.append("малая итерация: план не нужен — дальше закрытие (pipeline → End of the pipeline), "
                          "в итоге строка «Малая итерация»")
         import after_work   # it reads this file: imported here, not at the top
-        together = after_work.applies(root, folder, cur)
+        together = after_work.applies(folder)
         for name, label, n in (("test-run.md", "проверка приложения", 13), ("security-audit.md", "аудит безопасности", 14)):
             v = re.search(r"^Verdict:\s*(\S+)", read(folder / name), re.M)
             if v:

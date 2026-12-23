@@ -14,7 +14,7 @@ cited as evidence.
 
 | Check | Owner | When | Broken when | Why |
 |---|---|---|---|---|
-| Changelog table | `doc-versioning` → Changelog | markdown (`srs`, `db`, `domain`, `scenarios`, `screen`) | no `## Журнал изменений` table immediately after the H1 (on `srs`, `domain`, `scenarios`, `screen`: `## Журнал изменений`), or a leftover `### v…` / table at the end | readers and tools look for the history right after the H1 |
+| Changelog table | `doc-versioning` → Changelog | markdown (`srs`, `db`, `domain`, `scenarios`, `screen`) | no `## Журнал изменений` table immediately after the H1, or a leftover `### v…` / table at the end | readers and tools look for the history right after the H1 |
 | Architecture changelog | `clean-architecture-design` | `architecture` | no `## Журнал изменений` after `## Описание системы`, or the table sits first after the H1 with no intro, or a leftover `### v…` / table at the end | the architecture skill puts the reader entrance first; the table is still mandatory |
 | Row type | `doc-versioning` → What a version is | changelog rows | a row that only names comments, `Note`, `description` / `summary` / `example` — that change gets no row (the `Тип` value itself is the script's) | explaining an existing token does not change the contract, and the service level is read from the types |
 | Language | `doc-versioning` → `references/writing-rules.md` → Document language | every type | body prose is not Russian. Frozen headings, frontmatter keys, and cited tokens stay as they are | documents are Russian; cited tokens keep their names so citations still match |

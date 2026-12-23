@@ -42,7 +42,7 @@ something to prove. What is still empty:
   (`references/verify-skill.md` → Keeping it honest).
 
 **Proof.** `up-test` from a clean state: images build, the database is healthy, `migrate` exits 0, the application
-answers `/health/ready` 200, the doctor says READY, cleanup returns the machine to the recorded state. This is also the last word for the report:
+answers `/health/ready` 200, the doctor says READY, cleanup returns the machine to the recorded state, this stand aside. This is also the last word for the report:
 say what was seen, not that files were written.
 
 **The candidate is proven after Step 9's commit**, since the build refuses uncommitted files: once `make build-candidate` and
@@ -80,7 +80,7 @@ The report, in plain words: the two stands and how to start each, what was prove
 questions stay for the kit. Then the next stage by the `pipeline` table — CI, also when the stands were built late, for a check that was
 waiting for them; after the answer the check goes on. The main test stand stays up for the stages
 after this one and goes off once, at the iteration's close (`pipeline` → `references/handover-check.md`); copies and
-temporary containers are removed.
+temporary containers are removed; what a broken-off image check left (`…-preflight-…`) goes by `--stage=deploy`.
 
 ## Before you finish
 

@@ -137,6 +137,9 @@ there, so the session's copy and the packet cannot drift; the session dispatches
 | **Cross-unit rules** | judgment | does every rule several units carry sit in §1 «Общие правила» with an existing owner, and is every superseded symbol deleted by some unit? |
 | **Executor validity** | structural | is every `Исполнитель` / `Вложенный` on the assignable list, with no model slug? |
 | **Existing work** | structural | does a unit recreate what exists, and does every `Образец` resolve? |
+| **Live service** | structural | does a product that calls a service its tests replace have the unit «Проверка на настоящем <сервис>» right after the first end-to-end unit? |
+| **Upgrade over the last release** | structural | with a new migration and an earlier release, is there a unit «Обновление поверх v<prev>» last before the version bump? |
+| **Мутации** | structural | does the row name the units whose mistake is silent, and only them? |
 | **Service version** | structural | do §1's version and level match the typed changes, with the bump unit last when needed? |
 | **Unit size** | structural | no two small units that are one commit left apart (P2; P1 only with shown rework); no unit past ~250,000 tokens of executor context (P1)? |
 | **Plan hygiene** | structural | unique U-ids, no progress state, repo-relative paths, pins, open questions blocking named units? |
@@ -150,7 +153,7 @@ parallel, because the two halves fail differently:
 
 | Executor | Carries |
 |---|---|
-| `plan-review-medium` | the structural lenses — dependency graph, parallel safety, files completeness, citation integrity, coverage, executor validity, existing work, service version, unit size, plan hygiene. These are checkable against the text, the tree and a search for the changed symbols, and they are where volume lives. |
+| `plan-review-medium` | the structural lenses — dependency graph, parallel safety, files completeness, citation integrity, coverage, executor validity, existing work, live service, upgrade over the last release, мутации, service version, unit size, plan hygiene. These are checkable against the text, the tree and a search for the changed symbols, and they are where volume lives. |
 | `plan-review-hard` | the judgment lenses — commit atomicity, grade calibration, test-first writability, cross-unit rules. Deciding that a unit *cannot* land alone, or that a Low unit is really Mid, is the same kind of reasoning that graded it, so it needs a tier that can hold the cascade and argue with it. |
 
 Fill the structural packet's LINT with `plan_lint.py`'s lines: fields, executors, the dependency graph, parallel
@@ -249,8 +252,9 @@ level; different findings on one unit stay separate rows) and the verdict comput
 if either half returned `STOP`; otherwise any P0/P1 → `FIX_THEN_PROCEED`
 when every blocking row's «Вид правки» is `mechanical`, else
 `RETURN_TO_PLAN`; none → `PASS`. Merging by hand drifts from those rules,
-and a hand-typed hash is a gate that never matches. Read the file back; a
-half that returned no `VERDICT` line is re-asked, not guessed.
+and a hand-typed hash is a gate that never matches. Read the file back. No
+`VERDICT` line, or a blocking finding the script could not read as a row —
+it writes nothing and names the half: ask that reviewer again, never guess.
 
 ```markdown
 Verdict: <verdict>

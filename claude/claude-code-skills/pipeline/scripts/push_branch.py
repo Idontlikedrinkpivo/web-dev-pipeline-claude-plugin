@@ -286,8 +286,7 @@ def main() -> None:
     if lacking:
         print(lacking)
         sys.exit(4)
-    code, url = git(root, "remote", "get-url", "origin")
-    if code:
+    if git(root, "remote", "get-url", "origin")[0]:
         print("push: удалённого репозитория (origin) нет — отправлять некуда")
         sys.exit(0)
     manual = f"git pull --rebase origin {branch} && git push -u origin {branch}"

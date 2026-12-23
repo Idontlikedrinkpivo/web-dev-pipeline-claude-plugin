@@ -2,7 +2,7 @@
 
 Read at Step 1, when the file is started, and at Step 7, before the report is finished: its shape, filled for
 one run. The file is `documentation/plans/<version>/run-report.md`, committed with the rest of `plans/<version>/`
-before `push_branch.py` («chore: отчёты итерации <version>»), never by a unit (`references/run-state.md`); a chat change adds its line «chat-<n> · база … · файлы: … · ревью: … · тесты: …» in its own commit, and in a small iteration the file holds nothing else; the review files it links stay in `pipeline-work/`. A
+before `push_branch.py` («chore: отчёты итерации <version>»), never by a unit (`references/run-state.md`); a chat change adds its line «chat-<n> · база … · файлы: … · ревью: … · тесты: …» in its own commit, and in a small iteration the file holds these lines and the build's (`references/close.md` → The build that is checked), nothing else; the review files it links stay in `pipeline-work/`. A
 second run in the same iteration (units appended to the plan) adds its own section, «прогон 2», under its own
 BASE; the first run's section stays above it.
 
@@ -20,7 +20,8 @@ verdict is carried out once, an unrecorded one means that round's review again (
 dispatched from the start.
 **Сборка** — the candidate built after `PASS`, the line of `python3 scripts/candidate.py line`, or «Кандидат не собран: <причина>»
 (`references/close.md` → The build that is checked).
-**Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
+**Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <the review's details
+file, or its verdict when it wrote none>`,
 written right after the batch's verdicts land; «нет» until the first batch. A Low unit reviewed on its own is listed the
 same way. `plan_state.py` reads this line, so keep the form: a unit counts as reviewed only right before an arrow, and a line in
 another form is rewritten into this one. The next batch
@@ -47,9 +48,14 @@ grade, with the signal the cascade missed. This is the feedback that keeps
 **Out of scope** — problems workers reported and nobody fixed.
 **Cross-unit watch** — `OPEN` suspicions carried up from per-unit reviews, for
 `code-review-full` to resolve at Step 7.
+**Не блокирует** — per unit, every finding recorded and sent to nobody (P2, P3, dropped after a check), with its number:
+the next review packet takes its `ALREADY RECORDED` from here, and its `FIRST NEW NUMBER` from here and
+`U<n>-returned.md` together (the returned ones are numbered there); a compaction does not lose them.
 **Здоровье кода** — the table of `references/health.md`: each measure at BASE and HEAD, and the simplifier's
 commit with its `Plan-Unit: <version>/health-<n>` trailer, or «упрощение не понадобилось».
 **Open** — units not attempted, and why.
+**Решено без вас** — the documents' questions this run settled itself, each marked `Решено: <где>` (`pipeline` →
+`references/decision-changes.md` → Questions addressed to a stage), or «нет».
 **Lib docs** — which libraries Step 2b fetched (id + pinned version), or why
 it wrote `none`.
 **Ревью всего прогона** — `code-review-full`'s verdict and findings from Step 7.

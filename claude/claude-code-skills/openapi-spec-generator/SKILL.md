@@ -459,10 +459,10 @@ documentation/api/
 ├── openapi.yaml                    root: openapi, info (version, x-changelog,
 │                                   x-sources), servers, security, tags; every
 │                                   path and component listed by $ref
-├── paths/bookings_{id}.yaml        one file per path: /bookings/{id}
+├── paths/bookings_{booking_id}.yaml   one file per path: /bookings/{booking_id}
 └── components/
     ├── schemas/Booking.yaml        one file per schema
-    ├── responses/ProblemResponse.yaml
+    ├── responses/ValidationError.yaml
     ├── parameters/…
     └── securitySchemes/…
 ```

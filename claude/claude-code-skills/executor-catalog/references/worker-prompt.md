@@ -4,6 +4,12 @@ A subagent gets one unit and no conversation history. What is not in the
 packet does not exist for it — so the packet is bounded on purpose, and the
 report is the only channel back.
 
+Contents:
+
+- The packet
+- The report
+- Status meanings
+
 ## The packet
 
 Fill every slot. An empty slot means the orchestrator has not read the unit.
@@ -187,7 +193,7 @@ BREAK CHECK   grades Low, Mid and High, with test-first or characterization-firs
 <when the unit's «Вложенный» is not —:>
 DELEGATION
   You may dispatch <nested name> for exactly this mechanical part:
-  <the unit's «Что делает вложенный»>. You keep the decision, you review its output before
+  <the unit's «Что делает вложенный»>. Give it a DETAILS FILE of its own beside yours. You keep the decision, you review its output before
   reporting, and you report as one unit. Do not delegate anything else and
   do not nest deeper.
 

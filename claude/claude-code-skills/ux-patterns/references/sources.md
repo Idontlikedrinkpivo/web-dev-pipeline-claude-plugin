@@ -52,6 +52,7 @@ table below.
 | UX-32 | Baymard (59% of sites break Back); cloudscape.design filter persistence |
 | UX-33 | NN/g modal dialogs; Carbon (no nested modals); nngroup.com/articles/bottom-sheet |
 | UX-34 | w3.org/WAI/ARIA/apg/patterns/dialog-modal |
+| UX-35 | no single authority: common practice; the browser part is developer.mozilla.org/docs/Web/API/Window/beforeunload_event |
 | UX-36, UX-37 | nngroup.com/articles/confirmation-dialog; Cloudscape delete patterns |
 | UX-38 | WCAG 2.2 SC 2.2.1, 2.2.5, 3.3.8; DWP design system timeout |
 | UX-39 | nngroup.com/articles/data-tables; baymard.com/blog/list-item-design-ecommerce |

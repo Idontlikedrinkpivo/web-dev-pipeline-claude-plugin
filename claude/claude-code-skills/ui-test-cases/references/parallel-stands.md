@@ -118,8 +118,8 @@ result, not a failure.
   on one stand — in a share of their own they neither slow nor break the
   others.
 - **Parallel is the default, never a question.** A run on a copyable stand
-  takes the stands of How many stands without asking: the user asked for it
-  in two iterations.
+  takes the stands of How many stands without asking: more stands change
+  only the time, not the result.
 - **One report, one writer.** The user sees one report and nothing else:
   `test-run.md` for a UI test run, the e2e section of `progress.md` for a
   suite in `work`. Several stands never mean several reports, per-stand
@@ -162,8 +162,8 @@ result, not a failure.
 
 A run removes what it started, and nothing else.
 
-- **At the end** — passed, failed or stopped — every stand the run started
-  goes: `scripts/e2e-stands.sh down`, or `docker compose -p <project> down
+- **At the end** — passed, failed or stopped — every copy the run started
+  goes, never the main test stand, which stays up for the stages after: `scripts/e2e-stands.sh down`, or `docker compose -p <project> down
   -v --remove-orphans` per stand, so its containers, volumes and networks
   are gone. Images stay: the next run starts its stands from them in
   seconds; the old ones go at the iteration's close (`pipeline` →
@@ -177,7 +177,8 @@ A run removes what it started, and nothing else.
   `leftovers.py . --stage=ui --remove` (`pipeline` →
   `references/handover-check.md` → The stage's leftovers). It tells the
   run's copies from the audit's by `resume.md` → «Запущено», so each copy
-  is written there when it is started.
+  is written there when it is started, and a worktree made for a stand as an item of
+  its own, `worktree: <full path>`: one not written so stays for good.
 - **Watchers too.** Every Monitor or background wait the run started for
   its stands and queues is stopped with them, and the verdict waits until
   the task list shows none of the run's own watchers (`pipeline` →

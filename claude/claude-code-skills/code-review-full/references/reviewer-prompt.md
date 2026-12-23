@@ -203,7 +203,9 @@ LENSES TO APPLY
   Code health — compare every row of CODE HEALTH at HEAD with BASE. A row
     worse at HEAD with no reason in the RUN REPORT is a finding: P1 for
     duplicates or a function or file past a threshold this run added or
-    grew, P2 otherwise. A surviving mutant is not a finding by itself.
+    grew, P2 otherwise. A surviving mutant is not a finding by itself; a unit
+    that parses outside data, calculates, or decides rights or statuses with
+    no test for a written requirement is one — on the requirement.
   Критерии готовности — read the DEFINITION-OF-DONE OUTPUT (do not re-run the
     commands): lint/dependency contracts, the end-to-end path, and from the
     diff the invariant and AC coverage. A non-zero exit is P1.
@@ -347,7 +349,8 @@ DO NOT REPORT
   `REOPENED F<n>` line, not a finding, and it stops the rounds.
 - A new view of a design decision — OPEN for the user.
 
-SEVERITY        as in the full packet: P0 and P1 block, P2 and P3 do not.
+SEVERITY
+  <the full packet's SEVERITY block, pasted verbatim: this reviewer has not seen that packet>
 ```
 
 The report keeps the full report's fields that apply — `VERDICT`,

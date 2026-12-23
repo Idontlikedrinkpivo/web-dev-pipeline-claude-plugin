@@ -92,7 +92,7 @@ Rules:
   `safe_auto`.
 - `suggested_fix` is one committed action, not a menu of (a)/(b)/(c). If
   Apply still has to pick a sub-option, rewrite the fix or split the finding.
-- If nothing is wrong, return an empty `findings` array. Still fill
+- If nothing is wrong, use the `findings: none` form. Still fill
   `residual_risks` and `deferred_questions` when they apply.
 - Honor your persona's suppress list. Do not flag another persona's territory.
 

@@ -27,8 +27,8 @@ The session options in `db_session` and the ASGITransport wiring in `client` are
 version-sensitive too (same file): verify them against the installed SQLAlchemy and
 httpx rather than trusting this template.
 
-Requires a reachable PostgreSQL test database (e.g. `docker run --rm -e POSTGRES_PASSWORD=postgres
--e POSTGRES_DB=app_test -p 5433:5432 postgres`), named by TEST_DATABASE_URL. The schema is dropped and
+Requires a reachable PostgreSQL test database (the test service of `docker-compose.test.yml`), named by
+TEST_DATABASE_URL. The schema is dropped and
 rebuilt here, so the URL is required, its database name contains «test», and outside CI it differs from
 DATABASE_URL (locally a database of its own, not the one a running stand serves): a default address once
 pointed these tests at a running stand and wiped its data.
@@ -44,6 +44,7 @@ create_all — the commented fallback in `engine`.
 """
 
 import asyncio
+import contextlib
 import os
 import subprocess
 
@@ -51,9 +52,16 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import make_url, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
-os.environ.setdefault("SECRET_KEY", "test-secret-not-for-production")  # before importing src.*
+# Before importing src.*: the app reads its settings at import and stops when a required one is missing. Any other required
+# variable of the project's settings gets its test value here too.
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("SECRET_KEY", "test-signing-key-not-for-production-use")  # 32+ characters: a shorter key stops the start
+# Nobody listens there: the database tests take TEST_DATABASE_URL, and unit tests need no database.
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://nobody@127.0.0.1:1/none")
 
 # Placeholders — import from where the project really keeps each piece:
 #   with an architecture document, the foundation §5 paths, e.g.
@@ -98,9 +106,23 @@ MIGRATE_COMMAND = ["uv", "run", "alembic", "upgrade", "head"]
 # session loop: `loop_scope="session"` here, and `asyncio_default_test_loop_scope = "session"` plus
 # `asyncio_default_fixture_loop_scope = "session"` in pytest config (unset, a fixture's loop follows its own scope).
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def engine():
-    """Migrate a clean project schema once per session with the project's command; drop it at the end."""
+async def no_leftover_databases():
+    """Drop the `tmp_test_` databases whose teardown never ran. A test that creates its own database requests it."""
     _refuse_unsafe_test_database()
+    server = create_async_engine(TEST_DATABASE_URL, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    async with server.connect() as conn:
+        names = await conn.scalars(text(
+            r"SELECT datname FROM pg_database d WHERE datname LIKE 'tmp\_test\_%' "
+            "AND NOT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.datname = d.datname)"
+        ))
+        for name in names.all():
+            with contextlib.suppress(DBAPIError):  # in use again, dropped by another run, or another role's
+                await conn.execute(text(f'DROP DATABASE IF EXISTS "{name}"'))
+
+
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def engine(no_leftover_databases):
+    """Migrate a clean project schema once per session with the project's command; drop it at the end."""
     engine = create_async_engine(
         TEST_DATABASE_URL,
         echo=False,
@@ -159,12 +181,13 @@ async def client(db_session: AsyncSession):
 
 # ─── Authentication Helpers ──────────────────────────────────────────────────────
 
-# Tokens carry only sub=str(user.id); get_current_user loads the row and admin
-# checks read user.is_admin, so the user must exist in db_session.
+# Tokens carry sub=str(user.id) and the session number (jwt-auth.md → Ending sessions); get_current_user loads the
+# row and admin checks read user.is_admin, so the user must exist in db_session. No `session_number` column in this
+# project: leave the key out, and name the missing decision in the report.
 
 def _make_auth_headers(user: User) -> dict[str, str]:
     """Create Authorization headers with a JWT for a persisted user."""
-    token = create_access_token(data={"sub": str(user.id)})
+    token = create_access_token(data={"sub": str(user.id), "session_number": user.session_number})
     return {"Authorization": f"Bearer {token}"}
 
 

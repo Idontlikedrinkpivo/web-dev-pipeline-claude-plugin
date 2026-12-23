@@ -6,7 +6,7 @@ stage skill the session ran last, printed by the session-start hook right after 
     python3 keep_rules.py <transcript .jsonl>
 
 The skill is read from the transcript: the last stage skill invoked (`"skill": "dev-pipeline:<name>"`, Claude Code)
-or loaded (`…/skills/<name>/SKILL.md` or its base directory, both builds), the last one that has a section.
+or loaded (`…/skills/<name>/SKILL.md` or its base directory), the last one that has a section.
 None found — the «pipeline» section. The «every-stage» section follows whichever was printed. Prints nothing when the file is missing. Never fails: the hook must not break
 a session. Standard library only.
 """

@@ -44,8 +44,8 @@ first. Fastify's placement in them:
   «Every named error is its own type», «One translation of failures to answers»).
   A failure of an outside call reaches the handler wrapped with its `cause`; where the client only sees a generic
   answer, the handler writes one warn line with the cause's name — never keys, addresses or secrets.
-- **Existing repo**: also its error body, validation status, casing and page shape, even where they differ from
-  the spec defaults above; do not migrate the contract unasked. A new rule goes into the service or a domain module
+- **Existing repo**: without an `openapi.yaml`, also its error body, validation status, casing and page shape, even
+  where they differ from the spec defaults above; do not migrate the contract unasked. A new rule goes into the service or a domain module
   with no Fastify, Drizzle or Zod import.
 
 ## Rules

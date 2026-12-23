@@ -188,7 +188,8 @@ documentation/ui/test-cases/
   A section holds one screen's flow or a tight group of flows; a screen with
   many flows spans several sections, and a section past ~600 lines is
   split.
-- **`TC-` ids run across the whole set**, never renumbered or reused; a
+- **`TC-` ids run across the whole set** (one numbering over all UI
+  products: the scripts key a case by `TC-n` alone), never renumbered or reused; a
   new case takes the next free number, in the section where it belongs.
 - Unversioned: an increment edits the files in place. The cases of the
   screens `ui-design` → Frames changed by hand names are re-checked by
@@ -276,6 +277,10 @@ or the seed scripts the project has, and signs in with test credentials
 from the project's seed or example config. External sign-in (SSO, SMS)
 uses the test stub the architecture names; when there is none, that is a
 `BLOCKED` with the gap, not an improvised bypass.
+
+**The resume note.** Read or start `documentation/plans/<version>/resume.md`, titled «# Продолжение — UI-тесты · <version>»
+(`pipeline` → `references/pause-and-resume.md`); every stand copy goes into its «Запущено» when raised. The clean-up
+(`references/parallel-stands.md` → Cleanup) runs before the first copy and before the verdict; then the note is deleted.
 
 **Parallel stands.** Tests that share one stand run one at a time; speed
 comes from more stands, each with its own database and storage and its

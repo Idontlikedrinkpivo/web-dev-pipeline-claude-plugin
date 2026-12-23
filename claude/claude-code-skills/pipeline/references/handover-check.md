@@ -1,6 +1,7 @@
 # The handover check — what the chat settled is on disk
 
-Read in a nested session (`references/parent-session.md`) before it closes its stage or hands it over. The next
+Read in a nested session (`references/parent-session.md`) before it closes its stage or hands it over; the section «The
+stage's leftovers» is for every session. The next
 stage starts in a fresh session that knows only the files and git; a decision the user made in this chat and no file
 holds is lost with the chat. The rule «write every decision down before the close» (`references/decision-changes.md`)
 is the session's own; this check is a second reader that did not write the stage.
@@ -73,18 +74,26 @@ shows the rest: the user's stands, a neighbour stage's things, whatever it canno
 
 What it prints:
 
+- **A worktree that «Запущено» marks «(мутации)»**, in whichever list it is printed, holds nothing but mutants: save nothing, bring
+  nothing home, `git worktree remove --force <path>`.
 - **«не удалилось»** — the reason names the next act. «не сохранено: <files>»: bring these edits home, or save them as a patch,
-  then the same call. A worktree with settings git ignores stays: the user says whether they are wanted.
+  then the same call.
 - **«показываю, не трогаю»** and «чьё — не доказано» — leave them. Nothing from there is removed by hand, however much it looks like
-  this stage's: the script did not find a proof, and nothing brings a volume back. The user asks — name the thing and whose it may be.
+  this stage's: the script did not find a proof, and nothing brings a volume back. The user asks — name the thing and whose it may be. One exception: this stage's own worktree
+  shown for the files in it that git ignores. That line names five of them at most and nothing of the edits, so ask
+  `python3 "<pipeline skill folder>/scripts/worktree_saved.py" --removal <path>`. Edits — bring them home or save them as a patch;
+  each ignored file — ask the user by name: wanted → copy it to the same path in the main folder, never over another one there. Then
+  the same call again; exit 0, or only what the user gave up is left → `git worktree remove --force <path>`.
 - It does not know buckets and databases of other names (`_test_mut_<k>`): the stage removes those itself, by «Запущено».
-- **The last line** goes into the close report: «стенды удалены: …» — with what stays for a neighbour — or «осталось: …» and why.
+- **The last line** goes into the close report: «стенды удалены: …» — with what stays for a neighbour — or «осталось: …» and why. «не проверено, docker не
+  отвечает: …» — what it names was not checked (worktrees were): start Docker and call again, or say so in the report.
 
 A single container in the middle of a stage: `docker rm -f -v <name>` — without `-v` its nameless volume stays for good.
 
 **The main test stand** works between the stages and goes off once, at the iteration's close (the plugin owner's decision;
 `SKILL.md` → End of the pipeline, step 7), by the same script with `--close` (`references/closing-cleanup.md`), together with
-its data: the next iteration raises a new one. Not at a stage's close, not on «на сегодня всё». A stand the user asked to start for
+its data: the next iteration raises a new one. Not at a stage's close, not on «на сегодня всё»; earlier
+only for a patch of a released version (`work` → `references/chat-change.md` → Put the open version aside). A stand the user asked to start for
 themselves (`dev`, `live`, `stage=user`) is never touched.
 
 ## The packet

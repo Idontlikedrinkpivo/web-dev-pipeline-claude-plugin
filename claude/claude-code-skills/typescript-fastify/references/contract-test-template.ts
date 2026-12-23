@@ -112,9 +112,12 @@ function mergeAllOf(node: JsonObject, cx: Context, out: JsonObject, props: JsonO
 /** 3.1 nullable: anyOf [X, {type: null}] → X with nullable; type: [string, "null"] → string with nullable. */
 function foldNullable(node: JsonObject, cx: Context, out: JsonObject): void {
   for (const union of ["anyOf", "oneOf"] as const) {
-    const members = asArray(node[union]).map((m) => cx.doc.resolve(m, cx.at)[0])
+    const members = asArray(node[union]) // unresolved: norm resolves each and keeps the file its own $ref start from
     if (members.length === 0) continue
-    const rest = members.filter((m) => !(isObject(m) && m.type === "null" && Object.keys(m).length === 1))
+    const rest = members.filter((m) => {
+      const [member] = cx.doc.resolve(m, cx.at)
+      return !(isObject(member) && member.type === "null" && Object.keys(member).length === 1)
+    })
     if (rest.length === 1) Object.assign(out, norm(cx.doc, rest[0], cx.at, cx.depth + 1))
     else out[union] = rest.map((m) => JSON.stringify(norm(cx.doc, m, cx.at, cx.depth + 1))).sort()
     if (rest.length < members.length) out.nullable = true

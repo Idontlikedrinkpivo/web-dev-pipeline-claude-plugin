@@ -3,7 +3,8 @@
 """Is everything in a git worktree kept somewhere else — asked before `git reset --hard` in it and before it is removed: both
 take an uncommitted edit without a word.
 
-    python3 worktree_saved.py <worktree>      # exit 0 — kept, 1 — not: the files are named; nothing is changed
+    python3 worktree_saved.py <worktree>             # exit 0 — kept, 1 — not: the files are named; nothing is changed
+    python3 worktree_saved.py --removal <worktree>   # the same, and every file git ignores that would go with the folder
 
 Kept: a file whose contents, at the same path, are in a commit of another branch, or in a patch — `U<n>.patch` of a wave in
 <git>/pipeline-work/, one of save_patch.py beside the reports; a deletion recorded there too; what is staged counts apart from
@@ -11,7 +12,9 @@ what lies in the folder. The commits of the worktree itself have to be on anothe
 rebase half done, a submodule or a repository inside — not kept: nothing here can tell. `.pipeline-work/` (an executor's reports)
 is not looked at: whoever takes a unit home reads and copies them first.
 
-What git ignores is not lost by a reset and is not asked about here; leftovers.py, which removes the folder, asks only_here().
+What git ignores is not lost by a reset, only by a removal: --removal names each such file — a built kit, settings, a list of
+sessions, screenshots — unless a command makes it again or the main checkout has the same at that path. Names only, never contents.
+leftovers.py asks only_here() itself.
 Standard library only.
 """
 from __future__ import annotations
@@ -163,9 +166,9 @@ def made(tree: Path, path: Path) -> bool:
         (tree.joinpath(*path.parts[:n]) / mark).is_file() for n, part in enumerate(path.parts[:-1]) for mark in BUILT.get(part, ()))
 
 
-def only_here(tree: Path, main: Path) -> list[str]:
+def only_here(tree: Path, main: Path, each: bool = False) -> list[str]:
     """The files git ignores that would go with the folder: neither made by a command (MADE), nor empty, nor the same byte for
-    byte as in the main checkout. Their names only — a stand's settings hold passwords."""
+    byte as in the main checkout. Their names only — a stand's settings hold passwords. A folder is one line; each — file by file."""
     rows = git(tree, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all", "--no-renames")
     if rows is None:
         return ["git status не выполнился"]
@@ -175,8 +178,8 @@ def only_here(tree: Path, main: Path) -> list[str]:
             continue
         p = tree / path
         files = [f for f in p.rglob("*") if not f.is_dir() or f.is_symlink()] if p.is_dir() and not p.is_symlink() else [p]
-        if any(not twin(f, main / f.relative_to(tree)) for f in files if not made(tree, f.relative_to(tree))):
-            out.append(path)
+        lost = [f.relative_to(tree).as_posix() for f in files if not made(tree, f.relative_to(tree)) and not twin(f, main / f.relative_to(tree))]
+        out += sorted(lost) if each else [path] if lost else []
     return out
 
 
@@ -194,12 +197,28 @@ def shortly(lost: list[str], n: int = 5) -> str:
 
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    if len(args) != 1 or len(sys.argv) != 2:
+    removal = "--removal" in sys.argv[1:]
+    if len(args) != 1 or len(sys.argv) != 2 + removal:
         sys.exit(__doc__)
     tree = Path(args[0])
     if not tree.is_dir():
         sys.exit(f"копия: папки {tree} нет")
     lost = unsaved(tree)
+    if removal:
+        rows = git(tree, "worktree", "list", "--porcelain", "-z")
+        main_tree = Path(os.fsdecode((rows or b"").split(b"\0")[0]).removeprefix("worktree "))
+        top = Path(os.fsdecode(git(tree, "rev-parse", "--show-toplevel") or b"").strip() or tree)
+        if rows is None:
+            here = ["git worktree list не выполнился"]
+        elif main_tree.resolve() == top.resolve():
+            sys.exit(f"копия: {tree} — основная папка, её не удаляют")
+        else:
+            here = only_here(top, main_tree, each=True)
+        if here:
+            print(f"копия {tree}: вне git, в основной папке таких нет — " + "".join(f"\n  · {x}" for x in here)
+                  + "\nНужное — скопировать по тому же пути в основную папку, не поверх другого; о ненужном спросить пользователя по именам")
+            if not lost:
+                sys.exit(1)
     if lost:
         print(f"копия {tree}: не сохранено — " + "".join(f"\n  · {x}" for x in lost)
               + "\nНе сбрасывать и не удалять: сначала забрать эти правки (патч U<n>.patch или коммит), потом запустить снова")

@@ -123,8 +123,8 @@ def _merge_all_of(node: dict[str, Any], at: Where, out: dict[str, Any]) -> None:
 def _fold_nullable(node: dict[str, Any], at: Where, out: dict[str, Any]) -> None:
     """3.1 nullable: anyOf [X, {type: null}] → X with nullable; type: [string, "null"] → string with nullable."""
     for union in ("anyOf", "oneOf"):
-        members = [at.doc.resolve(m, at.base)[0] for m in node.get(union, [])]
-        rest = [m for m in members if m != {"type": "null"}]
+        members = node.get(union, [])  # unresolved: _norm resolves each and keeps the file its own $ref start from
+        rest = [m for m in members if at.doc.resolve(m, at.base)[0] != {"type": "null"}]
         if not members:
             continue
         if len(rest) == 1:

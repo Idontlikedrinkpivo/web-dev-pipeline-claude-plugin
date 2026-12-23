@@ -168,7 +168,10 @@ holds the app-wide states with their frames, not as `S-` ids;
 
 Ids are append-only. `S-1…` is assigned here, by design; a screen dropped by
 a redesign keeps its id with Статус `черновик` and a note, and its number is
-never reused. `M-n` is numbered per screen (`S-2 · M1`).
+never reused. `M-n` is numbered per screen (`S-2 · M1`). With several UI
+products the `S-n` numbering is one over all of them: test cases, the plan and the
+scripts name a screen without its product. A set that already repeats a number keeps it; new screens go on
+from the highest number of all.
 
 Questions go in `documentation/ui/open-questions.md`, in the
 `doc-versioning` → Открытые вопросы format — never into the register.

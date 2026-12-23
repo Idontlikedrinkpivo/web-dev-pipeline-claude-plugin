@@ -49,6 +49,7 @@ with a later version, when the stamp has long counted the change as done.
 A change that got a new id keeps the former ones, and the id the Codex edition gave the same change, in "aliases": every command
 takes them, a refusal recorded under one holds, and skip records them all.
 The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
+"by_version": the same version once more — it stays when an edition that does not know `by` changes "plugin",
 "skipped": [ids], "accepted": [the code audit's kept deviations while the project has no architecture: {"id", "audit",
 "rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents. "planned" is
 {"<id>": version} of the code changes chosen for a plan — the iteration open at the choice, "" for the next one; `list`
@@ -82,21 +83,19 @@ def ver(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v))
 
 
-def installed_plugin() -> tuple:
-    """(whose version numbers these are, the installed version); "0" — no manifest found."""
-    for d in [HERE, *HERE.parents]:
-        for p, by in ((d / ".claude-plugin" / "plugin.json", "claude"), (d / ".codex-plugin" / "plugin.json", "codex"),
-                      (d / "plugin.json", "claude")):
-            if p.is_file():
-                try:
-                    return by, json.loads(p.read_text(encoding="utf-8"))["version"]
-                except (ValueError, KeyError):
-                    pass
-    return "claude", "0"
+OURS = "claude"   # "by" of our own stamp; the plugin for Codex has a copy of its own and writes its own name
 
 
 def installed() -> str:
-    return installed_plugin()[1]
+    """The installed version; "0" — no manifest found."""
+    for d in [HERE, *HERE.parents]:
+        for p in (d / ".claude-plugin" / "plugin.json", d / "plugin.json"):
+            if p.is_file():
+                try:
+                    return json.loads(p.read_text(encoding="utf-8"))["version"]
+                except (ValueError, KeyError):
+                    pass
+    return "0"
 
 
 def stamp_of(root: Path, write: bool = False) -> dict:
@@ -109,7 +108,7 @@ def stamp_of(root: Path, write: bool = False) -> dict:
     except (OSError, ValueError):
         st = None
     if isinstance(st, dict):
-        for k in ("plugin", "by"):
+        for k in ("plugin", "by", "by_version"):
             if k in st:
                 st[k] = "" if st[k] is None else str(st[k])
                 if not st[k]:
@@ -132,9 +131,14 @@ def write_stamp(root: Path, st: dict) -> None:
     if not st.get("planned"):
         st.pop("planned", None)
     project_scope.mark_id(st, root)
-    first = {k: st[k] for k in ("plugin", "by") if k in st}
+    first = {k: st[k] for k in ("plugin", "by", "by_version") if k in st}
     (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
     (root / STAMP).write_text(json.dumps({**first, **st}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def put_version(st: dict) -> None:
+    st["by"], st["plugin"] = OURS, installed()
+    st["by_version"] = st["plugin"]
 
 
 def stamped_version(st: dict) -> str | None:
@@ -142,12 +146,15 @@ def stamped_version(st: dict) -> str | None:
 
     The two editions count their versions apart, so the other's number — newer or older — tells nothing here. A stamp
     without `by` is an old one of either: newer than the installed plugin it cannot be ours. Our own newer one is a plugin
-    rolled back, and counts. Not across the first two numbers: an edition that does not know `by` changes the version and
-    leaves our name beside it, and a wrong guess here only means that the files are checked again."""
-    v, (me, now) = st.get("plugin"), installed_plugin()
-    if not ver(v or "") or st.get("by", me) != me:
+    rolled back, and counts. An edition that does not know `by` changes the version and leaves our name beside it; from
+    1.3.0 the two editions' numbers look alike, so ours is the one `by_version` repeats. A wrong guess here only means that
+    the files are checked again."""
+    v, now = st.get("plugin"), installed()
+    if not ver(v or "") or st.get("by", OURS) != OURS:
         return None
     if now != "0" and ver(v) > ver(now) and ("by" not in st or ver(v)[:2] != ver(now)[:2]):
+        return None
+    if ver(v) >= (1, 3) and st.get("by_version") != v:
         return None
     return v
 
@@ -410,7 +417,7 @@ def main() -> None:
         if "plugin" in st:
             print(f"{STAMP}: already stamped — left as it is")
             return
-        st["by"], st["plugin"] = installed_plugin()
+        put_version(st)
         write_stamp(root, st)  # a file the code audit started (its `accepted` list) keeps its keys
         print(f"{STAMP}: born at {installed()}")
         return
@@ -455,7 +462,6 @@ def main() -> None:
             if kind(c) != "code":
                 sys.exit(f"«{cid}» меняет документы, а не код: в план оно не идёт, его делает upgrade-docs — в план ничего не записано")
             chosen.append(c["id"])
-        sys.path.insert(0, str(HERE.parent.parent / "pipeline" / "scripts"))
         from project_memory import current  # the open iteration is told the same way everywhere
         version = current(root) or ""
         behind = {c["id"] for c in todo}  # a record of a change since made is dropped, or it would answer for a later lag
@@ -477,7 +483,7 @@ def main() -> None:
             if todo:
                 print("not stamped — pending: " + ", ".join(f"{c['id']} ({SKILL[kind(c)]})" for c in todo))
                 sys.exit(1)
-            st["by"], st["plugin"] = installed_plugin()
+            put_version(st)
             st.pop("planned", None)
         write_stamp(root, st)
         print(f"{STAMP}: {json.dumps(st, ensure_ascii=False)}")

@@ -27,7 +27,8 @@ MODE            greenfield | increment | as-is
                 as-is: no frames — the screens come from the frontend code
                 (routes, components) per <SKILLS ROOT>/upgrade-docs/
                 references/as-is.md; a spec cites a component's file where
-                it would cite a nodeId
+                it would cite a nodeId; the frontmatter says
+                `figma: нет — по коду`, no register in `sources`
 UI FOLDER       documentation/ui/ | documentation/ui/<product>/ (several UI
                 products: the register and screen-specs/ paths below sit
                 in that subfolder)
@@ -41,7 +42,7 @@ SCREENS
 
 INPUTS (read in full)
   Register:   documentation/ui/frames-register.md
-              (header: fileKey, Тип продукта, Ширины, Слои по действиям;
+              (header: fileKey, Тип продукта, Размеры (an older «Ширины»), Слои по действиям;
                «Общие состояния» → Общее · … frames)
   Figma:      fileKey <key>
   OpenAPI:    documentation/api/openapi.yaml | none (no HTTP)
@@ -92,8 +93,9 @@ RULES
   Разрывы row, and STATUS BLOCKED with that one question when the screen
   cannot be written without it. Name each row in QUESTIONS.
 - Run every check of "The sync check"; each miss is one Разрывы row with one owner.
-  Grep every operationId, field path, error code and status in
-  documentation/api/openapi.yaml before writing it. Every placeholder in a
+  Grep every operationId, field path, error code and status over the whole
+  documentation/api/ before writing it: in a split contract the root file
+  only points at the others by $ref. Every placeholder in a
   text needs a source. Before writing «нет кадра / нет текста», search the
   annotation.
 - No library or component names and no timings the frame does not state.

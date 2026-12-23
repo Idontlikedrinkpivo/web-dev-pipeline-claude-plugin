@@ -6,6 +6,14 @@ pydantic-settings terms. Copy it and replace the example entries (`MAIL_*` is a 
 the test stand) with the project's own. `app` is the project's package; the schema sits in `bootstrap/` beside the
 settings (`fastapi`) — use the folder the architecture's §5 tree gives config.
 
+Contents:
+
+- `backend/app/bootstrap/env_schema.py`
+- Loading the settings — `backend/app/bootstrap/settings.py`
+- `backend/scripts/env_doc.py` — the generator
+- `backend/tests/deploy/test_env_doc.py`
+- `scripts/build-images.sh` — the lines that matter
+
 ## `backend/app/bootstrap/env_schema.py`
 
 ```python

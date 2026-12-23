@@ -48,7 +48,7 @@ Never the code alone: a column of `COMMIT` and `FIX_THEN_COMMIT (текст
 ошибки) → исправлено` told the user nothing.
 
 The state line, as in every progress file (`pipeline` →
-`references/progress-files.md` → Shape), starts «Состояние:» and names
+`references/progress-files.md` → The form of every file), starts «Состояние:» and names
 what runs now (`U4 у impl-hard, U5 на ревью`), the final review's verdict
 path, and the base commit. Its time is stamped by `progress_set.py` and
 `progress_link.py`, never typed: a new state line is written «обновлено …»

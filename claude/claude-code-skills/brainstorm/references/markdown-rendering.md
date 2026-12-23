@@ -1,26 +1,20 @@
 # Markdown Rendering
 
-This is a format-rendering reference — it describes how to render any
-artifact in markdown, independent of which skill is producing it.
+How the business requirements document is rendered in markdown.
 
 It is paired with the section contract `brainstorm-sections.md`, which
 describes *what* the business requirements document contains. This
 reference describes *how* markdown presents it.
 
-## Business requirements exception
+## What comes first
 
-For brainstorm business requirements only, apply `business-audience.md` before the generic rules below: translated headings, readable numbers and non-rendered semantic comments are supported. This includes inline requirement markers in table cells. It does not relax the fixed headings or visible IDs of implementation plans and other contract templates.
+Apply `business-audience.md` before the rules below: translated headings, readable numbers and non-rendered semantic comments are supported. This includes inline requirement markers in table cells.
 
 ## Hard invariants
 
-These hold regardless of which skill produced the artifact.
-
 - **YAML frontmatter at the top of the file.** Standard `---` delimited block
-  containing the artifact's stable metadata (title, date, type, etc.
-  — exact fields are per-skill, defined in the section contract).
-- **ASCII identifiers in anchors.** Markdown headings auto-generate anchors
-  from the heading text. Keep headings ASCII so anchors are predictable
-  (`#implementation-units`, not `#implementación-units`).
+  containing the artifact's stable metadata (title, date, topic, updated,
+  sources — the section contract defines them).
 - **Repo-relative paths for file references.** Always. Never absolute paths
   — they break portability across machines, worktrees, teammates.
 - **No HTML mixed in.** Keep the markdown pure. No `<div>`, no `<details>`,
@@ -33,15 +27,6 @@ These hold regardless of which skill produced the artifact.
   single line. The artifact is read rendered and shared, where fixed wraps add
   nothing and only produce noisy mid-sentence diffs; markdown joins soft line
   breaks within a paragraph, so wrapping never changes the rendered output.
-- **Unified plan sections use stable headings.** For unified plan artifacts,
-  render the required sections with exact ASCII headings so agents can find
-  them by heading scan: `## Goal Capsule`, `## Product Contract`,
-  `## Planning Contract`, `## Implementation Units`, `## Verification Contract`,
-  `## Definition of Done`, and optional `## Appendix`. Requirements-only
-  artifacts omit the plan-only sections rather than emitting empty placeholders.
-  These stable headings are the wayfinding contract: consumers scan them
-  (markdown headings) instead of reading
-  the whole document.
 - **Goal Capsule is top-loaded.** It appears before Product Contract and long
   appendices for fast orientation — not a hidden machine copy.
 
@@ -52,16 +37,14 @@ artifact based on content shape.
 
 ### ID prefix format
 
-Stable IDs (R, U, A, F, AE, KTD) appear as plain prefixes at the start of
+Stable IDs (R, A, F, AE) appear as plain prefixes at the start of
 the bullet or heading — do NOT bold the prefix. The prefix is visually
 distinctive on its own; bolding it inflates visual noise.
 
 ```markdown
-- R1. The plan returns paginated sessions.   ← right
-- **R1.** The plan returns paginated sessions.   ← wrong (bolded prefix)
+- R1. The list returns paginated sessions.   ← right
+- **R1.** The list returns paginated sessions.   ← wrong (bolded prefix)
 ```
-
-Same applies to unit headings: `### U1. Cloak detection in preflight contract`.
 
 ### Content shape: prose vs bullets vs tables
 
@@ -117,14 +100,12 @@ are noisier in raw form and worse for diffs.
 How section types commonly render in markdown. These are patterns, not
 contracts — the agent picks the shape that fits the content.
 
-- **Goal Capsule** — bullets or a small table for objective, authority,
-  execution profile, stop conditions, and tail ownership.
+- **Goal Capsule** — bullets or a small table for objective, product
+  authority, and open blockers.
 - **Product Contract** — H2 section containing Summary, Problem Frame,
   Requirements, and product-scope subsections. Put Requirements under
   `### Requirements` so review tools can distinguish Product Requirements
   from implementation detail.
-- **Planning Contract** — H2 section for KTDs, high-level technical design,
-  assumptions, and sequencing.
 - **Summary / Problem Frame** — prose paragraphs.
 - **Requirements** — bullets with `R<N>.` prefix. When requirements span
   more than one concern, grouping under bold inline headers is the default
@@ -132,19 +113,6 @@ contracts — the agent picks the shape that fits the content.
   render a flat list only when every requirement is about the same thing.
   When requirements have status, traceability, or severity that warrant
   additional columns, escalate to a table.
-- **Implementation Units** — H3 heading per unit with `U<N>.` prefix.
-  Fields (Goal, Files, Patterns, Test Scenarios, Verification) render as
-  bullets with bold leader labels, or as sub-headings if the field has
-  multi-paragraph content.
-- **Verification Contract / Definition of Done** — use tables when commands,
-  applicability, unit IDs, and done signals share a uniform shape. Name
-  concrete repo commands such as `bun test` rather than generic "run tests"
-  when the repo has known commands.
-- **Key Technical Decisions** — bullets with `KTD<N>.` plain prefix (same
-  format as `R1.`/`U1.`) + bold decision name + prose rationale. Legacy
-  plans with unnumbered KTDs stay readable by label; do not renumber
-  existing numbered ones. A `session-settled:` annotation renders as part
-  of the KTD bullet's visible text, stem preserved verbatim.
 - **Key Flows / Acceptance Examples** — bullets with bold leader labels
   (Trigger / Actors / Steps / Outcome / Covers / Given-When-Then).
 - **Scope Boundaries** — bullets, optionally split into "Deferred for

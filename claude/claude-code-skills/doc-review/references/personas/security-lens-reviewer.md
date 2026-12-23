@@ -10,9 +10,10 @@ trust boundaries named at all? Is auth a requirement where one is needed?
 Do not flag missing implementation.
 
 **`srs`:** the Security NFR sub-checklist is the contract. Every
-applicable sub-item (authentication & session, authorization / object-level
-access, PII, input trust, third-party trust, rate limiting, secrets,
-LLM threats) must be a filled row or an explicit "Not applicable". A
+one of the eleven sub-items of `srs-writer/references/security-checklist.md`
+(authentication & session, authorization / object-level access, data
+classification & PII, encryption, retention & deletion, input trust,
+third-party trust, rate limiting, secrets, audit trail, LLM threats) must be a filled row or an explicit "Not applicable". A
 use case that touches a permission boundary must cite a specific NFR-ID
 and have a Forbidden / NotAuthorized exception flow. Do not accept a
 single parent "Security" row as coverage.

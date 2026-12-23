@@ -53,9 +53,10 @@ RULES
   projects) exits 0 before the first case. The images are the customer's:
   nothing in a container is fixed by hand.
 - Start the database and the app yourself; at the end stop every watcher
-  (Monitor, background wait) you started and remove every stand you
-  started — containers, volumes, networks — and only those
-  (ui-test-cases → references/parallel-stands.md → Cleanup). A
+  (Monitor, background wait) you started and remove every copy of the
+  stand you started (`…-e2e-<n>`) — containers, volumes, networks — and only
+  those (ui-test-cases → references/parallel-stands.md → Cleanup). The main
+  test stand stays up with its data, also when you raised it: the audit reads it. A
   frontend repo without its backend: mock the API at the network boundary
   (page.route) with responses shaped by documentation/api/openapi.yaml,
   and say so in the report.
@@ -209,7 +210,8 @@ RULES
   it happens; the stands in STANDS run their files side by side, one worker
   each, every row naming its stand (ui-test-cases →
   references/parallel-stands.md). REPORT PATH is the one report: a stand's
-  raw output goes to .git/pipeline-work/<version>/e2e/stand-<n>.log, never into
+  raw output goes to
+  `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/e2e/stand-<n>.log`, never into
   documentation/, and you alone fold each result into the report as it
   arrives — one bar over all stands and a line per stand under the count.
   A timeout under load is re-run alone before it counts as a failure.

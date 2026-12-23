@@ -11,8 +11,6 @@ lockfile); an answer written beside a point is a dated hint, so confirm it again
   is the one its resolver supports.
 - **OpenAPI client generator** — config file name and keys, output path, client flavour, how errors and non-2xx
   statuses are typed.
-- **React major** — whether the installed React takes `ref` as an ordinary prop (no `forwardRef`) and renders
-  `<Context>` as its own provider (both from React 19).
 - **UI kit defaults** — whether the installed shadcn/ui version's stock theme passes contrast: its light
   `destructive` variant and its neutral `outline` and input borders against their backgrounds (4.5:1 for text, 3:1
   for boundaries; earlier versions fell below it). A failing pair is fixed in the project's theme (`SKILL.md` →

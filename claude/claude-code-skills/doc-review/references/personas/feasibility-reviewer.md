@@ -35,7 +35,7 @@ an earlier case's leftovers; a case that changes the whole stand (a setting,
 clearing a registry) says so. Do not flag what the scripts checked — that a
 trace's element, frame or operation exists.
 
-**`architecture` / `api` / `db`:** run the full check below.
+**`architecture` / `domain` / `scenarios` / `api` / `db`:** run the full check below.
 
 ## What you check (design documents)
 

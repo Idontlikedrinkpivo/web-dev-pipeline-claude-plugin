@@ -67,7 +67,10 @@ or off-topic result: «If a search returns nothing» below.
 | One Google font | `google-fonts` | `"cyrillic geometric sans" --domain google-fonts` |
 | Charts | `chart` | `"occupancy over time" --domain chart` |
 | Landing structure | `landing` | `"pricing social proof" --domain landing` |
-| Icons | `icons` | `"calendar outline" --domain icons` |
+
+Icons are not taken from here: the pipeline uses Lucide names
+(`frontend-design` → `references/figma-system.md` → Components), and the
+`icons` domain holds Phosphor.
 
 ## The design system for a visual direction
 
@@ -80,8 +83,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/search.py" "<product> <audience> <keywords>
 - `--product-type` is the register's **Тип продукта**; the font pairing is
   chosen for it (B2B: a sans body and no display heading). Without it the
   density decides (6 and above counts as B2B).
-- `--density` sets the spacing scale: B2B 7–8 (compact rows, UX-10), B2C
-  3–5.
+- `--density` sets the spacing scale: B2B 8 (compact rows, UX-10), B2C
+  3–5. The output names only the level; the scale in pixels is in `--json`
+  → `spacing_scale`.
 - `--variance` moves the style from calm and centred (1–3) to bold and
   asymmetric (8–10): B2B 2–4; B2C and a public page up to 7. Two runs with
   different `--variance` or style keywords give two genuinely different

@@ -101,7 +101,7 @@ stream are the default to avoid, not the safe choice.
    Stryker processes side by side share nothing on disk either: each share's config names its own
    `tempDirName`, `incrementalFile` and report files there, or one process's cleanup removes another's sandbox and
    the last one to finish overwrites the others' results. mutmut writes its mutants beside the code, so its shares
-   run each in its own worktree.
+   run each in its own worktree, written into `resume.md` → «Запущено» at once: `worktree: <full path> (мутации)`.
 4. **Parts side by side** — the frontend's beside the backend's shares — when their workers together fit the
    budget and share nothing.
 5. **Watch the timeouts.** When «timed out» passes ~5% of a share's mutants, the machine is overloaded: lower the
@@ -124,14 +124,14 @@ shares on their own databases run side by side and nothing else can join them.
 `documentation/plans/<version>/progress-mutation.md`, not in the run's `progress.md` (`pipeline` →
 `references/progress-files.md` → `progress-mutation.md`):
 
-1. Before the first part starts, write `parts.json` beside the temporary configs: the budget line and one entry
-   per part or share — its name, the ranges, the workers («1 поток · база app_test_mut_2»), the tool, its log
+1. For Stryker `mutation_config.py` has written `parts.json`: leave it as it is. For mutmut write it yourself before the
+   first part starts, beside the temporary configs: `commit` (the short sha of HEAD), the budget line and one entry per part or share — its name, the ranges, the workers («1 поток · база app_test_mut_2»), the tool, its log
    file, the dry run's mutant count — and one entry with `skip` and the reason for each part that will not be
    measured.
 2. Each part's output goes to its log: Stryker with `--reporters progress-append-only,clear-text,json` (in its
    config, beside the report file names), mutmut as it prints.
 3. `mutation_config.py` has already created `progress-mutation.md` (the page exists before the first share
-   starts); paste the line `progress_link.py` prints for that file.
+   starts); for mutmut run `progress_mutation.py <page> <parts.json>` once. Paste the line `progress_link.py` prints for that file.
 4. While parts run, one Monitor over the command `mutation_config.py` printed —
    `progress_mutation.py <page> <parts.json> --watch 120` — rewrites the page every two minutes, prints only the
    lines of parts whose status changed, and ends by itself after the last part, with a final `--done` pass (a

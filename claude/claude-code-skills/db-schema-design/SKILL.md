@@ -356,9 +356,9 @@ Use a native `ENUM` type only if the set of values is genuinely frozen —
 The closed list of codes is owned **here**, not in the architecture
 composition table. For every status (or other enum-like) column, emit a
 reader table `## Закрытые наборы значений` with the columns
-«Таблица.поле · Код · Подпись»: one row per allowed code. «Подпись» is the
-human name of the code when a read shows one. Architecture and OpenAPI copy this column; they do
-not keep a second list. Do not add a «нет» row for entities without a
+«Таблица.поле · Код · Подпись»: one row per allowed code, the first cell exactly `` `orders.status` `` — in
+backticks, without the schema name: `table_docs.py` reads the codes only so. «Подпись» is the human name of
+the code when a read shows one. Architecture and OpenAPI copy this column; they do not keep a second list. Do not add a «нет» row for entities without a
 status. Who may set which code is a later entity rule, not a CHECK,
 unless the SRS states a predicate SQL can enforce.
 
@@ -405,19 +405,19 @@ lives only in migration files — the document has no SQL block:
      `references/writing-rules.md` → What, not how it looks).
 
 ```dbml
-Table holds {
+Table library_service.holds {
   id bigint [pk, increment, note: 'Внутренний ключ соединения; в API не попадает']
   public_id uuid [unique, not null, note: 'Идентификатор брони, который отдаёт контракт PlaceHold']
-  book_id bigint [not null, ref: > books.id, note: 'Книга, которую резервирует эта бронь']
+  book_id bigint [not null, note: 'Книга, которую резервирует эта бронь']
   starts_at timestamptz [not null, note: 'Начало брони']
   ends_at timestamptz [not null, note: 'Срок брони; не позже starts_at + 7 дней — CHECK holds_period_max_7d']
 
   Note: 'Одна бронь, созданная сценарием PlaceHold'
 }
+Ref: library_service.holds.book_id > library_service.books.id [delete: restrict]
 ```
 
-`Table holds [note: '...']` is the same contract as a `Note:` block inside
-the table — pick one, not both.
+`Table holds [note: '...']` is the same contract as a `Note:` block inside the table — pick one, not both.
 
 2. **Migration SQL** — files in `documentation/db/migrations/`, named
    `NNNN_<snake_slug>.sql`, each opening with §0's header. Greenfield:

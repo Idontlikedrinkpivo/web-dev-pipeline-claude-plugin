@@ -11,6 +11,9 @@ into a commit and a push, with no review and no tests, four times in one evening
 user dictated the order themselves: review, then the tests on the branch, then the merge. The hotfix route keeps that
 order and drops what one small diff does not need. What it drops is the user's to give up, so they are asked.
 
+Contents: Size it first · The question · A defect in the released version · Steps · Rows of an acceptance report · While a run is
+in progress · The report.
+
 ## Size it first
 
 Look before sizing: search `documentation/` and the code for what changes — the field, the text, the operation — and read

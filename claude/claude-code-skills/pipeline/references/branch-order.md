@@ -59,7 +59,7 @@ as `"order": "<version> · сначала экраны"` (or `· одновре�
 committed with the stage's next document commit: each stage may run in a
 session of its own, and `scripts/where_am_i.py` reads the line to hold the
 backend branch back until the screens are checked. An iteration with no such line
-was opened before this rule or has no screens to draw: nothing is held
+was never asked or has no screens to draw: nothing is held
 back and nothing is asked of it afterwards.
 
 The answer sets the order for the iteration. Each stage still runs its

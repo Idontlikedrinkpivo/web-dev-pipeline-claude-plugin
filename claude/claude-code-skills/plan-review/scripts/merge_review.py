@@ -21,7 +21,8 @@ The verdict: STOP when either half returned STOP (a finding is upstream); otherw
 every blocking row's «Вид правки» is mechanical, else RETURN_TO_PLAN; none → PASS. A blocking row with no «Вид
 правки» counts as not mechanical. Prints the verdict line, the counts and the output path.
 
-Exit 0 — written; 1 — a file could not be read or a report has no VERDICT line. Standard library only.
+Exit 0 — written; 1 — a file could not be read, a report has no VERDICT line, or a blocking finding is not a row that could
+be read (nothing is written then). Standard library only.
 """
 from __future__ import annotations
 
@@ -33,8 +34,10 @@ from pathlib import Path
 FIELDS = ["VERDICT", "FINDINGS", "COVERAGE LEDGER", "GRADE TABLE", "DISMISSED", "OPEN", "DETAILS"]
 FIELD = re.compile(r"^\s*(" + "|".join(FIELDS) + r")\b[ \t]*:?[ \t]*(.*)$")
 SEV = re.compile(r"^P[0-3]$")
+BLOCKING = re.compile(r"^P[01]\b")
 VERDICTS = ("PASS", "FIX_THEN_PROCEED", "RETURN_TO_PLAN", "STOP")
 NONE = {"", "none", "нет", "—", "-", "all covered", "чисто"}
+NOTHING = re.compile(r"P[0-3](?:\s*[/,]\s*P[0-3])*\s*[:—–-]*\s*(?:none|нет|0)\.?", re.I)   # «P0: none», «P0/P1 — нет»
 
 
 def parse(text: str) -> dict:
@@ -52,10 +55,28 @@ def parse(text: str) -> dict:
     return out
 
 
+def bare(line: str) -> str:
+    """A finding's line without its list mark, its number (a table's number cell too), a table's outer bars and the level's bold or code marks."""
+    line = re.sub(r"^(?:[-•*|\s]+|\d+[.)]\s+|\d+\s*\|\s*(?=[*`]*P[0-3]\b))+", "", line)
+    return re.sub(r"^[*`]*(P[0-3])[*`]*", r"\1", line).rstrip().rstrip("|")
+
+
+def unread(rep: dict, verdict: str) -> str:
+    """What of a report's findings is not a row — the merge must not pass a plan whose blocking finding it could not read."""
+    read = {r["sev"] for r in findings(rep["FINDINGS"], "")}   # a level alone on its line is a heading over the rows of that level
+    lost = next((x for x in rep["FINDINGS"] if BLOCKING.match(bare(x)) and not findings([x], "")
+                 and not NOTHING.fullmatch(re.sub(r"[*`]", "", bare(x))) and bare(x).rstrip(" :") not in read), "")
+    if lost:
+        return f"«{lost[:120]}»"
+    if verdict in ("FIX_THEN_PROCEED", "RETURN_TO_PLAN") and not any(r["sev"] in ("P0", "P1") for r in findings(rep["FINDINGS"], "")):
+        return f"{verdict}, and no P0/P1 row"
+    return ""
+
+
 def findings(lines: list, half: str) -> list:
     rows = []
     for line in lines:
-        cells = [c.strip() for c in line.lstrip("-•* ").split("|")]
+        cells = [c.strip() for c in bare(line).split("|")]
         if len(cells) < 4 or not SEV.match(cells[0]):
             continue  # a continuation or a «none»
         sev, units, lens = cells[0], cells[1], cells[2]
@@ -115,6 +136,11 @@ def main() -> int:
             print(f"merge_review: the {name} report has no VERDICT line ({VERDICTS})")
             return 1
         verdicts[name] = v
+        lost = unread(rep, v)
+        if lost:
+            print(f"merge_review: a blocking finding of the {name} report is not a row: {lost}. Ask that reviewer for its "
+                  "FINDINGS again, each as <sev> | <units> | <lens> | <what> | <fix> | <вид правки>")
+            return 1
 
     posix = plan.as_posix()
     shown = posix[posix.index("documentation/"):] if "documentation/" in posix else posix  # repo-relative

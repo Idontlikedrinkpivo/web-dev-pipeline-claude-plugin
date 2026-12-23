@@ -48,6 +48,6 @@ into a plan unit is a P0 for `plan-review`:
 `figma-opus` · `figma-sonnet` · `design-lite` ·
 `design-medium` · `design-hard` · `srs-author` · `doc-typist` · `diagram-artist` ·
 `plan-lite` · `plan-medium` · `plan-hard` · `code-explorer` ·
-`security-auditor` · `code-auditor` · `session-reviewer`
+`security-auditor` · `code-auditor` · `session-reviewer` · `handover-checker`
 
 Slugs (`sonnet`, `gpt-*`, …) are never plan fields.

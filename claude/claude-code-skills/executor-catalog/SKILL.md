@@ -53,7 +53,7 @@ table, holds the model and effort.
 | **Feedback** | plugin | `session-reviewer` | `reflect` | for the plugin's author at a stop and after the tag, for others on request: one dispatch per session digest, finding where the plugin itself worked badly, with the user's quotes, and the project's lessons seen on the way. Read-only |
 | **Audit** | security | `security-auditor` | `security-audit` | once per iteration, over the whole application: one dispatch per area tracing each operation from route to data, one for the application-wide settings and the scanner findings, one `MODE verify` that tries to disprove the P0/P1. Read-only |
 | **Audit** | code | `code-auditor` | `upgrade-code` | on request, over an existing project: one dispatch per module and one for the design documents, judging technical decisions against the plugin's design and stack rules — every deviation with file:line, the rule, how it should be and what fixing it touches. Read-only |
-| **Mid** | plan-review | `plan-review-medium` | `plan-review` | the structural half of a plan review: dependency graph, parallel safety, files completeness, citation integrity, coverage ledger, executor validity, existing work, service version, plan hygiene |
+| **Mid** | plan-review | `plan-review-medium` | `plan-review` | the structural half of a plan review: dependency graph, parallel safety, files completeness, citation integrity, coverage ledger, executor validity, existing work, live service, upgrade over the last release, мутации, service version, unit size, plan hygiene |
 | **High** | plan-review | `plan-review-hard` | `plan-review` | the judgment half: whether a unit can land green alone, whether its grade survives the cascade, whether a scenario is writable before the code |
 | **Low** | docs-review | `doc-review-low` | `doc-review` | coherence and feasibility: the document agrees with itself. Always on |
 | **Mid** | docs-review | `doc-review-medium` | `doc-review` | design language and scope, when those signals are present — not whether the premise is right |
@@ -69,7 +69,7 @@ table, holds the model and effort.
 | **Print** | docs | `doc-typist` | nested by `design-medium`, `design-hard`, `plan-medium`, `plan-hard`; dispatched by the session for a changed decision, a print defect or a check's lines, and by `grill-me` called directly on another contract document or a plan (Nesting) | prints a document those rows already settled, including `open-questions.md` rows the settlement named, or edits a finished document for a decision the user changed or a print defect the session spelled out (`MODE revise`). No new decision |
 | **Draw** | docs | `diagram-artist` | the session that owns the document, by `diagrams` → Dispatch: at a stage after the document is written, for a changed decision, for «нарисуй схему» | the diagrams of one finished document in one style, and the lines that embed them; changes no text of the document. Never nested by the document's writer |
 | **Read-only** | any | `code-explorer` | `plan` (inventory of the code an increment or a brownfield plan reaches), `grill-me` (facts), `brainstorm` (scout and claim verifier) | locating patterns, files, and call sites in a repo whose code *is* the design; never edits |
-| **Edit** | figma | `figma-sonnet` | `ui-design` | elements added or changed on frames that already exist, or those frames restyled to a chosen visual direction. Not a new screen and not a redesign |
+| **Edit** | figma | `figma-sonnet` | `ui-design` | elements added or changed on frames that already exist, or those frames restyled to a chosen visual direction or brought to the design system with the look unchanged. Not a new screen and not a redesign |
 | **Build** | figma | `figma-opus` | `ui-design` | frames from an empty file, a new screen, or a redesign of an existing screen, from the SRS; the style tiles of a visual direction |
 | **Write** | screen | `screen-writer` | `screen-spec`; the session for a changed element, text or state of a finished screen (`pipeline` → `references/decision-changes.md`) | one front-end spec per screen from the frames and the OpenAPI contract; writes the file itself; decides no behaviour the frames did not |
 | **Write** | ui-test | `ui-test-writer` | `ui-test-cases` (mode write); `docs-consistency` and `screen-spec` (`MODE increment`, cases whose trace broke); the session for a changed expected result (`pipeline` → `references/decision-changes.md`) | user test cases from SRS acceptance criteria and screen specs; decides no behaviour |
@@ -347,8 +347,8 @@ pass over the whole diff is not done.
 
 | Half | Executor | Lenses |
 |---|---|---|
-| Structural | `plan-review-medium` | dependency graph, parallel safety, files completeness, citation integrity, coverage ledger, executor validity, existing work, service version, plan hygiene |
-| Judgment | `plan-review-hard` | commit atomicity, grade calibration, test-first writability |
+| Structural | `plan-review-medium` | dependency graph, parallel safety, files completeness, citation integrity, coverage ledger, executor validity, existing work, live service, upgrade over the last release, мутации, service version, unit size, plan hygiene |
+| Judgment | `plan-review-hard` | commit atomicity, grade calibration, test-first writability, cross-unit rules |
 
 Never point the judgment half at `plan-review-medium`: arguing with a grade is
 the same work that produced it.
@@ -413,6 +413,7 @@ fixes is revised by `plan-lite`.
 | Style tiles for choosing the visual direction (`MODE direction`) | `figma-opus` |
 | Elements only, on frames that already exist | `figma-sonnet` |
 | The existing frames take a chosen visual direction; structure, texts and ids stay (`MODE restyle`) | `figma-sonnet` |
+| A file drawn before the design system is brought to it, the look unchanged (`MODE system`) | `figma-sonnet` |
 | Renaming a designer's layers by action and adding annotation frames (`MODE rename`, nothing visible changes) | `figma-sonnet` |
 
 Packet: `references/figma-packet.md`.

@@ -164,7 +164,7 @@ Create:
 - Host references everything; HTTP references Application, **not**
   Persistence
 - NetArchTest project with one `[Fact]` per import direction from
-  section 8; Host exempt
+  foundation §6; Host exempt
 - `Program.cs` + `bootstrap/` extensions — the service endpoints, JSON logs
   and shutdown of SKILL.md §5 only (health checks mapped to `/health/live`
   and `/health/ready` with tag filters, a Prometheus exporter at `/metrics`,

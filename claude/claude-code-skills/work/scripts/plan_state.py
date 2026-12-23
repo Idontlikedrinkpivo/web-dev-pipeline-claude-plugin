@@ -173,7 +173,7 @@ def low_unreviewed(plan: Path, text: str, done: list) -> list:
     return [n for n in low if n not in seen]
 
 
-def unit_files(plan: Path, text: str, home: Path, asked: list) -> int:
+def unit_files(text: str, home: Path, asked: list) -> int:
     """The --files lines."""
     value = lambda name: [asked[i + 1] for i, a in enumerate(asked[:-1]) if a == name]
     lint, name = plan_lint(), (value("--files") or [""])[0].lstrip("Uu")
@@ -600,7 +600,7 @@ def main() -> int:
         return 2
     text = plan.read_text(encoding="utf-8", errors="replace")
     if "--files" in args:
-        return unit_files(plan, text, cwd, args[1:])
+        return unit_files(text, cwd, args[1:])
     units = units_of(text)
     if not units:
         print(f"plan      {plan} · version {version} · no «### U<n>.» unit found")

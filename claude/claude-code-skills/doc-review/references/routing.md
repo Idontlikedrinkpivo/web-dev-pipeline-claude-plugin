@@ -147,7 +147,7 @@ not only when they pick A–D. There is no shared
    `references/decision-changes.md` → Questions addressed to a stage; the
    old «Можно решить при архитектуре» is still read, never written).
 
-Do not append `suggested_fix` or the evidence array. `{why_it_matters}`
+Do not append `suggested_fix` or the evidence lines. `{why_it_matters}`
 says what goes wrong if the question stays open. It does not say how to
 close it. Parking means nobody has decided yet, and a recommendation written
 into the parking lot reads later as if it had been agreed. If a row with

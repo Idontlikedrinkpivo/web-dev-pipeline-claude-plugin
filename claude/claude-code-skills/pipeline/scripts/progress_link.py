@@ -15,7 +15,6 @@ The link is always the page beside the file (progress.md -> progress.html), neve
   repository root, which the user's own browser reloads by itself.
 --desktop is remembered beside the file (.progress-desktop): a later call without it — after a context compaction
 dropped the flag — still starts or reuses the server, so the link never falls back to a file path.
-The Codex build always uses HTTP: its local HTML file preview can be blocked.
 When HTTP was requested but cannot start, report the failure instead of a broken file link.
 
 Before the line it stamps the «обновлено …» time of the file's general state line (progress_page.state_line), so
@@ -138,14 +137,19 @@ def count_of(md: Path) -> str:
     return re.sub(r"^[^:·|]{1,40}:\s*", "", line).strip()  # «Сделано: 3 из 6» -> «3 из 6»
 
 
-DERIVED_NAMES = {"progress-design.md", "progress-screen-specs.md", "progress-test-cases.md", "security-audit.md",
-                 "progress-scaffold.md", "progress-stands.md", "progress-ci.md", "progress-deploy.md"}
+def from_rows(md: Path) -> bool:
+    """The page computes this file's bars from its rows: the file's own bars and count are not read."""
+    try:
+        import progress_page
+        return md.name in progress_page.DERIVED
+    except Exception:
+        return False
 
 
 def bar_warnings(md: Path) -> list[str]:
     """One warning per bar of the file — the top one and every section's — that has no count line «N из M» under it,
     or whose percent is not that count's. A count of passing cases is another measure than the bar of its run."""
-    if md.name in DERIVED_NAMES:   # the page computes these bars from the rows; the file's own are not read
+    if from_rows(md):
         return []
     try:
         import progress_page
@@ -216,15 +220,12 @@ def main() -> None:
     bars = bar_warnings(md)
     for w in status_warnings(md) + bars:
         print(w, file=sys.stderr)
-    if not count and not bars and md.name not in DERIVED_NAMES:
+    if not count and not bars and not from_rows(md):
         print(f"progress_link: {md.name}: no count line («Сделано: N из M») — the chat line has no count; add a bar "
               "with progress_set.py --create", file=sys.stderr)
     page = md.with_suffix(".html")
     marker = md.parent / ".progress-desktop"
-    # Codex-only: native file previews can block HTML. This build must use HTTP
-    # even in a fresh stage chat that has not created .progress-desktop yet.
-    codex = (HERE.parents[2] / ".codex-plugin" / "plugin.json").is_file()
-    desktop = codex or "--desktop" in args or marker.exists()
+    desktop = "--desktop" in args or marker.exists()
     if "--desktop" in args and not marker.exists():
         try:
             marker.write_text("1\n")

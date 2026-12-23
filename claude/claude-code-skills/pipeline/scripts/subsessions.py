@@ -441,7 +441,7 @@ def restore(root: Path, version: str, rows: list[dict]) -> None:
     passed = {k for k, name in (("ui", "test-run.md"), ("audit", "security-audit.md"))
               if re.search(r"^Verdict:\s*PASS\b", w.read(folder / name) if w else "", re.M)}
     left = ("" if not (folder / "plan.md").is_file() else checks.undone(root, folder) if checks else "задачи плана не прочитаны")
-    if checks and checks.applies(root, folder, version):   # a check passed before the fixes of the other is not over
+    if checks and checks.applies(folder):   # a check passed before the fixes of the other is not over
         passed = {k for k in passed if not checks.since(root, version, checks.report(folder, k)[2], key=k)}
     if left:
         passed = set()   # units came after these checks (fixes, a new decision): neither the run nor they are over
@@ -494,7 +494,7 @@ def show(rows: list[dict], root: Path, folder: Path) -> None:
     waits = any(r["when"] == NEW_UNITS and r.get("state") == "ждёт" for r in rows)
     adding = waits and planning
     held = waits or any(r["stage"] in CHECKS and r["when"] == AFTER_RUN and r.get("state") == "ждёт" for r in rows)
-    pair = checks is not None and checks.applies(root, folder, folder.name)
+    pair = checks is not None and checks.applies(folder)
     kept = next((r for r in rows if r["when"] == BOTH), None)
     no = refused(root, folder.name)
     open_checks = [r for r in rows if r["stage"] in PAIR and r["stage"] not in no and r.get("state") in ("идёт", "ждёт", "остановлена", "не открыта")
@@ -625,7 +625,7 @@ def main() -> None:
     broken = start_chain(root, version) if cmd == "plan" else ""
     if broken:
         sys.exit(f"sessions: {broken}")
-    together = lambda: checks is not None and checks.applies(root, path.parent, version)
+    together = lambda: checks is not None and checks.applies(path.parent)
     if cmd == "plan":
         bad = [k for k in rest if k not in STAGES]
         if bad or not rest:

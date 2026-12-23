@@ -4,8 +4,8 @@
 
     python3 map_check.py [<project dir>]      # exit 0 — it does, or there is no map; 1 — a line per mismatch
 
-Every session reads the map first, so a wrong line sends each of them the wrong way. Дашборд руководителя 1.3.0: the map
-named one container while the stand ran four, and an `/entrypoint.sh` nobody had any more; found on the iteration's last day.
+Every session reads the map first, so a wrong line sends each of them the wrong way. A map once named
+one container while the stand ran four, and an `/entrypoint.sh` nobody had any more; found on the iteration's last day.
 
 Checked:
   - every path in backticks exists. A path whose first folder is in the repository's root is taken from the root; any

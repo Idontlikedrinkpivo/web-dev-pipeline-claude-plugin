@@ -111,7 +111,7 @@ documents at once, so their rows moved in lockstep and told the user nothing.
   the link is its `http://127.0.0.1:<port>/` address, because a page
   opened as a file is not reloaded there. Without it the link is the
   page's path from the repository root, which the user's own browser
-  reloads by itself (a terminal, Codex). `--count "<text>"` replaces the
+  reloads by itself (a terminal). `--count "<text>"` replaces the
   count when a section other than the top one is running (the fixes, the
   e2e suite). Paste the line as printed, as plain text of the message — in
   backticks or a code block the link does not open. A link typed by hand is
@@ -253,10 +253,10 @@ counts the acceptance criteria listed there.
 # Прогресс каркаса проекта — итерация 0.1.0
 
 ```text
-██████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 50%
+███████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 43%
 ```
 
-Сделано: 3 из 6
+Сделано: 3 из 7
 
 | Шаг | Что | Статус |
 |---|---|---|
@@ -266,11 +266,12 @@ counts the acceptance criteria listed there.
 | 4 | Локальный запуск и схема | 🔄 в работе |
 | 5 | Точка входа | ⏳ ждёт |
 | 6 | Карта проекта | ⏳ ждёт |
+| 7 | Коммит | ⏳ ждёт |
 
 Состояние: шаг 4 · проверка качества не запускалась · обновлено 2026-10-07 14:20
 ````
 
-The rows are the stage's own steps: for `repo-scaffold` its sections 1–6,
+The rows are the stage's own steps: for `repo-scaffold` its sections 1–7,
 for `deploy-topology` (title «Прогресс стендов» in `progress-stands.md`, «Прогресс развёртывания» in `progress-deploy.md`) one row per Step its mode has (`references/stands-mode.md`, `references/kit-mode.md`; «Сборка образов»
 under Step 8 can run for minutes — its row says so while it runs), for `ci-pipeline` one row per Step 1–10. Statuses: `⏳ ждёт`,
 `🔄 в работе`, `✅ готово`, `⏭ пропущено: <почему>`, `⛔ остановлено:

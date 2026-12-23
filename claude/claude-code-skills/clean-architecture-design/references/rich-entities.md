@@ -133,8 +133,8 @@ by the shape of the rule:
 | a rule you had to guess | as above | as above | as above, tagged `(ДП-n)` in the table and listed in `open-questions.md` |
 
 The document table also has **Ограничение в схеме**: `none` | `CHECK` |
-`UNIQUE` | `FK`. That cell is for `db-schema-design`. It is never a cell
-that says the database enforces the rule — «Где проверяется» stays the
+`UNIQUE` | `FK`. That cell copies the constraint `db-schema-design` already created and never proposes a new one.
+It is never a cell that says the database enforces the rule — «Где проверяется» stays the
 entity or value-object method.
 
 Publish the table with headers `Правило | Владелец | Где проверяется |

@@ -177,6 +177,9 @@ def main():
     if not ops:
         print("check-spec: в documentation/api/ нет операций — сверка с контрактом пропущена")
     total = 0
+    for sid in sorted(wanted - {re.match(r"(S-\d+)", f.name).group(1) for f in files if re.match(r"S-\d+", f.name)}):
+        total += 1
+        print(f"✗ {sid}: файла ТЗ нет в documentation/ui/**/screen-specs/")
     for f in files:
         sid = re.match(r"(S-\d+)", f.name).group(1)
         if wanted and sid not in wanted:

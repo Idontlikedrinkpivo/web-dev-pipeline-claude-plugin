@@ -362,7 +362,8 @@ The table's "Then offer" cell is the default order; what is offered comes from r
 what another session holds or what still waits is named, not offered.
 
 Before the question, show the diagrams the stage drew, in a session with a parent or without one:
-`references/parent-session.md` → The stage's diagrams.
+`references/parent-session.md` → The stage's diagrams. A stage that raised anything in Docker or a worktree removes it before its close
+report, in any session, by one call: `references/handover-check.md` → The stage's leftovers.
 
 ### Commit each document
 
@@ -427,7 +428,7 @@ set check, the UI run, the audit, the release kit, the operations document — a
 the close it lives nowhere else, and the next session would offer the stage again: add `"<version> · <stage> ·
 <reason>"` to the list `"declined"` of `documentation/.dev-pipeline.json` (Edit, the file's other keys kept; the reason
 in the user's words, «пользователь отказался» when they gave none — do not ask for one; stands no check needs: «не нужны — <почему>», which keeps CI on offer) and commit the file by its path.
-The stage is its word, never its number, which differs between the two orders: `стенды`, `CI`, `сверка документов`,
+The stage is its word, never its number, which moves when a stage is added: `стенды`, `CI`, `сверка документов`,
 `UI-тесты`, `аудит`, `комплект`, `эксплуатация`.
 `scripts/where_am_i.py` prints these lines: such a stage is not offered again in this iteration, and when the user asks
 for it themselves, run it and remove its line. The close copies the reasons into the summary (`references/summary.md`).
@@ -471,7 +472,7 @@ scan).
 
 ## References
 
-The references named above are read where the text names them. Three more,
+The references named above are read where the text names them. The rest are
 read when their case comes up:
 
 - `references/convergence.md` — fix-and-check cycles repeat until they

@@ -9,8 +9,8 @@ spec.json (the session writes it after planning the streams):
 
     {"version": "2.3.0", "since": "<BASE of the run>", "budget": "8 потоков из 10 ядер",
      "parts": [
-       {"name": "Разбор ответа Jaga", "dir": "backend", "base": "backend/stryker.config.mjs",
-        "mutate": ["src/jaga/parse-task.ts", "src/domain/slot.ts:10-31"], "concurrency": 4,
+       {"name": "Разбор ответа платёжного сервиса", "dir": "backend", "base": "backend/stryker.config.mjs",
+        "mutate": ["src/payments/parse-answer.ts", "src/domain/slot.ts:10-31"], "concurrency": 4,
         "mutants": 412},
        {"name": "Права · доля 1", "dir": "backend", "base": "backend/stryker.config.mjs",
         "mutate": ["src/access/rights.ts"], "concurrency": 1,

@@ -77,9 +77,10 @@ add variables to it all the time — but the doctor runs before the next drive.
   screenshot folder, any shared state (token caches, rate-limit records)
   and the environment variables or the copy that redirect them.
 - **Cleanup** — record which services were running before; stop only what
-  the run started; never remove the stand's volumes; never touch another
+  the run started, but leave the main test stand up: the next stages use it;
+  never remove the stand's volumes; never touch another
   stand (dev, demo); stop every watcher; evidence stays. End by comparing
-  the end state with the start.
+  the end state with the start, the main test stand aside.
 - **Traps** — every environment fault met so far, each with its symptom,
   its cause, its fix, which fixes need the owner's yes (anything that
   changes shared data), and **the live command that shows whether it is

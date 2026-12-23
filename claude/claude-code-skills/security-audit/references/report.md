@@ -50,6 +50,11 @@ Verdict: идёт аудит
 `⏭ пропущено: отказ` | `⏭ пропущено: не настроен` | `⏭ пропущено: без
 пользователя` (`references/live-pentest.md`).
 
+## Образы
+
+| Образ | CRITICAL | HIGH | Что закроет обновление базового образа |
+|---|---|---|---|
+
 ## Принятый риск
 
 | F | Почему принят | Кто решил |
@@ -67,7 +72,7 @@ The first line moves `идёт аудит` → `PASS · коммит <sha>` or `
 read. Under it, once the user has answered, «Исправить: F2, F5» (numbers, also when the answer was «всё») or «Исправить: нет — <причина>»; an audit stopped for
 fixes the user did not want to delay says `остановлен до исправлений`, keeps no `resume-audit.md` and later starts over; `after_work.py` reads both
 (`pipeline` → `references/two-checks.md`). Next comes «Сборка: …», the candidate this audit speaks of, as `python3 scripts/candidate.py line`
-prints it, or «Сборка: кандидата нет — <причина>»; a re-audit rewrites it. An open
+prints it, or «Сборка: кандидата нет — <причина>» — already while the audit is on; a re-audit rewrites it. An open
 P0 adds `· релиз заблокирован`; the user's «собирать всё равно» is written
 under «Принятый риск» with the date. A scanner that did not run adds
 `· не запускался: <сканер>` to the verdict line.

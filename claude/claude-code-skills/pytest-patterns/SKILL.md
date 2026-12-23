@@ -65,9 +65,9 @@ schema — a test that runs the app in a child process too, given the same URL a
 Never a schema prepared by hand that someone has to bring to the latest migration after each new one: a test on
 a database kept at an old migration failed after every new one and came back to the user as a chore. A session
 that finds such a test fixes it this way (a follow-up unit), not as a note to the user. The one exception is a brownfield repo with no migration files at all: the template's commented `create_all` fallback stands in until the first migration file exists, and the report says so.
-- A test that creates a database of its own names it `tmp_test_<uuid>`, and a session-start fixture in the root
-  `conftest.py` drops every `tmp_test_` database with no open connection before the run: a teardown that never ran (a
-  timeout, a stopped run) otherwise leaves it — 79 such databases held 3.5 GB of the Docker VM.
+- A test that creates a database of its own names it `tmp_test_<uuid>` and requests `no_leftover_databases`, the
+  session fixture of the root `conftest.py` that drops every `tmp_test_` database with no open connection: a teardown
+  that never ran (a timeout, a stopped run) otherwise leaves it — 79 such databases held 3.5 GB of the Docker VM.
 - Group tests by behaviour, shared fixtures in `conftest.py` (shared rule 4).
 - Put an autouse fixture that requests `db_session` only in `tests/integration/conftest.py`: autouse applies to every test under that directory, and at the root it would make each unit test connect to the database.
 
@@ -83,7 +83,7 @@ that finds such a test fixes it this way (a follow-up unit), not as a note to th
 ## Fixtures
 
 - Default to `function` scope. Use `session` scope only for expensive stateless resources such as the engine; never for mutable data. Every yield fixture cleans up, so test order never matters.
-- Auth: `auth_headers` / `admin_headers` sign a token with `sub=str(user.id)` for a persisted `sample_user` / `admin_user`; `authenticated_client` / `admin_client` are `client` with that header. A test states its role by the fixture it requests; plain `client` is how a 401 test proves an endpoint is protected.
+- Auth: `auth_headers` / `admin_headers` sign a token with `sub=str(user.id)` and the user's session number for a persisted `sample_user` / `admin_user`; `authenticated_client` / `admin_client` are `client` with that header. A test states its role by the fixture it requests; plain `client` is how a 401 test proves an endpoint is protected.
 - Factories build storage records for adapter and API tests; entity tests construct entities directly. Leave primary keys to the database (a factory-assigned id does not advance the identity sequence, so the app's next insert collides). Use `.build()` in unit tests so they stay DB-free; in integration tests add or create through the session and `await db_session.flush()` yourself.
 - Do not `asyncio.gather` calls that share `db_session`: an `AsyncSession` is one transaction on one connection. A concurrency test needs one session per task, and that data is committed outside the per-test rollback, so clean it up explicitly.
 - A guard against a double action gets the race test of shared rule 2: `asyncio.gather` of two calls, each with its own session.

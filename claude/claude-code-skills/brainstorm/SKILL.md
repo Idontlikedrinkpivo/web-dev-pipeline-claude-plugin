@@ -279,7 +279,7 @@ The scoping synthesis is the user's last chance to correct scope before the docu
 
 1. **Read `references/synthesis-summary.md` before composing anything.** It owns the two-stage shape, the section keep tests, the bullet budget, the anti-patterns, soft-cut, and routing into the document body; none of that is in this file. Composing from memory reliably produces the known failures: the internal three-bucket draft pasted into chat, implementation detail leaking into the synthesis, the proposal pitch.
 2. **Let the reference pick Path A or Path B.** Path A (announce, no confirmation) is **only** Lightweight with no blocking question fired; every other case, including a richly pre-loaded Standard/Deep opener that needed no dialogue, is Path B with an unconditional confirmation. Do not decide the path from memory.
-3. **Compose and present** per the reference. Session-settled decisions — common in rich-context Path B openers — render as `Carrying forward:` lines, never as questions or call-outs.
+3. **Compose and present** per the reference. Session-settled decisions — common in rich-context Path B openers — render as `Уже решено:` lines, never as questions or call-outs.
 
 This phase runs for every tier, including Lightweight.
 

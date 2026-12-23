@@ -111,7 +111,8 @@ def main() -> None:
         listed = "; ".join(f"{tid} ({what})" if what else tid for tid, what in left.items())
         print(json.dumps({"decision": "block", "reason":
             f"dev-pipeline: background tasks you started are still running: {listed}. Stop each with TaskStop "
-            "(load its schema with ToolSearch select:TaskStop if needed), then end with your report as it was — "
+            "(load its schema with ToolSearch select:TaskStop if needed; without that tool, end the process you started "
+            "with `kill`), then end with your report as it was — "
             "a finished agent's watchers keep running for hours (executor-catalog → worker-prompt RULES)."},
             ensure_ascii=False))
 

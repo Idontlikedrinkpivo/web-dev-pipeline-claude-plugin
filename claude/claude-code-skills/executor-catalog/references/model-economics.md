@@ -222,7 +222,7 @@ Effort buys thinking where a row decides, not where it types:
 - `low` — nothing to decide: `mechanical-worker`, `doc-typist`, `code-explorer`;
 - `medium` — transcription and the structural passes: `impl-lite`,
   `plan-review-medium`, `doc-review-low`, `figma-sonnet`, `ui-test-writer`,
-  `session-reviewer`;
+  `session-reviewer`, `handover-checker`, `diagram-artist`;
 - `high` — every row that closes decisions: the other implementers
   (`impl-medium`, `impl-hard`, `impl-critical`, `impl-ui`), the Low and Mid
   writers (`design-lite`, `design-medium`, `plan-lite`, `plan-medium`),

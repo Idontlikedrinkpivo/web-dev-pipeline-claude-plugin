@@ -133,7 +133,7 @@ def _select_typography(search_rows: list, product_type: str, context: str) -> di
 
 
 def _product_type(value, density_info) -> str:
-    """b2b | b2c | '' — explicit, else from the density dial (SKILL.md: B2B 7-8, B2C 3-5)."""
+    """b2b | b2c | '' — explicit, else from the density dial (SKILL.md: B2B 8, B2C 3-5)."""
     if value:
         return value.lower()
     if density_info and density_info.get("value") is not None:

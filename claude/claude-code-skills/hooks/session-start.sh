@@ -39,7 +39,6 @@ fi
 # Format changes of the plugin the project's files do not have yet (upgrade-docs, upgrade-code): on a new session or /clear,
 # not after a compaction or a resume; silent when in line.
 fmt="$root/upgrade-docs/scripts/project_format.py"
-[ -f "$fmt" ] || fmt="$root/skills/upgrade-docs/scripts/project_format.py"   # the Codex layout
 if [ "$src" != compact ] && [ "$src" != resume ] && [ -f "$fmt" ] && command -v python3 >/dev/null 2>&1; then
   { [ -d "$dir/.claude-plugin" ] && [ -z "$project" ]; } || python3 "$fmt" hook "${project:-$dir}" </dev/null 2>/dev/null
 fi
@@ -114,12 +113,9 @@ if [ -n "$stage" ]; then
 fi
 echo "$why Before continuing pipeline work, read again: a nested session (its first message names a parent: «Ты — подсессия «…») — pipeline → references/parent-session.md → The nested session, only that section, and its stage's skill; any other session — the dev-pipeline:pipeline skill and the current stage's skill. Take the state from the files on disk, not from memory."
 where="$root/pipeline/scripts/where_am_i.py"
-[ -f "$where" ] || where="$root/skills/pipeline/scripts/where_am_i.py"   # the Codex layout
 echo "For «где я», «что дальше» or before resuming a stage, run python3 \"$where\" \"$project\" and take the state from its output (pipeline → Where am I)."
 link="$root/pipeline/scripts/progress_link.py"
-[ -f "$link" ] || link="$root/skills/pipeline/scripts/progress_link.py"   # the Codex layout
 push="$root/pipeline/scripts/push_branch.py"
-[ -f "$push" ] || push="$root/skills/pipeline/scripts/push_branch.py"   # the Codex layout
 echo "Most often lost:"
 echo "- A stage's progress: only the line python3 \"$link\" <progress file .md> prints, pasted as printed — never a link written by hand, never the .md."
 echo "- A finished document: committed before asking about the next stage or stopping."
@@ -129,7 +125,6 @@ echo "- Every Monitor or background wait you started: stopped when its work ends
 # the rules of the stage the session ran last, from its transcript (pipeline → references/keep-after-compaction.md)
 if [ "$src" = compact ]; then
   keep="$root/pipeline/scripts/keep_rules.py"
-  [ -f "$keep" ] || keep="$root/skills/pipeline/scripts/keep_rules.py"   # the Codex layout
   tp=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_path") or "")' 2>/dev/null)
   [ -n "$tp" ] && [ -f "$keep" ] && python3 "$keep" "$tp" 2>/dev/null
 fi

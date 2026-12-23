@@ -76,7 +76,7 @@ moving.
   carries a bar is refused by the plugin's hook (`hooks/guard.py`: a
   hand-copied bar came out 104 cells long with no percent) — and
   `progress_link.py`, which stamps the «обновлено» time of the file's general
-  state line (`references/progress-files.md` → Shape) as it prints the chat
+  state line (`references/progress-files.md` → The form of every file) as it prints the chat
   line. Rows still change with Edit, after a fresh Read of the file. After a
   compaction this rule is the first one lost: re-read it before the next
   change of the file; `progress_link.py` names a bar that disagrees with its

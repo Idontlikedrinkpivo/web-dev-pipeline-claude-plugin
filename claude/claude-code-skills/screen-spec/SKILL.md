@@ -49,7 +49,7 @@ Commit each document) — and the stage closes as usual, its stamp included.
 
 | Input | Required | Use |
 |---|---|---|
-| Frames register `documentation/ui/frames-register.md` | always | header (fileKey, Тип продукта, Ширины, Доступность, «Слои по действиям»), `sources:` (the SRS pin); table «Экраны» — `S-n`, UC ids, actors, screen / state / nested-step `nodeId`s, status; table «Общие состояния» — the app-wide state frames (`Общее · …`). Missing → stop and name `ui-design` |
+| Frames register `documentation/ui/frames-register.md` | always | header (fileKey, Тип продукта, Размеры (an older «Ширины»), Доступность, «Слои по действиям»), `sources:` (the SRS pin); table «Экраны» — `S-n`, UC ids, actors, screen / state / nested-step `nodeId`s, status; table «Общие состояния» — the app-wide state frames (`Общее · …`). Missing → stop and name `ui-design` |
 | The Figma file the register names, through the Figma MCP | always | layers named by action, variants, the `S-n · Аннотация` frame (Фокус line, numbered «Элементы», «Тексты»); in a designer's file with **Слои по действиям: нет**, the text layers of the screen, state and step frames themselves. MCP unavailable → stop: never invent a `nodeId` or a text. Tell the user to connect and authorise the Figma MCP once with `/mcp` |
 | `documentation/api/openapi.yaml` | when the product has HTTP | every `operationId`, field path and declared status. Frames done but no API yet → stop and name `openapi-spec-generator` (`pipeline`: the screen specs wait for the contract) |
 | The SRS `documentation/requirements/srs/srs.md` | always | actors (`A-n`) and what each role may do, UC ids, rule ids (`BR-`, `FR-`) to cite |
@@ -151,7 +151,7 @@ Every branch of an interactive element ends in exactly one of these:
 
 | Outcome | When |
 |---|---|
-| операция `<operationId>` | the action calls HTTP; the id is copied from `documentation/api/openapi.yaml`. Its success is described in the element row, its errors in «Ошибки ответов» |
+| операция `<operationId>` | the action calls HTTP; the id is copied from the contract (`documentation/api/`). Its success is described in the element row, its errors in «Ошибки ответов» |
 | шаг `M<n>` | opens a nested step of this screen (the layer `шаг: M<n>`; its frame is in the register's «Вложенные шаги») |
 | переход на `S-n` | navigates, with the parameters it carries (`room_id`, `starts_at`) |
 | закрытие | leaves the nested step or the screen |
@@ -230,8 +230,9 @@ The writer runs it while writing, not afterwards; each miss is a Разрывы 
    check the cases the SRS forbids and the frame does not show (a time in
    the past, a range that ends before it starts).
 8. Every identifier written — `operationId`, field path, error `code`,
-   status — is copied from `documentation/api/openapi.yaml`, case and
-   spelling included; grep each before writing it. A status or code the API
+   status — is copied from the contract, case and spelling included; grep
+   each over the whole `documentation/api/` before writing it (in a split
+   contract the root file only points at the others by `$ref`). A status or code the API
    does not declare is not written as declared; it is a Разрыв (`API`).
 9. Every date or time the screen shows or takes names, in its element row or
    in the derived value that row cites, its kind (`srs-writer` →
@@ -282,7 +283,7 @@ and writes the files itself; there is no `doc-typist` on this stage.
      `get_metadata` on the screen, state and nested-step `nodeId`s, and
      compare element numbers, variants and node ids with the file's «Кадр»
      column; compare the operations in «Метод и поля» with
-     `documentation/api/openapi.yaml`;
+     the contract (all files of `documentation/api/`);
      read the SRS journal for the cited rule ids. A screen with no evidence
      of change is not dispatched and its file is not touched. A list of
      changed screens handed over by `ui-design` → Frames changed by hand is
@@ -330,8 +331,7 @@ and writes the files itself; there is no `doc-typist` on this stage.
    written specs** (a review's, a check's, a changed decision's) run in
    parallel, two or three writers in this tree, when their files are
    disjoint and each needs no Figma read; each is committed by its own paths
-   (`git commit -m … -- <its files>`). One iteration ran them so four times with no
-   conflict. A missing agent
+   (`git commit -m … -- <its files>`). A missing agent
    or a rejected alias is a stop per the catalog.
 6. **Inspect each file on disk** against the Quality gate below. Mechanical
    checks first, by script — run `python3 -I
@@ -391,7 +391,7 @@ it is a code-generation read and pulls assets this step does not need. Figma's o
 its agent file names. The tools are `mcp__plugin_dev-pipeline_figma__*` from the plugin, or `mcp__figma__*`. Never write a
 `nodeId` you did not read from the file.
 
-**Read the contract.** In `documentation/api/openapi.yaml`, each operation
+**Read the contract.** In `documentation/api/openapi.yaml` and the files it points at, each operation
 the screen calls: parameters, request body, response schema with its field
 paths, every declared status with its error code. From the SRS: the actors
 on this screen and what each may do, the UC flows (main, Alt, Exc) with

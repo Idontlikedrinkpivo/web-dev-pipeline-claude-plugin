@@ -88,9 +88,6 @@ import image_source  # noqa: E402
 import scan_summary  # noqa: E402
 import trivy_images  # noqa: E402
 
-STATEFUL = re.compile(r"\b(postgres|postgis|mysql|mariadb|mongo|redis|valkey|minio|rabbitmq|kafka|elasticsearch|"
-                      r"opensearch|clickhouse|cassandra)\b", re.I)
-
 REDIS = re.compile(r"(?:^|/)(?:redis|valkey)(?:[:@]|$)", re.I)
 
 

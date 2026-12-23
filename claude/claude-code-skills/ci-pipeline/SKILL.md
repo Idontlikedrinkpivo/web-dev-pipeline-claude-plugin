@@ -111,10 +111,16 @@ path (`.gitlab-ci.yml`, etc.).
 
 The host reads workflows only at the repository's root, so for a project
 in a subfolder the file goes there, and names the project's folder in
-`defaults.run.working-directory` (a `cd` or paths on other providers).
+`defaults.run.working-directory` (a `cd` or paths on other providers),
+written without `./`. That setting holds for `run` steps only:
+`python-version-file`, `node-version-file` and `cache-dependency-path` of
+the setup actions carry the folder themselves, and the secret scan mounts
+`$GITHUB_WORKSPACE`, where `.git` is.
 With several projects in the repository each has a file of its own
 (`ci-booking.yml`): the folder's name in it is how `where_am_i.py` tells
-whose CI it is.
+whose CI it is. Each file also has a `name:` of its own (`CI booking`):
+`concurrency` groups runs by that name, so two workflows named `CI` would
+cancel each other's checks.
 
 Start from `references/ci-skeleton.md` — one complete minimal workflow
 with the Step 6 hardening already in place, in a compose variant and a
@@ -356,14 +362,16 @@ work from a clean start would wait until then. Two checks here:
    to use for GitLab and CircleCI, and what each of them sends out are in `references/providers-and-stacks.md` → Checking the
    file. Every finding is fixed. Neither the tool nor Docker here: `pipeline` → `references/missing-tool.md`.
 2. **The commands.** Run what the jobs run, in the jobs' order, from a clean copy of `HEAD` plus this change
-   (`git worktree add --detach`, the workflow and the edited command files copied in): install, the infra of Step 2, the
+   (`git worktree add --detach ../<repo>-ci-trial HEAD`, the workflow and the edited command files copied in): install, the infra of Step 2, the
    migration, lint, typecheck, the tests with coverage. The clean copy matters: in the working folder a file nobody
    committed makes everything green. The main test stand is usually up: start the infra under another compose
-   project (`-p <name>-ci`) with the compose file's port variables set to free ports, so that neither its data nor its ports
+   project (`-p <name>-e2e-9`, `<name>` being the test stand's: by that form the clean-up knows a copy) with the compose file's port variables set to free ports, so that neither its data nor its ports
    are touched. A red command is a defect of
-   the project or of the workflow — find which, fix it, run it again; a threshold is not lowered for it — coverage
-   that is red on the skeleton means lines nobody tests. Then remove the worktree and the containers you started,
-   and only those.
+   the project or of the workflow — find which, fix it in the main folder, copy the fix in (commit nothing in the trial: it is on no branch), run it again; a threshold is not lowered for it — coverage
+   that is red on the skeleton means lines nobody tests. Then remove what you started, and only
+   that, in this order: `docker compose -p <name>-e2e-9 down -v --remove-orphans`; `git -C ../<repo>-ci-trial -c core.quotepath=false status --short -uall`
+   and a `diff` of each source file it lists with the main folder's: that one is the newer, never copy over it, only carry over by hand an edit
+   it lacks (coverage and reports are not copied); `git worktree remove --force ../<repo>-ci-trial`. A trial that broke off left both at these names: the same three before a new one.
 
 Not tried here: the actions themselves, the runner's image, the cache, and the `e2e` job — it starts the application and
 browsers of its own. Say that in the close: the first real run is the

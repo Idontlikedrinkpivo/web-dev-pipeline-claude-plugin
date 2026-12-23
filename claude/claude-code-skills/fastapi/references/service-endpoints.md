@@ -6,6 +6,9 @@ this is how FastAPI and uvicorn do it. The file names are the architecture §5 t
 only the default; adding these files to an existing project is a changed architecture decision (`pipeline` →
 `references/decision-changes.md`).
 
+Contents: JSON logs, the request id, the histogram, the three routes · The app factory · The production entry ·
+Settings · The check
+
 ## JSON logs, the request id, the histogram, the three routes — `bootstrap/observability.py`
 
 ```python
@@ -133,7 +136,10 @@ class RequestContext:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
-            route = getattr(scope.get("route"), "path", None) or "unmatched"  # the template, never the raw path
+            # The full template, never the raw path. From FastAPI 0.137 `scope["route"]` lacks the prefix given to
+            # `include_router`; the context beside it has the whole path.
+            context = (scope.get("fastapi") or {}).get("effective_route_context")
+            route = getattr(context or scope.get("route"), "path", None) or "unmatched"
             if route not in SERVICE_PATHS:  # probes and scrapes would drown the real traffic
                 elapsed = time.perf_counter() - started
                 REQUEST_DURATION.labels(scope["method"], route, str(status)).observe(elapsed)
@@ -209,7 +215,7 @@ def build_service_router(engine: AsyncEngine | None) -> APIRouter:
 def create_app(settings: Settings) -> FastAPI:
     engine = (
         create_async_engine(
-            settings.database_url,
+            settings.database_url.get_secret_value(),
             pool_pre_ping=True,
             pool_timeout=10,
             connect_args={"server_settings": {"search_path": "<schema>"}},  # asyncpg; psycopg takes it in the address
@@ -225,14 +231,14 @@ def create_app(settings: Settings) -> FastAPI:
             await engine.dispose()  # after uvicorn has finished the in-flight requests
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # no generated pages in prod
-    APP_BUILD.labels(settings.app_version, settings.commit_sha).set(1)  # APP_VERSION, CI_COMMIT_SHORT_SHA of the image
+    APP_BUILD.labels(settings.app_version, settings.ci_commit_short_sha).set(1)  # APP_VERSION, CI_COMMIT_SHORT_SHA of the image
     app.add_middleware(RequestContext)
     app.include_router(build_service_router(engine))
     # ...the area routers, the problem+json handlers
     return app
 
 
-app = create_app(Settings())
+app = create_app(load_settings())
 ```
 
 - `pool_pre_ping` tests a pooled connection before handing it out and replaces a dead one: without it the first
@@ -257,7 +263,7 @@ from types import FrameType
 import uvicorn
 
 from <package>.bootstrap.observability import configure_logging
-from <package>.bootstrap.settings import Settings
+from <package>.bootstrap.settings import load_settings
 
 
 def _ignore(_signum: int, _frame: FrameType | None) -> None:
@@ -265,7 +271,7 @@ def _ignore(_signum: int, _frame: FrameType | None) -> None:
 
 
 def main() -> None:
-    settings = Settings()
+    settings = load_settings()
     configure_logging(settings.log_level)  # before uvicorn starts, so its own lines are JSON too
     # uvicorn re-raises the signal after a graceful shutdown; under the default handler that ends the process with
     # 143. It restores and calls the handler found at start, so a no-op one makes the exit 0.
@@ -288,8 +294,9 @@ if __name__ == "__main__":
     main()
 ```
 
-- `Settings` holds `trusted_proxies: str = ""` (`TRUSTED_PROXIES`, networks separated by commas), `app_version: str =
-  "dev"` (`APP_VERSION`) and `commit_sha: str = Field("unknown", validation_alias="CI_COMMIT_SHORT_SHA")`. The last two
+- `Settings` holds `port: int = 8000` (`PORT`) and `trusted_proxies: str = ""` (`TRUSTED_PROXIES`, networks separated by commas), each
+  with its env description, and `app_version: str =
+  "dev"` (`APP_VERSION`) and `ci_commit_short_sha: str = "unknown"` (`CI_COMMIT_SHORT_SHA`). The last two
   come from the image and carry no env description (not in the kit file or `.env.example`).
 - Not `fastapi run`: it installs its own log format and passes no graceful-shutdown timeout to uvicorn
   (`version-checks.md`). `fastapi dev` stays the local run.
@@ -302,13 +309,11 @@ if __name__ == "__main__":
 
 ## Settings
 
-```python
-log_level: Literal["debug", "info", "warning", "error"] = "info"  # LOG_LEVEL
-shutdown_timeout_sec: PositiveInt = 25  # SHUTDOWN_TIMEOUT_SEC — under Kubernetes' default 30 s grace period
-```
-
-Both are optional; each field also carries its description (`json_schema_extra=env_doc(...)`, `deploy-topology` →
-`references/env-doc-python.md`), so env:doc lists them in the kit file and DEPLOY.md with their defaults.
+`Settings` and `load_settings()` come from `deploy-topology` → `references/env-doc-python.md`: every field with its
+description, `LOG_LEVEL` (default `info`) and `SHUTDOWN_TIMEOUT_SEC` (default 25, under Kubernetes' 30 s grace period)
+among them. Both entry modules call `load_settings()`, never `Settings()`: it names the wrong variables without their
+values and holds the start checks (the mock gate, the placeholders). `database_url` is a `SecretStr`, so the engine
+takes `.get_secret_value()`.
 
 ## The check
 

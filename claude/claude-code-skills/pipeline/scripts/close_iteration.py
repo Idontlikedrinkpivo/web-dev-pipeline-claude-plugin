@@ -354,7 +354,7 @@ def unshown(root: Path, version: str, folder: Path, cell: str) -> tuple[bool, st
                    "а если пользователь от неё отказался, запишите в итоге строку «| UI-тесты | … | пропущены — <причина> |»") if said else ""
 
 
-def undecided(root: Path, folder: Path, key: str, late: list | None, again: bool | None) -> str:
+def undecided(folder: Path, key: str, late: list | None, again: bool | None) -> str:
     """What the check found and nobody has answered for: not asked about, left without a reason, or chosen to fix while nothing has
     changed since. «Без перепроверки» answers for none of it: it is about the check, not about what the check found."""
     file, name, _, _ = after_work.CHECKS[key]
@@ -529,7 +529,7 @@ def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Pa
     if not new:
         return True, ""
     late = after_work.stale(root, version, folder, key, ref) if ended else None
-    if ended and (left := undecided(root, folder, key, late, again)):
+    if ended and (left := undecided(folder, key, late, again)):
         return False, left
     if again:
         return True, ""

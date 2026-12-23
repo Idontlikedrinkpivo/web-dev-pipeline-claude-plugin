@@ -14,7 +14,8 @@ import { afterAll, describe, expect, it } from "vitest";
  * statement (SELECT or WITH), every table is schema-qualified, and the document cites no requirement, actor or frame
  * id. With TEST_DATABASE_URL: each З- query is PREPAREd inside a READ ONLY transaction (tables, columns, types and $n
  * are checked; nothing runs); each П- procedure runs inside a transaction that is always rolled back (CREATE ROLE
- * included), a psql variable (:'name') replaced by a literal. A failure names the id and the database error, so a
+ * included), a psql variable (:'name') replaced by a literal; its statement with $n, which waits for the operator's
+ * value, is PREPAREd like a query instead. A failure names the id and the database error, so a
  * migration that renames a column fails the build that renames it, not the operator at night.
  */
 
@@ -148,7 +149,11 @@ describe.skipIf(!DATABASE_URL)(`${DOC}: queries against the schema`, () => {
   it.each(procedures.map((p) => [p.id, p] as const))("%s runs and rolls back", async (id, p) => {
     await inRolledBackTransaction(false, async (tx) => {
       for (const [n, statement] of statements(withPsqlVariables(p.sql)).entries()) {
-        await named(`${id}, statement ${n + 1}`, () => tx.unsafe(statement));
+        const waitsForValue = /\$\d/.test(statement);
+        await named(`${id}, statement ${n + 1}`, () =>
+          tx.unsafe(waitsForValue ? `PREPARE operations_doc_step AS ${statement}` : statement),
+        );
+        if (waitsForValue) await tx.unsafe("DEALLOCATE operations_doc_step");
       }
     });
   });

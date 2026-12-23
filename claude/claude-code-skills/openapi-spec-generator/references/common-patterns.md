@@ -206,9 +206,10 @@ components:
       in: header
       required: true
       description: |
-        HMAC-SHA256 of the raw request body, hex-encoded, using the
-        per-endpoint signing secret. Verify before parsing the body;
-        reject with 401 on mismatch — do not process on a bad signature.
+        HMAC-SHA256 of "<X-Webhook-Timestamp>.<raw request body>",
+        hex-encoded, prefixed "sha256=", using the per-endpoint signing
+        secret. Verify before parsing the body; reject with 401 on
+        mismatch — do not process on a bad signature.
       schema:
         type: string
         example: "sha256=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e1e08d5"
@@ -288,17 +289,17 @@ components:
         enum: [created_at, -created_at, starts_at, -starts_at]
         default: -created_at
 
-    FilterParam:
-      name: filter
+    RoomFilterParam:
+      name: room_id
       in: query
-      description: "Filter expression. E.g. status=active&role=admin"
-      style: deepObject
-      explode: true
+      description: "Bookings of this room only"
       schema:
-        type: object
-        additionalProperties:
-          type: string
+        type: string
+        format: uuid
 ```
+
+Each filter is its own parameter, named as the property it filters by: one free-form `filter` object would accept any key,
+and the contract test could not catch a filter the API does not have.
 
 ---
 

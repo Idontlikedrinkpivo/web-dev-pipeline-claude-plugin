@@ -1,6 +1,6 @@
 # Password login with JWT
 
-Read this only when the task implements registration, login or protected routes. The decisions themselves — token kind and lifetime, where the token travels, hashing, roles — come from architecture §1 «Решения по безопасности», or, with no architecture document, from the existing code or the user. If those name sessions, cookies or an external identity provider instead, follow them and skip this file.
+Read this only when the task implements registration, login or protected routes. The decisions themselves — token kind and lifetime, where the token travels, hashing, roles — come from architecture §1 «Решения по безопасности», or, with no architecture document, from the existing code or the user. If those name an external identity provider (SSO), the token is the issuer's: check it by the issuer's keys as §1 says, and of this file only the guard rules (401 / 403, role from the database) apply. With server-side sessions the token rules do not apply (`redis/SKILL.md` → Sessions), the rest does.
 
 ## Libraries (house choice)
 
@@ -19,7 +19,7 @@ Read this only when the task implements registration, login or protected routes.
 ## Rules
 
 - `SECRET_KEY` comes from settings with no default; no literal signing key anywhere in the code; it is a settings field marked `secret` (env:doc lists it, empty, in `.env.example`). Tests set a test value before importing the app.
-- Login: a `POST` route taking `OAuth2PasswordRequestForm` (the `username` field carries the email), and `OAuth2PasswordBearer(tokenUrl=...)` names that route's full path exactly — otherwise the docs' Authorize button posts to a route that does not exist.
+- Login: a `POST` route whose body is the one the contract describes — as a rule JSON, a request model; the contract test compares the body's type. Only where the contract (or the existing repo) describes a form login does it take `OAuth2PasswordRequestForm` (the `username` field carries the email), with `OAuth2PasswordBearer(tokenUrl=...)` naming that route's full path. With a JSON login the guard reads the token by `HTTPBearer(auto_error=False)` and raises the 401 itself.
 - Timing-safe check: when no user matches, still verify the password against a precomputed dummy hash before answering 401, so an unknown email and a wrong password cost the same time.
 - The token carries `sub = str(user.id)`, `exp` from a timezone-aware UTC `datetime` and the session number (Ending sessions). Nothing else the server must trust (no role claim).
 - Decoding passes `algorithms=[...]` as an explicit list. An invalid, expired or `sub`-less token, or a user that no longer exists or is blocked, is 401 with `WWW-Authenticate: Bearer`.

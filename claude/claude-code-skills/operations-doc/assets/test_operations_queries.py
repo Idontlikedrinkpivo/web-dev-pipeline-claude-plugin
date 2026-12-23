@@ -9,7 +9,8 @@ Without a database: every ```sql block of documentation/operations/operations.md
 statement (SELECT or WITH), every table is schema-qualified, and the document cites no requirement, actor or frame id.
 With the integration database: each З- query is PREPAREd and DEALLOCATEd inside a READ ONLY transaction — every table,
 column and type is checked and $n inferred, nothing runs; each П- procedure runs inside a transaction that is always
-rolled back (CREATE ROLE included), a psql variable (:'name') replaced by a literal. A failure names the id and the
+rolled back (CREATE ROLE included), a psql variable (:'name') replaced by a literal; its statement with $n, which waits
+for the operator's value, is PREPAREd like a query instead. A failure names the id and the
 database error, so a migration that renames a column fails the build that renames it, not the operator at night.
 """
 
@@ -34,6 +35,7 @@ LABEL = re.compile(r"^\*\*([ЗП]-\d+)\.", re.M)
 SQL_BLOCK = re.compile(r"^```sql[ \t]*\n(.*?)^```", re.M | re.S)
 NAMED_ID = re.compile(r"(?<![\w-])([ЗП]-\d+)(?!\d)")
 PSQL_VARIABLE = re.compile(r":'(\w+)'")
+OPERATOR_VALUE = re.compile(r"\$\d")
 REQUIREMENT_ID = re.compile(r"\b(?:FR|NFR|BR|UC)-\d+|\b[AS]-\d+\b")
 
 
@@ -152,7 +154,11 @@ def test_procedure_runs_and_rolls_back(block: Block, raw_connection: Any) -> Non
     try:
         for n, statement in enumerate(statements(PSQL_VARIABLE.sub("'operations-doc-test'", for_test_schema(block.sql))), 1):
             try:
-                cur.execute(statement)
+                if OPERATOR_VALUE.search(statement):
+                    cur.execute(f"PREPARE operations_doc_step AS {statement}")
+                    cur.execute("DEALLOCATE operations_doc_step")
+                else:
+                    cur.execute(statement)
             except Exception as exc:  # noqa: BLE001
                 pytest.fail(f"{block.label}, оператор {n}: база отклонила процедуру документа: {exc}")
     finally:

@@ -75,7 +75,8 @@ test runs them inside a transaction it always rolls back (DDL such as
 `CREATE ROLE` included — PostgreSQL rolls it back), and the read-only check
 skips blocks under a `П-` heading. A psql variable in a procedure
 (`:'readonly_password'` — how the operator passes a secret) is replaced by a
-literal in the test.
+literal in the test. A statement with `$n` is prepared and deallocated, as a
+query is: the test has no value to run it with.
 
 **Where it runs.** The project's integration database, never the stand's:
 other integration suites reset their database, so pointing them at the

@@ -257,7 +257,7 @@ def chosen(folder: Path) -> tuple[list, list, list]:
             [", ".join(report(folder, k)[1]) for k in keys])
 
 
-def applies(root: Path, folder: Path, version: str | None) -> bool:
+def applies(folder: Path) -> bool:
     """Both checks open together only in an iteration that has a plan; a small one goes by its own rules."""
     return (folder / "plan.md").is_file()
 
@@ -338,7 +338,7 @@ def stand(root: Path, waited: float = 0) -> tuple[int, str]:
     folder = root / "documentation/plans" / version
     if 13 in w.declined(root / "documentation", version):
         return 0, "свободен: от проверки приложения отказались"
-    (said, _, sha), row = report(folder, "ui"), session(folder, "ui")
+    (said, *_), row = report(folder, "ui"), session(folder, "ui")
     if row == "остановлена" and said in ("идёт", "нет"):   # «остановлен» in the report: the user said not to wait
         return 2, "проверка приложения остановлена — спросить, ждать ли её"
     if said == "идёт":
@@ -385,7 +385,7 @@ def main() -> None:
         sys.exit(code)
     for version in w.iterations(root / "documentation/plans")[0]:
         folder = root / "documentation/plans" / version
-        if not applies(root, folder, version):
+        if not applies(folder):
             print(f"{version}: проверки идут по одной — у итерации нет плана")
             continue
         lines, opens = state(root, folder, version, w.product_screens(root, folder, version))

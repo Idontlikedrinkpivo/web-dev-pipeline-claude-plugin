@@ -49,7 +49,7 @@ def git(root: Path, *args: str) -> str:
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def doc_files(root: Path, doc: "w.Doc") -> list[str]:
+def doc_files(doc: "w.Doc") -> list[str]:
     """The files that make one document: an index and its split parts — never open-questions or wishes."""
     rel = doc.rel
     if rel.endswith("requirements/srs/srs.md"):
@@ -80,7 +80,7 @@ def differing(root: Path, only: list[str]) -> tuple[list, list]:
         docs = [d for d in docs if any(d.rel.startswith(o.rstrip("/")) or o.startswith(d.rel) for o in only)]
     differ, clean = [], []
     for d in docs:
-        files = [f for f in doc_files(root, d) if (root / f).exists()]
+        files = [f for f in doc_files(d) if (root / f).exists()]
         sha, subject = last_stamp(root, d)
         new = git(root, "ls-files", "--others", "--exclude-standard", "--", *files).splitlines()
         if not sha:
@@ -108,7 +108,7 @@ def dirty(root: Path, only: list[str], show_diff: bool) -> int:
         names = [Path(f).name for f in changed] + [f"{Path(f).name} (новый, не в git)" for f in new]
         if names:
             print(f"    файлы: {', '.join(names)}")
-        uncommitted = git(root, "status", "--porcelain", "--", *doc_files(root, d))
+        uncommitted = git(root, "status", "--porcelain", "--", *doc_files(d))
         if uncommitted:
             print("    есть незакоммиченные правки — они тоже в разнице")
         if log:
@@ -117,7 +117,7 @@ def dirty(root: Path, only: list[str], show_diff: bool) -> int:
             print(f"    коммитов после штампа: {len(log)}" + (f" · решение изменено: {dec}" if dec else "")
                   + (f" · upgrade-docs: {', '.join(upg)} — их правки без строк журнала (git show <sha>)" if upg else ""))
         if show_diff and sha:
-            print(git(root, "diff", sha, "--", *doc_files(root, d)))
+            print(git(root, "diff", sha, "--", *doc_files(d)))
     if clean:
         print(f"✓ не отличаются от последнего штампа: {', '.join(clean)}")
     if not differ:

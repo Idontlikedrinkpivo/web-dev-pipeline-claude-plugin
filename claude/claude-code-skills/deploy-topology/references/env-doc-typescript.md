@@ -5,6 +5,14 @@ generator `backend/scripts/env-doc.ts`, the package scripts and the tests. Copy 
 (`MAIL_*` is a third-party mail API with a stub on the test stand) with the project's own; keep the shapes. Paths
 follow `typescript-fastify`'s tree: `src/shared/providers/` — use the folder the architecture's §5 tree gives config.
 
+Contents:
+
+- `src/shared/providers/env-schema.ts`
+- `src/shared/providers/config.ts` — parsing from the schema
+- `backend/scripts/env-doc.ts` — the generator
+- `backend/tests/deploy/env-doc.test.ts`
+- `scripts/build-images.sh` and the Makefile — the lines that matter
+
 ## `src/shared/providers/env-schema.ts`
 
 ```ts

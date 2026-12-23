@@ -7,6 +7,17 @@ change is committed before the work that depends on it goes on. A decision
 that lives only in code or in the chat leaves every later stage, reviewer
 and plan reading the old one, and nothing says which is true.
 
+Contents:
+
+- What counts
+- The owner
+- The steps
+- Work already built on the old decision
+- A finding against a settled decision
+- Questions addressed to a stage
+- Under a parent session
+- Where it applies
+
 ## What counts
 
 - **The user answers a stop** — `BLOCKED` on a missing design decision, a

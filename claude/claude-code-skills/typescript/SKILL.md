@@ -10,7 +10,8 @@ disable-model-invocation: true
 
 The model knows TypeScript; these are the places where code an agent writes goes wrong anyway — they are what an
 audit of a real project found. A rule a machine checks is one line here with its lint rule; the config is
-`repo-scaffold/references/quality-gates.md`. Examples «так / не так»: `references/examples.md`.
+`repo-scaffold/references/quality-gates.md`. Examples «так / не так»: `references/examples.md` — read it before writing
+an error class, a status type or the module that maps failures to answers.
 
 ## Essentials
 

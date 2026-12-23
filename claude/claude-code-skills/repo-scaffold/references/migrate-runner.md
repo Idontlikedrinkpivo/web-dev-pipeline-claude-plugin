@@ -367,7 +367,9 @@ def upgrade() -> None:
     run_file("0002_index.sql")
 ```
 
-`tests/integration/test_migrations.py`, beside the `conftest.py` of `pytest-patterns`, comes with the first migration file. It starts the project's own
+`tests/integration/test_migrations.py`, beside the `conftest.py` of `pytest-patterns`, comes with the first migration file. A `conftest.py`
+written before the fixture `no_leftover_databases` gets it, with its imports, from `pytest-patterns/references/conftest-template.py`
+in the same commit. The test starts the project's own
 command as processes, because an async `env.py` calls `asyncio.run`:
 
 ```python
@@ -393,7 +395,7 @@ LAST = max(file.name[:4] for file in Path("documentation/db/migrations").glob("*
 
 
 @pytest_asyncio.fixture
-async def empty() -> AsyncIterator[AsyncConnection]:
+async def empty(no_leftover_databases: None) -> AsyncIterator[AsyncConnection]:
     """An autocommit connection to a database of its own: the session's schema is migrated already."""
     _refuse_unsafe_test_database()
     name = f"tmp_test_{uuid4().hex}"

@@ -10,12 +10,10 @@ case "$input" in
 esac
 root="$(cd "$(dirname "$0")/.." && pwd)"
 script="$root/pipeline/scripts/progress_page.py"
-[ -f "$script" ] || script="$root/skills/pipeline/scripts/progress_page.py"   # the Codex layout
 dir="${CLAUDE_PROJECT_DIR:-}"
 [ -n "$dir" ] || dir=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("cwd") or "")' 2>/dev/null)
 [ -n "$dir" ] || dir="$PWD"
-# every progress file the tool changed (an apply_patch can touch several): only the
-# changed files' paths — tool_input.file_path, or the patch's file headers — not paths named inside the edit's text
+# only the changed file's path — tool_input.file_path — not a path named inside the edit's text
 printf '%s' "$input" | python3 -c '
 import json, os, re, sys
 from pathlib import Path
@@ -27,17 +25,8 @@ except Exception:
     sys.exit(0)
 root = os.path.realpath(sys.argv[1])
 ti = data.get("tool_input") if isinstance(data, dict) else None
-found, texts = [], []
-if isinstance(ti, dict):
-    for key in ("file_path", "path"):
-        if isinstance(ti.get(key), str):
-            found.append(ti[key])
-    texts = [v for v in ti.values() if isinstance(v, str)]
-elif isinstance(ti, str):
-    texts = [ti]
-for t in texts:
-    found += re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$", t, re.M)
-for p in found:
+p = ti.get("file_path") if isinstance(ti, dict) else None
+if isinstance(p, str) and p:
     full = os.path.realpath(p if os.path.isabs(p) else os.path.join(root, p))
     home = project_scope.of_file(Path(full), Path(root))
     rel = os.path.relpath(full, home).replace(os.sep, "/") if home else ""

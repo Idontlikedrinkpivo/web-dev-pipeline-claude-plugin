@@ -200,9 +200,7 @@ reading or another file, not a fault of the frames: read again. **Errors** (the 
 with `hover` but no `focus`; per component set, hex fills, unstyled texts, unbound padding or radius, frames
 without auto layout; visible colour primitives; shadow styles missing; hidden layers on screens; top-level nodes
 outside a Section, also on the cover, the directions, Tokens and the archive; a pair kept by the owner, with the
-reason; a pair on a see-through surface. On the designer's own file the styles and components pass; the check
-still finds texts without a style on two screens and three roles below the contrast they need — real misses, not
-noise.
+reason; a pair on a see-through surface.
 
 Texts on a free canvas (a frame named `холст…` or `canvas…`) count as a note; the canvas and an empty frame (a
 divider) need no auto layout.

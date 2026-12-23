@@ -508,9 +508,9 @@ In the foundation this is §2 «Модули и функциональные о�
 present — even one area gets its row, because the row links the area's
 scenarios folder:
 
-| Область | Модуль | Группы SRS | Сценарии | Владеет состоянием | Потребители контракта |
-|---|---|---|---|---|---|
-| one row per area, kebab-case English | the folder in §5 | the SRS capability groups it covers, verbatim | `scenarios/<area>/` — a document per group | the entities (domain model) that hold its state | who breaks if its contract changes: API versions, partners, other areas, jobs |
+| Область | Модуль | Группы SRS | Сценарии | Владеет состоянием | Берёт у других областей | Потребители контракта |
+|---|---|---|---|---|---|---|
+| one row per area, kebab-case English | the folder in §5 | the SRS capability groups it covers, verbatim | `scenarios/<area>/` — a document per group | the entities (domain model) that hold its state | types, ports and use cases of other areas, by name, or «—» | who breaks if its contract changes: API versions, partners, other areas, jobs |
 
 Key invariants are not listed here: they are rows of the domain model,
 and a copy here would drift.

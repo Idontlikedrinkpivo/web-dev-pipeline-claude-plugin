@@ -77,7 +77,7 @@ its files with its own `env_files.py` script and has `docker-compose.prod.yml`. 
   -f docker-compose.<stand>.yml config` — the same folder and made-up files, and no variable of your shell gets in.
   Show the user every difference. No Docker: say the comparison was not made.
 - **Never run the generator on a server**, nor tell anyone to. A server updates by `git pull --ff-only`, then
-  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml up -d --build`.
+  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml build migrate`, then the same with `up -d --build`.
 - **Remove** the project's `env_files.py` script, the `{…}` marks, `docker-compose.prod.yml`, the `up-prod`, `env` and `env-*`
   targets, `.env.prod*.local` mentions; replace `env-files.test.ts` (or its Python twin) with `env-doc.test.ts`
   / `test_env_doc.py`. Run env:doc once and commit its three files.

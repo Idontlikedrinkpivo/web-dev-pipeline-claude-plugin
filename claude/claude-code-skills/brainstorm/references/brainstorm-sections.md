@@ -153,7 +153,7 @@ the Phase 4 closing summary:
    every open question is a row of `open-questions.md` beside the document,
    classed «Блокирует старт», «Решить при: <этап>» or «Отложено» (`doc-versioning` → Открытые
    вопросы); the document has no independently edited question register. Customer-facing documents may include generated topic-local question projections per `business-audience.md`. When the coherent-work gate split a broader request,
-   the `work-relationships` section is present and carries the marker for the
+   the `work-relationships` section is present and carries the
    marker `<!-- ce-section: work-relationships -->`.
 2. **Consistent** — Goal Capsule, Requirements, Key Flows, Acceptance Examples,
    Scope Boundaries, and the `work-relationships` section do not contradict one

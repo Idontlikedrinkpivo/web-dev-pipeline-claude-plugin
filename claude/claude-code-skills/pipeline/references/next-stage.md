@@ -19,7 +19,7 @@ Run `scripts/where_am_i.py`. Its block «Готовность этапов» say
 - **ждёт входов** — which input is missing, and whether that input is being
   written in a nested session, is not committed or is not closed;
 - **идёт в подсессии** — a stage a nested session holds now, from
-  `plans/<version>/sessions.md` (rows «идёт» or «передан»);
+  `plans/<version>/sessions.md` (rows «идёт»);
 - **не закрыт здесь** — begun and not done: not committed, or its gates and
   close commit are missing.
 

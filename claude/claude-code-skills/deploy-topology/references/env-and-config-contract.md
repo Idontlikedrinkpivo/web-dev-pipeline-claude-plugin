@@ -6,10 +6,9 @@ compose and read only secrets and per-machine values from `.local` files; prod l
 the schema entry, the generator and its tests are `env-doc-typescript.md` (zod), `env-doc-python.md`
 (pydantic-settings) and `env-doc-go.md` (caarlos0/env), beside this file.
 
-Before this (up to plugin 1.2.305) a hand-written `.env.example` with `{test: …, dev: …, prod: …}` marks fed a plugin
-script that built every environment's file, beside a prod compose file and `.env.prod.local`. Four files written in
-four places drifted apart in names, order and stale variables. A project still on it moves over by
-`upgrade-code` → the `env-schema` row; nothing on this page asks for the old files.
+One source, because files written in several places drift apart in names, order and stale variables. A project whose
+`.env.example` is written by hand with `{test: …, dev: …, prod: …}` marks moves over by `upgrade-code` → the
+`env-schema` row; nothing on this page asks for its files.
 
 ## One description per variable — the config schema
 
@@ -124,8 +123,9 @@ env:doc`. The three files are never edited by hand — a hand edit is what env:c
 - CI runs env:check with the tests (`ci-pipeline`).
 - The project's linters and type check cover the script: `scripts/**/*.ts` in eslint's files, knip's entries and the
   test tsconfig; `scripts/` in ruff and mypy's paths; in Go `./...` has it.
-- Never run the generator on a server. A stand server updates by `git pull --ff-only` and
-  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml up -d --build`, nothing else.
+- Never run the generator on a server. A stand server updates by `git pull --ff-only`, then
+  `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml build migrate`, then the same with
+  `up -d --build` (why the build comes first — `compose-shape.md`), nothing else.
 
 ## The layout of both files
 

@@ -242,7 +242,14 @@ switching the main tree back and forth:
    (a bundled OpenAPI, the client);
 4. run `work` from that folder: `plan_state.py` takes its plans folder;
 5. one stand per machine: stop the newer iteration's stand before raising the
-   older one's, and say so.
+   older one's, and say so;
+6. after its tag, from the main folder: `pipeline/scripts/worktree_saved.py --removal <the worktree>`. It names what would go with
+   the folder, the files git ignores too: the kit, `sessions.md`, screenshots, settings.
+   - Commits no other branch holds — send the branch (`push_branch.py`).
+   - A file — copy it to the same path in the main folder (`mkdir -p` its folder first). Another one lies there already, or nobody
+     seems to need it — ask the user, by name, which stays, and remove nothing before the answer.
+   - Then the same call again. Exit 0, or only what the user gave up is left → `git worktree remove --force <the worktree>`.
+   The clean-up takes such a folder for somebody's chat and leaves it for good.
 
 The `where` line of Step 1 stops only on a worktree with **no** plan; a worktree of
 the older iteration's branch, its folder committed there, is this case.

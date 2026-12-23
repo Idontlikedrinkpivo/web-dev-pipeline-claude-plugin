@@ -31,6 +31,7 @@ Contents:
 - Which images
 - Shell or no shell — asked once per project
 - Checking a tag
+- The scanner's version
 - What stops the hand-over (Step 8, item 5)
 - Backend image — with a shell (TypeScript)
 - Backend image — with a shell (Python)
@@ -43,6 +44,7 @@ Contents:
 - The images' smoke
 - Version, date, tag
 - Architecture
+- The candidate: one build, checked and handed over
 - Hand-over: one tar and the release folder
 
 ## Which images

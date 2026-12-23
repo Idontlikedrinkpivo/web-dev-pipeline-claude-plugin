@@ -659,15 +659,6 @@ def sweeps_index(bare: str, staged: list[str], prefix: str = "") -> list[str]:
 OWN_WORKTREE = re.compile(r"(?:^|/)\.claude/worktrees/|pipeline-work/|(?:^|/)wt-[\w.-]+(?:/|$)")
 
 
-def paths_kept(cmd: str) -> str:
-    """Quoted text blanked as `unquoted` does, but a quoted path («"$W/wt-c"») kept, its spaces joined — so a
-    `cd` or `git -C` into an own worktree is still seen."""
-    def one(text: str) -> str:
-        inner = text[1:-1]
-        return "Q" if re.search(r"[;&|\n]", inner) or "/" not in inner else inner.replace(" ", "_")
-    return each_quoted(cmd, one)
-
-
 EXCLUDE = re.compile(r":(?:[!^]|\([a-z,]*exclude[a-z,]*\))")
 HERE = re.compile(r"\$(?:PWD\b|\{PWD\}|\(pwd\)|\(git rev-parse --show-toplevel\))")   # the runner's folder, spelled by the shell
 NOWHERE = "/\x02" * 40   # stands for a folder nobody can compute here: only paths relative to it mean something
@@ -984,11 +975,8 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
                         f"your own copy wipe uncommitted work of other agents and of the user. {whose}Elsewhere restore only the files you "
                         "changed, by name (`git checkout -- <file>`, `git stash push -- <paths>`), switch branches without -f, or ask the user "
                         "(work → references/run-hygiene.md → Executors in the shared tree).")
-    paths = []   # the files the edit writes: Claude Code's file_path, or the headers of Codex's apply_patch
-    if tool == "apply_patch":
-        patch = inp if isinstance(inp, str) else str(inp.get("command") or inp.get("input") or "")
-        paths = re.findall(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$", patch, re.M)
-    elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+    paths = []   # the file the edit writes
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         paths = [str(inp.get("file_path") or inp.get("notebook_path") or "")]
     if tool in ("Edit", "MultiEdit") and paths and PROGRESS_FILE.search(paths[0].replace(os.sep, "/")):
         new_text = " ".join(str(e.get("new_string") or "") for e in inp.get("edits", [])) if tool == "MultiEdit" \
@@ -1003,7 +991,7 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
         for path in paths:
             if not path:
                 continue
-            path = os.path.join(cwd, path)   # a relative patch path is the worktree's; an absolute one stays
+            path = os.path.join(cwd, path)   # a relative path is the worktree's; an absolute one stays
             real, wt, main = (os.path.realpath(p) for p in (path, worktree_root, main_root))
             inside = lambda root: real == root or real.startswith(root + os.sep)
             plans = os.path.normpath(os.path.join(main, inner, "documentation", "plans"))   # read and written in the main tree only: the worktree's copy is the branch's last commit
@@ -1116,8 +1104,7 @@ def main() -> None:
     except Exception:
         return
     tool, inp = data.get("tool_name", ""), data.get("tool_input") or {}
-    # Codex runs a command in its own workdir; Claude Code names the project in CLAUDE_PROJECT_DIR
-    cwd = (inp.get("workdir") if isinstance(inp, dict) else None) or data.get("cwd") or os.getcwd()
+    cwd = data.get("cwd") or os.getcwd()
     # one process for the three; inside .git itself there is no top, and git stops there: it goes last
     own_git, common, top = (git(cwd, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir",
                                 "--show-toplevel").split("\n") + ["", ""])[:3]

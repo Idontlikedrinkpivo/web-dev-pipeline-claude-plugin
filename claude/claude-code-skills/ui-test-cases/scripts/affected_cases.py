@@ -47,7 +47,7 @@ in and main scenario and open each screen, so a break in the shell or the shared
 at the close's full set. A set with no such case gets the line «сквозных кейсов в наборе нет …» when the shell or
 code outside the screens changed.
 `--code-only`: the touched surface from the code alone, not from the documents — a re-stamp of the SRS, the API and
-every screen spec touches nearly every case (991 of 1010 in ai-initiatives 2.3.0) while the code changed in three
+every screen spec touches nearly every case while the code changed in three
 places; a `--plan` unit counts only when the files its «Файлы» list changed. New and changed cases and the failed
 ones count as always.
 `--since` defaults to the newest `v*` tag reachable from HEAD that is not the current version (the branch
@@ -215,8 +215,8 @@ def touched_ops(root: Path, since: str, until: str | None, end: str | None) -> s
             if OPID.match(text):
                 ops.add(OPID.match(text).group(1))
             for j, b in enumerate(blocks):
-                end = blocks[j + 1][1] if j + 1 < len(blocks) else len(lines) + 1
-                if b[1] <= n < end:
+                stop = blocks[j + 1][1] if j + 1 < len(blocks) else len(lines) + 1
+                if b[1] <= n < stop:
                     ops.update(b[2])
     return ops
 

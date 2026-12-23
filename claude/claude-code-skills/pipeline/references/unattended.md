@@ -70,7 +70,6 @@ answers: a chain led by a parent session goes by itself only to the close of one
 Read by every long run (`work`, a UI test run, an audit), with the user away
 or not — a chain of iterations only makes the cost of a stopped run higher.
 
-
 A long stage runs while the user is away — asleep, in a meeting — so a turn
 that ends with nothing running stops it for hours: nothing wakes the
 session until the user writes again.
@@ -86,7 +85,7 @@ session until the user writes again.
   `⛔ остановлено`. Never end a turn on prose alone, and never on
   «продолжаю…» without the call.
 - **Call first, then write.** Start the next step, then write the chat
-  line (After each item). Text written before the call can be cut off —
+  line (`references/progress-keeping.md` → After each item). Text written before the call can be cut off —
   a dropped connection, a stream that ends mid-sentence — and the call
   after it is lost with it; text after the call costs nothing if it is
   cut. A blocking question has no call after it, so it is simply the last

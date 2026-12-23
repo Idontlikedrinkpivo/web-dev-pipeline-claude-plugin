@@ -245,6 +245,7 @@ other sections may repeat a case freely.
 | TC-40 | … | Safari | ❌ не прошёл | ⏳ ждёт | |
 
 Verdict: идёт перепрогон · прошлый: DEFECTS, коммит 6e96d58 · обновлено 2026-10-31 11:20 +03:00
+Сборка: 2.4.0-20261030-1512 · linux/amd64 · backend sha256:3f0c9a1b2d4e · frontend sha256:a81b77c0e5d2
 ````
 
 The comment cell holds the spec file, and for a failure what was seen

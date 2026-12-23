@@ -126,7 +126,7 @@ finding itself (`documents`), not a guess.
 Read `executor-catalog` and resolve `security-auditor`. Dispatch one per
 area (the architecture's areas, or OpenAPI tags), in parallel, in the
 background, with the packet in `references/auditor-prompt.md` (its `DETAILS
-FILE` lies in Step 2's `security/` folder; make it first if no scanner ran): the area's
+FILE` lies in Step 1's `security/` folder; make it first if no scanner ran): the area's
 matrix rows, the code paths from the project map, the SRS security rows
 and rules on rights, the architecture's security decisions. One more
 dispatch takes the application-wide lenses — authentication wiring,

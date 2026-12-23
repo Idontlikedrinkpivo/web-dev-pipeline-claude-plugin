@@ -60,7 +60,10 @@ saying they are leaving with the run unfinished:
    python3 "<skills folder>/pipeline/scripts/save_patch.py" save <version> <item> -- <the item's files>
    ```
 
-   A unit in a worktree of its own (`work` → `references/parallel-waves.md`): run it there, once per worktree. The patch lands
+   A unit in a worktree of its own (`work` → `references/parallel-waves.md`): run it there, once per worktree, and copy (`cp -R`: a folder of
+   screenshots may be among them) the executor's `.pipeline-work/U<n>-*` into `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`:
+   two worktrees of one unit (`work` → `references/two-approaches.md`) — each into a folder of its own there, `U<n>-A/` and `U<n>-B/`, named in
+   the note, or the second copy lands on the first. Step 3 removes the worktree with its reports, and without them finished work would be given out again. The patch lands
    in `documentation/plans/<version>/` of the folder that has the iteration's branch and goes with the reports (step 5);
    commit, send and lay it back from that folder, by the path it printed. Read the output to its end:
    a file of this item among the changed ones it lists as left out — run it again with that file named too; «только на
@@ -135,7 +138,8 @@ dispatched or committed. When the user has already said that the other window is
 ```
 
 **Then, where the unit stands** (`work`). The executor's task id in «В работе» means nothing in another chat, so its
-file says it: `U<n>-r<k>-details.md` in `pipeline-work/<version>/` (in a wave, in the worktree's `.pipeline-work/`), `<k>` the
+file says it: `U<n>-r<k>-details.md` in `pipeline-work/<version>/` (in a wave, in the worktree's `.pipeline-work/`, unless a pause took it home; of two approaches — in `U<n>-A/` and
+`U<n>-B/` there), `<k>` the
 attempt «В работе» names, 1 when it names none. It is there —
 the executor returned, go on from your checks and the review (a run begun under an older plugin has one `U<n>-details.md`:
 look for the round inside it). Only `U<n>-r<k>-tests-details.md` of a two-phase unit — the tests phase returned: see the

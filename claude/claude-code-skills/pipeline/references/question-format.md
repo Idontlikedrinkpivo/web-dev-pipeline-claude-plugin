@@ -43,8 +43,7 @@ one project the user answered «ничего не понял» four times runnin
 4. **Options**, each a letter and what it does to the product or the
    document: `A.`, `B.`, `C.` in the order the stage defines. The letters
    never move — the recommended option keeps its letter and gets
-   «(рекомендую)» at the end of its line. Older texts write
-   «(Recommended)»: same meaning, write the Russian one. When options can
+   «(рекомендую)» at the end of its line. When options can
    stand together, say the reply may name several letters.
 5. **`Рекомендую X: <одно предложение почему>.`** Judged from what this
    stage just decided, not from habit. When nothing points either way,

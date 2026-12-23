@@ -9,8 +9,15 @@ completeness). Only the coverage ledger is pasted: the session built it
 and it exists nowhere on disk (`executor-catalog` → Dispatch contract →
 Paths, not pasted documents).
 
-Fill `LENSES` with only that packet's lenses. A reviewer given all twelve skims
-the three that matter.
+Fill `LENSES` with only that packet's lenses. A reviewer given all of them skims
+the few that matter.
+
+Contents:
+
+- The packet
+- Structural lenses — `plan-review-medium`
+- Judgment lenses — `plan-review-hard`
+- The report
 
 ## The packet
 
