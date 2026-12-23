@@ -3625,5 +3625,120 @@
       ]
     },
     "fix": "Номер проекта: python3 <pipeline>/scripts/project_scope.py . --id. В docker-compose.test.yml и docker-compose.dev.yml у каждого build — в labels строка dev-pipeline.image: \"<номер>\" (в кавычках); в scripts/build-images.sh у docker buildx build — --label dev-pipeline.image=<номер>. Подпись dev-pipeline.project на образ не ставить: её унаследует каждый контейнер, и у заказчика тоже. Образцы — deploy-topology → references/compose-shape.md, references/images.md (Hand-over, пункт 2). Проверка: deploy_check.py."
+  },
+  {
+    "id": "sequences-from-steps",
+    "version": "1.2.350",
+    "title": "Схемы последовательностей рисует сам плагин, PlantUML не нужен",
+    "what": "Раньше схему сценария собирала отдельная программа PlantUML из файла .puml. Теперь рядом с картинкой лежит короткий список шагов .steps, а рисует её программа плагина — в том же виде, что и остальные схемы. Участники, стрелки и условия останутся те же, их число сверяется.",
+    "applies": {
+      "exists": "documentation/architecture"
+    },
+    "behind": {
+      "any": [
+        {
+          "exists": "documentation/requirements/**/*.puml"
+        },
+        {
+          "exists": "documentation/db/**/*.puml"
+        },
+        {
+          "exists": "documentation/api/**/*.puml"
+        },
+        {
+          "exists": "documentation/architecture/**/*.puml"
+        },
+        {
+          "exists": "documentation/ui/**/*.puml"
+        },
+        {
+          "exists": "documentation/deploy/**/*.puml"
+        },
+        {
+          "exists": "documentation/operations/**/*.puml"
+        }
+      ]
+    },
+    "fix": "diagrams → references/sequence.md. 1. Файлы: git ls-files 'documentation/**/*.puml', кроме documentation/plans/ — план закрытой версии не правится. 2. python3 <навыки>/diagrams/scripts/sequence.py --from-puml <файлы> --project \"<название проекта>\" — рядом с каждым появятся .steps и новая .svg под прежним именем, поэтому ссылки в сценариях не меняются. Модель не нужна. 3. Файл с «✗» не переведён, его прежняя картинка цела: что программа не прочла, она назвала. Такую схему рисует diagram-artist по таблице «Шаги» сценария (diagrams → Dispatch). 4. diagrams/scripts/check_diagram.py <новые .svg> --doc <папка сценариев области>: названия, которого в сценарии уже нет, старый файл просто не замечал, — поправить .steps по таблице «Шаги», а не таблицу по картинке. 5. Открыть картинки, затем удалить .puml только у тех, чья новая прошла проверку; слова о .puml в документах заменить на .steps. Один отдельный коммит."
+  },
+  {
+    "id": "diagrams-one-style",
+    "version": "1.2.350",
+    "title": "Все схемы документов — в одном виде, D2 не нужен",
+    "what": "Раньше схемы собирала отдельная программа D2, и выглядели они по-разному. Теперь их рисует сам плагин в одном стиле и проверяет программой: надписи не наезжают, названия — из документа. Появились новые виды: варианты использования, бизнес-процесс, состояния, инфраструктура. «Хранилища» и «Слои» больше не рисуются: первое видно на «Контейнерах», второе — в таблице.",
+    "applies": {
+      "any": [
+        {
+          "exists": "documentation/requirements"
+        },
+        {
+          "exists": "documentation/db"
+        },
+        {
+          "exists": "documentation/architecture"
+        },
+        {
+          "exists": "documentation/deploy"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "exists": "documentation/requirements/**/*.d2"
+        },
+        {
+          "exists": "documentation/db/**/*.d2"
+        },
+        {
+          "exists": "documentation/api/**/*.d2"
+        },
+        {
+          "exists": "documentation/architecture/**/*.d2"
+        },
+        {
+          "exists": "documentation/ui/**/*.d2"
+        },
+        {
+          "exists": "documentation/deploy/**/*.d2"
+        },
+        {
+          "exists": "documentation/operations/**/*.d2"
+        },
+        {
+          "grep": {
+            "path": "documentation/architecture/architecture.md",
+            "pattern": "\\]\\(diagrams/(?:stores|layers)\\.svg\\)"
+          }
+        }
+      ]
+    },
+    "fix": "diagrams → SKILL.md (Which diagrams a document has, Dispatch). 1. Файлы: git ls-files 'documentation/**/*.d2', кроме documentation/plans/ — план закрытой версии не правится. 2. До вопроса открыть каждую старую картинку и отнести её к одному из девяти видов (жизненный цикл — состояния, ход работы между ролями — процесс); «Хранилища» (stores) и «Слои» (layers) уходят вместе со вставками. Ни один вид не подошёл — назвать её в вопросе: что на ней и в каком документе; удалить или оставить, решает пользователь. Оставить — значит .svg и вставка живут дальше как собственная картинка проекта, а её .d2 уходит (в истории git он есть): скажите это в вопросе. 3. На каждый документ отправить diagram-artist за всеми схемами, которые ему положены по таблице, и за теми, которых раньше не было; «Контейнеры» — и для одного процесса, вместо фразы «схемы контейнеров нет». Рисуется по документу, не по старой картинке. 4. Проверить и открыть каждую (diagrams → Dispatch). 5. Только когда новая прошла проверку — удалить .d2 и старую .svg, если имя стало другим, а её вставку заменить. Один отдельный коммит; картинки показать в чате."
+  },
+  {
+    "id": "kit-diagrams",
+    "version": "1.2.350",
+    "kind": "code",
+    "title": "Схема развёртывания уходит заказчику вместе с комплектом",
+    "what": "В DEPLOY.md теперь есть схема: что запускать, что открыто наружу, к чему подключаться. Сборка комплекта должна класть картинку рядом с документом, иначе у заказчика на её месте будет пусто.",
+    "applies": {
+      "all": [
+        {
+          "exists": "scripts/build-images.sh"
+        },
+        {
+          "exists": "documentation/deploy/deploy.md"
+        }
+      ]
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "scripts/build-images.sh",
+          "pattern": "^[^#\\n]*\\bcp\\b[^#\\n]*documentation/deploy/diagrams"
+        }
+      }
+    },
+    "fix": "deploy-topology → references/images.md → Hand-over, пункт 4: перенести в scripts/build-images.sh строки, которые копируют documentation/deploy/diagrams/*.svg в release/<версия>/diagrams/. Проект без картинок они не останавливают. Комплект уже выпущенной версии не пересобирать: строки сработают в следующем. Проверка: deploy_check.py."
   }
 ]

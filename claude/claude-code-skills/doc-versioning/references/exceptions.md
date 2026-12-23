@@ -29,20 +29,11 @@ run updates this file in place. Do not copy the foundation's §5 tree or §2 mod
 
 ## Diagrams (unversioned)
 
-`clean-architecture-design` writes the foundation's D2 views to
-`documentation/architecture/diagrams/` (`context`, `containers`, `layers`,
-`stores`, `modules` — `.d2` plus the rendered `.svg`), each embedded in the
-foundation section it illustrates; there is no separate diagram index. Key
-scenarios get a PlantUML diagram in `scenarios/<area>/diagrams/`
-(`<use-case-kebab>.puml` / `.svg`). They are projections, not second contracts: no
-`version`, no changelog. A human edit of a `.d2` or `.puml` does not change the
-architecture until the user asks to apply it; applying a renamed or removed
-cited token is then typed on the architecture document, not on the
-diagram. See `clean-architecture-design/references/architecture-diagram.md`.
-
-The ER diagram (`documentation/db/diagrams/er.d2` / `.svg`) is the same kind
-of projection of the DB schema, rebuilt in the same write. Screen specs have
-no diagram.
+`diagram-artist` draws them into `diagrams/` beside the document that shows them, and the document embeds each in its
+section (`diagrams` → Which diagrams a document has). They show what the document says and add nothing, so they have
+no `version`, no changelog and no row in the document's changelog; there is no separate diagram index. The document is
+the source: a wish to change what a picture says is a change of the document, typed there as any other, and the picture is
+redrawn after it. A redrawn picture alone moves no version.
 
 ## Implementation plan (never versioned)
 

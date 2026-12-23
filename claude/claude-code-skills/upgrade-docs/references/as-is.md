@@ -34,7 +34,7 @@ exists comes first, as in the normal chain; a missing one above it is read from 
    migrations stay where the project keeps them: `schema.md`'s frontmatter `migrations: <folder>` names that folder
    (the table pages read its constraint comments there) and `migration:` the newest file in it; nothing is copied
    into `documentation/db/migrations/` and no migration is written — the packet's OUTPUT PATH is `schema.md` alone.
-   The DBML, the ER diagram and the table pages are made as usual.
+   The DBML and the table pages are made as usual.
 5. **The API** has an operation for every route the application serves except its service paths (`/health`,
    `/health/*`, `/ready`, `/live`, `/metrics`), with the request and response shapes from its validators and
    types, and each status and error as the code returns it — in the code's format, even when it is not
@@ -73,6 +73,14 @@ exists comes first, as in the normal chain; a missing one above it is read from 
     close one more commit with their states (`прошёл` / `пропущен`) — `--allow-empty --only` when they changed nothing.
     When the project has `documentation/_web-docs/`, each such commit carries the rebuilt site (`docs-site` →
     `rebuild.py . --wait`), as a stamp does.
+
+## The diagrams
+
+Every document of the set that has diagrams gets them after it is written, from the text and not from the code
+(`diagrams` → Inside a stage, step 2, and Dispatch): after the grill for the business requirements and the SRS, since
+the grill rewrites what they show, and before `doc-review` for every document, which reads both. The commit is
+`docs: <документ> <version> — как есть, схемы`: these documents have no stage close, so a subject with «этап не закрыт»
+would leave the stage open for good. No close to show them at either — the report shows them.
 
 ## After the set
 

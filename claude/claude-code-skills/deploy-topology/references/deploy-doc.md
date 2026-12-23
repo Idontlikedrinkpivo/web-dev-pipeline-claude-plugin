@@ -18,7 +18,8 @@ Step 7 while writing its sync test, and in Step 7b for the stand's proof
 
 The operators receive one folder per release: the image archive,
 `DEPLOY.md`, the variables file `<project>.env.example`, the API contract
-`openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore` and the frontend's nginx config), `scan/` (the
+`openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore` and the frontend's nginx config), `diagrams/` (the picture of
+the deployment), `scan/` (the
 scanner's two reports, `summary.txt` and `images.json`, the list of the images checked), and `OPERATIONS.md` when the
 operations document exists.
 The repository has no prod compose file and no prod `.local` file: the
@@ -71,7 +72,8 @@ comes from this project's files.
 Комплект: `<project>-<версия>.tar` (образы `<project>-backend:<тег>`,
 `<project>-frontend:<тег>`), этот файл, `<project>.env.example` —
 переменные прода с пометками, `openapi.yaml` — контракт API, папка `build/` — Dockerfile и
-.dockerignore каждого образа и настройка nginx (`build/frontend/nginx/`), папка `scan/` — отчёты сканера
+.dockerignore каждого образа и настройка nginx (`build/frontend/nginx/`), папка `diagrams/` — схема развёртывания из
+раздела «Сеть и проверки», папка `scan/` — отчёты сканера
 уязвимостей и секретов `scan/trivy-backend.json`, `scan/trivy-frontend.json`, их итог `scan/summary.txt` и перечень проверенных
 образов `scan/images.json` (раздел «Сборка образа»).
 
@@ -134,6 +136,8 @@ comes from this project's files.
 4. Запустить `migrate` снова и дождаться кода 0.
 
 ## Сеть и проверки
+
+![Инфраструктура](diagrams/infrastructure.svg)
 
 | Контейнер | Тип | Путь | Порт | Ответ | Таймаут | Период | Порог отказов |
 |---|---|---|---|---|---|---|---|
@@ -407,11 +411,11 @@ stubs:
 
 | Section | Source |
 |---|---|
-| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports, `summary.txt`, `images.json`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
+| Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `diagrams/` (what `documentation/deploy/diagrams/` holds), `scan/` (the two reports, `summary.txt`, `images.json`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
 | Карточка сервиса | the sections below, one line each; «Архитектура» — `PLATFORM` in the build script; «Образ» — the project's answer (`images.md` → Shell or no shell); «Пользователь» — each image's numeric `USER` |
 | Контейнеры | the test stand's kit containers, the Dockerfiles' `CMD`, the migrate command |
 | Порядок запуска | the `depends_on` conditions among the test stand's kit containers; «Если migrate остановился…» — the messages of the project's runner (`repo-scaffold/references/migrate-runner.md`), word for word; no PostgreSQL — the part goes |
-| Сеть и проверки | the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready; with a frontend, the three paragraphs above — its probes do not check the backend, the whole path is `GET /health/ready` on 8080 answering 200, `BACKEND_SERVICE` is the full name in Kubernetes. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
+| Сеть и проверки | the picture on top is drawn by `diagram-artist` once the document is written (`SKILL.md` → Step 8, item 2), never by this document's writer; the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready; with a frontend, the three paragraphs above — its probes do not check the backend, the whole path is `GET /health/ready` on 8080 answering 200, `BACKEND_SERVICE` is the full name in Kubernetes. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
 | Ресурсы | the measurement in Step 7b (below); the load profile from the SRS NFRs, or «в требованиях не задан»; a Node backend's `NODE_OPTIONS` from the memory limit |
 | Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason; the spare login counter that works only while Redis is down does not. A one-instance component is named with its lock (`pg_advisory_lock`, or a Redis lock when the job does not work with PostgreSQL) |
 | Переменные | the config schema, rendered between the `env-doc` markers by the project's env:doc (`env-and-config-contract.md` → One description per variable); compose-only variables of the stands (`DEV_BIND`, the stands' own store passwords) never appear |

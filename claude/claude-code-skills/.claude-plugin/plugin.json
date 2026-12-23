@@ -1,6 +1,6 @@
 {
   "name": "dev-pipeline",
-  "version": "1.2.349",
+  "version": "1.2.350",
   "description": "От идеи до выпуска: требования, дизайн, архитектура, план, разработка с ревью, стенды и CI, приёмка, аудит безопасности, комплект для развёртывания — скиллы и агенты-исполнители с закреплёнными моделями.",
   "author": {
     "name": "Ilikedrinkpivo"
@@ -11,6 +11,7 @@
     "./_agents/design-hard.md",
     "./_agents/design-lite.md",
     "./_agents/design-medium.md",
+    "./_agents/diagram-artist.md",
     "./_agents/doc-review-hard.md",
     "./_agents/doc-review-low.md",
     "./_agents/doc-review-medium.md",

@@ -110,9 +110,13 @@ commit, once the site was not rebuilt.
    whose flow changes shape — is its stage's increment: stop and ask, with
    that stage named.
 4. **Check it landed**: the new wording is in each file, the old one is
-   gone, the ids that other documents cite still resolve.
+   gone, the ids that other documents cite still resolve. Then the pictures: run
+   `python3 "${CLAUDE_SKILL_DIR}/../diagrams/scripts/check_diagram.py" --ours <the document's diagrams/*.svg> --doc <the document; a split one — its folder>`
+   and compare the change with what each picture shows — a new status, a changed link or condition no program sees.
+   A decision can also make a picture due or needless — a second area, a new role, a dropped scenario: `diagrams` → Inside a stage, step 2.
+   One that no longer fits is redrawn by `diagram-artist` (`diagrams` → Dispatch), goes into the same commit and is shown in this chat.
 5. **Commit at once**: one commit per decision, staging only those
-   documents (and a new migration file or re-rendered diagram that belongs
+   documents (and a new migration file or redrawn diagram that belongs
    to them), message `docs: решение изменено — <кратко>`; inside a `work`
    run add the trailer `Plan-Unit: <version>/decision-<n>` (`<n>` the next
    free number; `work/scripts/plan_state.py` lists the iteration's

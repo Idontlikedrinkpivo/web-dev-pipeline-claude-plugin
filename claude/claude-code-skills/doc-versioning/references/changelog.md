@@ -21,7 +21,7 @@ The headings stay as each stage froze them; the columns are the same five
 on every document.
 
 Unversioned rows (`SKILL.md` → Registry) and the parking lot have no table;
-neither do `*.d2`, `*.puml` and rendered `*.svg`.
+neither do the files of a `diagrams/` folder.
 
 ## Shape
 

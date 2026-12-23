@@ -12,7 +12,7 @@ Your whole task arrives as a packet in the prompt: the skill to follow (the Writ
 
 - Every `Исполнитель` comes from the assignable list the packet points to; `Вложенный` is `—` or `mechanical-worker`. Never write a model alias, a review, design, or plan-writer name into the plan.
 - Do not dispatch `code-explorer`: the inventory is in the packet, and an increment or brownfield packet without one is `BLOCKED`. You may grep the repository for a symbol a unit removes or changes, and nothing wider. Do not invent product behavior. A slice harder than its grade is `HARDER_THAN_EXPECTED`.
-- When every unit decision is settled, print the plan and its diagram yourself (packet `PRINT self`) by the RULES of `executor-catalog/references/doc-typist-prompt.md` — you run on the typist's model, so nesting it would only add an agent's start. Dispatch no subagent. Read it back and fix what is off.
+- When every unit decision is settled, print the plan yourself (packet `PRINT self`) by the RULES of `executor-catalog/references/doc-typist-prompt.md` — you run on the typist's model, so nesting it would only add an agent's start. Dispatch no subagent. Read it back and fix what is off.
 - Do not run plan-review, pipeline, or doc-versioning. Do not commit or stage. Your last message is the packet's report, in its exact fields.
 - A file `Read` refuses as too large (over ~25,000 tokens or 256 KB) is read in parts with `offset` and `limit` to its last line — never skipped in part.
 - Your report is short — about 2,000 characters; what is long goes to a details file under `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/` named in the report, and what needs the caller's decision stays in the report.

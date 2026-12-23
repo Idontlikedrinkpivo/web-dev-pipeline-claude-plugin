@@ -45,7 +45,7 @@ Find the set by `doc-versioning` → Registry, in chain order (paths under
 | SRS `requirements/srs/srs.md` | **yes** — without it there is nothing to trace to; say so and stop |
 | DB schema `db/schema.md` (+ the migration files in `db/migrations/`) | when the DB schema stage (`db-schema-design`) ran |
 | OpenAPI `api/openapi.yaml` | when the API stage (`openapi-spec-generator`) ran |
-| `architecture/architecture.md` (its diagrams embedded), `architecture/domain.md`, `architecture/scenarios/<area>/<group>.md` of every SRS group | when the architecture stage (`clean-architecture-design`) ran |
+| `architecture/architecture.md`, `architecture/domain.md`, `architecture/scenarios/<area>/<group>.md` of every SRS group | when the architecture stage (`clean-architecture-design`) ran |
 | `ui/frames-register.md` and every `ui/screen-specs/S-<n>-*.md` | when the screen-spec stage (`screen-spec`) ran |
 | Business requirements, `ui-wishes.md` | no — the SRS absorbed the first (only Early mode reads them); wishes are never grounds for a finding |
 
@@ -138,6 +138,12 @@ version>» or «отложено планом <this version>» in its text — i
 the next iteration, and there it counts like any other. Rows for план, разработка, релиз, эксплуатация and `Отложено` are listed in the report, not findings;
 `Блокирует старт` still open is a P1 owned by the stage of its file. The rows with no flag (`open_questions.py .`) go
 into the checker's packet, `OPEN QUESTIONS`: it finds the ones the documents already answer or contradict.
+
+**Then the diagrams**: for each document of the set with a `diagrams/` folder,
+`python3 "${CLAUDE_SKILL_DIR}/../diagrams/scripts/check_diagram.py" --ours <its diagrams/*.svg> --doc <the document; a split one — its folder>`.
+A name the document no longer has means the picture was left behind: `diagram-artist` redraws it (`diagrams` →
+Dispatch), no finding is raised. The checker compares the texts only. Names aligned in Step 4 can leave a picture
+behind too: run this again after them.
 
 **Then the project map**: run `python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` — every path
 the map names exists, every container of the compose files is in it and no other. Each ✗ line is a P1 finding, axis

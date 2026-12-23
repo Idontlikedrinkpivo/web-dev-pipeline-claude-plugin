@@ -130,14 +130,12 @@ A scenario is **key** when any of these holds: it calls three or more
 ports or external systems; it makes calls in parallel; a transaction
 spans an external call; it retries or deduplicates (idempotency key,
 provider event id); it runs long (a job, a poll, a multi-step
-operation). A key scenario gets a sequence diagram
-`scenarios/<area>/diagrams/<use-case-kebab>.puml` (PlantUML) and its
-`.svg`, next to this document, linked from the «Последовательность» row
-by a Markdown link, `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`
-(a path in backticks is not a link). A plain read-and-return or
+operation). A key scenario has the «Последовательность» row
+with a Markdown link, `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`
+(a path in backticks is not a link). Write the row even though the file is not there yet:
+by it `diagram-artist` knows what to draw. A plain read-and-return or
 load-ask-save scenario gets no diagram and no row, and an area with no
 key scenario has no `diagrams/` folder.
 
 The diagram shows the same steps as the Шаги table, with the same port
-and method names, and nothing else. Shape and render:
-`architecture-diagram.md` → Sequence view.
+and method names, and nothing else — so the table has to name every call.

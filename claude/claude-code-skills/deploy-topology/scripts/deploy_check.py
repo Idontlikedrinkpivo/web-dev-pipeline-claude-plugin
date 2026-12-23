@@ -43,7 +43,8 @@ decide, so the stage closes on facts.
               --check, or go run ./cmd/envdoc -check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
               runs env:check before its first docker call.
   release     release/<version>/ (the given version, else the newest) holds a .tar, DEPLOY.md, an .env.example,
-              one openapi.yaml, build/ and scan/; every file name DEPLOY.md cites in backticks is in that folder;
+              one openapi.yaml, build/ and scan/; every file name DEPLOY.md cites in backticks and every picture it
+              shows is in that folder;
               scripts/build-images.sh ends with the scan (scripts/trivy_images.py beside it) — a kit is never built
               without one — at every level, and writes the summary (scripts/scan_summary.py); scan/ holds
               trivy-<container>.json (no project, no tag) and summary.txt in the registry's form; the project's
@@ -946,7 +947,12 @@ def check_release(root: Path, version: str | None, out: list) -> None:
     check_kit_env(root, folder, v, samples, out)
     deploy = folder / "DEPLOY.md"
     if deploy.exists():
-        cited = set(re.findall(r"`([\w.-]+\.(?:yml|yaml|tar|sh|example|json))`", deploy.read_text(encoding="utf-8")))
+        said = deploy.read_text(encoding="utf-8")
+        shown = re.findall(r"!\[[^\]\n]*\]\(<?([^)>\s]+)>?[^)\n]*\)", said)
+        out += [f"release/{v}/DEPLOY.md: показывает картинку `{n}`, а в папке релиза её нет — build-images.sh кладёт "
+                "documentation/deploy/diagrams/ в diagrams/ (images.md → Hand-over)"
+                for n in sorted(set(shown)) if "://" not in n and not (folder / n).is_file()]
+        cited = set(re.findall(r"`([\w.-]+\.(?:yml|yaml|tar|sh|example|json))`", said))
         for n in sorted(cited - names):
             if not (root / n).exists() or n.startswith(("docker-compose.", ".env")):
                 out.append(f"release/{v}/DEPLOY.md: называет `{n}`, а в папке релиза его нет")

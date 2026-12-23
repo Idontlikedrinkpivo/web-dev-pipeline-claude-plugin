@@ -51,7 +51,7 @@ raises, a rule stated twice.
 **`scenarios`:** watch use-case headings (Вход / Шаги / Выход / Ошибки /
 Операция API all present), a step that restates a rule instead of citing
 its invariant row, an error that is not a named error of the domain model,
-a key scenario without its diagram.
+a key scenario without its diagram, a sequence whose messages are not the rows of «Шаги».
 
 **`api`:** watch operationId vs use-case names, `$ref` targets that do not
 exist, field names that disagree with an attached schema, security scheme

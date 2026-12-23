@@ -907,6 +907,15 @@ rest in `kit` alone.
      ```
    - `documentation/operations/operations.md`, when it exists →
      `OPERATIONS.md` (`operations-doc`);
+   - the pictures `DEPLOY.md` shows → `diagrams/`, under the names it embeds them by; without them the operator opens
+     a document with a hole in it, and `deploy_check.py` says so —
+
+     ```bash
+     if ls documentation/deploy/diagrams/*.svg >/dev/null 2>&1; then
+       mkdir -p "release/$APP_VERSION/diagrams"
+       cp documentation/deploy/diagrams/*.svg "release/$APP_VERSION/diagrams/"
+     fi
+     ```
    - each Dockerfile and its `.dockerignore` → `build/<backend|frontend>.Dockerfile`,
      `build/<backend|frontend>.dockerignore`, and the client's `nginx/` → `build/frontend/nginx/`: what the images
      were built from, and DEPLOY.md's «Сборка образа» says how. The copies keep these names: Docker reads an ignore

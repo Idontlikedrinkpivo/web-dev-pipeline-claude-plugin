@@ -1,0 +1,26 @@
+title ConfirmBooking
+actor "Резидент" as resident
+participant "adapters/httpserver" as http
+participant "ConfirmBooking" as uc
+participant "BookingRepository" as repo
+participant "Платёжный сервис (внешний)" as pay
+
+resident -> http : оплачивает бронь
+http -> uc : ConfirmBookingInput
+uc -> repo : get(bookingId)
+repo --> uc : Booking
+loop не больше трёх попыток
+  uc -> pay : capture(paymentId, idempotencyKey)
+  pay --> uc : Captured | Declined
+end
+alt оплата прошла
+  uc -> uc : booking.confirm(capture) — BR-1
+  group транзакция
+    uc -> repo : save(booking)
+    note right of repo : бронь и событие пишутся вместе
+  end
+  uc --> http : Confirmed
+else отказ банка
+  uc --> http : PAYMENT_DECLINED
+end
+http --> resident : итог оплаты

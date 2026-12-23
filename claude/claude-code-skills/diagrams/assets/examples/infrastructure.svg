@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2190 1000" width="2190" height="1000" role="img" data-kind="infrastructure">
+<title>Переговорки · Инфраструктура</title>
+<desc>Инфраструктура</desc>
+<style>
+text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+.h{font-size:38px;font-weight:700;letter-spacing:-1px;fill:#112C50}
+.p{font-size:23px;font-weight:700;letter-spacing:-.4px;fill:#145FC6}
+.g{font-size:21px;font-weight:700;fill:#112C50}
+.k{font-size:17px;font-weight:500}.n{font-size:25px;font-weight:700;letter-spacing:-.3px}.d{font-size:19px}
+.r{font-size:17px;font-weight:500;fill:#264668}.q{font-size:17px;font-weight:700;fill:#112C50}
+.m{text-anchor:middle}.e{text-anchor:end}
+.person{fill:#102F5B;stroke:#102F5B;stroke-width:1.7}.sys{fill:#1856AF;stroke:#1856AF;stroke-width:1.7}
+.ext{fill:#F1F4F8;stroke:#CED9E6;stroke-width:1.7}.comp{fill:#FFFFFF;stroke:#A7C5EC;stroke-width:1.7}
+.group{fill:#F1F6FF;stroke:#A1BADF;stroke-width:1.6;stroke-dasharray:8 6}
+.l{fill:none;stroke:#476989;stroke-width:2.1;marker-end:url(#a)}.lm{fill:none;stroke:#145FC6;stroke-width:2.9;marker-end:url(#m)}
+.dash{stroke-dasharray:8 6}
+.i{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<defs>
+<marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker>
+<marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker>
+<g id="i-person"><rect width="46" height="46" rx="8" fill="#2B5186"/><g class="i" stroke="#D7E8FF" transform="translate(9 9) scale(1.167)"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g></g>
+<g id="i-container"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M12 1.5 21.5 7v10L12 22.5 2.5 17V7ZM2.5 7 12 12.5 21.5 7M12 12.5v10"/></g></g>
+<g id="i-database"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0ZM3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></g></g>
+<g id="i-external"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g></g>
+<g id="i-component"><rect width="46" height="46" rx="8" fill="#E8F1FF"/><g class="i" stroke="#155EC3" transform="translate(9 9) scale(1.167)"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g></g>
+<g id="i-desktop"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M4 3h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 18v4M7 22h10"/></g></g>
+<g id="i-phone"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M7.5 1.5h9Q19 1.5 19 4v16q0 2.5-2.5 2.5h-9Q5 22.5 5 20V4q0-2.5 2.5-2.5ZM10 4h4M11 19.5h2"/></g></g>
+</defs>
+<rect width="2190" height="1000" fill="#FFFFFF"/>
+<text class="h" x="40" y="62">Инфраструктура</text>
+<text class="p e" x="2150" y="58">Переговорки</text>
+<path d="M40 90H2150" stroke="#A1BADF" stroke-width="1.4"/>
+
+<g data-group="kit"><rect class="group" x="570" y="142" width="980" height="540" rx="9"/><rect x="800" y="126" width="520" height="32" fill="#FFFFFF"/><text class="g m" x="1060" y="149">Комплект «Переговорки» · кластер заказчика</text></g>
+
+<g class="lm">
+<path data-from="browser" data-to="proxy" d="M200 372V460"/>
+<path data-from="proxy" data-to="frontend" d="M360 551H600"/>
+<path data-from="frontend" data-to="backend" d="M940 551H1180"/>
+</g>
+<g class="l">
+<path data-from="migrate" data-to="postgres" d="M1520 250H1800"/>
+<path data-from="backend" data-to="postgres" d="M1520 500H1691Q1700 500 1700 491V339Q1700 330 1709 330H1800"/>
+<path data-from="backend" data-to="pay" d="M1520 551H1800"/>
+<path data-from="backend" data-to="mail" d="M1520 602H1691Q1700 602 1700 611V812Q1700 821 1709 821H1800"/>
+</g>
+<g class="r" style="fill:#1856AF;font-weight:700"><text x="218" y="422">HTTPS</text><text class="m" x="465" y="537">HTTP, порт 8080</text><text class="m" x="1060" y="515">/api/ и проверка,</text><text class="m" x="1060" y="537">порт 3000</text></g>
+<g class="r">
+<text class="m" x="1680" y="236">SQL, порт 5432</text>
+<text class="e" x="1684" y="378">SQL,</text><text class="e" x="1684" y="400">порт 5432</text>
+<text class="m" x="1750" y="537">HTTPS</text>
+<text class="e" x="1684" y="698">SMTP,</text><text class="e" x="1684" y="720">порт 587</text>
+</g>
+
+<g data-node="browser" data-type="app"  transform="translate(40 190)"><rect class="ext" width="320" height="182" rx="9"/><use href="#i-desktop" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">Приложение</text><text class="n" x="86" y="71" fill="#1F3550">Браузер</text>
+<path d="M24 92H296" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Открывает экраны</text><text x="24" y="154">по адресу заказчика.</text></g></g>
+<g data-node="proxy" data-type="external" data-doc="внешний прокси" transform="translate(40 460)"><rect class="ext" width="320" height="182" rx="9"/><use href="#i-external" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">У заказчика</text><text class="n" x="86" y="71" fill="#1F3550">Внешний прокси</text>
+<path d="M24 92H296" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Принимает TLS.</text></g></g>
+<g data-node="migrate" data-type="container" data-doc="migrate" transform="translate(1180 190)"><rect class="sys" width="340" height="182" rx="9"/><use href="#i-container" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#E4F0FF">Разовый запуск</text><text class="n" x="86" y="71" fill="#FFFFFF">migrate</text>
+<path d="M24 92H316" stroke="#6F9BDB" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Обновляет схему базы</text><text x="24" y="154">до старта backend.</text></g></g>
+<g data-node="frontend" data-type="container" data-doc="frontend" transform="translate(600 460)"><rect class="sys" width="340" height="182" rx="9"/><use href="#i-container" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#E4F0FF">Контейнер · nginx</text><text class="n" x="86" y="71" fill="#FFFFFF">frontend</text>
+<path d="M24 92H316" stroke="#6F9BDB" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Отдаёт экраны, запросы</text><text x="24" y="154">/api/ передаёт дальше.</text></g></g>
+<g data-node="backend" data-type="container" data-doc="backend" transform="translate(1180 460)"><rect class="sys" width="340" height="182" rx="9"/><use href="#i-container" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#E4F0FF">Контейнер · Node.js</text><text class="n" x="86" y="71" fill="#FFFFFF">backend</text>
+<path d="M24 92H316" stroke="#6F9BDB" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Готовность —</text><text x="24" y="154">/health/ready.</text></g></g>
+<g data-node="postgres" data-type="database" data-doc="PostgreSQL 17" transform="translate(1800 190)"><rect class="sys" width="350" height="182" rx="9"/><use href="#i-database" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#E4F0FF">База данных</text><text class="n" x="86" y="71" fill="#FFFFFF">PostgreSQL 17</text>
+<path d="M24 92H326" stroke="#6F9BDB" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Хранит данные</text><text x="24" y="154">приложения.</text></g></g>
+<g data-node="pay" data-type="external" data-doc="Платёжный сервис" transform="translate(1800 460)"><rect class="ext" width="350" height="182" rx="9"/><use href="#i-external" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">Внешняя система</text><text class="n" x="86" y="71" fill="#1F3550">Платёжный сервис</text>
+<path d="M24 92H326" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Принимает оплату.</text></g></g>
+<g data-node="mail" data-type="external" data-doc="Почтовый сервис" transform="translate(1800 730)"><rect class="ext" width="350" height="182" rx="9"/><use href="#i-external" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">Внешняя система</text><text class="n" x="86" y="71" fill="#1F3550">Почтовый сервис</text>
+<path d="M24 92H326" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Доставляет письма.</text></g></g>
+<path d="M40 942H2150" stroke="#D3E0F2" stroke-width="1.4"/><text class="d" x="40" y="974" fill="#28435F">Наружу открыт только порт 8080 контейнера frontend.</text>
+</svg>

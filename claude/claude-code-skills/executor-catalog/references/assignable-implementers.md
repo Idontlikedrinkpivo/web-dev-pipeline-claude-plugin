@@ -46,7 +46,7 @@ into a plan unit is a P0 for `plan-review`:
 `doc-review-low` · `doc-review-medium` · `doc-review-hard` ·
 `docs-consistency-checker` · `ui-test-writer` · `ui-test-runner` · `screen-writer` ·
 `figma-opus` · `figma-sonnet` · `design-lite` ·
-`design-medium` · `design-hard` · `srs-author` · `doc-typist` ·
+`design-medium` · `design-hard` · `srs-author` · `doc-typist` · `diagram-artist` ·
 `plan-lite` · `plan-medium` · `plan-hard` · `code-explorer` ·
 `security-auditor` · `code-auditor` · `session-reviewer`
 

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 580" width="1720" height="580" role="img" data-kind="context">
+<title>Переговорки · Архитектура на уровне контекста</title>
+<desc>Архитектура на уровне контекста</desc>
+<style>
+text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+.h{font-size:38px;font-weight:700;letter-spacing:-1px;fill:#112C50}
+.p{font-size:23px;font-weight:700;letter-spacing:-.4px;fill:#145FC6}
+.g{font-size:21px;font-weight:700;fill:#112C50}
+.k{font-size:17px;font-weight:500}.n{font-size:25px;font-weight:700;letter-spacing:-.3px}.d{font-size:19px}
+.r{font-size:17px;font-weight:500;fill:#264668}.q{font-size:17px;font-weight:700;fill:#112C50}
+.m{text-anchor:middle}.e{text-anchor:end}
+.person{fill:#102F5B;stroke:#102F5B;stroke-width:1.7}.sys{fill:#1856AF;stroke:#1856AF;stroke-width:1.7}
+.ext{fill:#F1F4F8;stroke:#CED9E6;stroke-width:1.7}.comp{fill:#FFFFFF;stroke:#A7C5EC;stroke-width:1.7}
+.group{fill:#F1F6FF;stroke:#A1BADF;stroke-width:1.6;stroke-dasharray:8 6}
+.l{fill:none;stroke:#476989;stroke-width:2.1;marker-end:url(#a)}.lm{fill:none;stroke:#145FC6;stroke-width:2.9;marker-end:url(#m)}
+.dash{stroke-dasharray:8 6}
+.i{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<defs>
+<marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker>
+<marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker>
+<g id="i-person"><rect width="46" height="46" rx="8" fill="#2B5186"/><g class="i" stroke="#D7E8FF" transform="translate(9 9) scale(1.167)"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g></g>
+<g id="i-container"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M12 1.5 21.5 7v10L12 22.5 2.5 17V7ZM2.5 7 12 12.5 21.5 7M12 12.5v10"/></g></g>
+<g id="i-database"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0ZM3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></g></g>
+<g id="i-external"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g></g>
+<g id="i-component"><rect width="46" height="46" rx="8" fill="#E8F1FF"/><g class="i" stroke="#155EC3" transform="translate(9 9) scale(1.167)"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g></g>
+<g id="i-desktop"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M4 3h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 18v4M7 22h10"/></g></g>
+<g id="i-phone"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M7.5 1.5h9Q19 1.5 19 4v16q0 2.5-2.5 2.5h-9Q5 22.5 5 20V4q0-2.5 2.5-2.5ZM10 4h4M11 19.5h2"/></g></g>
+</defs>
+<rect width="1720" height="580" fill="#FFFFFF"/>
+<text class="h" x="40" y="62">Архитектура на уровне контекста</text>
+<text class="p e" x="1680" y="58">Переговорки</text>
+<path d="M40 90H1680" stroke="#A1BADF" stroke-width="1.4"/>
+
+<g class="l">
+<path data-from="resident" data-to="rooms" d="M360 225H620"/>
+<path data-from="admin" data-to="rooms" d="M360 455H620"/>
+<path data-from="rooms" data-to="pay" d="M1060 225H1320"/>
+<path data-from="rooms" data-to="mail" d="M1060 455H1320"/>
+</g>
+<g class="r">
+<text class="m" x="490" y="189">Бронирует</text><text class="m" x="490" y="211">и оплачивает</text>
+<text class="m" x="490" y="419">Ведёт список</text><text class="m" x="490" y="441">переговорных</text>
+<text class="m" x="1190" y="189">Проводит</text><text class="m" x="1190" y="211">оплату картой</text>
+<text class="m" x="1190" y="419">Отправляет</text><text class="m" x="1190" y="441">письма</text>
+</g>
+
+<g data-node="resident" data-type="person" data-doc="Резидент" transform="translate(40 150)"><rect class="person" width="320" height="150" rx="9"/><use href="#i-person" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#D7E8FF">Человек</text><text class="n" x="86" y="71" fill="#FFFFFF">Резидент</text>
+<path d="M24 92H296" stroke="#4A6C9B" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Ищет переговорную.</text></g></g>
+<g data-node="admin" data-type="person" data-doc="Администратор" transform="translate(40 380)"><rect class="person" width="320" height="150" rx="9"/><use href="#i-person" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#D7E8FF">Человек</text><text class="n" x="86" y="71" fill="#FFFFFF">Администратор</text>
+<path d="M24 92H296" stroke="#4A6C9B" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Следит за залами.</text></g></g>
+<g data-node="rooms" data-type="system" data-doc="Переговорки" transform="translate(620 150)"><rect class="sys" width="440" height="380" rx="9"/>
+<text class="k" x="24" y="41" fill="#E4F0FF">Программная система</text><text class="n" x="24" y="71" fill="#FFFFFF">Переговорки</text>
+<path d="M24 92H416" stroke="#6F9BDB" stroke-width="1.5"/>
+<g class="d" fill="#FFFFFF"><text x="24" y="126">Показывает свободные</text><text x="24" y="154">переговорные.</text><text x="24" y="182"></text><text x="24" y="210">Держит бронь, пока резидент</text><text x="24" y="238">платит, и снимает её, если</text><text x="24" y="266">оплаты нет.</text><text x="24" y="294"></text><text x="24" y="322">Напоминает о начале.</text></g></g>
+<g data-node="pay" data-type="external" data-doc="Платёжный сервис" transform="translate(1320 150)"><rect class="ext" width="360" height="150" rx="9"/><use href="#i-external" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">Внешняя система</text><text class="n" x="86" y="71" fill="#1F3550">Платёжный сервис</text>
+<path d="M24 92H336" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Списывает деньги с карты.</text></g></g>
+<g data-node="mail" data-type="external" data-doc="Почтовый сервис" transform="translate(1320 380)"><rect class="ext" width="360" height="150" rx="9"/><use href="#i-external" x="24" y="24"/>
+<text class="k" x="86" y="41" fill="#4C617B">Внешняя система</text><text class="n" x="86" y="71" fill="#1F3550">Почтовый сервис</text>
+<path d="M24 92H336" stroke="#CED9E6" stroke-width="1.5"/>
+<g class="d" fill="#304964"><text x="24" y="126">Доставляет письма.</text></g></g>
+</svg>

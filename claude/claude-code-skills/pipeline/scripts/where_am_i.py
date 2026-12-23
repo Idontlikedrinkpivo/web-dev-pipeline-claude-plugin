@@ -453,8 +453,9 @@ def branch_iterations(root: Path, branch: str, closed: list) -> list:
 DOC_FILES = {"documentation/requirements/srs/srs.md": "documentation/requirements/srs",
              "documentation/db/schema.md": "documentation/db", "documentation/api/openapi.yaml": "documentation/api"}
 # in a document's folder and not the document: every stage answers its questions in the neighbours' files
-ASIDE = (":(exclude)*/open-questions.md", ":(exclude)*/ui-wishes.md")
-NOT_A_STAGE_COMMIT = re.compile(r"^docs: решение изменено|^docs: сверка документов|\(плагин \d")
+# — and a picture can be redrawn after its stage closed (diagrams → When a diagram is redrawn)
+ASIDE = (":(exclude)*/open-questions.md", ":(exclude)*/ui-wishes.md", ":(exclude)*/diagrams/*")
+NOT_A_STAGE_COMMIT = re.compile(r"^docs: решение изменено|^docs: сверка документов|^docs: схемы — |\(плагин \d")
 
 
 WRITTEN = re.compile(r"написан[аоы]?, этап не закрыт")

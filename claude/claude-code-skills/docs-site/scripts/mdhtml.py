@@ -74,13 +74,17 @@ def inline(text: str, hooks: Hooks, autolink: bool = True) -> str:
     text = re.sub(r"(`+)(.+?)\1", code, text)
 
     def image(m: re.Match) -> str:
-        alt, src = m.group(1), hooks.link(m.group(2).strip().split(" ")[0])
-        return stash(f'<img src="{html.escape(src)}" alt="{html.escape(alt)}" loading="lazy">')
+        alt, src = m.group(1), html.escape(hooks.link(m.group(2).strip().split(" ")[0]))
+        img = f'<img src="{src}" alt="{html.escape(alt)}" loading="lazy">'
+        # the column of the page is narrower than a wide diagram, so a click opens the file itself
+        return stash(f'<a class="full" href="{src}" target="_blank" rel="noopener" title="Открыть в полном размере">{img}</a>')
 
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", image, text)
 
     def link(m: re.Match) -> str:
         label, href = m.group(1), hooks.link(m.group(2).strip().split(" ")[0])
+        for n in re.findall(r"\x00(\d+)\x00", label):   # a picture in the label: one link does not hold another
+            keep[int(n)] = re.sub(r'^<a class="full"[^>]*>(.*)</a>$', r"\1", keep[int(n)], flags=re.S)
         ext = ' target="_blank" rel="noopener"' if href.startswith(("http://", "https://")) else ""
         # a label whose code was already stashed («[`users.id`](users.md#id)») keeps its placeholders: the loop
         # at the end resolves them; rendering it again would look them up in a list of its own

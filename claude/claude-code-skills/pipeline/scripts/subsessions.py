@@ -86,7 +86,9 @@ closing the message «ЭТАП <stage> ЗАКРЫТ · дальше: …» a nes
         found no transcript — each said in the message. Closed, the files get the name `<key>-closed-<time>…`: a stage closed
         again needs a digest of its own, and the refusal gives its --since. <дальше…> is the stages, or «ждёт: …», «остановиться». Then runs
         leftovers.py: anything left refuses, unless `--keep=<why>` names why it stays. A screen-spec stage closed
-        with no check at all is what this refuses (pipeline → references/handover-check.md).
+        with no check at all is what this refuses (pipeline → references/handover-check.md). The line ends with the
+        diagrams the stage drew or redrew, «· схемы: <file> — <caption>; …» (diagrams/scripts/stage_diagrams.py): the
+        parent shows them in its chat. None drawn — no such part.
 
 Stage keys, in chain order (pipeline → SKILL.md, the chain table): brd srs db api arch scaffold stands ci design specs
 cases check plan work ui audit deploy ops close. An iteration opened before the stands had a stage of their own keeps its
@@ -992,7 +994,17 @@ def closing(root: Path, version: str, key: str, nxt: str, flags: set[str]) -> No
         if (work / f"{key}{part}.md").exists():
             (work / f"{key}{part}.md").rename(work / f"{key}-closed-{stamp}{part}.md")
     tail = nxt if re.match(r"(ждёт|остановиться)", nxt) else f"дальше: {nxt}"
-    print(f"ЭТАП {word} ЗАКРЫТ · {tail} · {check} · {stands}")
+    print(f"ЭТАП {word} ЗАКРЫТ · {tail} · {check} · {stands}{diagrams(root, version, key)}")
+
+
+def diagrams(root: Path, version: str, key: str) -> str:
+    """« · схемы: <file> — <caption>; …» for the close line; "" when the stage drew none. A failed list never stops a close."""
+    tool = Path(__file__).resolve().parents[2] / "diagrams/scripts/stage_diagrams.py"
+    listed = subprocess.run([sys.executable, str(tool), str(root), version, key], capture_output=True, text=True, encoding="utf-8")
+    if listed.returncode:
+        return " · схемы: список не получен"
+    drawn = [line.replace("\t", " — ", 1) for line in listed.stdout.splitlines() if line.strip()]
+    return " · схемы: " + "; ".join(drawn) if drawn else ""
 
 
 if __name__ == "__main__":

@@ -43,7 +43,6 @@ document of this increment like the picked ones.
   2. the areas foundation §2 says take a type, a port or a use case from one of those.
 - **Every other area's scenarios — the index only**: the index table, or with four use cases or fewer the headings
   `### <UseCaseName> — <path>` (`grep '^### '`); enough to keep a new name unique, not whole.
-- **Diagrams** — the `.d2` / `.puml` of the documents being edited.
 
 Why: a ten-area system made every one-use-case increment re-read thousands of lines of scenarios no row picks, and
 the writer's judgement belongs on the touched area. A name that collides, or a cited type whose shape the change
@@ -100,16 +99,10 @@ alters, pulls its area in: read it whole and name it in the report.
   commit copies them. Name `repo-scaffold` when foundation
   §5 gained a folder or §1 Стек changed; it adds folders and lint rules
   to the live repo in its increment mode.
-- **Rebuild the diagrams of the document you changed.** Foundation: the
-  D2 views in `diagrams/` and their embeds from §1 / §2 / §4 / §5 (a
-  second area adds `modules.*` and its embed in §2), unless this
-  increment is applying a newer diagram (then apply first, then
-  rebuild). Scenarios: the
-  sequence diagram of every key scenario whose steps changed; a scenario
-  that became key gains `scenarios/<area>/diagrams/<use-case-kebab>.puml`
-  / `.svg` and its «Последовательность» row, one that stopped being key
-  loses its `diagrams/<use-case-kebab>.*` and the row (an emptied
-  `diagrams/` folder goes too). See `architecture-diagram.md`.
+- **Leave the diagrams to `diagram-artist`** (`diagrams` → Inside a stage): the session sends it for the pictures your edit
+  touched. Your part is the text it draws from: a second area removes «Одна область; схемы модулей нет.», a scenario that became
+  key gains the «Последовательность» row, one that stopped being key loses it. Keep the embed lines that stand; name in
+  the report every scenario whose steps changed.
 
 ## The level went up
 

@@ -258,7 +258,7 @@ defect. Do not split a long name list with `<br>`. On an increment,
 update the port count; do not paste a new name into §3.
 
 Do not publish «Путь одного запроса». Orchestration is the scenarios
-documents (and the sequence view of a key scenario). Named-error status,
+documents (and the sequence diagram of a key scenario). Named-error status,
 the route-guard mechanism, and the wire schema are foundation §4.
 Methods, paths, success codes, and bodies are the OpenAPI spec. Rule
 changes touch the domain model.

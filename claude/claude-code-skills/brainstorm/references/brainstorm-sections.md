@@ -247,9 +247,7 @@ worse than omitting it.
   merge, or discard them and cite the earlier plan with a repo-relative path;
   do not create or synchronize a separate master map. Keep Scope Boundaries as
   the authority for what this plan excludes rather than duplicating the full
-  relationship list there. Use no diagram by default. Add one only when
-  non-linear cross-links, fan-in, or fan-out would make the nested list
-  misleading, and keep the bullet text complete without it.
+  relationship list there. No diagram here: the list is the whole of it.
 
 - **Actors** — include when the proposed thing has multi-party behavior
   (multiple humans, agents, or systems meaningfully involved). Skip for
@@ -263,36 +261,11 @@ worse than omitting it.
   together prevent downstream invention of paths. When omitting from a
   behavioral brainstorm, note the reason in the doc.
 
-- **Visualizations** — a brainstorm earns a visual when a concept has a
-  **structure worth showing**, and that decision turns on whether the
-  structure exists, *not* on whether your own prose reads clearly. Calling
-  your prose "clear enough" is the trap that quietly under-produces the
-  visuals a reader actually uses — decide on the shape, not the wording.
-  Shapes that warrant one: a data-shape transformation (before/after schema
-  or field mapping), a source-of-truth fan-out (one authority feeding many
-  derived surfaces), state-or-lifecycle logic, a multi-step flow, an
-  entity/relationship structure, a decision boundary, a quantitative
-  comparison — and, for any requirement that changes a UI, screen layout,
-  component placement, or screen flow, a **wireframe**. This applies to
-  backend and conceptual work, not only visual products: a data model, sync
-  protocol, or agent workflow earns a conceptual diagram exactly as a UI
-  requirement earns a wireframe. Match the visual to the shape — a UI/layout
-  shape takes a D2 grid or prose (`markdown-rendering.md` → Diagrams), any other structure
-  takes a conceptual diagram. A visual is cross-cutting, not a section of its
-  own — it sits next to the Key Decision, Requirements group, or Flow it
-  illustrates. **A point with nothing structural to show gets no visual** — a
-  single-field add, a rename, or a one-line change has no structure, and a
-  before/after of one changed line is decoration. One visual per load-bearing
-  concept, never decoration or ceremony.
-
-  **Diagrams complement prose; they never replace it.** A diagram is an
-  on-ramp to the prose it illustrates, not a substitute. The IDed prose
-  (Requirements, Key Decisions, Acceptance Examples) stays complete and
-  standalone — a reader who ignores every diagram still gets the full
-  content in text, and a downstream agent that reads the artifact as linear
-  text is never left with a relationship that exists only in an SVG. Adding
-  a before/after diagram is not license to thin the requirement or decision
-  prose it depicts.
+- **Business process** — when work passes from one role to another (a request, an approval, a hand-over), its flow in
+  Key Flows says at each step who does it, what is decided there and what happens on every answer, down to each way it
+  ends. The process diagram is drawn from exactly these sentences after the grill (`diagrams` →
+  `references/bpmn.md`), so a role or a refusal missing here is missing on the picture. The prose stays complete
+  without it: later stages read the text. One person's own path through the product is a flow without a diagram.
 
 - **Acceptance Examples** — include when any requirement has a
   state-dependent or conditional shape ("When X, Y") where prose alone leaves

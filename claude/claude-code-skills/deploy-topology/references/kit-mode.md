@@ -21,7 +21,7 @@ tag `v<version>` (here or on `origin`) — build nothing, the build script would
 | 1 | Step 1 as a diff: what changed in the schema, the compose files and the migrations since the stands were built; the questions addressed to «релиз» that are still open |
 | 7a | the verify skill refreshed: the doctor, one drive per feature the iteration changed, the roles and features the skeleton did not have |
 | 7b | Step 7b whole: the contract and the preflight again, now over real code, and the resources |
-| 8 | Step 8 — the audit, `deploy.md`, the build script's mode `kit`, its run, the scan. The generator picks `deploy.md` up from here on: run env:doc after its first draft |
+| 8 | Step 8 — the audit, `deploy.md` and its picture, the build script's mode `kit`, its run, the scan. The generator picks `deploy.md` up from here on: run env:doc after its first draft |
 | 7 | the contract tests that waited: the build script's mode `kit`, the release folder, the deploy document's sync test |
 | 9 | `deploy_check.py .`, then the commit |
 
@@ -34,6 +34,9 @@ repeat release. On a yes:
 2. Step 1 as a diff only: `git diff v<previous>..HEAD` over the env schema, the compose files, `build/`, the migrations. A
    changed schema reaches the kit file and `deploy.md`'s tables by env:doc, a changed fact the rest of `deploy.md` (Step
    8.2, «Что изменилось для развёртывания» and «С <прошлая> на <эта>»); nothing changed leaves them.
+   The picture follows the document: a container, a port or a dependency changed, or the last kit had no picture — draw it now
+   (Step 8.2), because the script of item 4 packs what lies in `documentation/deploy/diagrams/`. The candidate stays the same
+   build: the documents are not in the images.
 3. The manifest's `version` is this iteration's already (`pipeline` → Service version): the candidate carries it, and raised only
    here it means a new build.
 4. Steps 8.4–8.5 — the script, which packs the candidate and scans it.
@@ -48,8 +51,8 @@ steps for it first (`references/stands-mode.md` → On an increment).
   «Не замерено».
 - `documentation/deploy/deploy.md` opens with «Карточка сервиса» and covers every section of `references/deploy-doc.md`.
 - `scripts/build-images.sh` ran for the card's platform: `release/<version>/` holds the tar with every image under the
-  `<version>-<date>` tag, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (one file), `build/` and `scan/` (the
-  reports, `summary.txt`); `image_preflight.py contents` and the scan are clean.
+  `<version>-<date>` tag, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (one file), `diagrams/` when
+  `DEPLOY.md` shows a picture, `build/` and `scan/` (the reports, `summary.txt`); `image_preflight.py contents` and the scan are clean.
 - The images in the tar are the ones the acceptance and the audit went on — `python3 scripts/candidate.py checked` —, or the user
   has answered «Проверки шли на другой сборке…».
 - `DEPLOY.md` names only files the release folder holds.
@@ -60,7 +63,8 @@ steps for it first (`references/stands-mode.md` → On an increment).
 
 ## The last message
 
-The report (`SKILL.md` → Step 9) and, when a kit was built and its scan passed, this one question — nothing after it.
+First the picture, when this kit's was drawn or redrawn (`pipeline` → `references/parent-session.md` → The stage's diagrams): after the
+question below nothing more is said. Then the report (`SKILL.md` → Step 9) and, when a kit was built and its scan passed, this one question — nothing after it.
 Only the user knows whether the operators have the kit, and `release/` alone does not show it:
 
 ```text

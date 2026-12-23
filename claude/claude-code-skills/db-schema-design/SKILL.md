@@ -1,7 +1,7 @@
 ---
 name: db-schema-design
 description: >-
-  Designs the PostgreSQL schema from the SRS: tables, keys, indexes, migrations, ER diagram. Use for «схема БД»,
+  Designs the PostgreSQL schema from the SRS: tables, keys, indexes, migrations. Use for «схема БД»,
   «спроектируй базу», «какие таблицы нужны». Not API or entities.
 ---
 
@@ -9,7 +9,7 @@ description: >-
 
 ## Orchestrator (session)
 
-The session writes no DBML, no migration file, and no ER `.d2`. The
+The session writes no DBML and no migration file. The
 dispatched writer settles them; a writer on Opus nests `doc-typist` to
 print them, `design-lite` prints them itself (`executor-catalog` →
 Nesting). A Mid or High report with a bare `DELEGATED none` comes back;
@@ -65,18 +65,17 @@ the typist only for a print defect or a check's lines (step 4).
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/doc_check.py" . --only documentation/db/`:
    each `migrations` line (a released file — on main or in the newest `v*` tag — changed or deleted;
    `migration:` behind the newest file) sends the writer back — that change
-   is a new file. A missing `documentation/db/diagrams/er.d2`, or a slice
+   is a new file. A slice
    whose tables have no new file in `documentation/db/migrations/` (not in
-   `MODE as-is`: no migration is written there), sends the writer back.
-   When that `.d2` exists and the `.svg` does not, run the render command
-   in `references/er-diagram.md` once. Do not edit the `.d2`. Then
+   `MODE as-is`: no migration is written there) sends the writer back. Then
    regenerate the table documents (Output, item 3):
    `python3 "${CLAUDE_SKILL_DIR}/scripts/table_docs.py"`. A
    `BLOCKED` with a question for the user is asked and sent back to the
    same row; any other `BLOCKED` / `HARDER_THAN_EXPECTED` escalates one
    design row (`executor-catalog` → Escalation); every round goes on while
    it makes progress (`pipeline` → `references/convergence.md`).
-5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Mark each settled question `Решено: <где>` in its `open-questions.md` and show the
+5. Commit what the writer returned at once, before any gate (`pipeline` → Commit each document). Then the picture of the
+   database (`diagrams` → Dispatch), so that the review sees it. Mark each settled question `Решено: <где>` in its `open-questions.md` and show the
    user the list «Решено без вас» (same section). Close the stage by asking, per `pipeline` → "Asking before a
    transition". First ask about `doc-review`. Run: run it; it returns
    without asking the next stage. Skip: name it in the report. Stop:
@@ -90,8 +89,8 @@ the typist only for a print defect or a check's lines (step 4).
 You settle the schema, then print it by the packet's PRINT
 (`executor-catalog` → Nesting, packet
 `executor-catalog/references/doc-typist-prompt.md`): `doc-typist` nested,
-or yourself as `design-lite`. The print writes the schema document, the
-migration file(s), and the ER `.d2` / `.svg`. A gap this skill calls
+or yourself as `design-lite`. The print writes the schema document and the
+migration file(s). A gap this skill calls
 BLOCKED returns before printing. Read the files back. With the typist:
 one correction dispatch, then the report; do not type the correction, and
 do not paste the finished schema into its prompt.
@@ -387,8 +386,8 @@ on encryption and audit tables.
 
 ## Output
 
-Emit all four, and make sure they agree. The DBML and the ER live in
-`documentation/db/schema.md` and `documentation/db/diagrams/`; the SQL
+Items 1 and 2 are yours, and they agree; 3 and 4 are made from them afterwards. The DBML lives in
+`documentation/db/schema.md`; the SQL
 lives only in migration files — the document has no SQL block:
 
 1. **DBML** — table definitions with relationships, each table and column with its note, because the table documents
@@ -441,7 +440,10 @@ the table — pick one, not both.
    reruns it after any edit under `documentation/db/`; the writer and the typist do not. Never edit those
    files — edit the DBML; they go into the same commit.
 
-4. **ER** — `documentation/db/diagrams/er.d2` and `er.svg`, embedded under `## ER`. Follow `references/er-diagram.md`. The picture is a projection of this DBML: same tables, columns, and keys, nothing added. Render the SVG in the same write. Questions go in `documentation/db/open-questions.md`, not in a section of the schema.
+4. **ER** — end the document with the heading `## ER`, a new one empty, an existing one with its image lines as they are:
+   `diagram-artist` draws from this DBML. Past 15 tables put them in DBML `TableGroup`s: each gets its own picture.
+
+Questions go in `documentation/db/open-questions.md`, not in a section of the schema.
 
 The wrapping `documentation/db/schema.md` opens with
 frontmatter per `doc-versioning` → Frontmatter (`version:` the open
@@ -452,7 +454,7 @@ from — `documentation/requirements/srs/srs.md@0.1.0`), then H1, then the
 `## Журнал изменений` table from `doc-versioning` (newest row first;
 a new document has the one row `| <версия> | <дата> | первый выпуск | — | — |`), then
 **`## Закрытые наборы значений`** when any table has a status (or other
-closed-set) column, then `## Решения по базе`, then the DBML and the ER —
+closed-set) column, then `## Решения по базе`, then the DBML and `## ER` —
 and no other section. It always shows the whole
 current schema — after an increment, the DBML reads as if every migration
 so far had run.
@@ -486,14 +488,13 @@ and outputs — the API-contract step reads directly off these names.
 - [ ] Every SQL-expressible rule is a constraint; every other rule has none — §4
 - [ ] `## Закрытые наборы значений` for every closed-set column — §5
 - [ ] No raw secret column — §6
-- [ ] Every table and column has a note that says more than its name (`table_docs.py --check` prints no line); DBML, migration SQL, and ER agree; names match the SRS — Output
+- [ ] Every table and column has a note that says more than its name (`table_docs.py --check` prints no line); DBML and migration SQL agree; names match the SRS — Output
 - [ ] Every named `CHECK` has a `COMMENT ON CONSTRAINT` sentence in its migration — Output
 - [ ] Each column note opens with a plain sentence a reader understands alone; `documentation/db/tables/` regenerated (`table_docs.py`) and matches the DBML — Output
 
 ## Closing
 
 The report has exactly the packet's fields: FILE WRITTEN names the
-schema document and each migration file written, DIAGRAM WRITTEN the ER `.d2` (with `svg: missing` when
-it did not render). A slice table left out, or a migration not written,
+schema document and each migration file written. A slice table left out, or a migration not written,
 goes to CONCERNS. Do not run `doc-review` or `pipeline` — the orchestrator
 closes the stage.

@@ -15,7 +15,7 @@ DOCUMENTS (read every one in full before the first finding)
   DB schema:     documentation/db/schema.md, plus every file in
                  documentation/db/migrations/ | skipped: <reason>
   OpenAPI:       documentation/api/openapi.yaml and the files it references | skipped: <reason>
-  Architecture:  documentation/architecture/architecture.md (diagrams embedded) | skipped: <reason>
+  Architecture:  documentation/architecture/architecture.md | skipped: <reason>
   Domain model:  documentation/architecture/domain.md | skipped
   Scenarios:     documentation/architecture/scenarios/<area>/<group>.md, one per SRS group | skipped
   Screens:       documentation/ui/frames-register.md, plus every

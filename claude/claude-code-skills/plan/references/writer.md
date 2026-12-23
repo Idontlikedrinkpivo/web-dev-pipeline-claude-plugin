@@ -359,7 +359,7 @@ silently — name the gap in `open-questions.md` beside the plan.
 
 `references/plan-template.md` → Template: the frontmatter with its pins,
 §1 Кратко (on `fix`, one line naming the report rows), §2 Карта юнитов
-with the D2 graph at DIAGRAM PATH, §3 Юниты (Step 4 blocks), §4 Волны,
+(the table alone: «Зависит от» and «Параллельно» are the graph), §3 Юниты (Step 4 blocks), §4 Волны,
 §5 Критерии готовности. No other section.
 
 ## Quality gate

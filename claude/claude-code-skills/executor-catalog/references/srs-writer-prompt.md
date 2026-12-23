@@ -93,6 +93,8 @@ RULES
   version. Do not add a changelog row.
 - Frontmatter is only `title`, `date`, `updated`, `version`. Do not
   write `status`, `grilled`, `reviewed`, or `sources`.
+- Diagrams are drawn after you by another agent: a line
+  `![…](diagrams/…)` stays where it is, and none is added.
 - On increment: follow srs-writer/references/srs-template.md → Artifact
   Root and Resume, and doc-versioning. Do not
   change `version`, `updated`, or `## Журнал изменений`. Never renumber:

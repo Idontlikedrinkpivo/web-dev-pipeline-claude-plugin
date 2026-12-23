@@ -344,7 +344,7 @@ the stand its proof brought up, before the cleanup — or alone
 ### Step 8. The release for hand-over
 
 The operators get one folder per release and nothing else — every file
-the plugin produces for them: the image archive, `DEPLOY.md`, the
+the plugin produces for them: the image archive, `DEPLOY.md` with its picture, the
 variables file and the API contract `openapi.yaml`. There is no prod compose
 file — they run the images their own way, so they need the facts written down. From `upgrade-docs` (`MODE as-is`,
 a project with its own containers and no deploy document): only item 2,
@@ -371,7 +371,9 @@ from the project's own Dockerfiles and compose files as they are
    appears) — naming only the files the release folder holds. Its variables tables and
    `deploy/prod.env.example`, the variables file the operators fill, are env:doc's render of the schema, never
    typed. Facts come from the test stand's kit containers, the Dockerfiles, the schema, the database schema and the
-   measurement; env:check and Step 7's sync test hold them together.
+   measurement; env:check and Step 7's sync test hold them together. Then the picture of «Сеть и проверки»: dispatch
+   `diagram-artist` (`diagrams` → Dispatch) — now, before the script of item 4 runs, because the kit takes it from
+   `documentation/deploy/diagrams/`; there is no review here to wait for.
 3. **Write `scripts/build-images.sh`** and its targets per `references/images.md` → The candidate, Hand-over. The stands
    write the mode `candidate`: the images of one tag `<version>-<YYYYMMDD-HHMM>` for the server's architecture, built before the
    checks. The kit adds the mode `kit`, which **packs those same images and builds nothing**: one `docker save` of all of them into
@@ -380,7 +382,7 @@ from the project's own Dockerfiles and compose files as they are
    script's first step, env:check (`references/deploy-doc.md` → The variables file — left out
    only when the user says the operators keep variables in their own
    store), with the first administrators filled by `scripts/fill-kit-env.sh` (from `assets/`, when the schema has
-   such a variable); `openapi.yaml`, one file (a split contract bundled); and
+   such a variable); `openapi.yaml`, one file (a split contract bundled); `diagrams/`, the pictures `DEPLOY.md` shows; and
    `OPERATIONS.md` when the operations document exists (`operations-doc`,
    the next stage). The script ends by checking that every file `DEPLOY.md`
    names is in the folder, and fails naming the one that is not.

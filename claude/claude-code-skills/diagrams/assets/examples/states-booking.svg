@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2020 570" width="2020" height="570" role="img" data-kind="states">
+<title>Переговорки · Состояния: бронь</title>
+<desc>Состояния: бронь</desc>
+<style>
+text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+.h{font-size:38px;font-weight:700;letter-spacing:-1px;fill:#112C50}
+.p{font-size:23px;font-weight:700;letter-spacing:-.4px;fill:#145FC6}
+.g{font-size:21px;font-weight:700;fill:#112C50}
+.k{font-size:17px;font-weight:500}.n{font-size:25px;font-weight:700;letter-spacing:-.3px}.d{font-size:19px}
+.r{font-size:17px;font-weight:500;fill:#264668}.q{font-size:17px;font-weight:700;fill:#112C50}
+.m{text-anchor:middle}.e{text-anchor:end}
+.person{fill:#102F5B;stroke:#102F5B;stroke-width:1.7}.sys{fill:#1856AF;stroke:#1856AF;stroke-width:1.7}
+.ext{fill:#F1F4F8;stroke:#CED9E6;stroke-width:1.7}.comp{fill:#FFFFFF;stroke:#A7C5EC;stroke-width:1.7}
+.group{fill:#F1F6FF;stroke:#A1BADF;stroke-width:1.6;stroke-dasharray:8 6}
+.l{fill:none;stroke:#476989;stroke-width:2.1;marker-end:url(#a)}.lm{fill:none;stroke:#145FC6;stroke-width:2.9;marker-end:url(#m)}
+.dash{stroke-dasharray:8 6}
+.i{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<defs>
+<marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker>
+<marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker>
+<g id="i-person"><rect width="46" height="46" rx="8" fill="#2B5186"/><g class="i" stroke="#D7E8FF" transform="translate(9 9) scale(1.167)"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g></g>
+<g id="i-container"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M12 1.5 21.5 7v10L12 22.5 2.5 17V7ZM2.5 7 12 12.5 21.5 7M12 12.5v10"/></g></g>
+<g id="i-database"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0ZM3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></g></g>
+<g id="i-external"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g></g>
+<g id="i-component"><rect width="46" height="46" rx="8" fill="#E8F1FF"/><g class="i" stroke="#155EC3" transform="translate(9 9) scale(1.167)"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g></g>
+<g id="i-desktop"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M4 3h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 18v4M7 22h10"/></g></g>
+<g id="i-phone"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M7.5 1.5h9Q19 1.5 19 4v16q0 2.5-2.5 2.5h-9Q5 22.5 5 20V4q0-2.5 2.5-2.5ZM10 4h4M11 19.5h2"/></g></g>
+</defs>
+<rect width="2020" height="570" fill="#FFFFFF"/>
+<text class="h" x="40" y="62">Состояния: бронь</text>
+<text class="p e" x="1980" y="58">Переговорки</text>
+<path d="M40 90H1980" stroke="#A1BADF" stroke-width="1.4"/>
+
+<g class="l">
+<path data-from="start" data-to="Ожидает оплаты" d="M83 212H240"/>
+<path data-from="Ожидает оплаты" data-to="Подтверждена" d="M520 212H720"/>
+<path data-from="Подтверждена" data-to="Идёт" d="M1000 212H1200"/>
+<path data-from="Идёт" data-to="Завершена" d="M1440 212H1640"/>
+<path data-from="Завершена" data-to="end-1" d="M1880 212H1928"/>
+<path data-from="Ожидает оплаты" data-to="Просрочена" d="M320 254V440"/>
+<path data-from="Ожидает оплаты" data-to="Отменена" d="M460 254V341Q460 350 469 350H771Q780 350 780 359V440"/>
+<path data-from="Подтверждена" data-to="Отменена" d="M920 254V440"/>
+<path data-from="Просрочена" data-to="end-2" d="M520 482H584"/>
+<path data-from="Отменена" data-to="end-3" d="M1000 482H1064"/>
+</g>
+<g class="r">
+<text class="m" x="161" y="198">Бронь создана</text>
+<text class="m" x="620" y="198">Оплата прошла</text>
+<text class="m" x="1100" y="176">Время начала</text><text class="m" x="1100" y="198">наступило</text>
+<text class="m" x="1540" y="176">Время окончания</text><text class="m" x="1540" y="198">наступило</text>
+<text class="e" x="302" y="318">15 минут</text><text class="e" x="302" y="340">без оплаты</text>
+<text class="m" x="620" y="336">Резидент отменил бронь</text>
+<text x="938" y="318">Резидент отменил бронь</text><text x="938" y="340">до начала</text>
+</g>
+
+<g data-node="start" data-type="start"><circle cx="70" cy="212" r="13" fill="#102F5B"/></g>
+<g data-node="Ожидает оплаты" data-type="state" data-doc="Ожидает оплаты" transform="translate(240 170)"><rect class="comp" width="280" height="84" rx="20"/><text class="n m" x="140" y="51" fill="#103967">Ожидает оплаты</text></g>
+<g data-node="Подтверждена" data-type="state" data-doc="Подтверждена" transform="translate(720 170)"><rect class="comp" width="280" height="84" rx="20"/><text class="n m" x="140" y="51" fill="#103967">Подтверждена</text></g>
+<g data-node="Идёт" data-type="state" data-doc="Идёт" transform="translate(1200 170)"><rect class="comp" width="240" height="84" rx="20"/><text class="n m" x="120" y="51" fill="#103967">Идёт</text></g>
+<g data-node="Завершена" data-type="state" data-doc="Завершена" transform="translate(1640 170)"><rect class="ext" width="240" height="84" rx="20"/><text class="n m" x="120" y="51" fill="#1F3550">Завершена</text></g>
+<g data-node="end-1" data-type="end"><circle cx="1944" cy="212" r="16" fill="#FFFFFF" stroke="#102F5B" stroke-width="2.4"/><circle cx="1944" cy="212" r="9" fill="#102F5B"/></g>
+<g data-node="Просрочена" data-type="state" data-doc="Просрочена" transform="translate(240 440)"><rect class="ext" width="280" height="84" rx="20"/><text class="n m" x="140" y="51" fill="#1F3550">Просрочена</text></g>
+<g data-node="end-2" data-type="end"><circle cx="600" cy="482" r="16" fill="#FFFFFF" stroke="#102F5B" stroke-width="2.4"/><circle cx="600" cy="482" r="9" fill="#102F5B"/></g>
+<g data-node="Отменена" data-type="state" data-doc="Отменена" transform="translate(720 440)"><rect class="ext" width="280" height="84" rx="20"/><text class="n m" x="140" y="51" fill="#1F3550">Отменена</text></g>
+<g data-node="end-3" data-type="end"><circle cx="1080" cy="482" r="16" fill="#FFFFFF" stroke="#102F5B" stroke-width="2.4"/><circle cx="1080" cy="482" r="9" fill="#102F5B"/></g>
+</svg>

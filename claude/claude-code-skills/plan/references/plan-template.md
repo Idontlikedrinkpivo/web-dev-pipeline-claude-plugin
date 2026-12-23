@@ -60,9 +60,6 @@ Only when a rule spans units (`writer.md` → Step 2 → Rules that span units);
 | U | Юнит | Сложность | Исполнитель | Вложенный | Зависит от | Параллельно |
 |---|---|---|---|---|---|---|
 
-Then, when useful, a D2 dependency graph of the same table at the
-packet's DIAGRAM PATH (`diagrams/deps.d2` plus the rendered `.svg`).
-
 ## 3. Юниты
 One `### U<n>.` block per unit, per Step 4.
 

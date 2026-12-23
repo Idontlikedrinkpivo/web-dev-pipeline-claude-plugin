@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2200 940" width="2200" height="940" role="img" data-kind="process">
+<title>Переговорки · Бизнес-процесс: заявка на мероприятие</title>
+<desc>Бизнес-процесс: заявка на мероприятие</desc>
+<style>
+text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+.h{font-size:38px;font-weight:700;letter-spacing:-1px;fill:#112C50}
+.p{font-size:23px;font-weight:700;letter-spacing:-.4px;fill:#145FC6}
+.g{font-size:21px;font-weight:700;fill:#112C50}
+.k{font-size:17px;font-weight:500}.n{font-size:25px;font-weight:700;letter-spacing:-.3px}.d{font-size:19px}
+.r{font-size:17px;font-weight:500;fill:#264668}.q{font-size:17px;font-weight:700;fill:#112C50}
+.m{text-anchor:middle}.e{text-anchor:end}
+.person{fill:#102F5B;stroke:#102F5B;stroke-width:1.7}.sys{fill:#1856AF;stroke:#1856AF;stroke-width:1.7}
+.ext{fill:#F1F4F8;stroke:#CED9E6;stroke-width:1.7}.comp{fill:#FFFFFF;stroke:#A7C5EC;stroke-width:1.7}
+.group{fill:#F1F6FF;stroke:#A1BADF;stroke-width:1.6;stroke-dasharray:8 6}
+.l{fill:none;stroke:#476989;stroke-width:2.1;marker-end:url(#a)}.lm{fill:none;stroke:#145FC6;stroke-width:2.9;marker-end:url(#m)}
+.dash{stroke-dasharray:8 6}
+.i{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.task{fill:#FFFFFF;stroke:#7FA9E3;stroke-width:1.8}.tn{font-size:18px;font-weight:700;fill:#103967}
+</style>
+<defs>
+<marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker>
+<marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker>
+<g id="i-person"><rect width="46" height="46" rx="8" fill="#2B5186"/><g class="i" stroke="#D7E8FF" transform="translate(9 9) scale(1.167)"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g></g>
+<g id="i-container"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M12 1.5 21.5 7v10L12 22.5 2.5 17V7ZM2.5 7 12 12.5 21.5 7M12 12.5v10"/></g></g>
+<g id="i-database"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0ZM3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></g></g>
+<g id="i-external"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g></g>
+<g id="i-component"><rect width="46" height="46" rx="8" fill="#E8F1FF"/><g class="i" stroke="#155EC3" transform="translate(9 9) scale(1.167)"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g></g>
+<g id="i-desktop"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M4 3h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 18v4M7 22h10"/></g></g>
+<g id="i-phone"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M7.5 1.5h9Q19 1.5 19 4v16q0 2.5-2.5 2.5h-9Q5 22.5 5 20V4q0-2.5 2.5-2.5ZM10 4h4M11 19.5h2"/></g></g>
+<g id="t-user" class="i" stroke="#155EC3"><path transform="scale(.92)" d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g>
+<g id="t-system" class="i" stroke="#155EC3"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.800 2.800M7.800 16.200 5 19"/></g>
+</defs>
+<rect width="2200" height="940" fill="#FFFFFF"/>
+<text class="h" x="40" y="62">Бизнес-процесс: заявка на мероприятие</text>
+<text class="p e" x="2160" y="58">Переговорки</text>
+<path d="M40 90H2160" stroke="#A1BADF" stroke-width="1.4"/>
+
+<g data-group="pool" data-doc="Переговорки"><rect x="40" y="130" width="48" height="770" fill="#1856AF"/><text class="g m" transform="translate(71 515) rotate(-90)" style="fill:#FFFFFF">Переговорки</text></g>
+<g data-group="Резидент" data-type="lane" data-doc="Резидент"><rect x="88" y="130" width="2072" height="270" fill="#FFFFFF" stroke="#A1BADF" stroke-width="1.5"/><rect x="88" y="130" width="46" height="270" fill="#F1F6FF" stroke="#A1BADF" stroke-width="1.5"/><text class="g m" transform="translate(118 265) rotate(-90)">Резидент</text></g>
+<g data-group="Администратор" data-type="lane" data-doc="Администратор"><rect x="88" y="400" width="2072" height="250" fill="#FFFFFF" stroke="#A1BADF" stroke-width="1.5"/><rect x="88" y="400" width="46" height="250" fill="#F1F6FF" stroke="#A1BADF" stroke-width="1.5"/><text class="g m" transform="translate(118 525) rotate(-90)">Администратор</text></g>
+<g data-group="Бухгалтерия" data-type="lane" data-doc="Бухгалтерия"><rect x="88" y="650" width="2072" height="250" fill="#FFFFFF" stroke="#A1BADF" stroke-width="1.5"/><rect x="88" y="650" width="46" height="250" fill="#F1F6FF" stroke="#A1BADF" stroke-width="1.5"/><text class="g m" transform="translate(118 775) rotate(-90)">Бухгалтерия</text></g>
+
+<g class="l">
+<path data-from="start" data-to="apply" d="M222 285H270"/>
+<path data-from="apply" data-to="check-date" d="M490 285H560"/>
+<path data-from="check-date" data-to="free" d="M780 285H852"/>
+<path data-from="free" data-to="apply" d="M880 257V189Q880 180 871 180H389Q380 180 380 189V240"/>
+<path data-from="free" data-to="review" d="M880 313V480"/>
+<path data-from="review" data-to="agreed" d="M990 525H1072"/>
+<path data-from="agreed" data-to="rejected" d="M1128 525H1268"/>
+<path data-from="agreed" data-to="bill" d="M1100 553V730"/>
+<path data-from="bill" data-to="check-paid" d="M1210 775H1280"/>
+<path data-from="check-paid" data-to="paid" d="M1500 775H1572"/>
+<path data-from="paid" data-to="dropped" d="M1600 803V836"/>
+<path data-from="paid" data-to="hold" d="M1628 775H1740"/>
+<path data-from="hold" data-to="done" d="M1960 775H2038"/>
+</g>
+<g class="r">
+<text class="m" x="630" y="166">Нет, выбрать другую дату</text>
+<text x="894" y="360">Да</text>
+<text class="m" x="1198" y="511">Нет</text>
+<text x="1114" y="620">Да</text>
+<text class="m" x="1684" y="761">Да</text>
+<text x="1614" y="826">Нет</text>
+<text class="m" x="200" y="333">Нужен зал</text>
+<text class="m" x="1290" y="573">Отклонена</text>
+<text x="1634" y="864">Заявка снята</text>
+<text class="m" x="2060" y="823">Зал закреплён</text>
+</g>
+<g class="q"><text x="922" y="291">Зал свободен?</text><text class="m" x="1100" y="482">Согласовано?</text><text class="m" x="1600" y="732">Оплачен за три дня?</text></g>
+
+<g data-node="start" data-type="event"><circle cx="200" cy="285" r="22" fill="#FFFFFF" stroke="#155EC3" stroke-width="2"/></g>
+<g data-node="apply" data-type="task" transform="translate(270 240)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-user" x="9" y="8"/><g class="tn m"><text x="110" y="46">Подать заявку</text><text x="110" y="68">на мероприятие</text></g></g>
+<g data-node="check-date" data-type="task" transform="translate(560 240)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-system" x="9" y="8"/><g class="tn m"><text x="110" y="56">Проверить дату</text></g></g>
+<g data-node="free" data-type="gateway" transform="translate(880 285)"><path d="M0 -28L28 0L0 28L-28 0Z" fill="#E8F1FF" stroke="#155EC3" stroke-width="2"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#155EC3" stroke-width="3" stroke-linecap="round"/></g>
+<g data-node="review" data-type="task" transform="translate(770 480)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-user" x="9" y="8"/><g class="tn m"><text x="110" y="46">Рассмотреть</text><text x="110" y="68">заявку</text></g></g>
+<g data-node="agreed" data-type="gateway" transform="translate(1100 525)"><path d="M0 -28L28 0L0 28L-28 0Z" fill="#E8F1FF" stroke="#155EC3" stroke-width="2"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#155EC3" stroke-width="3" stroke-linecap="round"/></g>
+<g data-node="rejected" data-type="event"><circle cx="1290" cy="525" r="22" fill="#FFFFFF" stroke="#102F5B" stroke-width="5"/></g>
+<g data-node="bill" data-type="task" transform="translate(990 730)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-user" x="9" y="8"/><g class="tn m"><text x="110" y="56">Выставить счёт</text></g></g>
+<g data-node="check-paid" data-type="task" transform="translate(1280 730)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-system" x="9" y="8"/><g class="tn m"><text x="110" y="46">Проверить</text><text x="110" y="68">оплату</text></g></g>
+<g data-node="paid" data-type="gateway" transform="translate(1600 775)"><path d="M0 -28L28 0L0 28L-28 0Z" fill="#E8F1FF" stroke="#155EC3" stroke-width="2"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#155EC3" stroke-width="3" stroke-linecap="round"/></g>
+<g data-node="dropped" data-type="event"><circle cx="1600" cy="858" r="22" fill="#FFFFFF" stroke="#102F5B" stroke-width="5"/></g>
+<g data-node="hold" data-type="task" transform="translate(1740 730)"><rect class="task" width="220" height="90" rx="9"/><use href="#t-system" x="9" y="8"/><g class="tn m"><text x="110" y="56">Закрепить зал</text></g></g>
+<g data-node="done" data-type="event"><circle cx="2060" cy="775" r="22" fill="#FFFFFF" stroke="#102F5B" stroke-width="5"/></g>
+</svg>

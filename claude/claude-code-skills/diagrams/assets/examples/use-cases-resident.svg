@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 830" width="1160" height="830" role="img" data-kind="use-cases">
+<title>Переговорки · Варианты использования: резидент</title>
+<desc>Варианты использования: резидент</desc>
+<style>
+text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+.h{font-size:38px;font-weight:700;letter-spacing:-1px;fill:#112C50}
+.p{font-size:23px;font-weight:700;letter-spacing:-.4px;fill:#145FC6}
+.g{font-size:21px;font-weight:700;fill:#112C50}
+.k{font-size:17px;font-weight:500}.n{font-size:25px;font-weight:700;letter-spacing:-.3px}.d{font-size:19px}
+.r{font-size:17px;font-weight:500;fill:#264668}.q{font-size:17px;font-weight:700;fill:#112C50}
+.m{text-anchor:middle}.e{text-anchor:end}
+.person{fill:#102F5B;stroke:#102F5B;stroke-width:1.7}.sys{fill:#1856AF;stroke:#1856AF;stroke-width:1.7}
+.ext{fill:#F1F4F8;stroke:#CED9E6;stroke-width:1.7}.comp{fill:#FFFFFF;stroke:#A7C5EC;stroke-width:1.7}
+.group{fill:#F1F6FF;stroke:#A1BADF;stroke-width:1.6;stroke-dasharray:8 6}
+.l{fill:none;stroke:#476989;stroke-width:2.1;marker-end:url(#a)}.lm{fill:none;stroke:#145FC6;stroke-width:2.9;marker-end:url(#m)}
+.dash{stroke-dasharray:8 6}
+.i{fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.u{font-size:20px;font-weight:700}
+</style>
+<defs>
+<marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker>
+<marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker>
+<g id="i-person"><rect width="46" height="46" rx="8" fill="#2B5186"/><g class="i" stroke="#D7E8FF" transform="translate(9 9) scale(1.167)"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g></g>
+<g id="i-container"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M12 1.5 21.5 7v10L12 22.5 2.5 17V7ZM2.5 7 12 12.5 21.5 7M12 12.5v10"/></g></g>
+<g id="i-database"><rect width="46" height="46" rx="8" fill="#326CC7"/><g class="i" stroke="#F0F7FF" transform="translate(9 9) scale(1.167)"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0ZM3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></g></g>
+<g id="i-external"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g></g>
+<g id="i-component"><rect width="46" height="46" rx="8" fill="#E8F1FF"/><g class="i" stroke="#155EC3" transform="translate(9 9) scale(1.167)"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g></g>
+<g id="i-desktop"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M4 3h16q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 18v4M7 22h10"/></g></g>
+<g id="i-phone"><rect width="46" height="46" rx="8" fill="#DFE6EE"/><g class="i" stroke="#4C617B" transform="translate(9 9) scale(1.167)"><path d="M7.5 1.5h9Q19 1.5 19 4v16q0 2.5-2.5 2.5h-9Q5 22.5 5 20V4q0-2.5 2.5-2.5ZM10 4h4M11 19.5h2"/></g></g>
+</defs>
+<rect width="1160" height="830" fill="#FFFFFF"/>
+<text class="h" x="40" y="62">Варианты использования: резидент</text>
+<text class="p e" x="1120" y="58">Переговорки</text>
+<path d="M40 90H1120" stroke="#A1BADF" stroke-width="1.4"/>
+
+<g data-group="product" data-doc="Переговорки"><rect x="420" y="142" width="700" height="648" rx="9" fill="#F1F6FF" stroke="#A1BADF" stroke-width="1.6"/><rect x="675" y="126" width="190" height="32" fill="#FFFFFF"/><text class="g m" x="770" y="149">Переговорки</text></g>
+
+<g fill="none" stroke="#476989" stroke-width="2.1">
+<path data-from="A-1" data-to="UC-1" d="M214 461H331Q340 461 340 452V245Q340 236 349 236H540"/>
+<path data-from="A-1" data-to="UC-2" d="M214 461H331Q340 461 340 452V395Q340 386 349 386H540"/>
+<path data-from="A-1" data-to="UC-3" d="M214 461H331Q340 461 340 470V527Q340 536 349 536H540"/>
+<path data-from="A-1" data-to="UC-4" d="M214 461H331Q340 461 340 470V677Q340 686 349 686H540"/>
+</g>
+
+<g data-node="A-1" data-type="actor" data-doc="Резидент"><rect x="70" y="380" width="200" height="226" fill="none"/><g fill="none" stroke="#102F5B" stroke-width="6" stroke-linecap="round"><circle cx="170" cy="409" r="23" fill="#F1F6FF"/><path d="M170 433V513M126 461H214M170 513L135 563M170 513L205 563"/></g><text class="u m" x="170" y="594" fill="#112C50">Резидент</text></g>
+<g data-node="UC-1" data-type="usecase" data-doc="Найти свободную переговорную" transform="translate(770 236)"><ellipse class="sys" rx="230" ry="64"/><g class="m" fill="#FFFFFF"><text class="k" y="-24" fill="#E4F0FF">UC-1</text><text class="u" y="4">Найти свободную</text><text class="u" y="29">переговорную</text></g></g>
+<g data-node="UC-2" data-type="usecase" data-doc="Забронировать переговорную" transform="translate(770 386)"><ellipse class="sys" rx="230" ry="64"/><g class="m" fill="#FFFFFF"><text class="k" y="-24" fill="#E4F0FF">UC-2</text><text class="u" y="4">Забронировать</text><text class="u" y="29">переговорную</text></g></g>
+<g data-node="UC-3" data-type="usecase" data-doc="Оплатить бронь" transform="translate(770 536)"><ellipse class="sys" rx="230" ry="64"/><g class="m" fill="#FFFFFF"><text class="k" y="-10" fill="#E4F0FF">UC-3</text><text class="u" y="20">Оплатить бронь</text></g></g>
+<g data-node="UC-4" data-type="usecase" data-doc="Отменить бронь" transform="translate(770 686)"><ellipse class="sys" rx="230" ry="64"/><g class="m" fill="#FFFFFF"><text class="k" y="-10" fill="#E4F0FF">UC-4</text><text class="u" y="20">Отменить бронь</text></g></g>
+</svg>

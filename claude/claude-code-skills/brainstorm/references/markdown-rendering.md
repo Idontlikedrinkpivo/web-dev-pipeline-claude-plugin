@@ -156,39 +156,13 @@ specific artifact's content needs.
 
 ## Diagrams
 
-When the section contract calls for a diagram (flow, state machine, swim
-lane, data-flow, entity/relationship, layout), write it as D2 beside the
-document, in a `diagrams/` subfolder (create it only when there is a
-diagram to put in it). The pipeline draws every diagram in D2, so a fenced
-mermaid block is a contract break, not a style choice.
+This document has one kind of diagram, the business process (`brainstorm-sections.md` → Business process), and its
+writer does not draw it: `diagram-artist` does, after the grill. Leave the image lines `![…](diagrams/…)` that stand
+where they are. No fenced mermaid block and no box-drawing characters: neither is checked against the text, and the
+documentation site shows them as code.
 
-```text
-documentation/requirements/business-requirements/diagrams/<concept>.d2
-documentation/requirements/business-requirements/diagrams/<concept>.svg
-```
-
-Render after writing the `.d2`:
-
-```bash
-D2="${D2:-$HOME/.local/bin/d2}"
-if [ ! -x "$D2" ]; then D2="$(command -v d2 || true)"; fi
-"$D2" "<file>.d2" "<file>.svg"
-```
-
-Embed it next to the Flow, Key Decision, or Requirements group it
-illustrates: `![<concept>](diagrams/<concept>.svg)`, with the path relative to the
-document. If `d2` is not installed, still write
-the `.d2` and the image link, go through `pipeline` →
-`references/missing-tool.md`, and without it say in the closing summary that
-the SVG was not rendered. Do not invent an SVG.
-
-Quantitative comparisons (bar charts, scatter plots) are a table with the
-data; let prose or a caption carry the interpretation.
-
-For a **UI/layout shape**, render the region composition as a D2 grid (or
-describe it in prose) — never hand-draw a box-drawing/ASCII wireframe; it
-violates the no-box-drawing-characters rule and reads poorly. Screens are
-designed later, in `ui-design` (Figma) and `screen-spec`.
+Everything else with a structure is a table or a list: a before/after of fields, one source feeding many readers, a
+comparison of numbers. Screens are designed later, in `ui-design` (Figma) and `screen-spec`.
 
 ## Inline code and code blocks
 
@@ -241,7 +215,7 @@ slips:
 
 - All stable IDs are plain-prefix format, not bolded.
 - No HTML elements mixed in.
-- No fenced mermaid block; every diagram is a `.d2` beside the document with an image link.
+- No fenced mermaid block, no drawing made of characters.
 - All file paths are repo-relative.
 - Horizontal rule separators between H2s (for Standard / Deep artifacts).
 - No process exhaust (Phase X notes, Next Steps pointers, provenance

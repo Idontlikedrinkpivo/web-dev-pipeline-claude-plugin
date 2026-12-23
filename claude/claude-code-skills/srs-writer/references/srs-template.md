@@ -111,6 +111,7 @@ documentation/requirements/srs/
 ├── areas/
 │   ├── 01-<slug>.md     one capability group: its FR rows and its use cases
 │   └── …
+├── diagrams/            drawn after you by `diagram-artist`, embedded in `srs.md`
 ├── open-questions.md
 └── ui-wishes.md
 ```
@@ -227,10 +228,15 @@ Mark a sub-item «Не применимо» with a one-line reason when the prod
 
 Rules that hold across Use Cases, not scoped to one — cross-cutting invariants. Quote the rule; don't summarize it. `db-schema-design` reads this table and turns a rule SQL can express into `CHECK`, `UNIQUE`, or `FK`. `clean-architecture-design` later copies that choice and puts the rest on an entity method. State the rule precisely: a vague rule becomes either a wrong constraint or a gap.
 
+An object with statuses (a booking, an order) has its transitions here: from which status to which, and what causes each —
+the state diagram under this table is drawn from these rules and the use cases, and a status nobody can leave shows
+on it at once.
+
 ### 6. Сценарии использования
 
 The subsections live in their group's area file; `srs.md` §6 holds the
-use-case table (Layout). One subsection per use case:
+use-case table (Layout), and above the table the Use Case diagrams, one per role, drawn by `diagram-artist` from the table and
+the rows «Кто». You draw nothing; on an increment the image lines stay where they are. One subsection per use case:
 
 ```
 ### UC-<n>. <VerbPhrase>

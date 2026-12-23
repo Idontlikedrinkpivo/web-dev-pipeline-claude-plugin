@@ -330,6 +330,10 @@ The document is written first, then interrogated. A written Product Contract is 
 3. **Apply what the grill reversed** in this same document, by `grill-me`'s rule (When a pipeline stage invoked this file → the reversals), and each deferred question as an `open-questions.md` row classed by its addressee (`grill-me` → The ledger). Re-run the Ready for SRS Check over anything the grill changed.
 4. **Record it in the frontmatter** — `grilled: YYYY-MM-DD` — so a later session can tell the gate closed without replaying this conversation. See the `doc-versioning` skill for the field.
 
+**The process diagram.** The gate closed or was skipped, and the document tells of work that passes from one role to another — send
+`diagram-artist` for it (`diagrams` → Dispatch) before the commit below, which carries the picture too. After the grill, not
+before: the grill rewrites the flow. The user stopped at the gate's question — the next session draws it.
+
 A paused run that never reached a document skips this gate: there is nothing settled to interrogate. Say so in the pause summary.
 
 **Commit the gate's result** on the iteration's branch once the gate closed, was skipped, or the user stopped at its question: the document and its `open-questions.md` as the gate left them, with the subject `docs: бизнес-требования · допрос: прошёл | пропущен | не запускался` (`не запускался` — the user stopped before answering the gate's question). A gate that changed nothing is committed all the same, with `--allow-empty --only`: «где я» reads its result from the subject. The site is built by the plugin's hook from the first document, so on a new project it exists by now too: wait for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage `documentation/_web-docs` with the document — `git status` shows it. Nothing of this stage stays uncommitted when the next one is offered.

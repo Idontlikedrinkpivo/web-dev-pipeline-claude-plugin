@@ -154,7 +154,9 @@ One line each from a nested session (`SendMessage` to the parent):
 
 - «ЭТАП <stage> ЗАКРЫТ · дальше: <stage>[, <stage>]» — `mark … закрыт`, start each named stage's row; «· ждёт:
   <stage> после <stage>» — mark closed, start nothing for that branch: the row waits for the stage it names
-  (`references/next-stage.md`); «· остановиться» — say where the iteration stands and start nothing;
+  (`references/next-stage.md`); «· остановиться» — say where the iteration stands and start nothing. «· схемы: <file> — <caption>; …»
+  at its end — show them here too, before your own line ("The stage's diagrams"): the user reads this chat and may never
+  open the stage's;
 - «<stage> ПЕРЕДАН · …» — only from a session on a plugin before 1.2.293: never clear it (in `auto` the classifier
   refused the clear); send it «продолжай здесь с <item>: контекст сжимает приложение, не останавливайся»
   and `mark … идёт` (`references/context.md` → Compaction). The parent and its nested sessions stay in one
@@ -193,6 +195,15 @@ One line each from a nested session (`SendMessage` to the parent):
   waiting session «продолжай: <document> обновлён, коммит <sha>». With «· hotfix: chat-<n>» in it — `decision` gets
   `--hotfix=chat-<n>`, and «продолжай» goes once, after the last document; «РЕШЕНИЕ НЕ ВНЕСЕНО · <document> · <why>» is passed on
   to the waiting session at once (`references/decision-changes.md` → A hotfix's lines).
+
+**The stage's diagrams.** The user does not open files to look for pictures, so a closing stage brings them to the chat —
+all it drew or redrew, not a chosen few: the list comes from
+`python3 "${CLAUDE_SKILL_DIR}/../diagrams/scripts/stage_diagrams.py" . <version> <stage>` (stage: `brd`, `srs`, `db`, `arch`,
+`deploy`), after the close commit. Each goes out through the app's file tool — `SendUserFile` with the full path,
+`display: "render"`, the caption as the script printed it («Контекст «…»»); sequences one call per area, with the area's name in the
+caption. No such tool — a line with a link per picture. The script printed nothing — say nothing about diagrams;
+«· схемы: список не получен» in a close line — run it here yourself. A picture is shown, not
+approved: no question goes with it, and a remark on it is a remark on the document (`diagrams` → When a diagram is redrawn).
 
 **A stage on a question** — the parent marks it when it learns of it: from «ВОПРОС · …», from «ОСТАНОВЛЕНА · жду ответа …», or from a look at
 the session on «⚠». `mark … остановлена "ждёт ответа: <о чём>"` — `show` then says «ждёт ответа», apart from a stop, and holds the
@@ -366,8 +377,8 @@ It runs its stage as the stage's skill says, with the user, in this session. The
   its job, the skill to run, the version, the parent's id. After a compaction, on «продолжай», or when unsure which
   stage it is, it takes its own id (`mcp__ccd_session_mgmt__get_session` with `self`) to `scripts/subsessions.py
   <project> <version> whoami <id>` and goes on with that row's stage from `resume.md` and the progress file.
-- **At the stage's close** it asks the transition question, or says its line, as the iteration's choice has it
-  (`SKILL.md` → Asking before a transition). The SRS is the exception while the list holds only the requirements
+- **At the stage's close** it first shows the diagrams the stage drew ("The stage's diagrams", above), then asks the transition
+  question, or says its line, as the iteration's choice has it (`SKILL.md` → Asking before a transition). The SRS is the exception while the list holds only the requirements
   (`subsessions.py … show` — an increment): after its gates, and the order question when both branches have work, it asks
   nothing more — the parent asks about all the remaining sessions at once. Say «Спецификация готова. Какие этапы дальше,
   спросит сессия «iteration <version>».» Then it runs the handover check — a read-only agent compares this chat with the files and names a decision no file holds

@@ -36,13 +36,6 @@ OUTPUT PATH     <repo-relative path; db schema: documentation/db/schema.md
                 frontmatter `migrations:` names); OpenAPI: documentation/api/openapi.yaml
                 plus each paths/ and components/ file it references; SRS:
                 documentation/requirements/srs/srs.md plus each areas/ file>
-DIAGRAM PATH    <the `diagrams/` files next to the document: architecture
-                foundation D2 views (documentation/architecture/diagrams/<view>.d2),
-                scenario sequence views
-                (documentation/architecture/scenarios/<area>/diagrams/<use-case-kebab>.puml),
-                db ER (documentation/db/diagrams/er.d2), the plan's
-                dependency graph (documentation/plans/<version>/diagrams/deps.d2),
-                or none>
 MODE            greenfield | increment | grill-reversal | revise | fix (a plan) | as-is
                 (as-is prints like greenfield, at the parent's VERSION —
                 upgrade-docs/references/as-is.md)
@@ -62,17 +55,13 @@ LANGUAGE        Russian prose. Do not translate cited tokens. Template
                 headings and frontmatter keys stay as the skill specifies.
 
 RULES
-- Write only the OUTPUT PATH and DIAGRAM PATH files, and
+- Write only the OUTPUT PATH files, and
   `open-questions.md` (or, for an SRS, `ui-wishes.md`) when SETTLEMENT
   names a row — beside the document, except the architecture's shared
-  documentation/architecture/open-questions.md. A foundation embeds each
-  D2 view in its section (`![<view>](diagrams/<view>.svg)`); a scenario
-  links its sequence view from «Последовательность»
-  (`[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`). Render each
-  `.svg` with the command in the skill's diagram reference, from the
-  diagram's folder: D2 views and the ER with `d2`, sequence views with
-  `plantuml` or its Docker image. If the renderer is missing, write the
-  source file and say so. A released migration file (main or a `v*` tag
+  documentation/architecture/open-questions.md. The diagrams are drawn
+  after you by another agent: a line `![…](diagrams/…)` that stands in the
+  document stays where it is, and you add none; a key scenario's
+  «Последовательность» row is text of the settlement like any other. A released migration file (main or a `v*` tag
   has it) is never edited — a schema change is a new numbered file; one not
   released yet may be corrected in place.
 - Where an input already states the sentence, carry it. Where

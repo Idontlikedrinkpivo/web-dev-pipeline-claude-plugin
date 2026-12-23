@@ -361,6 +361,9 @@ The table's "Then offer" cell is the default order; what is offered comes from r
 `scripts/where_am_i.py`, read by `references/next-stage.md` — every stage that can start now, together when several can;
 what another session holds or what still waits is named, not offered.
 
+Before the question, show the diagrams the stage drew, in a session with a parent or without one:
+`references/parent-session.md` → The stage's diagrams.
+
 ### Commit each document
 
 Commit each document as soon as it is written: the moment a writer

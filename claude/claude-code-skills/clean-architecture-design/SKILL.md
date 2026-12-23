@@ -17,9 +17,9 @@ settles every document a sitting touches, because the three share names
 
 | Mode | Document | Owns | Changes when |
 |---|---|---|---|
-| `foundation` | `architecture.md` + its D2 views in `diagrams/` (`.d2` / `.svg`), each embedded in the section it illustrates | §1 Состав системы (actors, stores, externals, API, security, accepted risks, NFR, «Ключевые решения» with «Уровень» and «Стек») · §2 Модули и функциональные области · §3 Границы и поток данных · §4 Порты и адаптеры · §5 Дерево файлов · §6 Проверки и тесты | a fundamental decision changes: a new port, external system, store, area, transaction model, or stack |
+| `foundation` | `architecture.md` | §1 Состав системы (actors, stores, externals, API, security, accepted risks, NFR, «Ключевые решения» with «Уровень» and «Стек») · §2 Модули и функциональные области · §3 Границы и поток данных · §4 Порты и адаптеры · §5 Дерево файлов · §6 Проверки и тесты | a fundamental decision changes: a new port, external system, store, area, transaction model, or stack |
 | `domain` | `domain.md` | value objects, entities, named errors, **the invariant table** (the only home of every business rule), boundary checks, what is not an entity, glossary → types | a rule or an entity is added or changed |
-| `scenarios:<area>` | `scenarios/<area>/<group>.md` — one per SRS group the area covers — + `scenarios/<area>/diagrams/<use-case-kebab>.puml` / `.svg` (PlantUML) for key scenarios | each group's use cases (input, access, steps → port / entity method, transaction boundary, output, errors, `operationId`) and its queries | a use case of that group is added or changed |
+| `scenarios:<area>` | `scenarios/<area>/<group>.md` — one per SRS group the area covers | each group's use cases (input, access, steps → port / entity method, transaction boundary, output, errors, `operationId`) and its queries | a use case of that group is added or changed |
 
 `<area>` is a functional area: a module of the file tree, in kebab-case
 English (`bookings`, `maintenance`), covering one or more capability
@@ -52,14 +52,14 @@ named at the step that needs it.
   → Writer.
 - On an increment, edit in place, every version whole; scenarios are read only for the touched areas → Step 1b,
   `references/increment.md` → What the writer reads.
-- A `.svg` that cannot be rendered here is reported, never faked → `references/architecture-diagram.md` → Render.
+- The diagrams are drawn after the documents, by `diagram-artist`, not by the writer → Orchestrator 6.
 
 ## Orchestrator (session)
 
 The session writes no architecture document. Same reason `work` writes no
 code: the grade is worthless if the chat model does the expensive part.
 The dispatched writer settles the sitting's documents; a writer on Opus
-nests `doc-typist` to print them, including their diagrams, and
+nests `doc-typist` to print them, and
 `design-lite` prints them itself (`executor-catalog` → Nesting). A Mid or
 High report with a bare `DELEGATED none` comes back; `none — <why the typist
 did not start>` is accepted. The session dispatches the typist only for a
@@ -74,13 +74,9 @@ check's lines.
      missing document.
    - Increment or resumed greenfield: when any of the three documents already exists, read `doc-versioning`,
      the foundation and the domain model whole, the scenarios only of the areas the change reaches
-     (`references/increment.md` → What the writer reads) and the diagrams (`.d2`, `.puml`) of the documents it
-     edits, and treat this as an increment — unless it is this
+     (`references/increment.md` → What the writer reads), and treat this as an increment — unless it is this
      iteration's greenfield left open after its writer (no `version` yet, «этап не закрыт»): it resumes as
      greenfield with only the documents not written yet, the written ones as inputs.
-   - Edited `.d2`: one the user asked to apply goes into the foundation packet with
-     `references/architecture-diagram.md` (diagram → architecture); a `.d2` and its document that disagree
-     with no word on which is newer: ask once.
    - Questions addressed here: `open_questions.py "$PWD" --for "архитектура"` (`doc-versioning/scripts/`): the group
      «спросить пользователя» is asked now, into ANSWERS (browsers: `references/nfr-decisions.md` → The question about browsers); the rest → `QUESTIONS TO SETTLE`, and what comes back BLOCKED is asked
      (`pipeline` → `references/decision-changes.md` → Questions addressed to a stage, that section only).
@@ -116,7 +112,7 @@ check's lines.
    `executor-catalog/references/design-writer-prompt.md`: `MODE`
    (greenfield or increment, plus the documents in order, e.g.
    `greenfield · foundation, domain, scenarios:top-ups,
-   scenarios:refunds`), one `OUTPUT PATH` and `DIAGRAM PATH` per
+   scenarios:refunds`), one `OUTPUT PATH` per
    document. Before the `Agent` call, write one line per document
    `Document | Grade` and then `Dispatch | Executor | subagent_type`,
    then dispatch without asking which model. Follow the catalog dispatch
@@ -126,14 +122,8 @@ check's lines.
    a greenfield with more than six areas goes in two dispatches,
    `foundation, domain` and then every `scenarios:<area>`; the second
    reads the first from disk.
-6. **Inspect each document** as it lands, after either dispatch of step 5: the file; for `foundation`,
-   each `.d2` in `diagrams/` it requires and its embed in the section;
-   for `scenarios`, a `.puml` in the area's `diagrams/` for every
-   scenario its «Последовательность» row links. A missing file is an
-   incomplete write. When a `.svg` is missing, run the render command in
-   `references/architecture-diagram.md` once; with no renderer here the source, the embed and the report's
-   «SVG не собран» row stand and the next session with the tool renders (→ Render). Do not edit a `.d2` or a
-   `.puml`. A `BLOCKED` with a question for the user is asked and sent
+6. **Inspect each document** as it lands, after either dispatch of step 5: a missing file is an
+   incomplete write. A `BLOCKED` with a question for the user is asked and sent
    back to the same row (`executor-catalog` → Escalation); any other
    `BLOCKED` / `HARDER_THAN_EXPECTED` escalates one
    tier per failure (lite → medium → hard); every round goes on while it
@@ -142,6 +132,8 @@ check's lines.
    Writer) joins the documents of this sitting: it is reported as
    changed and goes to the same `doc-review` question.
    Commit what the writer returned at once, before any gate (`pipeline` → Commit each document).
+   **Then the diagrams** (`diagrams` → Dispatch): context and containers in §1, modules in §2, a sequence for every
+   scenario whose row «Последовательность» links one. The review reads the documents with them.
 7. **Close.** Report which documents were written or changed, which
    were untouched and why, the level (raised — the message of `references/increment.md` → The level went up), and the list «Решено без вас» (step 1's section; each settled row marked `Решено: <где>`). Then ask,
    per `pipeline` → "Asking before a transition": first about `doc-review` on each
@@ -160,8 +152,7 @@ and cross-area types the foundation and the domain model must hold, so
 those two are final only after the scenarios are sketched. Then print by
 the packet's PRINT (`executor-catalog` → Nesting, packet
 `executor-catalog/references/doc-typist-prompt.md`): `doc-typist`, one per
-document, in parallel, each with only its document's decisions and
-diagrams — or yourself as `design-lite`. A gap this skill calls BLOCKED
+document, in parallel, each with only its document's decisions — or yourself as `design-lite`. A gap this skill calls BLOCKED
 returns before printing. Read the files back. With the typist: one
 correction dispatch per document, then the report; do not type the
 correction, and do not paste a finished document into its prompt.
@@ -181,7 +172,7 @@ losing control of the system. The design follows Clean Architecture with
 only orchestrate, frameworks stay at the edge, and every boundary is
 written down in a form a machine can check. Why this shape: `references/writing.md` → Why this shape.
 
-The deliverable is Markdown (plus D2 and PlantUML diagrams), not code.
+The deliverable is Markdown, not code; the diagrams are drawn from it afterwards by another agent.
 Short sketches (signatures, interfaces, a lint rule, a DDL constraint)
 are welcome when they make a boundary concrete. Write in Russian; keep
 identifiers, paths, and type names in English. Headings are the Russian
@@ -371,12 +362,9 @@ screens and nowhere to put them.
   with in-memory fakes, one round-trip test per mapper, one cross-tenant
   adapter test when there are several tenants, one automated end-to-end
   path. Configs and shapes: `references/machine-checkable-boundaries.md`.
-- **Diagrams** — D2 views in `diagrams/`, each embedded in the section
-  it illustrates (`references/architecture-diagram.md`): Контекст and
-  Контейнеры (processes on the network, not layers; a sentence instead
-  for a single process) in §1, Хранилища и интеграции under §1
-  «Хранилища», Модули in §2 (a sentence instead for one area), Слои in
-  §3. No index file, no ER, no entity catalog.
+- **What the diagrams need from you.** `diagram-artist` draws only names and links the document states: §1 names every
+  process, store and external system and says by what protocol each is reached; §2 names every call between areas. With
+  one area §2 says «Одна область; схемы модулей нет.» in place of the picture. You draw nothing and embed nothing.
 
 On greenfield the foundation comes first, so it names ports, port
 methods and named errors from the SRS, the schema and the OpenAPI
@@ -439,12 +427,10 @@ and the domain model; this document cites both and restates neither.
   then each read model's fields once.
 - **Key scenarios** — three or more ports or external calls, parallel
   calls, a transaction spanning an external call, retries or
-  idempotency, a long-running operation — also get a PlantUML sequence
-  diagram `scenarios/<area>/diagrams/<use-case-kebab>.puml` + `.svg`,
-  linked from the use case's «Последовательность» row as a Markdown
-  link, `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`. Plain
-  read-and-return or load-ask-save scenarios get none. Shape:
-  `references/architecture-diagram.md` → Sequence view.
+  idempotency, a long-running operation — get the row «Последовательность» with a Markdown
+  link, `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`. The row is your decision which scenarios are key:
+  `diagram-artist` draws a sequence for each one linked, after you. Plain
+  read-and-return or load-ask-save scenarios get none.
 
 ## Guardrails
 
@@ -493,6 +479,5 @@ Read each file at the step named; skip the rest.
 - `references/layers-and-dependency-rule.md` — four layers, placement, composition-root wiring per framework (foundation §4 Сборка).
 - `references/configuration-and-http.md` — Конфигурация, Служебные каналы, named error → HTTP (foundation §4).
 - `references/machine-checkable-boundaries.md` — lint configs per stack, structural tests, test plan, file layout, the modules table (foundation §2, §5, §6).
-- `references/architecture-diagram.md` — paths, D2 views and where each is embedded, the PlantUML sequence view for key scenarios, render commands, document ↔ diagram sync (whenever a `.d2` or `.puml` is written or changed).
-- `references/architecture-diagram.example.md` — foundation sections with their views embedded and the skip sentences (when unsure where a view goes).
+- `diagrams` (skill) — which diagrams the documents have and how they are ordered. Orchestrator step 6; the writers do not read it.
 - `pipeline` (skill) — the **orchestrator** reads it at the close. The writers do not.

@@ -1,6 +1,6 @@
 # Before you finish
 
-Read this after your document and its diagrams are on disk, before the
+Read this after your document is on disk, before the
 write is reported. Check the section for your MODE and the "Every mode"
 section. Each item names the place (SKILL.md section or reference) that
 states the rule; fix the document there, not here.
@@ -79,15 +79,9 @@ states the rule; fix the document there, not here.
   row, use-case tests, a round-trip test per mapper, the cross-tenant
   test when there are several tenants, and one end-to-end path, sized to
   the level.
-- Diagrams: `diagrams/context.d2`, `layers.d2`, `stores.d2` exist, plus
-  `containers.d2` (or the skip sentence in §1) and `modules.d2` (or the
-  skip sentence in §2); no separate diagram index file. Each view is
-  embedded in its section — Контекст and Контейнеры in §1, Хранилища
-  under §1 «Хранилища», Модули in §2, Слои in §3 — as
-  `![<view>](diagrams/<view>.svg)`, with its `.svg` beside the `.d2` (or
-  the report says `d2` was missing). Token labels resolve in §1 / §4 /
-  §5. Edges in Контекст and Контейнеры carry labels; «Слои» has the
-  legend. Nothing invented. No Mermaid — `architecture-diagram.md`.
+- What the diagrams are drawn from is stated: §1 gives every store, external system and process its protocol, §2
+  names every call between areas or says «Одна область; схемы модулей нет.». You drew no picture and no Mermaid
+  yourself — SKILL.md → Mode `foundation`, «What the diagrams need from you».
 
 ## Mode `domain`
 
@@ -136,12 +130,9 @@ states the rule; fix the document there, not here.
   query names its operation and «Источник строк».
 - Every key scenario (≥ 3 ports or external calls, parallel calls, a
   transaction spanning an external call, retries / idempotency, a
-  long-running operation) has
-  `scenarios/<area>/diagrams/<use-case-kebab>.puml` (PlantUML) and `.svg`, linked by a Markdown link
-  `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)` in its
-  «Последовательность» row, whose steps match its Шаги table; no plain
-  scenario has one, and no `diagrams/` folder is left empty —
-  `output-template-scenarios.md`.
+  long-running operation) has the row «Последовательность» with the Markdown link
+  `[<use-case-kebab>](diagrams/<use-case-kebab>.svg)`, and its Шаги table names every call; no plain
+  scenario has the row — `output-template-scenarios.md`.
 
 ## Step-level defects
 
@@ -163,7 +154,7 @@ Each is spelled out where it arises; look for all of them:
   binds Host — mode `foundation`, §6.
 - A rule in a scenario step, an invariant table outside the domain
   model — modes `domain`, `scenarios`.
-- A missing or inventive diagram — `architecture-diagram.md`.
+- A key scenario without its «Последовательность» row — mode `scenarios`.
 
 ## Banned headings and terms
 

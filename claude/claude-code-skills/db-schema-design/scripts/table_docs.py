@@ -77,9 +77,17 @@ def unquote(v: str) -> str:
 
 
 def bracket(line: str) -> tuple[str, str]:
-    """'name type [settings]' → ('name type', 'settings'); the bracket may hold quoted ']'."""
-    depth, q = 0, ""
+    """'name type [settings]' → ('name type', 'settings'); the bracket may hold quoted ']'. The brackets of an array type
+    (`text[]`, `numeric(10,2)[3][]`) belong to the type."""
+    depth, q, after = 0, "", 0
     for i, c in enumerate(line):
+        if i < after:
+            continue
+        if not q and not depth and c == "[" and i and (line[i - 1].isalnum() or line[i - 1] in "_)"):
+            array = re.match(r"(?:\[\d*\])+", line[i:])
+            if array:
+                after = i + array.end()
+                continue
         if q:
             if c == q and line[i - 1] != "\\":
                 q = ""

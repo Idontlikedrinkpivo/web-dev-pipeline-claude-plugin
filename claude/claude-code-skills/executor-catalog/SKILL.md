@@ -66,7 +66,8 @@ table, holds the model and effort.
 | **Low** | plan-writer | `plan-lite` | `plan` | slice a fully bounded increment along seams the design already drew. Prints the plan itself |
 | **Mid** | plan-writer | `plan-medium` | `plan` | close the remaining slice and grade decisions. `doc-typist` prints the plan |
 | **High** | plan-writer | `plan-hard` | `plan` | Full-trigger, security, or cross-section slicing. `doc-typist` prints the plan |
-| **Print** | docs | `doc-typist` | nested by `design-medium`, `design-hard`, `plan-medium`, `plan-hard`; dispatched by the session for a changed decision, a print defect or a check's lines, and by `grill-me` called directly on another contract document or a plan (Nesting) | prints a document those rows already settled, including sibling D2 and `open-questions.md` rows the settlement named, or edits a finished document for a decision the user changed or a print defect the session spelled out (`MODE revise`). No new decision |
+| **Print** | docs | `doc-typist` | nested by `design-medium`, `design-hard`, `plan-medium`, `plan-hard`; dispatched by the session for a changed decision, a print defect or a check's lines, and by `grill-me` called directly on another contract document or a plan (Nesting) | prints a document those rows already settled, including `open-questions.md` rows the settlement named, or edits a finished document for a decision the user changed or a print defect the session spelled out (`MODE revise`). No new decision |
+| **Draw** | docs | `diagram-artist` | the session that owns the document, by `diagrams` → Dispatch: at a stage after the document is written, for a changed decision, for «нарисуй схему» | the diagrams of one finished document in one style, and the lines that embed them; changes no text of the document. Never nested by the document's writer |
 | **Read-only** | any | `code-explorer` | `plan` (inventory of the code an increment or a brownfield plan reaches), `grill-me` (facts), `brainstorm` (scout and claim verifier) | locating patterns, files, and call sites in a repo whose code *is* the design; never edits |
 | **Edit** | figma | `figma-sonnet` | `ui-design` | elements added or changed on frames that already exist, or those frames restyled to a chosen visual direction. Not a new screen and not a redesign |
 | **Build** | figma | `figma-opus` | `ui-design` | frames from an empty file, a new screen, or a redesign of an existing screen, from the SRS; the style tiles of a visual direction |
@@ -234,7 +235,7 @@ Dispatch contract like any other, with no `model`.
   - a print defect the session found when it inspected a printed document
     and can state as a finished line: a column `note:` with its text from
     the SRS, a `redocly lint` error with its fix at the JSON pointer, a
-    missing diagram embed. Sending such a defect back to the writer pays an
+    broken link. Sending such a defect back to the writer pays an
     Opus round for typing. A defect whose fix needs a decision — a missing
     response, a table, a rule — goes back to the writer;
   - **a check's lines** — `doc_check.py`, `redocly lint`, `table_docs.py
@@ -383,7 +384,7 @@ Packet: `references/srs-writer-prompt.md`.
 | Mid | `design-medium` |
 | High | `design-hard` |
 
-The writer settles the document and its D2 files and prints them by the
+The writer settles the document and prints it by the
 packet's `PRINT`: Mid and High nest `doc-typist`, Low prints itself
 (Nesting). Packet: `references/design-writer-prompt.md`.
 
@@ -430,7 +431,8 @@ Every screen spec goes to `screen-writer`; no grade. Packet:
   cascades that grade a design document and a plan.
 - `references/srs-writer-prompt.md`, `references/design-writer-prompt.md`,
   `references/plan-writer-prompt.md`, `references/doc-typist-prompt.md`,
-  `references/figma-packet.md` — the writer and Figma packets.
+  `references/figma-packet.md` — the writer and Figma packets;
+  `diagrams/references/artist-prompt.md` — the `diagram-artist` packet.
 - `security-audit/references/auditor-prompt.md` — the `security-auditor`
   packet; `upgrade-code/references/auditor-prompt.md` — the `code-auditor`
   packet.

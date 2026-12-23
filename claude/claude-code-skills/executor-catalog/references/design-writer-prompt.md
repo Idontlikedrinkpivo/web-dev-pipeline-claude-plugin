@@ -22,12 +22,9 @@ any — print by PRINT below. `doc-typist`: nest it with
 `<SKILLS ROOT>/executor-catalog/references/doc-typist-prompt.md`, one per
 document (in parallel when there are several). `self` (`design-lite`, on
 the typist's model): write the files yourself by that packet's RULES.
-Either way the print writes each OUTPUT PATH and the files at its
-DIAGRAM PATH: on `clean-architecture-design`
-`foundation`, the D2 views (`.d2` / `.svg`), each embedded in its
-section of the document; on `scenarios:<area>`, one PlantUML sequence
-`.puml` / `.svg` per key scenario; on `db-schema-design`, the ER `.d2`
-and its `.svg` (the migration files are part of its OUTPUT PATH). A gap the
+Either way the print writes each OUTPUT PATH (on `db-schema-design` the
+migration files are part of it). The diagrams are not yours: the session
+sends another agent for them once your documents are written. A gap the
 skill calls BLOCKED returns before printing. Read the files back. With the
 typist: one correction dispatch per document, then the report; do not
 type the correction, and do not paste a finished document into its
@@ -86,17 +83,6 @@ OUTPUT PATH     <repo-relative path the file must land at, by document:
                 openapi-spec-generator: documentation/api/openapi.yaml and
                   the paths/ and components/ files it references
                   (openapi-spec-generator → Step 8 → Layout)>
-DIAGRAM PATH    <by document; a `diagrams/` folder next to the document:
-                clean-architecture-design foundation:
-                  documentation/architecture/diagrams/<view>.d2 for the
-                  views in `architecture-diagram.md` (context, containers,
-                  stores, modules, layers), each embedded in its section.
-                clean-architecture-design domain: `none`.
-                clean-architecture-design scenarios:<area>:
-                  documentation/architecture/scenarios/<area>/diagrams/<use-case-kebab>.puml
-                  per key scenario, or `none` when the area has none.
-                db-schema-design: documentation/db/diagrams/er.d2.
-                openapi-spec-generator: `none`>
 
 READ FROM DISK  <repo-relative paths, every part of each document — read them
                 all before deciding anything (an increment: as «Reading scope»
@@ -119,9 +105,7 @@ READ FROM DISK  <repo-relative paths, every part of each document — read them
                   whole, the scenarios of the areas the change reaches
                   whole, every other area's by its index only
                   (clean-architecture-design/references/increment.md →
-                  What the writer reads), and the `.d2` / `.puml` files
-                  of the documents being edited; say which
-                  file wins if a diagram and its document disagree.>
+                  What the writer reads).>
 
 ANSWERS         <pasted — the only text here: each answer the user gave in
                 this session that the stage asks for before dispatch, one
@@ -178,8 +162,8 @@ LANGUAGE        Russian prose. Do not translate cited tokens (ids, paths,
 
 RULES
 - The print — the typist, or you on PRINT self — writes OUTPUT PATH and
-  the diagram and migration files named above, nothing else, and renders
-  each `.svg`. If `d2` or PlantUML is missing, the report says so.
+  the migration files named above, nothing else. Nothing is drawn: a line
+  `![…](diagrams/…)` that stands in a document stays where it is, and none is added.
 - The document is in Russian. Do not translate cited tokens.
   Template headings and frontmatter keys stay as the skill specifies.
 - Do not change `version`, `updated`, `info.version`, or the changelog.
@@ -218,16 +202,15 @@ RULES
   open-questions section. No «Правила по виду», no «агрегат», no
   `## Сокращения`. Foundation: §3 opens with the layer roster (no «Путь
   одного запроса»); §5 is real file names (no `…`, no `<placeholder>`,
-  no `a|b|c`); the D2 views are embedded in their sections, no separate
-  diagram file; Контейнеры and Модули are drawn or replaced by one
-  sentence each. Domain: no section intro, no `from(raw)` gloss, no
+  no `a|b|c`); with one area §2 ends with «Одна область; схемы модулей
+  нет.». Domain: no section intro, no `from(raw)` gloss, no
   preamble under the invariant table — the only invariant table of the
   three; the constraint column is «Ограничение в схеме», copied from the
   schema when one exists, `none` when that document left the rule
   unconstrained. Scenarios: use-case headings include the file path and,
   if there are more than four, an index table; rules cited by id, errors
-  by domain-model name, no HTTP status; a sequence diagram only for a
-  key scenario. No Mermaid.
+  by domain-model name, no HTTP status; the row «Последовательность» with
+  its link for each key scenario and no other: it says what will be drawn.
 - Reading scope. The first issue of a stage's document (greenfield, as-is,
   or none on disk yet) reads every part of its inputs. An increment reads
   what the change reaches, so that a small change does not cost a re-read of
@@ -270,14 +253,6 @@ REPORT (last message, exactly these fields)
 STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 FILE WRITTEN      the output path(s), one per line (db: schema.md and
                   each migration file written), or none
-DIAGRAM WRITTEN   architecture foundation: each
-                  documentation/architecture/diagrams/<view>.d2.
-                  architecture scenarios: each
-                  documentation/architecture/scenarios/<area>/diagrams/<use-case-kebab>.puml,
-                  or none. architecture domain: none.
-                  db: documentation/db/diagrams/er.d2.
-                  `none` for OpenAPI. Add `svg: missing` if `d2` or
-                  PlantUML did not run.
 LEVEL             Modest | Full | n/a (not architecture)
 ALSO CHANGED      architecture only: each document outside MODE you
                   added names to, with the names; or none

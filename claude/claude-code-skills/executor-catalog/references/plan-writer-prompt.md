@@ -19,7 +19,7 @@ When every unit decision the template needs is settled, print by PRINT
 below: `doc-typist` — nest it with
 `<SKILLS ROOT>/executor-catalog/references/doc-typist-prompt.md`; `self`
 (`plan-lite`, on the typist's model) — write the files yourself by that
-packet's RULES. The print writes OUTPUT PATH and DIAGRAM PATH. A gap the
+packet's RULES. The print writes OUTPUT PATH. A gap the
 skill calls a design question goes to `open-questions.md` as a named row —
 not into a unit. Read the file back. With the typist: one correction
 dispatch, then the report; do not type the correction, do not paste the
@@ -45,9 +45,6 @@ COMPLEXITY      Low | Mid | High  (<greenfield / increment: why the plan
 EXECUTOR        plan-lite | plan-medium | plan-hard
 
 OUTPUT PATH     documentation/plans/<version>/plan.md
-DIAGRAM PATH    documentation/plans/<version>/diagrams/deps.d2 (the
-                dependency graph of §2, rendered to .svg beside it), or
-                none on revise and fix when §2's graph does not change
 VERSION         <x.y.z> · MAJOR | MINOR | PATCH · <one-line reason>
                 (the open iteration's version, its level re-checked by the
                  orchestrator against the typed changes per `pipeline` →
@@ -122,9 +119,8 @@ LANGUAGE        Russian prose. Do not translate U-ids, paths, or
                 specifies.
 
 RULES
-- The print — the typist, or you on PRINT self — writes OUTPUT PATH,
-  DIAGRAM PATH and any `open-questions.md` row the settlement named,
-  nothing else.
+- The print — the typist, or you on PRINT self — writes OUTPUT PATH
+  and any `open-questions.md` row the settlement named, nothing else.
 - `Исполнитель` is only a name from
   `<SKILLS ROOT>/executor-catalog/references/assignable-implementers.md`; a unit
   with files under `.claude/` holds only them and takes `родительская сессия`.

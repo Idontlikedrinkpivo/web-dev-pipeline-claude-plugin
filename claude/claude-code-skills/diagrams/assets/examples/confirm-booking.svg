@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1343.7 998" width="1343.7" height="998" role="img" data-kind="sequence">
+<title>Переговорки · Последовательность: ConfirmBooking</title>
+<desc>Последовательность: ConfirmBooking</desc>
+<style>text{font-family:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}</style>
+<defs><marker id="a" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#476989"/></marker><marker id="m" markerWidth="13" markerHeight="12" refX="12.5" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L13 6L0 12Z" fill="#145FC6"/></marker></defs>
+<rect width="1343.7" height="998" fill="#FFFFFF"/>
+<text x="40" y="62" font-size="36" fill="#112C50" font-weight="700" letter-spacing="-0.9">Последовательность: ConfirmBooking</text>
+<text x="1303.7" y="58" font-size="22" fill="#145FC6" font-weight="700" text-anchor="end" letter-spacing="-0.4">Переговорки</text>
+<path d="M40 90H1303.7" stroke="#A1BADF" stroke-width="1.4"/>
+<path d="M117.9 176V964" stroke="#99B4D2" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path d="M339.7 176V964" stroke="#99B4D2" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path d="M589.2 176V964" stroke="#99B4D2" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path d="M919.3 176V964" stroke="#99B4D2" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path d="M1182.2 176V964" stroke="#99B4D2" stroke-width="1.6" stroke-dasharray="6 6"/>
+<rect x="537.2" y="374" width="697" height="130" rx="6" fill="none" stroke="#7FA3CF" stroke-width="1.5"/><path d="M537.2 374H599.4V390L589.4 401H537.2Z" fill="#E8F1FF" stroke="#7FA3CF" stroke-width="1.5"/><text x="548.2" y="393" font-size="15" fill="#112C50" font-weight="700">loop</text>
+<rect x="537.2" y="618" width="665.8" height="138" rx="6" fill="none" stroke="#7FA3CF" stroke-width="1.5"/><path d="M537.2 618H619.2V634L609.2 645H537.2Z" fill="#E8F1FF" stroke="#7FA3CF" stroke-width="1.5"/><text x="548.2" y="637" font-size="15" fill="#112C50" font-weight="700">группа</text>
+<path d="M287.7 818H1215" stroke="#7FA3CF" stroke-width="1.4" stroke-dasharray="7 6"/>
+<rect x="287.7" y="522" width="927.2" height="378" rx="6" fill="none" stroke="#7FA3CF" stroke-width="1.5"/><path d="M287.7 522H336.2V538L326.2 549H287.7Z" fill="#E8F1FF" stroke="#7FA3CF" stroke-width="1.5"/><text x="298.7" y="541" font-size="15" fill="#112C50" font-weight="700">alt</text>
+<path d="M117.9 220H339.7" data-message="resident&gt;http" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="151.9" y="197" width="153.8" height="19" fill="#FFFFFF" opacity="0.92"/><text x="228.8" y="211" font-size="15.5" fill="#1856AF" font-weight="600" text-anchor="middle">оплачивает бронь</text>
+<path d="M339.7 264H589.2" data-message="http&gt;uc" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="378.5" y="241" width="171.9" height="19" fill="#FFFFFF" opacity="0.92"/><text x="464.4" y="255" font-size="15.5" fill="#1856AF" font-weight="600" text-anchor="middle">ConfirmBookingInput</text>
+<path d="M589.2 308H919.3" data-message="uc&gt;repo" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="694.8" y="285" width="118.9" height="19" fill="#FFFFFF" opacity="0.92"/><text x="754.2" y="299" font-size="15.5" fill="#1856AF" font-weight="600" text-anchor="middle">get(bookingId)</text>
+<path d="M919.3 352H589.2" data-message="repo&gt;uc" fill="none" stroke="#476989" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a)"/>
+<rect x="720.9" y="329" width="66.6" height="19" fill="#FFFFFF" opacity="0.92"/><text x="754.2" y="343" font-size="15.5" fill="#264668" text-anchor="middle">Booking</text>
+<rect x="609.4" y="378" width="202.8" height="20" fill="#FFFFFF" opacity="0.95"/><text x="613.4" y="393" font-size="14.5" fill="#112C50" font-weight="700">[не больше трёх попыток]</text>
+<path d="M589.2 438H1182.2" data-message="uc&gt;pay" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="738.5" y="415" width="294.3" height="19" fill="#FFFFFF" opacity="0.92"/><text x="885.7" y="429" font-size="15.5" fill="#1856AF" font-weight="600" text-anchor="middle">capture(paymentId, idempotencyKey)</text>
+<path d="M1182.2 482H589.2" data-message="pay&gt;uc" fill="none" stroke="#476989" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a)"/>
+<rect x="810.5" y="459" width="150.4" height="19" fill="#FFFFFF" opacity="0.92"/><text x="885.7" y="473" font-size="15.5" fill="#264668" text-anchor="middle">Captured | Declined</text>
+<rect x="346.2" y="526" width="130.9" height="20" fill="#FFFFFF" opacity="0.95"/><text x="350.2" y="541" font-size="14.5" fill="#112C50" font-weight="700">[оплата прошла]</text>
+<path d="M589.2 570H623.2Q631.2 570 631.2 578V588Q631.2 596 623.2 596H589.2" data-message="uc&gt;uc" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="638.2" y="574" width="264.1" height="19" fill="#FFFFFF" opacity="0.92"/><text x="642.2" y="588" font-size="15.5" fill="#1856AF" font-weight="600">booking.confirm(capture) — BR-1</text>
+<rect x="629.2" y="622" width="103.6" height="20" fill="#FFFFFF" opacity="0.95"/><text x="633.2" y="637" font-size="14.5" fill="#112C50" font-weight="700">[транзакция]</text>
+<path d="M589.2 682H919.3" data-message="uc&gt;repo" fill="none" stroke="#145FC6" stroke-width="2.4" marker-end="url(#m)"/>
+<rect x="696.2" y="659" width="116" height="19" fill="#FFFFFF" opacity="0.92"/><text x="754.2" y="673" font-size="15.5" fill="#1856AF" font-weight="600" text-anchor="middle">save(booking)</text>
+<rect x="933.3" y="704" width="257.7" height="34" rx="6" fill="#F1F4F8" stroke="#CED9E6"/><text x="945.3" y="725" font-size="14.5" fill="#304964">бронь и событие пишутся вместе</text>
+<path d="M589.2 796H339.7" data-message="uc&gt;http" fill="none" stroke="#476989" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a)"/>
+<rect x="423.3" y="773" width="82.4" height="19" fill="#FFFFFF" opacity="0.92"/><text x="464.4" y="787" font-size="15.5" fill="#264668" text-anchor="middle">Confirmed</text>
+<rect x="295.7" y="822" width="107" height="20" fill="#FFFFFF" opacity="0.95"/><text x="299.7" y="837" font-size="14.5" fill="#112C50" font-weight="700">[отказ банка]</text>
+<path d="M589.2 878H339.7" data-message="uc&gt;http" fill="none" stroke="#476989" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a)"/>
+<rect x="377.6" y="855" width="173.8" height="19" fill="#FFFFFF" opacity="0.92"/><text x="464.4" y="869" font-size="15.5" fill="#264668" text-anchor="middle">PAYMENT_DECLINED</text>
+<path d="M339.7 940H117.9" data-message="http&gt;resident" fill="none" stroke="#476989" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a)"/>
+<rect x="179.3" y="917" width="98.9" height="19" fill="#FFFFFF" opacity="0.92"/><text x="228.8" y="931" font-size="15.5" fill="#264668" text-anchor="middle">итог оплаты</text>
+<g data-node="resident" data-type="participant"><rect x="40" y="118" width="155.7" height="58" rx="9" fill="#102F5B" stroke="#102F5B" stroke-width="1.7"/><rect x="52" y="130" width="34" height="34" rx="7" fill="#2B5186"/><g transform="translate(59 137) scale(0.833)" fill="none" stroke="#D7E8FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM3.5 21.5v-1.8c0-3.7 3.5-5.2 8.5-5.2s8.5 1.5 8.5 5.2v1.8"/></g><text x="96" y="153" font-size="17" fill="#FFFFFF" font-weight="700">Резидент</text></g>
+<g data-node="http" data-type="participant"><rect x="219.7" y="118" width="240" height="58" rx="9" fill="#FFFFFF" stroke="#A7C5EC" stroke-width="1.7"/><rect x="231.7" y="130" width="34" height="34" rx="7" fill="#E8F1FF"/><g transform="translate(238.7 137) scale(0.833)" fill="none" stroke="#155EC3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g><text x="275.7" y="153" font-size="17" fill="#103967" font-weight="700">adapters/httpserver</text></g>
+<g data-node="uc" data-type="participant"><rect x="483.8" y="118" width="210.8" height="58" rx="9" fill="#FFFFFF" stroke="#A7C5EC" stroke-width="1.7"/><rect x="495.8" y="130" width="34" height="34" rx="7" fill="#E8F1FF"/><g transform="translate(502.8 137) scale(0.833)" fill="none" stroke="#155EC3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g><text x="539.8" y="153" font-size="17" fill="#103967" font-weight="700">ConfirmBooking</text></g>
+<g data-node="repo" data-type="participant"><rect x="801.8" y="118" width="234.9" height="58" rx="9" fill="#FFFFFF" stroke="#A7C5EC" stroke-width="1.7"/><rect x="813.8" y="130" width="34" height="34" rx="7" fill="#E8F1FF"/><g transform="translate(820.8 137) scale(0.833)" fill="none" stroke="#155EC3" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6V2h15v20H6v-4M6 10v4M2 6h8v4H2ZM2 14h8v4H2Z"/></g><text x="857.8" y="153" font-size="17" fill="#103967" font-weight="700">BookingRepository</text></g>
+<g data-node="pay" data-type="participant"><rect x="1060.7" y="118" width="242.9" height="58" rx="9" fill="#F1F4F8" stroke="#CED9E6" stroke-width="1.7"/><rect x="1072.7" y="130" width="34" height="34" rx="7" fill="#DFE6EE"/><g transform="translate(1079.7 137) scale(0.833)" fill="none" stroke="#4C617B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2C6.4 6 6.4 18 12 22 17.6 18 17.6 6 12 2Z"/></g><text x="1116.7" y="153" font-size="17" fill="#1F3550" font-weight="700">Платёжный сервис</text></g>
+</svg>
