@@ -62,14 +62,16 @@ follows it.
 3. `plan` `MODE fix` takes the rows of both reports. One cause behind a case and a finding is one unit citing both, at least Mid.
    Small defects of the acceptance may go as hotfixes as ever; rows of the audit never do.
 4. **After the run both look again**, a check that found nothing too: it saw the code before the fixes. Each decides for its own
-   report what the commits since its `коммит` touched. A commit of documents alone touches nothing (a changed test case counts for the acceptance: it has not been run); the API contract, the
+   report what changed since its `коммит`. Any change of the code counts, with a unit's mark or without: `after_work.py` compares the
+   files, since a fix nobody marked changes the program as well. Documents alone touch nothing (a changed test case counts for the acceptance: it has not been run); the API contract, the
    migrations and the `*.md` among the code do count, the program is built from them (`after_work.py` tells them apart) — the acceptance by `affected_cases.py`, the audit by the operations, queries,
    settings and dependencies in the diff, with the scanners again. Nothing touched → no run: the verdict line gets the new commit
    and «затронутого нет». Either way the report says what was looked at again, so that the verdict can be checked: the acceptance by its
    section of the re-run, the audit by its line «Перепроверено после исправлений: …». Tell the user in a line that it goes on
    (`references/transition-texts.md` → Checks). No question: «исправь и проверь ещё раз» was the answer. New findings → step 1 again
-   (`references/convergence.md`). A refused check stays refused. The user does not want the audit to look again → the summary's
-   «Безопасность» row says «без перепроверки — <причина>», and the close accepts it.
+   (`references/convergence.md`). A refused check stays refused. The user does not want a check to look again → its own row of the
+   summary, «UI-тесты» or «Безопасность», says «без перепроверки — <причина>», and the close accepts it for this version. A small
+   iteration is compared at the close the same way: whatever way a version was made, what goes out is what was checked.
 
 Both can end at the same minute, so each writes and commits its own verdict first and only then reads the other's report. The
 check that ends last, with nothing left to fix, asks about the kit; the other closes with «ждёт: релиз после <…>» and one

@@ -25,13 +25,24 @@ stops only its iteration, with the question saved in its `resume.md`; the chain
 goes on where it can. One question per message still holds — this block is the
 one sanctioned exception, a list the user answers once.
 
+**A question about the tag does not stop the close.** `tag_iteration.py` ends with exit 4 and a question when others' code came in
+under the closed commit, or that commit is gone from the branch. Without the user:
+
+- the version stays without its tag, and none is placed by hand, though the question prints the command: a tag says that somebody
+  checked this code, and nobody did;
+- the question goes into the message to the user as printed;
+- the rest of the close goes on (`SKILL.md` → End of the pipeline, steps 5–7), and the chain after it. `close_iteration.py` keeps its
+  ✗ at step 4: here that is the expected end, and the next sessions remind of the tag by themselves.
+
+Exit 4 with «рано» is no question: it names the steps of the close still missing, finish them.
+
 ## While another session runs an iteration
 
 - **The child says when it is done.** The session that runs an iteration sends one
   direct message to the waiting session when it closes — «ИТЕРАЦИЯ <version>
   ЗАКРЫТА · ветка iteration/<version> · <sha> · тег v<version>», with
-  «без метки: ветка не отправлена — <причина>» in the tag's place when the branch could not be sent (the chain goes
-  on, and the missing tag goes into the report to the user) — or when it stops — «ИТЕРАЦИЯ <version>
+  «без метки: ветка не отправлена — <причина>» in the tag's place when the branch could not be sent, «без метки: ждёт вашего
+  ответа — <вопрос>» when the tag waits for a question (the chain goes on, and the missing tag goes into the report to the user) — or when it stops — «ИТЕРАЦИЯ <version>
   ОСТАНОВЛЕНА · <причина>». Put that duty in the child's first message.
 - **The waiting session checks, never answers from memory.** On each message from
   the user, and before saying anything about the chain, it checks the child's state —

@@ -11,10 +11,11 @@ version folders, or in the one file a closed folder keeps, so the cleanup never 
 |---|---|---|---|
 | `documentation/plans/lessons.md` | what went wrong in this project and what to do next time | `reflect`, at the close (and at the stops where it runs) | `brainstorm`, `plan` |
 | `documentation/plans/<version>/summary.md` of the last closed version | «Проскочившие дефекты», «Ручные вмешательства», «Обещано следующей версии» | the close; the first two tables — the user | `brainstorm`, `plan`, the next summary |
-| `documentation/plans/after-release.md` | what was noticed while no version was open | the session the user told | the session that opens the next version, `brainstorm`, `plan`; «где я» counts it |
+| `documentation/plans/after-release.md` | what was noticed while no version was open, and what was done about it | the session the user told | the session that opens the next version, `brainstorm`, `plan`; «где я» counts it |
 
 One command prints all three, and says which of them does not exist:
-`python3 "<pipeline skill folder>/scripts/project_memory.py" "$PWD"`. A missing file is normal — a first version, a project
+`python3 "<pipeline skill folder>/scripts/project_memory.py" "$PWD"`. The last closed version is the newest one whose summary
+the branch holds: a folder lying uncommitted from other work is not its past. A missing file is normal — a first version, a project
 from before 1.2.327 — and needs no question: the stage's report says «прошлых уроков нет» and the work goes on.
 
 ## Reading it at a version's start
@@ -78,9 +79,17 @@ things and choose one — the rest is written down here, because the chat will n
 
 | № | Что нашли | Вид | Найдено | Состояние |
 |---|---|---|---|---|
-| Н-1 | <словами пользователя, с местом: экран, отчёт> | дефект / пожелание | после <version>, <YYYY-MM-DD> | ждёт |
+| Н-2 | <словами пользователя, с местом: экран, отчёт> | дефект / пожелание | после <version>, <YYYY-MM-DD> | ждёт |
+
+## Сделано
+
+| № | Что было | Версия | Чем закрыто |
+|---|---|---|---|
+| Н-1 | <те же слова> | <version или fix/<имя>> | <требование · задача плана · коммит> |
 ```
 
+- **A new row goes into the upper table**, above «Сделано»: below it the scripts read nothing. Its number is the next after the
+  highest in the whole file, «Сделано» included — a number is never given twice, since plans and commits cite it.
 - **The line «Спрошено в …»** appears with the first answer about the list (below); a new file has none.
 - **Say where it went**, in one line: «Записал в список «Найдено после выпуска»: <что>. С него начнётся следующая версия.»
 - **The file is never committed while no version is open** — not by whoever adds a row, nor by a hotfix that settles one. No branch
@@ -116,13 +125,18 @@ things and choose one — the rest is written down here, because the chat will n
   (`brainstorm`, `srs-writer`); they already say it and the code departs from them → the plan, as a unit. Reached
   `plan` with no document behind it → `plan` edits none and makes no unit of it: a row in its `open-questions.md`, then, in a message
   of its own, an offer of `srs-writer` — the answer about the list is no order to start it — because a requirement written outside its stage is one nobody asked about or checked (`plan/SKILL.md`, step 1).
-- **A row leaves the list when the thing is done**, at the summary. Not done → back to «ждёт». `close_iteration.py` does not pass
+- **A done row moves to «Сделано», never deleted**: a complaint that comes back then finds what was decided, in which version
+  and by what. The session writing the summary moves each row taken into this version once the thing is done, and creates the
+  section at the end of the file when there is none: the version, and what closed it — the requirement (`FR-n`), the plan's
+  unit (`U<n>`), the commit, whichever exist. Not done → back to «ждёт». `close_iteration.py` does not pass
   step 3 while a row is still «взято» in the version being closed, or has a state other than «ждёт» and «взято в <версия>»: the
   scripts cannot count such a row, so they name it and the session asks the user what it means or corrects the word.
-- **A hotfix settles a row.** No version is open (a `fix/` branch) → delete the row after the code's commit and leave the file
-  uncommitted, as above. A version is open → the row becomes «взято в <version>» and goes with the hotfix's commit; the summary then
-  counts it and deletes it like the others. Forgotten, the row is offered to the next version as work still to do. Tell the user in the
-  closing line: «Из списка «Найдено после выпуска» убрал: <что>.»
+- **It came back** → a new «ждёт» row with a new number, its words ending «— снова, было Н-1»; the row in «Сделано» stays as it is.
+- **A hotfix settles a row.** No version is open (a `fix/` branch) → move the row to «Сделано» after the code's commit, with
+  `fix/<name>` for the version, and leave the file uncommitted, as above. A version is open → the row becomes «взято в <version>»
+  and goes with the hotfix's commit; the summary then counts and moves it like the others. Forgotten, the row is offered to the
+  next version as work still to do. Tell the user in the closing line: «В списке «Найдено после выпуска» отметил сделанным:
+  <что>.»
 
 Once a version is open, nothing new joins this list, before the answer or after it: the question is not asked twice, so a row added later
 would wait unseen. A request put off then has another place, the `open-questions.md` beside the SRS

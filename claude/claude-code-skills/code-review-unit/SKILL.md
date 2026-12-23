@@ -58,7 +58,8 @@ and it will invent expectations the plan never set. Say so and stop.
 otherwise; the orchestrator commits per unit, so uncommitted work *is* this
 unit's work. The diff itself goes into one file under `pipeline-work/`
 (`git diff HEAD --stat`, then `git diff HEAD -U10`; `work` Step 5.4 has
-usually written it already), and the reviewer is the one who reads it. Bound
+usually written it already; a `fix/` branch's is written by `plan_state.py --review`, the whole
+branch in it — `work/references/chat-change.md`, step 4), and the reviewer is the one who reads it. Bound
 it here from the paths alone — `git diff HEAD --name-status` and `git status
 --porcelain` — without reading the diff into this session: a second read
 only fills the orchestrator's context for the rest of the run (a grade-0

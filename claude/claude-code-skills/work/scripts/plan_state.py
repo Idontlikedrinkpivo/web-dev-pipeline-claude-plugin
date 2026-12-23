@@ -3,6 +3,9 @@
     python3 plan_state.py <documentation/plans/<version>/plan.md> [--base <branch>] [--range <BASE>]
     python3 plan_state.py <project folder>          no plan: on a branch fix/<name> — what is done there; on any other
                                                     branch — where a fix outside an iteration starts
+    python3 plan_state.py <project folder> --review review-medium|review-hard [<file> …]
+                                                    on a branch fix/<name>: the diff for the reviewer and the «Reviewed:»
+                                                    line for the commit
 
 Prints one line per fact:
 
@@ -35,19 +38,30 @@ every commit of BASE..HEAD to its «Plan-Unit: <version>/<kind>» trailer, read 
 
 On a branch `fix/<name>` there is no plan and no version being built (work → references/chat-change.md): with the project
 folder, or a plan path that does not exist, the lines are `fix` (the branch and where it starts: main, or the tag of a
-closed version not merged yet), `done` (its commits with «Plan-Unit: fix/<name>»), `unmapped` (its commits without one)
-and `tree` (files not committed — a fix interrupted in the middle).
+closed version not merged yet), `done` (its commits with «Plan-Unit: fix/<name>»), `unmapped` (its commits without one),
+`review` (whether the branch as committed is what the reviewer read) and `tree` (files not committed — a fix interrupted in
+the middle).
+
+--review ties the two together. It writes the diff from the branch's start — its documents and earlier fixes with it — to a
+file for the reviewer and prints `line`, «Reviewed: <fingerprint> · <reviewer>», for the commit's last paragraph. <file> … are
+the files of this fix not committed yet, new and deleted ones too; whatever else is changed here is named in `left`, never taken
+in. The line is made with the diff, before the verdict: code changed after that — by a fix for a red test, by a later commit —
+gives another fingerprint, and `review` says STALE. The fingerprint is of the changed lines and three around them, not of the
+commits: a branch moved onto a newer main keeps it, unless main changed the lines beside. The site and the notes of
+documentation/plans/ are not in it: they are rebuilt and filled in after the review.
 
 On any other branch the project folder alone gives one line, `start`: is the last tagged version in the main branch?
 `merged` — cut from the main branch; `not merged` — cut from the tag; `unknown` — the main branch changed the same files
-since, so git cannot tell a squash merge with later edits from a version that never came in: ask the user.
+since and holds no summary of the version, so git cannot tell a squash merge with later edits from a version that never came
+in, or holds the summary but does not show the code the version changed after it: ask the user.
 
 Done is read from the whole iteration branch, not from the run's start: a second run in the same iteration (units
 appended to the plan after the first run, a fix plan) sees the first run's units as done and dispatches only the
 new ones. A unit with a trailer is never dispatched again.
 
 Exit 0: the gate passes and the branch is the iteration's. Exit 2: something to do first (the lines say what).
-Exit 1: the plan cannot be read. For a project folder: 0. Standard library only.
+Exit 1: the plan cannot be read. For a project folder: 0; on a branch fix/<name> 2 when what is committed was not reviewed, and
+with --review 2 when there is no line to give. Standard library only.
 """
 from __future__ import annotations
 
@@ -56,6 +70,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 UNIT = re.compile(r"^###\s+U(\d+)\.", re.M)
@@ -70,6 +85,16 @@ def git(cwd: Path, *args: str) -> str:
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def raw(cwd: Path, *args: str, index: str = "") -> tuple:
+    """(git's answer in bytes, None when it refused; its error). index — an index file of our own in place of the project's."""
+    try:   # APART is written in git's path patterns, which a caller's GIT_LITERAL_PATHSPECS turns off
+        r = subprocess.run(["git", "-C", str(cwd), "--no-literal-pathspecs", *args], capture_output=True, timeout=60,
+                           env={**os.environ, **({"GIT_INDEX_FILE": index} if index else {})})
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, str(e)
+    return (r.stdout if r.returncode == 0 else None), r.stderr.decode("utf-8", "replace").strip()
 
 
 def has_ref(cwd: Path, ref: str) -> bool:
@@ -112,24 +137,124 @@ def review_gate(plan: Path) -> tuple:
     return True, f"review    PASS · checked {now[:12]} = plan.md"
 
 
-def fix_lines(cwd: Path, branch: str, base: str) -> list:
-    """The state of a branch fix/<name>: there is no plan to compare with, so git alone answers."""
-    base = base or next((b for b in ("main", "master", "origin/main", "origin/master") if has_ref(cwd, b)), "")
-    start = git(cwd, "merge-base", base, "HEAD") if base else ""
+# written after the review and read by no reviewer; at any depth, for the project may be a folder of a bigger repository
+APART = (":(top)", ":(top,exclude,glob)**/documentation/_web-docs/**", ":(top,exclude,glob)**/documentation/plans/**")
+REVIEWED = re.compile(r"^Reviewed:\s*([0-9a-f]{16})\b\W*(\S*)", re.M)
+
+
+def fix_start(cwd: Path, base: str = "") -> tuple:
+    """(the commit a branch fix/<name> starts from, the name of what it was cut from)."""
+    refs = [base] if base else main_refs(cwd)[::-1]
+    # both together: the branch is cut from origin/main, and a local main that lags behind would add the colleagues' commits to it
+    start = git(cwd, "merge-base", "HEAD", *refs) if refs else ""
+    base = next((r for r in refs if git(cwd, "merge-base", "HEAD", r) == start), refs[0] if refs else "")
     tag = git(cwd, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD")
     # cut from the tag of a version main does not have yet: counted from main, that version's own commits read as the fix's
     if tag and (not start or git(cwd, "merge-base", start, tag) == start != git(cwd, "rev-parse", tag + "^{commit}")):
         start, base = git(cwd, "rev-parse", tag + "^{commit}"), tag
+    return start, base
+
+
+def fingerprint(cwd: Path, start: str, tree: str) -> str:
+    """What changed between the two, in 16 digits; "" — nothing. Every option is set here: the user's diff.* settings would give the
+    same change another text. Line numbers and blob ids go, or a branch moved onto a newer main would never match; a binary file has
+    nothing but its ids. git patch-id drops whitespace, and in Python an indent is code."""
+    out, _ = raw(cwd, "-c", "core.quotepath=on", "-c", "diff.suppressBlankEmpty=false", "-c", "core.attributesFile=/dev/null", "diff-tree", "-r", "-p",
+                 "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--no-relative", "--full-index", "-U3", "--inter-hunk-context=0",
+                 "--diff-algorithm=myers", "--indent-heuristic", "--src-prefix=a/", "--dst-prefix=b/", "--submodule=short",
+                 "--ignore-submodules=none", "-O/dev/null", start, tree, "--", *APART)
+    if not out:
+        return ""
+    h, ids = hashlib.sha256(), b""
+    for line in out.split(b"\n"):   # a line of a file starts with a space, + or -: these three are git's own
+        if line.startswith(b"index "):
+            ids = line
+            continue
+        h.update((ids + line if line.startswith(b"Binary files ") else b"@@" if line.startswith(b"@@") else line) + b"\n")
+    return h.hexdigest()[:16]
+
+
+def review_line(cwd: Path, branch: str, start: str) -> tuple:
+    """(ok, line): whether what is committed on the branch is what the last recorded review read."""
+    now = fingerprint(cwd, start, "HEAD") if start else ""
+    if not now:
+        return True, "review    — nothing to review on the branch"
+    log = [c.strip("\n").split("\x1f", 2) for c in git(cwd, "log", "--format=%h%x1f%s%x1f%B%x1e", f"{start}..HEAD").split("\x1e") if c.strip()]
+    at = next((i for i, c in enumerate(log) if REVIEWED.search(c[2])), None)
+    said, who = REVIEWED.search(log[at][2]).groups() if at is not None else ("", "review-medium")
+    if said == now:
+        return True, f"review    ok — {who} read the branch as it is committed"
+    who = who or "review-medium"
+    again = (f"`plan_state.py <project folder> --review {who}`, code-review-unit over the file it names, then the line it prints beside "
+             f"«Plan-Unit: {branch}» in a commit (nothing left to commit — `git commit --allow-empty`)")
+    if at is None:
+        return False, ("review    none — no commit here has a «Reviewed:» line: the code is not committed yet, or nothing says it was reviewed "
+                       f"(a fix begun under an older plugin has no such line). Code already committed: {again}")
+    came = "; ".join(f"{c[0]} {c[1]}" for c in log[:at])
+    return False, (f"review    STALE — " + (f"after the review recorded in {log[at][0]} came {came}" if came else
+                   f"{log[at][0]} is not what its reviewer read: the code changed between the review and the commit, a file was left out, or "
+                   "the branch was moved onto lines changed beside") + f". Review again: {again}")
+
+
+def for_review(cwd: Path, branch: str, base: str, who: str, files: list) -> int:
+    """The --review lines. The branch with these files is put together in an index of its own, so nothing the user has staged moves."""
+    if not branch.startswith("fix/"):
+        print(f"review    only for a branch fix/<name>, here is {branch}: elsewhere the diff is built by code-review-unit, Step 1")
+        return 2
+    if who not in ("review-medium", "review-hard"):
+        print(f"review    who reviews comes first: --review review-medium|review-hard <file> … (got «{who}»)")
+        return 2
+    start, base = fix_start(cwd, base)
+    if not start:
+        print("review    no main branch and no version tag here, so the branch has no start: name it with --base <branch>")
+        return 2
+    with tempfile.TemporaryDirectory(prefix="dev-pipeline-review-") as t:
+        index = str(Path(t) / "index")
+        raw(cwd, "read-tree", "HEAD", index=index)
+        if files:   # literally: the brackets of src/app/[id]/ are a name
+            done, why = raw(cwd, "--literal-pathspecs", "add", "-A", "--", *files, index=index)
+            if done is None:
+                print(f"review    git does not take these files: {why.splitlines()[0] if why else '?'}")
+                return 2
+        tree = (raw(cwd, "write-tree", index=index)[0] or b"").decode().strip()
+    mark = fingerprint(cwd, start, tree) if tree else ""
+    if not mark:
+        print(f"review    nothing differs from {base}: name the files of the fix after the reviewer")
+        return 2
+    folder = Path(git(cwd, "rev-parse", "--absolute-git-dir"))
+    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    path = (Path(common) if common else folder) / "pipeline-work" / (branch.replace("/", "-") + ".diff")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    diff = lambda *a: raw(cwd, "-c", "core.quotepath=off", "diff", "--no-ext-diff", "--no-color", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
+                          *a, start, tree, "--", *APART)[0] or b""
+    path.write_bytes(diff("--stat") + b"\n" + diff("-U10"))
+    names = lambda out: {x.decode("utf-8", "replace") for x in (out or b"").split(b"\0") if x}
+    taken = names(raw(cwd, "diff-tree", "-r", "-z", "--name-only", "--no-renames", "--no-relative", "HEAD", tree)[0])
+    here = {x[3:] for x in names(raw(cwd, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", *APART)[0])}
+    left = sorted(here - taken)
+    print(f"fix       {branch} · from {base}")
+    print(f"diff      {path} · {len(diff('--name-only').splitlines())} files — what the reviewer reads: the branch from its start with the files named")
+    print("left      " + (", ".join(left[:12]) + (f" and {len(left) - 12} more" if len(left) > 12 else "") +
+                          " — changed here and not named: somebody else's, or forgotten" if left else "—"))
+    print(f"line      Reviewed: {mark} · {who}")
+    return 0
+
+
+def fix_lines(cwd: Path, branch: str, base: str) -> tuple:
+    """(ok, the state of a branch fix/<name>): there is no plan to compare with, so git alone answers."""
+    start, base = fix_start(cwd, base)
     log = git(cwd, "log", "--reverse", "--format=%h%x1f%s%x1f%B%x1e", *([f"{start}..HEAD"] if start else ["-n", "50"]))
     done, stray = [], []
     for c in [c.strip("\n").split("\x1f", 2) for c in log.split("\x1e") if c.strip()]:
         mine = re.search(rf"^Plan-Unit:\s*{re.escape(branch)}\s*$", c[2], re.M)
         (done if mine else stray).append(f"{c[0]} {c[1]}")
     dirty = git(cwd, "status", "--porcelain").splitlines()
-    return [f"fix       {branch} · from {base or '?'} · no plan on a fix branch: work → references/chat-change.md",
-            f"done      {len(done)}" + (" — " + "; ".join(done) if done else ""),
-            "unmapped  " + ("; ".join(stray) + f" — no «Plan-Unit: {branch}»" if stray else "—"),
-            "tree      " + (f"{len(dirty)} files not committed — finish or restore them first" if dirty else "clean")]
+    ok, reviewed = review_line(cwd, branch, start)
+    return ok, [f"fix       {branch} · from {base or '?'} · no plan on a fix branch: work → references/chat-change.md",
+                f"done      {len(done)}" + (" — " + "; ".join(done) if done else ""),
+                "unmapped  " + ("; ".join(stray) + f" — no «Plan-Unit: {branch}»" if stray else "—"),
+                reviewed,
+                "tree      " + (f"{len(dirty)} files not committed — finish or restore them first" if dirty else "clean")]
 
 
 def main_refs(cwd: Path) -> list:
@@ -138,6 +263,65 @@ def main_refs(cwd: Path) -> list:
     names = ["main", "master"] + ([head[len("origin/"):]] if head.startswith("origin/") else [])
     name = next((n for n in names if has_ref(cwd, f"refs/remotes/origin/{n}") or has_ref(cwd, f"refs/heads/{n}")), "")
     return [r for r in (f"origin/{name}", name) if name and has_ref(cwd, r)]
+
+
+def after_work():
+    """pipeline/scripts/after_work.py: which files count as code, and how two commits of it differ. Loaded when asked for: the
+    other modes of this script do without it."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+    import after_work as module
+    return module
+
+
+def late_code(cwd: Path, tip: str, version: str, ref: str) -> list | None:
+    """The files of code the version changed after the summary that `ref` holds; None — no summary of it has ever been there. The
+    summary is committed before the full test set and the fixes that follow it, so a branch merged in between brings the
+    summary without them. The history is asked, not the tree: the folder may have been cleared since."""
+    page = f"documentation/plans/{version}/summary.md"
+    texts = lambda at: [(c, git(cwd, "rev-parse", "-q", "--verify", f"{c}:./{page}"))
+                        for c in git(cwd, "log", "--reverse", "--topo-order", "--format=%H", at, "--", page).split()]
+    there = {blob for _, blob in texts(ref) if blob}
+    if not there:
+        return None
+    first: dict = {}   # each text of the summary → the version's first commit with it
+    for c, blob in texts(tip):
+        first.setdefault(blob, c)
+    if not first:   # tagged before its summary: what came in with the summary came after the tag
+        return []
+    # the newest text that is in main tells how far the version had gone when it was merged; none of them is there (written anew
+    # while merging) — count from the first
+    held = [c for blob, c in first.items() if blob in there] or list(first.values())[:1]
+    return after_work().changed(cwd, held[-1], tip)
+
+
+def came_in(cwd: Path, tip: str, version: str, ref: str) -> bool | None:
+    """Whether a closed version is in the main branch `ref`; None — git cannot tell. tip: its tag, or its branch while it has
+    none. open_iteration.py asks the same before it cuts the next iteration."""
+    if git(cwd, "merge-base", tip, ref) == git(cwd, "rev-parse", tip + "^{commit}"):
+        return True
+    if git(cwd, "merge-tree", "--write-tree", ref, tip).split("\n")[0] == git(cwd, "rev-parse", f"{ref}^{{tree}}"):
+        return True
+    # the summary comes in with the version by any merge, a squash too, whatever is edited after; it speaks for the code that was
+    # there when it was written, not for the fixes made later
+    late = late_code(cwd, tip, version, ref)
+    if late == []:
+        return True
+    fork = git(cwd, "merge-base", ref, tip)   # a squash or a rebase of the version would have touched its files there
+    if late and fork:
+        # the fixes came in too when there was a commit in `ref` to which merging the version adds no code: later edits of the same
+        # lines hide that today, not then. The commit that completed the version touched one of these files; 50 is a bound on time
+        for c in git(cwd, "--literal-pathspecs", "log", "--reverse", "--topo-order", "--format=%H", f"{fork}..{ref}", "--",
+                     f"documentation/plans/{version}/summary.md", *late).split()[:50]:
+            both = git(cwd, "merge-tree", "--write-tree", c, tip)   # "" — a conflict: proves nothing
+            if both and after_work().changed(cwd, c, both) == []:
+                return True
+    own = set(git(cwd, "diff", "--name-only", fork, tip).splitlines()) if fork else set()
+    since = set(git(cwd, "log", "--no-merges", "--name-only", "--format=", f"{fork}..{ref}").splitlines()) if fork else set()
+    return None if not own or own & since else False
+
+
+def files_named(files: list) -> str:
+    return ", ".join(files[:5]) + (f" and {len(files) - 5} more" if len(files) > 5 else "")
 
 
 def start_line(cwd: Path) -> str:
@@ -150,15 +334,20 @@ def start_line(cwd: Path) -> str:
     if not tags:
         return f"start     {refs[0]} — no version is tagged here"
     tag = max(tags, key=lambda t: tuple(int(x) for x in t[1:].split(".")))
-    for ref in refs:
-        same = git(cwd, "merge-tree", "--write-tree", ref, tag).split("\n")[0] == git(cwd, "rev-parse", f"{ref}^{{tree}}")
-        if same or git(cwd, "merge-base", tag, ref) == git(cwd, "rev-parse", tag + "^{commit}"):
+    found = [(ref, came_in(cwd, tag, tag[1:], ref)) for ref in refs]
+    for ref, there in found:
+        if there:
             return f"start     {ref} — {tag} is merged there"
-    for ref in refs:   # a squash or a rebase of the version would have touched its files on the main branch
-        fork = git(cwd, "merge-base", ref, tag)
-        own = set(git(cwd, "diff", "--name-only", fork, tag).splitlines()) if fork else set()
-        since = set(git(cwd, "log", "--no-merges", "--name-only", "--format=", f"{fork}..{ref}").splitlines()) if fork else set()
-        if not own or own & since:
+    late = next(((ref, files) for ref, there in found if (files := late_code(cwd, tag, tag[1:], ref))), None)
+    if late:
+        ref, files = late
+        said = f"{ref} holds the summary of {tag}, not the code {tag} changed after it ({files_named(files)})"
+        if dict(found)[ref] is False:
+            return f"start     {tag} — {said}: merged before its last fixes, a fix from {ref} would lack them"
+        return (f"start     unknown — {said} — or git cannot see it there: merged before its last fixes, or whole, with a conflict settled "
+                f"by hand. Ask the user, naming the files: «Версия {tag[1:]} слита в {ref.split('/')[-1]} вместе с последними исправлениями?»")
+    for ref, there in found:
+        if there is None:
             return (f"start     unknown — {ref} changed the files of {tag} after their common commit: a squash merge with later "
                     f"edits, or {tag} never came in. Ask the user: «Версия {tag[1:]} уже слита в {ref.split('/')[-1]}?»")
     return f"start     {tag} — not merged into {refs[0]}: a fix from there would lack this version"
@@ -205,6 +394,8 @@ def range_lines(cwd: Path, version: str, base: str, plan_ids: list) -> list:
 
 def main() -> int:
     args = sys.argv[1:]
+    asked = args[args.index("--review") + 1:] if "--review" in args else None   # the reviewer and the files
+    args = args[:args.index("--review")] if asked is not None else args
     if not args or args[0] in ("-h", "--help"):
         print(__doc__)
         return 0 if args else 1
@@ -229,15 +420,18 @@ def main() -> int:
         wl = git(cwd, "worktree", "list", "--porcelain").splitlines()
         main_tree = wl[0][len("worktree "):] if wl and wl[0].startswith("worktree ") else str(Path(common).parent)
 
-    if not plan.is_file():
+    if asked is not None or not plan.is_file():
         here = git(cwd, "rev-parse", "--abbrev-ref", "HEAD")
         if here == "HEAD":   # detached: the fix branch whose tip this is
             tips = git(cwd, "for-each-ref", "--points-at", "HEAD", "--format=%(refname)", "refs/heads/fix/",
                        "refs/remotes/origin/fix/").splitlines()
             here = re.sub(r"^refs/(heads|remotes/origin)/", "", tips[0]) if tips else here
+        if asked is not None:
+            return for_review(cwd, here, base, asked[0] if asked else "", asked[1:])
         if here.startswith("fix/"):
-            print("\n".join(fix_lines(cwd, here, base)))
-            return 0
+            ok, lines = fix_lines(cwd, here, base)
+            print("\n".join(lines))
+            return 0 if ok else 2
         if plan.is_dir() and has_ref(cwd, "HEAD"):
             print(start_line(cwd))
             return 0

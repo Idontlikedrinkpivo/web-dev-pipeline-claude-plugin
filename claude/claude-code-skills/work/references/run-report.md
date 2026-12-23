@@ -2,7 +2,7 @@
 
 Read at Step 1, when the file is started, and at Step 7, before the report is finished: its shape, filled for
 one run. The file is `documentation/plans/<version>/run-report.md`, committed with the rest of `plans/<version>/`
-before `push_branch.py` («chore: отчёты итерации <version>»), never by a unit (`references/run-state.md`); the review files it links stay in `pipeline-work/`. A
+before `push_branch.py` («chore: отчёты итерации <version>»), never by a unit (`references/run-state.md`); a chat change adds its line «chat-<n> · база … · файлы: … · ревью: … · тесты: …» in its own commit, and in a small iteration the file holds nothing else; the review files it links stay in `pipeline-work/`. A
 second run in the same iteration (units appended to the plan) adds its own section, «прогон 2», under its own
 BASE; the first run's section stays above it.
 

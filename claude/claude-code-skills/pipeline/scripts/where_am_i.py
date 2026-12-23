@@ -11,7 +11,8 @@ transitions between the stages asked (SKILL.md → Asking before a transition); 
 (doc-versioning/scripts/open_questions.py --pending), each addressee stage still ahead an open point next to that
 stage's own; the readiness of the stages between the SRS and the plan — which can start now (their inputs on the branch
 and closed), which wait for what, which a nested session holds (plans/<version>/sessions.md), which are written but not closed — the input of
-pipeline → What to offer at a close; and, last, the open points in chain order. On a
+pipeline → What to offer at a close; what the product does not have ("capabilities" of documentation/.dev-pipeline.json) and
+the stages that leaves out; and, last, the open points in chain order. On a
 clone still on main (no documentation/plans/) the closed iterations come from the tags v<version> and the units landed
 since the last tag from the Plan-Unit: trailers; an iteration branch with no tag and no folder here (the current
 one, or one on origin not merged into main) is the open iteration, with the open_iteration.py command to enter it.
@@ -23,7 +24,9 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -247,21 +250,87 @@ def iterations(plans: Path) -> tuple:
     return [p.name for p in vs if not (p / "summary.md").exists()], [p.name for p in vs if (p / "summary.md").exists()]
 
 
+def ask_origin(root: Path, *refs: str, wait: int = 3) -> dict | None:
+    """What origin holds under these names, {ref: sha}; None — it did not answer or did not let us in. Asked by the way, often
+    with nobody at the keyboard: no password is ever asked for, and past the wait the whole group is ended, ssh included."""
+    ssh = os.environ.get("GIT_SSH_COMMAND") or git(root, "config", "core.sshCommand") or "ssh"
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "SSH_ASKPASS_REQUIRE": "never", "GCM_INTERACTIVE": "never"}
+    if "GIT_SSH" not in env:   # a program of the user's own, which may not know these options
+        env["GIT_SSH_COMMAND"] = f"{ssh} -o BatchMode=yes -o ConnectTimeout={wait}"
+    try:
+        p = subprocess.Popen(["git", "-C", str(root), "ls-remote", "origin", *refs], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True, env=env, start_new_session=True)
+    except OSError:
+        return None
+    try:
+        out, _ = p.communicate(timeout=wait)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+        return None
+    return {ref: sha for sha, _, ref in (l.partition("\t") for l in out.splitlines())} if p.returncode == 0 else None
+
+
+def closed_versions(root: Path) -> dict:
+    """{version: the ref that holds its committed summary.md}: what is open here first, then the iteration branches, here and on
+    origin — a next iteration cut from main before the merge has no folder of the closed one."""
+    names = git(root, "ls-tree", "-r", "--name-only", "HEAD", "--", "documentation/plans/").splitlines()
+    out = {m.group(1): "HEAD" for n in names if (m := re.fullmatch(r"documentation/plans/(\d+\.\d+\.\d+)/summary\.md", n))}
+    for ref in git(root, "for-each-ref", "--format=%(refname)", "refs/heads/iteration/", "refs/remotes/origin/iteration/").split():
+        v = ref.rsplit("/", 1)[-1]
+        if VERSION_RX.fullmatch(v) and v not in out and git_ok(root, "cat-file", "-e", f"{ref}:./documentation/plans/{v}/summary.md"):
+            out[v] = ref
+    return out
+
+
+def no_tag(root: Path, version: str, ref: str = "") -> bool:
+    """Whether the user said this version stays without a tag (tag_iteration.py --forget writes it into "declined")."""
+    lines = [x for r in {"", ref} for x in [(answers(root, r) or {}).get("declined")] if isinstance(x, list)]
+    return any(re.match(rf"{re.escape(version)}\s*·\s*метк", str(x), re.I) for one in lines for x in one)
+
+
+def lost_tag(root: Path, marked: set) -> str:
+    """Why the last closed version counts as left without its tag when no mark says so: its session ended between the summary and
+    tag_iteration.py, or that was another machine. "" — the tag is here or on origin, the user refused it, or the project does
+    without such tags: it has others and none is v<number>, or a second version is closed and there is not one tag. A first
+    version with no tag at all is named: that is how every project's first close looks when it is cut off."""
+    closed = closed_versions(root)
+    v = max(closed, key=vkey, default="")
+    tags = git(root, "tag", "--list").split()
+    ours = lambda names: any(re.fullmatch(r"v\d+\.\d+\.\d+", t) for t in names)
+    if not v or v in marked or f"v{v}" in tags or (not ours(tags) if tags else len(closed) > 1) or no_tag(root, v, closed[v]):
+        return ""
+    where, more = " нет", ""
+    if git_ok(root, "remote", "get-url", "origin"):   # the only question to the server, and only with a tag missing
+        there = ask_origin(root, f"refs/tags/v{v}" if tags else "refs/tags/*")
+        names = {r.removeprefix("refs/tags/") for r in there or ()}
+        if f"v{v}" in names or names and not ours(names):
+            return ""
+        where = " нет ни здесь, ни в origin" if there is not None else (
+            " здесь нет; есть ли она в origin, не проверено: сервер не ответил")
+        more = "; есть в origin — возьмёт её оттуда, закрывали на другой машине — не поставит, а назовёт, кого попросить"
+    who = git(root, "log", "-1", "--diff-filter=A", "--format=%an, %as", closed[v], "--", f"documentation/plans/{v}/summary.md")
+    return (f"закрытие итерации {v} не доведено: итог закоммичен ({who or 'автор не виден'}), а метки v{v}{where}. "
+            f"Запустить python3 \"{HERE / 'tag_iteration.py'}\" \"{root}\" {v} — проверит закрытие, отправит ветку и поставит метку{more}")
+
+
 def untagged(root: Path) -> list:
-    """A line per iteration whose close stopped on this machine before its tag: the mark tag_iteration.py left
-    (refs/pipeline/untagged/<version>/<kind>), not the mere absence of a tag — a project may tag by its own scheme, and a
-    colleague's clone lacks a tag its owner has not pushed yet."""
-    out = []
+    """A line per iteration whose close did not reach its tag. A mark tag_iteration.py left on this machine
+    (refs/pipeline/untagged/<version>/<kind>) names any version and the cause; without one the last closed version alone is
+    looked at (lost_tag)."""
+    out, marked = [], set()
     for ref in git(root, "for-each-ref", "--format=%(refname)", "refs/pipeline/untagged/").split():
         v, kind = ref.split("/")[-2:]
+        marked.add(v)
         if not git_ok(root, "rev-parse", "-q", "--verify", f"refs/tags/v{v}"):
             why = (f"ветка iteration/{v} при закрытии не отправилась" if kind == "commit" else
                    "закрытие остановилось перед меткой — на чужих коммитах, на ошибке в документе или на прерванном запуске")
             out.append(f"закрытие итерации {v} не доведено, метки v{v} нет: {why}. "
                        f"Запустить python3 \"{HERE / 'tag_iteration.py'}\" \"{root}\" {v} — отправит ветку и поставит метку, "
-                       "открытую здесь ветку и незакоммиченное не тронет. Отправлять никогда не будут или метка не нужна — "
-                       "pipeline → references/where-am-i.md, п. 2")
-    return out
+                       "открытую здесь ветку и незакоммиченное не тронет")
+    lost = lost_tag(root, marked)
+    return [line + ". Отправлять никогда не будут или метка не нужна — pipeline → references/where-am-i.md, п. 2"
+            for line in [*out, *([lost] if lost else [])]]
 
 
 def main_ref(root: Path) -> str | None:
@@ -272,8 +341,8 @@ def main_ref(root: Path) -> str | None:
 def branch_iterations(root: Path, branch: str, closed: list) -> list:
     """Open iterations named only by a branch, with no plans/ folder here (a fresh clone, or another person's pushed
     work): [(version, ref)] — the current branch alone when it is one, else every iteration branch here or on origin
-    whose version has no tag and is not merged into main."""
-    done = set(closed) | {t[1:] for t in git(root, "tag", "--list", "v*").split()}
+    whose version is not closed — no tag, no summary on it — and is not merged into main."""
+    done = set(closed) | set(closed_versions(root)) | {t[1:] for t in git(root, "tag", "--list", "v*").split()}
     m = re.match(r"iteration/(\d+\.\d+\.\d+)$", branch)
     if m:
         return [] if m.group(1) in done else [(m.group(1), branch)]
@@ -457,6 +526,7 @@ def order(doc: Path, version: str | None) -> str:
 # the CI workflow were all built after the audit; the stands became a stage of their own with the new order, so their id
 # stands outside it. What is printed and what "declined" holds is the stage's place in the iteration's own order.
 CI, KIT, STANDS = 17, 15, 20
+TAG = 21   # no stage: the version's tag, which the user may refuse too (tag_iteration.py --forget)
 NEW_ORDER = (1, 2, 3, 4, 5, 6, STANDS, CI, 7, 8, 9, 10, 11, 12, 13, 14, KIT, 16)
 STANDS_FIRST = "стенды и ci сразу после каркаса"   # the value of "chain"; answer() reads in lower case
 
@@ -549,7 +619,7 @@ def stack_line(doc: Path, nested: bool) -> str:
 
 REFUSED = ((r"стенд", STANDS), (r"ci\b", CI), (r"сверк", 10), (r"ui|при[её]мк", 13), (r"аудит", 14), (r"комплект|релиз", KIT),
            (r"эксплуатац|инструкц", 16), (r"бизнес", 1), (r"srs", 2), (r"схем", 3), (r"api", 4), (r"архитект", 5), (r"каркас", 6),
-           (r"макет", 7), (r"тз", 8), (r"тест-кейс", 9), (r"план", 11), (r"разработ", 12))
+           (r"макет", 7), (r"тз", 8), (r"тест-кейс", 9), (r"план", 11), (r"разработ", 12), (r"метк", TAG))
 
 
 def refusals(doc: Path, version: str | None) -> tuple[dict, list]:
@@ -580,7 +650,8 @@ def declined(doc: Path, version: str | None) -> dict:
 
 
 def built_anyway(root: Path, folder: Path | None, n: int) -> bool:
-    return n == STANDS and stands_ready(root, folder) or n == CI and bool(ci_files(root))
+    return (n == STANDS and stands_ready(root, folder) or n == CI and bool(ci_files(root)) or
+            n == TAG and bool(folder) and git_ok(root, "rev-parse", "-q", "--verify", f"refs/tags/v{folder.name}"))
 
 
 def refusal_lines(doc: Path, version: str | None) -> list:
@@ -590,7 +661,10 @@ def refusal_lines(doc: Path, version: str | None) -> list:
     live = declined(doc, version)
     out = [f"отказ от этапа {place(n, new)}: {said[n]} — снова не предлагать, при закрытии перенести в итог" if n in live else
            f"отказ от этапа {place(n, new)} больше не действует: этап сделан — убрать его строку из \"declined\""
-           for n in sorted(said, key=lambda n: place(n, new))]
+           for n in sorted(said, key=lambda n: place(n, new)) if n != TAG]
+    if TAG in said:
+        out.append(f"версия {version} остаётся без метки: {said[TAG]} — не напоминать" if TAG in live else
+                   f"отказ от метки v{version} больше не действует: метка стоит — убрать его строку из \"declined\"")
     return out + [f"!! отказ не прочитан: «{x}» — этап назвать словом: стенды, CI, сверка документов, UI-тесты, аудит, комплект, "
                   "эксплуатация" for x in odd]
 
@@ -753,16 +827,61 @@ def session_rows(folder: Path | None, states: tuple = ("идёт", "переда
 
 BROWSERS = re.compile(r"^\s*\|.*Поддерживаемые браузеры.*", re.I | re.M)   # the SRS row every product gets since 1.2.289
 NO_WEB = re.compile(r"Не применимо.*нет веб-интерфейса", re.I)
+# What a product may do without: the key in "capabilities" of documentation/.dev-pipeline.json → the stages it leaves out, why
+LACKS = {"storage": ((3,), "нет хранилища"), "http": ((4,), "нет HTTP"), "screens": ((7, 8, 9), "нет экранов")}
+
+
+def browsers(doc: Path) -> tuple[bool | None, str]:
+    """(whether the SRS names browsers, the file that does); None — it has no such row."""
+    said = [(p, r) for p in sorted((doc / "requirements/srs").rglob("*.md")) for r in BROWSERS.findall(read(p))]
+    named = next((p.relative_to(doc.parent).as_posix() for p, r in said if not NO_WEB.search(r)), "")
+    return bool(named) if said else None, named
+
+
+def drawn(doc: Path) -> str:
+    """What shows that there are screens to look at: the test cases, else a frames register with screens in it. "" — neither; a
+    register with nothing but the link to Figma is a plan to draw."""
+    cases = sorted(doc.glob("ui/**/test-cases/*.md")) + sorted(doc.glob("ui/**/test-cases.md"))
+    found = [p.parent if p.parent.name == "test-cases" else p for p in cases] + [
+        p for p in sorted(doc.glob("ui/**/frames-register.md")) if frames_state(p)[0]]
+    return found[0].relative_to(doc.parent).as_posix() if found else ""
+
+
+def capabilities(root: Path) -> tuple[dict, list]:
+    """({key of LACKS: true | false}, [what is wrong with the record]) — what the product has, as the session that closed the SRS
+    wrote it down (references/next-stage.md → What the product does not have). A «false» against a document of its stage is out of
+    date: it is named and not followed, or the stage would drop out in silence together with the document."""
+    doc, data = root / "documentation", answers(root) or {}
+    said, where = data.get("capabilities", {}), '"capabilities" в documentation/.dev-pipeline.json'
+    if not isinstance(said, dict):
+        said = {"": said}
+    odd = [k for k, v in said.items() if k not in LACKS or not isinstance(v, bool)]
+    out = {k: v for k, v in said.items() if k not in odd}
+    wrong = [f"запись не прочитана: {where} — нужны ключи storage, http, screens и у каждого true или false"] if odd else []
+    seen = {"storage": ["db/schema.*"], "http": ["api/openapi.*"], "screens": ["ui/**/screen-specs/S-*.md", "ui/**/frames-register.md"]}
+    for key in [k for k, v in out.items() if v is False]:
+        found = [p.relative_to(root).as_posix() for g in seen[key] for p in sorted(doc.glob(g))]
+        if key == "screens":
+            found = [x for x in (drawn(doc), *found, browsers(doc)[1]) if x]
+        if found:
+            del out[key]
+            wrong.append(f"запись устарела: {where} говорит «{LACKS[key][1]}» (\"{key}\": false), а {found[0]} говорит обратное — уберите "
+                         f"\"{key}\" из записи и закоммитьте, а если записано верно, приведите документы к ней; до этого этапы идут, как если бы записи не было")
+    return out, wrong
 
 
 def screens(doc: Path, have: set, asked: str, design: str, rows: dict) -> bool | None:
     """Whether the product has screens, from what the project already records: True — a trace of the design branch (a
     register, a spec, a case, a session, the answer about the order or the design) or browsers named in the SRS; False — the SRS's browsers row says
-    «Не применимо — нет веб-интерфейса» (srs-writer → references/srs-template.md, §4); None — nothing says, the reader looks."""
-    if have & {7, 8, 9} or asked or design or rows.keys() & {7, 8, 9} or any(doc.glob("ui/**/frames-register.md")):
+    «Не применимо — нет веб-интерфейса» (srs-writer → references/srs-template.md, §4); None — nothing says, the reader looks.
+    The record of what the product has (capabilities) stands above the answers and the browsers row — a mobile application has
+    screens and no browsers — and below the work itself."""
+    if have & {7, 8, 9} or rows.keys() & {7, 8, 9} or any(doc.glob("ui/**/frames-register.md")):
         return True
-    said = [r for p in sorted((doc / "requirements/srs").rglob("*.md")) for r in BROWSERS.findall(read(p))]
-    return not all(NO_WEB.search(r) for r in said) if said else None
+    recorded = capabilities(doc.parent)[0].get("screens")
+    if recorded is not None:
+        return recorded
+    return True if asked or design else browsers(doc)[0]
 
 
 def product_screens(root: Path, folder: Path | None, version: str | None) -> bool | None:
@@ -836,6 +955,13 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     # the order question's answer (references/branch-order.md): with «сначала экраны» the backend branch's stages wait
     # for the mockups and their check; the screen specs wait for that check whenever the order was asked at all
     asked = order(doc, version)
+    shown = screens(doc, have, asked, design, {**busy, **opened})
+    recorded = {n: LACKS[key][1] for key, has in capabilities(root)[0].items() if not has for n in LACKS[key][0]
+                if key != "screens" or shown is False}   # not False: a session draws them already
+    absent = {*recorded, *((7, 8, 9) if shown is False else ())}
+    done |= absent
+    if shown is False:
+        asked = ""   # an order between the screens and the backend: nothing to hold back
     checked_ok = screens_check(root, folder)[2]
     hold = {n: [] for n in STAGE_NAMES}
     if asked.startswith("сначала экраны"):
@@ -847,9 +973,6 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
     if asked and 7 in done and not checked_ok:
         hold[8].append("сверка экранов со спецификацией")
 
-    shown = screens(doc, have, asked, design, {**busy, **opened})
-    if shown is False:
-        done |= {7, 8, 9}
     look = {7: " — только если у системы есть экраны: это сказано в SRS, проверить там; экранов нет — этапа нет, не предлагать его, "
                "и развилки с этапами дизайна тогда нет", 8: " — только если есть экраны", 9: " — только если есть экраны"
             } if shown is None else {}
@@ -865,14 +988,18 @@ def readiness(root: Path, docs: list, folder: Path | None, open_stages: dict, ve
         else:
             can.append(f"{word} ({skill}) — входы на ветке: " + ", ".join(
                 STAGE_NAMES[m][0] for m in needs[n] if m not in refused and not (m == CI and STANDS in refused)
-                and not (shown is False and m in (7, 8, 9)))
+                and m not in absent)
                        + (f"; подсессия «{opened[n][0]}» уже открыта, ждёт «начинай»" if n in opened else "") + look.get(n, ""))
     lines = ["Пропущено раньше: не собрано и отказа нет — предложить до следующего этапа:" if late else
              "Готовность этапов (сделан = документ на ветке и этап закрыт; этап, которого у продукта нет — без "
-             "хранилища, без HTTP, без экранов, — пропускается):"]
+             "хранилища, без HTTP, без экранов, — пропускается и записывается один раз: pipeline → references/next-stage.md):"]
     lines += [f"  можно начать сейчас: {c}" for c in can] or ["  можно начать сейчас: ничего"]
     lines += [f"  ждёт входов: {w}" for w in wait]
-    if shown is False and not late:
+    if recorded and not late:
+        words = {why: ", ".join(STAGE_NAMES[n][0] for n in recorded if recorded[n] == why) for why in recorded.values()}
+        lines.append("  нет у продукта, не предлагать: " + "; ".join(f"{names} — {why}" for why, names in words.items()) +
+                     " (\"capabilities\" в documentation/.dev-pipeline.json; эта версия SRS это добавляет — убрать запись тем же коммитом)")
+    if shown is False and 7 not in recorded and not late:
         lines.append("  нет у продукта, не предлагать: макеты, ТЗ на экраны, тест-кейсы — в SRS «Поддерживаемые браузеры: не применимо, нет "
                      "веб-интерфейса» (этапы есть, если есть другие экраны, например мобильное приложение, или эта версия SRS "
                      "добавляет экран — тогда исправить строку о браузерах)")
@@ -978,6 +1105,10 @@ def main() -> None:
     if stray:
         print(f"!! {stray}")
         opens.append(stray)
+    lacks, wrong = capabilities(root)
+    for line in wrong:
+        print(f"!! {line}")
+        opens.append(line)
     at = lambda stage: place(stage, new)
 
     for note in ("resume.md", "resume-audit.md") if folder else ():   # the audit runs beside the acceptance: a note each
@@ -1007,7 +1138,8 @@ def main() -> None:
     for d in docs:
         if not d.path.is_file():
             if d.stage <= 5 and "scenarios" not in d.rel:
-                print(f"  {at(d.stage)}. {d.label}: нет")
+                why = next((why for key, (stages, why) in LACKS.items() if d.stage in stages and lacks.get(key) is False), "")
+                print(f"  {at(d.stage)}. {d.label}: нет" + (f" — у продукта {why}" if why else ""))
             continue
         meta, bits = d.meta, []
         if meta.get("version"):

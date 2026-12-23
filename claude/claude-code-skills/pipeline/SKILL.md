@@ -142,7 +142,7 @@ stage, never an offer.
 ## Skips
 
 A skipped stage is announced with its reason, never silently dropped — the next reader has to be able to tell "not
-applicable" from "forgotten":
+applicable" from "forgotten". No storage, HTTP or screens is also recorded once (`references/next-stage.md` → What the product does not have):
 
 | Skip | When |
 |---|---|
@@ -198,18 +198,18 @@ stage that ran last hands over to this section; it does not end the sitting itse
 3. **The summary** — `references/summary.md`: its shape, where each number comes from, what the last version promised, the two tables the user fills;
    committed like the iteration's other reports.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
-   took a scope: **the full set once** on the final code — the cases outside the last run (`ui-test-cases` →
+   took a scope: **the full set once** on the final code — the cases that have not passed on it (`ui-test-cases` →
    Mode run → Scope, `--rest`), the same runner, its own section «Полный набор перед меткой» in `test-run.md`.
    The scoped runs left the untouched screens unchecked; this is where a regression there shows. A failure is a
    defect like any other — a fix plan, its run, then this step again — never a reason to skip the tag silently
-   (`close_iteration.py` step 4 wants the section finished, or its «Пропущен — <причина>» line).
+   (`close_iteration.py` step 4 wants `--rest` at 0, or the section's «Пропущен — <причина>» line).
    Then, with the reports committed, **send the branch and tag it** in one command:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/tag_iteration.py" .` — it wants steps 0–3 of `scripts/close_iteration.py` ✅
    (0: the audit and the release kit, or the summary's «пропущен»/«не собирался» line; no check stopped halfway), runs `push_branch.py` and tags
    what was sent: sending may move this branch's commits on top of others', and a tag placed before stays on a commit
    the branch no longer has. Exits 2 and 3 are settled here ("Commit each document as soon as it is written"), and the
-   command runs again. Exit 1 — no access, no network: go on with steps 5–7 without the tag. Until the tag stands,
-   whatever stopped it, every next session on this machine hears how to finish.
+   command runs again. Exit 1 — no access, no network: go on with steps 5–7 without the tag. Exit 4 with a question —
+   others' code came in under the closed commit: ask it, a tag names code somebody checked. Until the tag stands, every next session hears how to finish.
    Run `python3 "${CLAUDE_SKILL_DIR}/scripts/close_iteration.py" .` again after step 7: exit 0
    is the iteration closed, a ✗ names the step left. The tag is the baseline the next iteration's pins and
    diffs read against. Steps 1–4 also run when the user asks «итог», «как отработал пайплайн» or
@@ -219,7 +219,7 @@ stage that ran last hands over to this section; it does not end the sitting itse
 6. **The closing lines**, in Russian, after `scripts/push_branch.py` ran once more for what was committed since the
    tag: the work is done and is on
    `iteration/<version>`, with the script's line; the command that pushes the tag (`git push origin v<version>`);
-   the tag's push and the merge into `main` are the user's. Offer no other stage. With no tag run
+   both the tag's push and the merge into `main` are the user's; once they say it is pushed, run `tag_iteration.py . <version>` again and tell them what `origin` has. Offer no other stage. With no tag run
    `tag_iteration.py` once more instead of the push; still exit 1 — there is no tag to push, so in place of the command:
    «Метка v<version> не поставлена: ветку не удалось отправить — <причина>. Когда отправка заработает, напишите „закрой
    итерацию“ — я отправлю ветку и поставлю метку. Если отправлять её не будете, напишите „поставь метку без отправки“».
@@ -300,9 +300,9 @@ never edited.
 «сделай сейчас как 2.2.1», «выпусти как патч», or that option of the hotfix question. It opens as any
 iteration (`references/service-version.md` → Opening the iteration: `open_iteration.py`, the branch, the folder) and
 runs by `chat-change.md` instead of plan + `work`: the unit spec from the user's words, the executor,
-`code-review-unit`, the tests it can break, the commit with `Plan-Unit: <version>/chat-<n>`. It skips, each for its
-reason: the plan and `plan-review` — one change needs no plan; `code-review-full` — each change had its review and they share
-nothing; mutation runs and the code-health table — nothing to compare; the full UI run — the same scope rule as any run, with the
+`code-review-unit`, the tests it can break, the commit with `Plan-Unit: <version>/chat-<n>` and its line in `run-report.md`: what
+the review read, or the close stops at step «0 правки». It skips, each for its reason: the plan and `plan-review` — one change needs
+no plan; `code-review-full` — each change had its review and they share nothing; mutation runs and the code-health table — nothing to compare; the full UI run — the same scope rule as any run, with the
 unit as the touched surface (`ui-test-cases` → Mode run → Scope, `affected_cases.py --touch <S-n,operationId>`), and
 no full set at the close, so the summary says «полный набор не запускался» (no screen touched — no UI run). It never skips: the document
 change when the change contradicts a document (`references/decision-changes.md`), the security-audit question (the
@@ -310,7 +310,7 @@ user may decline it — the summary's «Безопасность» row), the que
 asked in every version; a no goes into the «Релиз» row), the stamp,
 the site, the summary, the tag, `reflect`. The summary's «Малая итерация» row says what was skipped and why
 (`references/summary.md`): with no plan, a small iteration reads as a forgotten plan.
-`scripts/close_iteration.py` refuses step 3 for a folder with no `plan.md` and no such row.
+`scripts/close_iteration.py` refuses step 3 for a version that never had a `plan.md` and has no such row.
 
 ## Asking before a transition
 

@@ -58,7 +58,10 @@ top, labelled by its section's heading: «Общий итог», then «Прог
      result before this repeat;
    - at the end «Итог повтора:» — what the numbers mean («30 падений были
      ошибками в тестах, теперь проходят; 17 — дефекты приложения, 7 — в
-     повтор 3»), and the heading gets «· завершён».
+     повтор 3»), and the heading gets «· завершён»;
+   - «· коммит <sha>» in its heading when a commit came in since the run's
+     own (a case rewritten by a decision): without it the repeat counts as
+     done on the run's code, and the close asks for the case once more.
 5. **«## Прогон 2 — после исправлений <what> · коммит <sha>»** — a later run
    in the same iteration (after a fix plan, after changed decisions) is
    appended under everything before it, never written over it: the fix
@@ -68,16 +71,26 @@ top, labelled by its section's heading: «Общий итог», then «Прог
    разбор and повторы under it as «Прогон 2 · …».
 6. **«## Полный набор перед меткой · коммит <sha>»** — the iteration's
    close, before the tag (`pipeline` → End of the pipeline): the cases
-   outside the last run (`affected_cases.py --rest`), on the final code.
-   «Объём: 41 из 55 — не входили в последний прогон», then bar, count and
+   that have not passed on the final code (`affected_cases.py --rest`): no
+   run took them, or the code of their screen changed after they passed.
+   «Объём: 41 из 55 — 38 не входили ни в один прогон, 3 на экранах,
+   изменённых после прогона 2», then bar, count and
    table as in run 1, its разбор and повторы as «Полный набор · …». Its
    `❌ дефект приложения` rows go to a fix plan like any run's; the tag waits
-   for them. The heading gets «· завершён» after its разбор. When the user
+   for them, and after the fixes `--rest` names what to run in one more such
+   section. A failed case the user left does not come back while «Исправить:»
+   under the verdict says so: the line goes when this set starts, so with
+   such a case the question is asked again after it.
+   The heading gets «· завершён» after its разбор. When the user
    narrows it (no re-run of what passed: only the cases of the fixes after
    the last run), the heading says so — «Полный набор перед меткой —
    заменён прогоном затронутых · …»; when the user declines it, the section
-   is one line «Пропущен — <причина> (решил <кто>)». `close_iteration.py`
-   step 4 refuses the tag without one of these.
+   is one line «Пропущен — <причина> (решил <кто>)» — under the last such
+   heading when only the rest is declined. `close_iteration.py` step 4
+   refuses the tag while `--rest` is not 0 and nothing of this is written.
+   The commit in every run's heading is what tells whether a case passed on
+   the code that goes out: a heading without it proves nothing, and all its
+   cases come back.
 7. **The `Verdict:` line, last**, always tells what is true now: `идёт
    прогон` while the first run is on; `PASS | DEFECTS | BLOCKED` after its
    разбор; the moment anything runs again, `идёт перепрогон · прошлый:

@@ -30,14 +30,13 @@ in a redesign); a register holding only the Figma link means nothing is
 drawn, and the mockups are offered — once they fell out of the offer after
 the SRS that way, and the user saw only the schema. A
 nested session opened ahead and waiting for «начинай» is still offered,
-with its title, so the answer starts that session rather than a new one. The script does not know every stage
-the product has: drop a stage the project skips — no storage, no schema; no
-HTTP, no API; no screens, no design branch — and say which and why. Of the
-screens it knows what the project recorded: the SRS's browsers row «Не
-применимо — нет веб-интерфейса» takes the design branch out, and browsers named there keep it; with no trace
-either way the line of the mockups says to look into the SRS, so look there
-before offering them — once a system whose SRS said it had no screens was
-asked «архитектуру или макеты?».
+with its title, so the answer starts that session rather than a new one. A stage
+the product has no use for is left out by the record below; of the screens the
+SRS's browsers row speaks too: «Не применимо — нет веб-интерфейса» takes the
+design branch out, browsers named there keep it. With no trace either way the
+line of the mockups says to look into the SRS, so look there before offering
+them — once a system whose SRS said it had no screens was asked «архитектуру
+или макеты?».
 
 The stands and CI are in the block too. The stands wait for the skeleton, CI for the stands, and the documents check for
 both, so that the first unit of code has somewhere to run and something that checks it. The user refused the stands →
@@ -51,6 +50,26 @@ wait for the mockups and their check against the SRS; with any recorded
 order the screen specs wait for that check. A stage shown waiting for
 «сверка экранов со спецификацией» is not offered — the mockups' gates are
 (`ui-design` → `references/after-frames.md`).
+
+## What the product does not have
+
+No storage, no schema; no HTTP, no API; no screens, no design branch. It is
+written down once, or every close offers those stages again and holds the
+architecture back waiting for them: `"capabilities": {"storage": false,
+"http": true, "screens": true}` in `documentation/.dev-pipeline.json` (Edit,
+the file's other keys kept; an absent key says nothing).
+
+- **Who:** the session that closes the SRS, in the commit of that close.
+- **From what:** the SRS, or the user's words. A document that is not there
+  proves nothing: it may just not be written yet. The SRS does not say → ask.
+- **The user hears it:** the block's line «нет у продукта» names the stages
+  and the reason; say it with the offer.
+- **An SRS version that adds storage, HTTP or a screen** takes the key out in
+  the same commit. Forgotten, it shows as «!! запись устарела» once a document
+  of that stage exists: settle that first, the record is not followed until then.
+
+The refusal of a stage the product does have is not this record: it goes into
+`"declined"`, for one version (`SKILL.md` → Asking before a transition).
 
 ## The offer
 

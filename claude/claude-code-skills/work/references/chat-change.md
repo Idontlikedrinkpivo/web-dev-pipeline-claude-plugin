@@ -89,7 +89,7 @@ first and take the text from there**, here and at every place below that names o
 are agreed with the plugin's owner, only the facts are filled in. An option added on the way offers a route nobody agreed to,
 and a title reworded hides from the user that this is the question they have met before. The route is asked once: whatever else the change needs decided is said
 inside an agreed option, so the user does not answer twice about one line. One fact can come before it. `plan_state.py` printed
-`unknown` → whether the last version is merged is «Вопрос 1 из 2» (the words are in Steps, 1) and the route «Вопрос 2 из
+`unknown` → whether the last version is merged is «Вопрос 1 из 2» (Steps, 1) and the route «Вопрос 2 из
 2», in the next message: the options say what the branch will bring to the main branch, which nobody knows before that answer.
 
 - **The full cycle names the stages this change will really pass**, so the price is visible. Documents change: each of
@@ -129,9 +129,10 @@ user's words (`pipeline` → `references/parent-session.md` → The parent).
        would repair the version before; a commit on the closed `iteration/<version>` would put code after its summary and
        tag, where no document mentions it. Tell the user what the branch holds: merging it brings the version and the fix
        together.
-     - `unknown`: git cannot tell a squash merge with later edits from a version that never came in, and a guess either way
-       cuts the branch without somebody's code. Asked before the route (The question above; `pipeline/references/question-format.md`), with the names the line gives: «По git не видно, слита ли версия 1.1.0
-       в main, а от этого зависит, с какого кода начинать правку. Версия 1.1.0 уже слита в main?» Yes → from the main
+     - `unknown`: git cannot tell a squash merge with later edits from a version that never came in, or main holds the version's summary
+       but does not show the code changed after it (the line names the files and gives the question), and a guess either way
+       cuts the branch without somebody's code. Asked before the route (The question above), with the names the line gives; the text is in
+       `pipeline/references/transition-texts.md` → A small change: «Версия 1.1.0 уже слита в main?», its wording for a fix. Yes → from the main
        branch; no → from the tag.
 
    **With a release** («выпуском 1.2.1», «сделай сейчас как 2.2.1», «выпусти как патч») — a small iteration: `pipeline` →
@@ -161,19 +162,33 @@ user's words (`pipeline` → `references/parent-session.md` → The parent).
    `plan/references/complexity.md`, and dispatch the row `executor-catalog` names for that grade (`impl-ui` for a
    screen) with the worker packet. The spec says where the executor stops: a new dependency, a migration or a change in
    another module is `HARDER_THAN_EXPECTED`, not part of the job — the user agreed to a change without them. The session writes no code itself, as in a run.
-4. **Review.** `code-review-unit` with that spec. At least one `review-medium` pass, whatever the grade: no plan
+4. **Review.** `code-review-unit` with that spec. On a `fix/` branch its diff and the mark of what was read come from one command,
+   so that nothing between the review and the commit goes unseen:
+   `python3 <SKILLS ROOT>/work/scripts/plan_state.py <project folder> --review review-medium <every file of this change, new and
+   deleted ones too>` (`review-hard` when it reviews). The file on its `diff` line is what the reviewer gets: the whole branch, the
+   documents of step 2 and earlier fixes included — say in the packet that those are agreed, not a scope breach. A file of this
+   change on the `left` line → run it again with that file. Keep the `line` for step 6; it is good for this very code only, so each
+   round of the review runs the command anew. At least one `review-medium` pass, whatever the grade: no plan
    graded this change and no batch is coming to catch it. A change that touches sign-in, access rights or money goes to
    `review-hard`: a hole there looks like a working screen, and on this route nobody looks after this reviewer. Its verdict is honored as in a run (`work` → Step 5.4).
 5. **Tests on the branch, before the commit.** The unit's own tests, then every test the change can break: the
    module's suite, and the e2e specs or UI test cases that cover the changed screen or operation (search the
    spec files and `documentation/ui/test-cases/` for the screen id, the operation, the old text) — for a row of an acceptance report its own case first, red before the fix. A red goes
-   back to the executor, never into the commit. A suite that needs the test stand runs on it per the project's
+   back to the executor, never into the commit, and what comes back is code no reviewer has read: step 4 again, then the tests. A suite that needs the test stand runs on it per the project's
    verify skill.
 6. **Commit** the change alone with the trailer `Plan-Unit: <version>/chat-<n>` (`n` counts the iteration's chat
    changes from 1, the documents' commit and the code's share one; `plan_state.py` lists the ones already made under `other`), so `code-review-full` maps it
-   when it falls inside a run's range. On a `fix/` branch there is no version being built to name: the trailer is the
-   branch, `Plan-Unit: fix/<short-name>`, the same on each of its commits, and `plan_state.py <project folder>` prints
-   the ones already made — a session that picks the branch up sees there what is done. A report's row is named in the
+   when it falls inside a run's range. **In an iteration the same commit holds a line of
+   `documentation/plans/<version>/run-report.md`** (no file yet — create it), in one line: «chat-1 · база <sha before the change> ·
+   файлы: src/a.ts, src/b.ts · ревью: COMMIT (review-medium) · тесты: модуль 14 ✓». Every file of code the reviewer read is named in
+   full: a small iteration has no final review, and its close compares each commit with these lines — a file or a commit outside
+   them was seen by nobody. The code changes once more
+   after that line, in a file already named too → review it first, then add a new line in the same commit: the old one speaks of the code
+   as it was. On a `fix/` branch there is no version being built to name: the trailer is the
+   branch, `Plan-Unit: fix/<short-name>`, the same on each of its commits, and under it, on the code's commit, the `Reviewed: …` line of
+   step 4 as printed. `plan_state.py <project folder>` prints the commits already made — a session that picks the branch up sees
+   there what is done — and compares the branch with that line: run it before the report, and say «Готово» only on `review    ok`.
+   `STALE` or `none` → its line says what to run. A report's row is named in the
    subject («fix: … (TC-12)»): the report stays red until its check runs again, and the subject is what says the row is
    fixed. The change settles a row of `documentation/plans/after-release.md` → that row too: `pipeline` →
    `references/project-memory.md` → A hotfix settles a row. Stop here: the merge is the user's.

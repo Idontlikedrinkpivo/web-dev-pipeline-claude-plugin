@@ -25,12 +25,17 @@ project's root and answer from its output. It prints, in this order:
    открыта по ветке») is the open iteration — a fresh clone, or work
    another person pushed: entering it with the printed `open_iteration.py`
    command comes first, and no version number is asked. **«Закрытие итерации … не доведено»** — its
-   close stopped on this machine before the tag, so the next iteration has nothing to compare itself with. Run the
-   command of the line once, before anything else: it works from any branch and leaves this folder as it is. A conflict
-   or a broken document it reports is settled as at the close (`SKILL.md` → Commit each document). Still not sent — say
+   close did not come to the tag, so the next iteration has nothing to compare itself with: the close stopped on this
+   machine, or the last closed version has a summary and no tag here nor on `origin` — its session ended before the
+   command, or a colleague's did. «Не проверено» in the line means the server was silent: the tag may be there. Run the
+   command of the line once, before anything else: it works from any branch, leaves this folder as it is, takes the tag
+   from `origin` when it is there and places none on a version closed on another machine — it names whom to ask, and
+   that is one line to the user. «Рано» names the steps of the close still missing: finish them (`SKILL.md` → End of the pipeline). A conflict
+   or a broken document it reports is settled as at the close (`SKILL.md` → Commit each document), a question it prints
+   (others' code under the closed commit, the commit gone from the branch, the branch merged and deleted) is asked as printed, one question. Still not sent — say
    so in one line and go on to the next point, offering the two ways out, each on the user's yes: the tag on this
-   machine alone (the same command with `--local`), or no tag for this version at all (`--forget` — the reminder goes,
-   nothing else changes). Two refusals of the command are guesses that can be wrong, and then a hand does it. «Закрывали
+   machine alone (the same command with `--local`), or no tag for this version at all (`--forget` — the refusal is written
+   down, and no session on any machine names it again). Two refusals of the command are guesses that can be wrong, and then a hand does it. «Закрывали
    не на этой машине» is read from the branch's reflog, which a new clone or 90 days erase: when the user says they
    closed it themselves and have no tag elsewhere, place it with `git tag v<version> <the commit of the close>`. «Ставит
    другой запуск» is read from a process number, which may by now belong to another program: when no such run exists,
@@ -109,8 +114,9 @@ project's root and answer from its output. It prints, in this order:
    on the branch and closed — `references/team.md` → What a stage needs), which wait for what, which a nested
    session holds (`sessions.md`; «Подсессии: списка здесь нет» above it — none was opened yet, or
    they were on another machine: `references/parent-session.md` → No list), which are written but not closed. The offer at a close is built from it; a stage
-   the product does not have (no storage, no HTTP) is dropped by the reader, the script cannot tell; of the screens it tells what the SRS's
-   browsers row or a trace of the design branch records, else its line sends the reader to the SRS (`references/next-stage.md`).
+   the product does not have is left out by the record `"capabilities"`, with its reason; «!! запись устарела» or «не прочитана» about it is
+   settled first. With no record the script tells only of the screens, by the SRS's browsers row or a trace of the design branch, else its
+   line sends the reader to the SRS (`references/next-stage.md`).
 9. **Open points in order** — the list the answer is built from.
 
 ## The answer

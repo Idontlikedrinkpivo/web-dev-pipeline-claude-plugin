@@ -214,8 +214,8 @@ The verdict line names the commit the audit read, «Verdict: FIX · коммит
   no way to break the application that the decision missed.
 
 An open P0 blocks the release: `deploy-topology` does not build the image
-archive while this report holds one, unless the user says to build anyway
-(that answer is recorded in the report).
+archive while this report holds one, and the version does not close, unless the user says to build anyway
+(that answer goes into the report's «Принятый риск»: «собирать всё равно — <причина>», with the date). «Отложить» alone leaves it blocking.
 
 ## Severity
 

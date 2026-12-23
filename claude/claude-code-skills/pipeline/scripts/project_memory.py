@@ -5,8 +5,9 @@
     python3 project_memory.py [<project dir>] [--version <v>]
 
 Three parts, each said to be absent when it is: the live lessons of documentation/plans/lessons.md; of the last closed
-version's summary.md — the escaped defects, the manual interventions and what was promised; the rows of
-documentation/plans/after-release.md and whether this version has been asked about them. The version: --version, else the iteration branch, else the newest open folder; it
+version's summary.md (of those the branch holds) — the escaped defects, the manual interventions and what was promised; the
+rows of documentation/plans/after-release.md waiting for a version (not its «Сделано») and whether this version has been
+asked about them. The version: --version, else the iteration branch, else the newest open folder; it
 decides which version is «the last closed» one and which rows are taken into this one.
 
 Also imported: where_am_i.py and open_iteration.py (the list), close_iteration.py (promises, rows still taken, the lessons'
@@ -24,6 +25,8 @@ LESSONS = "documentation/plans/lessons.md"
 AFTER = "documentation/plans/after-release.md"
 MANY = 15   # live lessons; why this number: pipeline → references/project-memory.md → Lessons: the file
 VERSION = re.compile(r"\d+\.\d+\.\d+")
+# «О-1», a promise's number; typed by hand the letter comes out Cyrillic or Latin. With «из 1.2.0» it is that summary's number
+PROMISE = re.compile(r"(?<!\w)[ОO][-‑–](\d+)(?!\d)(?:\s+из\s+(?:версии\s+)?v?(\d+\.\d+\.\d+))?")
 
 
 def read(p: Path) -> str:
@@ -85,7 +88,7 @@ def unread(odd: list) -> str:
     """The line about rows whose state is neither of the two, or ""."""
     return (f"состояние не понятно в {AFTER}: " + "; ".join(f"{r[0]} — «{r[-1]}»" for r in odd[:6])
             + (f" и ещё {len(odd) - 6}" if len(odd) > 6 else "")
-            + " — напишите «ждёт» или «взято в <версия>», а сделанное уберите из списка") if odd else ""
+            + " — напишите «ждёт» или «взято в <версия>», а сделанное перенесите в раздел «## Сделано» того же файла") if odd else ""
 
 
 def asked(root: Path, version: str | None) -> str:
@@ -99,16 +102,65 @@ def named(rows: list, limit: int = 4) -> str:
         f" и ещё {len(rows) - limit}" if len(rows) > limit else "")
 
 
-def last_closed(root: Path, version: str | None = None) -> Path | None:
-    """summary.md of the newest closed version, older than <version> when one is given."""
+def last_closed(root: Path, version: str | None = None, ref: str = "HEAD") -> Path | None:
+    """summary.md of the newest closed version, older than <version> when one is given. Only of those <ref> holds: a folder of
+    another line of work lying uncommitted on the disk is not this branch's past. No repository, or no summary in its
+    history — every folder. The text is read from the disk, where the user still fills its tables."""
     plans = root / "documentation" / "plans"
+    tree = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z", "--name-only", ref, "--", "documentation/plans/"],
+                          capture_output=True, text=True).stdout   # paths from <root>, also in a subfolder of the repository
+    held = set(re.findall(r"documentation/plans/([\d.]+)/summary\.md\0", tree))
     found = [p for p in plans.iterdir() if p.is_dir() and VERSION.fullmatch(p.name) and (p / "summary.md").is_file()
-             and (not version or vkey(p.name) < vkey(version))] if plans.is_dir() else []
+             and (not held or p.name in held) and (not version or vkey(p.name) < vkey(version))] if plans.is_dir() else []
     return max(found, key=lambda p: vkey(p.name)) / "summary.md" if found else None
 
 
 def promised(summary: Path | None) -> list[list[str]]:
     return table(read(summary), "Обещано следующей версии") if summary else []
+
+
+def past_row(summary: Path) -> str:
+    """What the «Прошлый итог» row of a summary says; "" — nothing."""
+    said = re.search(r"^\| Прошлый итог \|[^|]*\|([^|]*)\|", read(summary), re.M)
+    return said.group(1).strip() if said and said.group(1).strip() not in ("—", "-") else ""
+
+
+def promise(row: list) -> tuple[int, str] | None:
+    """(a promise's number, the version it is from — "" for the summary's own); None — a row written without a number. A promise
+    carried over may stand under its old name, «О-2 из 1.0.0» in the number's place: it is owed like the others."""
+    m = PROMISE.match(row[0].lstrip(" *`"))
+    return (int(m.group(1)), m.group(2) or "") if m else None
+
+
+def number(row: list) -> int | None:
+    """A promise's own number in the summary that made it; None — a row written without one, or under an older summary's."""
+    n, of = promise(row) or (None, "")
+    return None if of else n
+
+
+def name(row: list, old: str = "") -> str:
+    """What a promise is called: «О-2», with <old>, the version of its summary, «О-2 из <old>» — the name a later summary uses. One
+    carried over keeps its first name through all of them."""
+    n, of = promise(row) or (None, "")
+    return "" if n is None else f"О-{n}" + (f" из {of or old}" if of or old else "")
+
+
+def shown(row: list) -> str:
+    return f"{name(row)} «{row[1]}»" if promise(row) and len(row) > 1 else row[0]
+
+
+def unanswered(last: Path, summary: Path) -> list[list[str]]:
+    """The numbered promises of <last> that <summary> says nothing of. A summary numbers its own promises anew, so among them
+    only «О-2 из <that version>» means the old one; in «Прошлый итог» a bare number does too. One that <last> itself carried over,
+    «О-2 из 1.0.0», is answered for by that name, or by <last>'s version when <last> has no О-2 of its own to confuse it with. Rows
+    with no number — a summary from before the numbers — are not asked one by one."""
+    old, owed = last.parent.name, promised(last)
+    said = {(int(n), of or old) for n, of in PROMISE.findall(past_row(summary))}
+    said |= {(int(n), of) for row in promised(summary) for cell in row for n, of in PROMISE.findall(cell) if of}
+    own = {number(r) for r in owed}
+    def answered(n: int, of: str) -> bool:
+        return (n, of or old) in said or bool(of) and n not in own and (n, old) in said
+    return [r for r in owed if (p := promise(r)) and not answered(*p)]
 
 
 def reports() -> Path:

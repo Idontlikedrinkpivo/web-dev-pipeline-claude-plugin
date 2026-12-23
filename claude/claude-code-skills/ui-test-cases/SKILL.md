@@ -334,9 +334,9 @@ the code only a few); a small iteration
 has no plan and names its unit's screens and operations with `--touch
 S-n,<operationId>`. **The close's full set** (`pipeline` → End of the
 pipeline, before the tag): the same runner on the final code over
-`--rest documentation/plans/<version>/test-run.md` — the cases outside the
-last run — in its own section «Полный набор перед меткой»; a failure there is
-a defect like any other (a fix plan), never a reason to skip the tag silently.
+`--rest documentation/plans/<version>/test-run.md` — the cases no run took and those that have not passed since their
+code last changed — in its own section «Полный набор перед меткой» (`всего: 0` — nothing to run, no section); a failure there
+is a defect like any other (a fix plan), never a reason to skip the tag silently.
 
 **Two passes.** The run is two passes with a bar each, so the user always
 sees how far the full picture is:
@@ -451,7 +451,7 @@ fix plan must turn green.
   pass 1 reached 100% and every failed case went through pass 2; no
   application file changed; the `Verdict:` line under the last table is the
   verdict; the run's «Объём» line names the scope `affected_cases.py`
-  printed, and at the close the full set's section covers the rest.
+  printed, and at the close `--rest` says 0.
 
 ## References
 
@@ -462,7 +462,7 @@ fix plan must turn green.
 - `scripts/spec_coverage.py` — the spec rows (states, response outcomes) no
   case names: hints for the review's design lens, never failures.
 - `scripts/affected_cases.py` — the cases in a run's scope, with reasons;
-  `--rest` gives the close's full set.
+  `--rest` gives the close's full set, and the close asks for its 0.
 - `scripts/code_reach.py` — the screens a code change reaches through the
   frontend's imports, the app shell and the code outside the screens; used by
   `affected_cases.py`.

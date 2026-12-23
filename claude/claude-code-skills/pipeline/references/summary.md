@@ -9,9 +9,15 @@ The session writes it from the reports already on disk; it reads no code
 and dispatches nothing. A report that is missing gives a `—` cell with the
 reason (stage skipped, gate skipped), never a guess. Why a check stage was refused is in `"declined"` of
 `documentation/.dev-pipeline.json`, written at the refusal (`SKILL.md` → Asking before a transition): its reason goes
-into the stage's row («UI-тесты», «Безопасность», «Релиз»), or into «Гейты» for the rest. «Без перепроверки» is for an audit whose code
+into the stage's row («Стенды», «CI», «UI-тесты», «Безопасность», «Релиз»), or into «Гейты» for the rest. «Без перепроверки — <причина>» is for a check whose code
 changed after it and that the user did not want repeated (`references/two-checks.md` → One fix plan): `close_iteration.py` reads
-these words in the «Безопасность» row, and without them does not count such an audit.
+these words in that check's own row, «UI-тесты» or «Безопасность», and without them does not count it. Both exceptions need the
+reason: it is all that is left of the decision once the reports are removed.
+
+The «UI-тесты» row is not optional where the product has screens (test cases or a frames register in `documentation/ui/`): the
+close wants a finished acceptance or the refusal in this row, since a version once closed with neither and nothing said so.
+«Нет экранов» is for a product without them, never for a version that changed none: that one is a refusal with its reason, or
+in a small iteration «UI-тесты: не затронуты» in its own row.
 
 ```markdown
 # Итог итерации — <version>
@@ -22,20 +28,22 @@ these words in the «Безопасность» row, and without them does not c
 | План | грейд · вердикт plan-review с первого раза · доработок | Mid · FIX_THEN_PROCEED · 1 (plan-lite) | plan-review.md |
 | Код | юнитов · вернулось на переделку · эскалаций · исправлений грейда | 12 · 2 · 1 · 1 | run-report.md |
 | Ревью | находок P0/P1 по юнитам · вердикт финального ревью | 3 · PASS | run-report.md, Full-plan review |
-| UI-тесты | кейсов · прошли с первого прогона · дефектов пережило ревью; или «пропущены — <причина>», когда пользователь отказался от прогона | 22 · 19 · 2 | test-run.md |
+| UI-тесты | кейсов · прошли с первого прогона · дефектов пережило ревью; или «пропущены — <причина>», когда пользователь отказался от прогона; «нет экранов», когда проверять нечего; код изменился, а тесты не повторяли — в конце «· без перепроверки — <причина>» | 22 · 19 · 2 | test-run.md |
+| Стенды | готовность · чем проверено (doctor); или «без изменений, подтверждено в <версия>»; или «не собирались — <причина>» | тестовый и разработки подняты · doctor READY | deploy-topology |
 | CI | проверки · пробный прогон здесь · запуск на сервере; или «не подключался — <причина>» | backend, frontend, security · зелёный · ещё не было | ci-pipeline |
-| Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита; после исправлений аудит не повторяли — в конце «· без перепроверки — <причина>» | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
+| Безопасность | вердикт · P0/P1 найдено → исправлено · риск принят; или «пропущен — <причина>», когда пользователь отказался от аудита; код изменился, а аудит не повторяли — в конце «· без перепроверки — <причина>» | FIX → PASS · 0/2 → 2 · 0 | security-audit.md |
 | Релиз | папка · теги образов · размер архива; или «не собирался — <причина>», когда пользователь отказался; комплект с CRITICAL, который пользователь решил отдать, — ещё и «принятый риск — <CVE>, <причина>» | release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ | deploy-topology |
 | Эксплуатация | пробелов записано следующей версии, главный первым; или «новых нет», «пропущена — <причина>» | 2: журнал просмотров ПДн не ведётся; кто закрыл переговорную — только SQL | operations/open-questions.md |
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»>; полный набор не запускался | chat-change |
-| Прошлый итог | обещано и взято из «Найдено после выпуска» → сделано · что не сделано и почему | 4 → 3 · выгрузка остатков — нет: ждём образец файла, обещана снова | plans/2.3.2/summary.md, after-release.md |
-| Гейты | пропущены: проверки этапов, сверка документов, стенды, инструкция для поддержки — каждая с причиной | grill-me (S-13, маленькая правка); инструкция для поддержки — пользователь отказался | отчёты этапов |
+| Прошлый итог | обещано и взято из «Найдено после выпуска» → сделано; каждое обещание — по номеру: сделано, нет и почему, больше не нужно | 4 → 2 · О-1 сделано · О-2 нет: ждём образец файла, обещано снова · О-3 больше не нужно · Н-1 сделано | plans/2.3.2/summary.md, after-release.md |
+| Гейты | пропущены: проверки этапов, сверка документов, инструкция для поддержки — каждая с причиной | grill-me (S-13, маленькая правка); инструкция для поддержки — пользователь отказался | отчёты этапов |
 | Цена | токены / деньги / время, если сессия их показывает | — | статистика сессии |
 
 ## Обещано следующей версии
-| Что обещали | Где записано |
-|---|---|
-| печать накладной в двух экземплярах | чат, 2026-11-20 |
+| № | Что обещали | Где записано |
+|---|---|---|
+| О-1 | выгрузка остатков в файл — перенесено, О-2 из 2.3.2 | чат, 2026-11-12 |
+| О-2 | печать накладной в двух экземплярах | чат, 2026-11-20 |
 
 ## Проскочившие дефекты
 Заполняет пользователь, когда находит дефект после «готово».
@@ -48,11 +56,15 @@ these words in the «Безопасность» row, and without them does not c
 ```
 
 The «Малая итерация» row is written only for a small iteration (`SKILL.md` → A small iteration); the rows whose
-report it has no («План», the run report's) get `—` with «малая итерация» as the reason. With no `plan.md`,
+report it has no («План», «Код») get `—` with «малая итерация» as the reason, and «Ревью» takes the verdicts from its lines in
+`run-report.md` (`work` → `references/chat-change.md`, step 6). With no `plan.md`, on disk or ever in git,
 `scripts/close_iteration.py` refuses step 3 until the row names what was skipped, so a version with no plan
 never reads as a forgotten one.
 
-The «CI» row is written when the workflow was made or changed in this iteration, or refused; otherwise `—` with «без изменений».
+The «Стенды» and «CI» rows are written when the stands or the workflow were made or changed in this iteration, or refused;
+otherwise `—` with «без изменений, подтверждено в <версия>», so the reader sees how old the proof is. The version comes from the
+last summary: the one it was written in, or, where that row itself says «без изменений», the one it points to; neither names a
+proof → «без изменений, подтверждения нет». A CI file is no proof that it ran: write what was run and what has not been yet.
 
 The «Релиз» row is written in every version, the first included: the kit is optional, the answer to its
 question is not (in an iteration of the old order — once the project has `scripts/build-images.sh`). `release/` is out of git, so on
@@ -67,10 +79,12 @@ so this line is where the user sees what the release went out without.
 
 **The «Прошлый итог» row answers for the last version.** `scripts/project_memory.py` prints what it promised and which rows of
 `after-release.md` this version took; go through them one by one and look in the documents, the plan and the commits, not in memory. Done →
-counted, and a taken row is deleted from `after-release.md`, the file committed with the summary. Not done → named with the
-reason, and either promised again in this summary or dropped on the user's word — «больше не нужно» — never left out in silence.
-Nothing was promised or taken, or no version came before → `—` with «обещаний не было». `close_iteration.py` does not pass step
-3 without the row when there is something to answer for.
+counted, and a taken row moves to «Сделано» in `after-release.md` (`references/project-memory.md` → Found after the release), the
+file committed with the summary. Not done → named with the reason, and either promised again in this summary or dropped on the
+user's word — «больше не нужно» — never left out in silence. Each promise is named here by its number, one by one: a bare «О-n»
+in this row is the last version's, so this summary's new numbers do not go into it. A summary written before the numbers is
+answered in words. Nothing was promised or taken, or no version came before → `—` with «обещаний не было». `close_iteration.py`
+does not pass step 3 without the row when there is something to answer for.
 
 **«Обещано следующей версии»** holds what somebody in this version put off to the next: a request answered «в следующей», a
 defect or a finding the user left, a refused stage they said they would return to. What already stands as an open row of an `open-questions.md` — an operations gap, a
@@ -78,6 +92,8 @@ question put off — is not copied here: `plan` gets those rows by `doc-versioni
 answered for twice. One row each, in words the user
 recognises, with the place that holds the details — after the cleanup this table is the only trace of what stood in a report. A wish nobody
 agreed to do is not a promise. None → the table stays empty.
+Each summary numbers its rows anew, О-1, О-2. A promise carried over from the last version keeps its old number in words with
+that version, «О-2 из 2.3.2»: a bare number would be read as this summary's own, and the old promise would count as lost.
 
 Below the table, one line naming the weakest stage of this iteration (the
 most returns, defects, or interventions), or «слабых мест не видно». The

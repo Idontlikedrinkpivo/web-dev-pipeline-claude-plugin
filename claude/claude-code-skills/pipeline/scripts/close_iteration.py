@@ -5,9 +5,31 @@ skipped and none runs out of order (a tag before the last stamp, a risk recorded
 
     python3 close_iteration.py [<project dir>] [--version <v>]
 
+A closed version stays closed: once its tag stands, or the mark of a branch that was not sent, steps 0, 3 and 4 read the
+version's folder and documentation/ from that commit and compare the code with it (as_closed) — the working files may be removed
+and the next version started. The version's own files that lie here win over the commit's, for that is where a missing line is
+still written; but where the open branch does not have that commit they may be older than the version, so only summary.md does,
+and the last lines say which branch to open (elsewhere). A version left without a tag (the user's no) is read the same way from the last commit that wrote into
+its folder. The site, the servers, the stands, the lessons and release/ are this machine's; once the next work has started
+(moved_on) what is uncommitted or unstamped, running or open there is its own and holds the old version no longer.
+
 One line per step, ✅ done or ✗ what is missing, in order:
-  0 audit     security-audit.md says PASS (in the new order no unit came into the code after its commit), or the summary's «Безопасность» row has a verdict or «пропущен — <причина>»
-              (the user's skip): the audit ran or was declined, not forgotten (ai-initiatives 2.2.0 went to the release
+  0 changes   a small iteration of the new order only: no plan.md, on disk or ever in git, so no final review looks at the version as
+              a whole. Each of its commits that changes code (after_work.is_code; documentation/ goes by the user's word) is answered for
+              by a line of run-report.md, «chat-1 · база <sha> · файлы: … · ревью: COMMIT (review-medium) · тесты: …»: the commit's
+              mark, its files, the verdict — a line that was not there before the commit: a file changed once more after its review
+              needs a new one. A commit with no mark — a colleague's, say — is reviewed and named by its number. Taken
+              without a line: a fix branch merged in with «Reviewed:», and the stand's and the kit's own files in their stage's commits
+              (unreviewed). A version already closed with no such line was closed before this rule and is not asked
+  0 checks    in the new order one rule for the acceptance and the audit (checked): it ended, what it found is fixed or left
+              with a reason, and the code it looked at is the code that goes out — by the files' contents (after_work.stale),
+              nothing of it left uncommitted, until the tag stands; the user's exceptions are said in the check's own row of the
+              summary, with a reason: «пропущен — …», «без перепроверки — …». A refusal written only in "declined" is not carried
+              over yet; a PASS written only in the summary shows no code. The acceptance needs no report when there are no
+              screens to look at or a small iteration touched none (unshown)
+  0 audit     security-audit.md says PASS, or FIX with every P0 and P1 answered for (undecided), or the summary's «Безопасность» row
+              says «пропущен» (the user's skip): the audit ran or was declined, not forgotten. The old order takes PASS alone,
+              from the row too (ai-initiatives 2.2.0 went to the release
               without it; the owner's question found a P1)
   0 release   in every version (in an iteration of the old order: with scripts/build-images.sh in the project) release/<version>/ holds its tar and scan/ its trivy
               reports, or the summary's «Релиз» row is filled (the kit's folder and tags, or «не собирался —
@@ -16,17 +38,21 @@ One line per step, ✅ done or ✗ what is missing, in order:
   1 stamp     no contract document differs from its last stamp (doc-versioning/scripts/doc_state.py dirty — the comparison
               the stamp itself makes; the commits' subjects alone missed ten changed documents)
   2 site      documentation/ (the site included) has nothing uncommitted
-  3 summary   documentation/plans/<version>/summary.md exists; with no plan.md beside it, it has a «| Малая итерация |»
-              row with a filled value — a small iteration says what it skipped, or the plan is missing (ai-initiatives
+  3 summary   documentation/plans/<version>/summary.md exists; with no plan.md — beside it or ever in git, for the cleanup
+              removes it — it has a «| Малая итерация |» row with a filled value — a small iteration says what it skipped, or the plan is missing (ai-initiatives
               2.2.1 closed with no plan and nothing said whether that was allowed); the open questions still left, by
               addressee (doc-versioning/scripts/open_questions.py), as a note on a passed step — never a ✗. When the last
               closed version promised something («Обещано следующей версии») or rows of after-release.md were taken into
-              this one: a filled «| Прошлый итог |» row, and no row left «взято в <version>» in that file
-              (pipeline → references/project-memory.md)
-  4 tag       v<version> exists — and points at a commit that has steps 1–3 in it; when the iteration has a
-              test-run.md, it holds «## Полный набор перед меткой» finished («· завершён» in the heading) or with a
+              this one: a filled «| Прошлый итог |» row, and no row left «взято в <version>» in that file (the done ones
+              stand in its «Сделано»); each numbered promise («О-2») is named in that row, or stands among this version's own
+              as «О-2 из <that version>» (pipeline → references/project-memory.md, summary.md)
+  4 tag       v<version> exists, or the user said the version stays without one — and points at a commit that has steps 1–3 in it; when the iteration has a
+              test-run.md, it holds «## Полный набор перед меткой» finished («· завершён» ends the heading) or with a
               line «Пропущен — <причина>» — the close's full set ran, or was declined on the record, never left out
-              (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone)
+              (ai-initiatives 2.3.0: the tag went on with only the last fixes' cases, visible in test-run.md alone). In the new
+              order a finished section is not enough: every case has passed on the code that goes out (affected_cases.py --rest
+              says 0; with 0 the section itself is not asked for); a small iteration has none, nor one whose acceptance the
+              summary says was refused (full_set)
   5 reflect   for everyone: documentation/plans/lessons.md names <version> in «Последний разбор» and is committed. For the plugin's
               author (project_memory.plugin_author) also:
               <project>.md in the folder of reports (project_memory.reports) has a section of <version> whose «Окно»
@@ -41,11 +67,15 @@ Standard library only.
 """
 from __future__ import annotations
 
+import contextlib
+from collections import Counter
 import os
 import re
+import shutil
 from datetime import datetime, timezone
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -53,12 +83,15 @@ import after_work  # noqa: E402
 import leftovers  # noqa: E402
 import project_memory as memory  # noqa: E402
 import where_am_i as w  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "work" / "scripts"))
+import plan_state  # noqa: E402 — the main branch and its name: one answer for a fix, an iteration and its close
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
 import doc_state  # noqa: E402
 
 
 def git(root: Path, *args: str) -> tuple[int, str]:
-    p = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    # a caller's GIT_LITERAL_PATHSPECS would read «:!documentation/plans» as a file's name
+    p = subprocess.run(["git", "-C", str(root), "--no-literal-pathspecs", *args], capture_output=True, text=True)
     return p.returncode, p.stdout.strip()
 
 
@@ -78,6 +111,389 @@ def stopped_by_scan(scan: Path) -> tuple[int, int]:
     return sum(map(int, re.findall(r"\(CRITICAL (\d+)", text))), sum(map(int, re.findall(r"секретов: (\d+)", text)))
 
 
+def excused(cell: str, words: str) -> bool | None:
+    """Whether the summary's cell has the user's exception with its reason; None — it has no such words. «<причина>» left from the
+    pattern is no reason."""
+    said = re.search(words + r"([^·]*)", cell, re.I)
+    return bool(re.search(r"[^\W\d_]{2}", re.sub(r"<[^>]*>", "", said.group(1)))) if said else None
+
+
+def small_row(folder: Path) -> str:
+    """What the summary's «Малая итерация» row says; "" — there is none, or nothing is filled in."""
+    row = re.search(r"^\| Малая итерация \|[^|]*\|([^|]*)\|", w.read(folder / "summary.md"), re.M)
+    said = re.sub(r"<[^>]*>", "", row.group(1)).strip() if row else ""
+    return said if re.search(r"[^\W\d_]{2}", said) and not re.match(r"нет\b", said, re.I) else ""
+
+
+def unshown(root: Path, version: str, folder: Path, cell: str) -> tuple[bool, str]:
+    """Whether the acceptance may have no report: (yes, a note) — there is nothing to look at; (no, why not) — a record says there
+    are no screens and the project shows them; (no, "") — the report is missing."""
+    if re.search(r"UI-тесты\W+(?:экран\w*\s+)?«?не затронут", small_row(folder), re.I):
+        return True, ""
+    there = w.drawn(root / "documentation")
+    none = bool(re.match(r"нет экранов", cell, re.I))
+    if not there and (none or not any((root / "documentation").glob("ui/**/frames-register.md"))):
+        return True, "" if none or not w.product_screens(root, folder, version) else (
+            "экраны у продукта есть, а ни тест-кейсов, ни макетов в documentation/ui нет — приложение не проверяли, назовите это в итоге")
+    record = (w.answers(root) or {}).get("capabilities")
+    said = "строка «UI-тесты» итога говорит «нет экранов»" if none else \
+        '"screens": false в "capabilities" (documentation/.dev-pipeline.json) говорит «нет экранов»' \
+        if there and isinstance(record, dict) and record.get("screens") is False else ""
+    return False, (f"проверка приложения: запись устарела — {said}, а {there} есть: уберите её и проведите проверку (ui-test-cases run), "
+                   "а если пользователь от неё отказался, запишите в итоге строку «| UI-тесты | … | пропущены — <причина> |»") if said else ""
+
+
+def undecided(root: Path, folder: Path, key: str, late: list | None, again: bool | None) -> str:
+    """What the check found and nobody has answered for: not asked about, left without a reason, or chosen to fix while nothing has
+    changed since. «Без перепроверки» answers for none of it: it is about the check, not about what the check found."""
+    file, name, _, _ = after_work.CHECKS[key]
+    state, rows, _ = after_work.report(folder, key)
+    text = w.read(folder / file)
+    leave = "«Исправить: нет — <причина>»"
+    if state == "оставлена":
+        said = re.search(r"^Исправить:\s*(.+)$", text, re.M).group(1)
+        if not excused(said, "^нет"):
+            return f"{name}: найденное оставили без причины — допишите её в {file}: {leave}"
+        # an open P0 keeps the release until the user takes the risk: put off is not that (security-audit → An open P0)
+        if "релиз заблокирован" not in text.partition("\n")[0] or re.search(r"риск|собирать вс[её] равно", said, re.I):
+            return ""
+        risks = re.search(r"^## Принятый риск[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if risks and re.search(r"^\|\s*F\d|собирать вс[её] равно", risks.group(1), re.M | re.I):
+            return ""
+        return (f"{name}: открыта находка P0, она блокирует выпуск — исправьте её, а если пользователь решил выпускать с ней, запишите его "
+                f"решение и дату в {file}, раздел «Принятый риск»: «собирать всё равно — <причина>»")
+    if state == "ждёт выбора" and (again or late == []):
+        verdict = re.search(r"^Verdict:\W*(\w*)", text, re.M).group(1)
+        return (f"{name}: итог {verdict}, а что исправлять, не решено — спросите пользователя и запишите в {file} под вердиктом "
+                f"«Исправить: {'TC-3, TC-12' if key == 'ui' else 'F2, F5'}» или {leave}")
+    if late != []:
+        return ""
+    if state == "не прочитано":
+        return f"{name}: в строке «Исправить» ({file}) нет номеров строк — запишите их или {leave}"
+    if state == "исправить":
+        return (f"{name}: выбрано исправить {', '.join(rows)}, а после проверки в версии ничего не изменилось — исправьте (plan, MODE fix), "
+                f"закоммитьте и перепроверьте, а если пользователь решил оставить как есть, запишите в {file} {leave}")
+    return ""
+
+
+def stage_cell(folder: Path, stage: str) -> str:
+    """What the summary's row of a stage says; "" — there is none."""
+    cell = re.search(rf"^\| {stage} \|[^|]*\|([^|]*)\|", w.read(folder / "summary.md"), re.M)
+    return cell.group(1).strip() if cell else ""
+
+
+def moved_on(root: Path, version: str, since: str) -> bool:
+    """Whether work after this closed version has started: a later version's folder, branch or tag, a hotfix's commit after
+    <since>, or another iteration's or a fix branch open here. What lies in documentation/ is that work's from then on."""
+    plans = root / "documentation" / "plans"
+    names = [p.name for p in plans.iterdir()] if plans.is_dir() else []
+    names += [r.rsplit("/", 1)[-1] for r in git(root, "for-each-ref", "--format=%(refname)",
+                                                 "refs/heads/iteration/", "refs/remotes/origin/iteration/")[1].split()]
+    names += [t[1:] for t in git(root, "tag", "--list", "v*")[1].split()]
+    if any(memory.VERSION.fullmatch(n) and memory.vkey(n) > memory.vkey(version) for n in names):
+        return True
+    here = git(root, "symbolic-ref", "-q", "--short", "HEAD")[1]
+    if here.startswith("fix/") or here.startswith("iteration/") and here != f"iteration/{version}":
+        return True
+    return bool(git(root, "log", "-1", "--format=%h", "-E", "--grep=^Plan-Unit:[[:space:]]*fix/", f"{since}..HEAD")[1])
+
+
+def elsewhere(root: Path, version: str, name: str) -> str:
+    """The commands that open the closed version's own files, when the branch open here does not have its commit <name> (the tag or
+    the mark); "" — the files here are the version's: the commit is in the branch, or this is its own branch moved since."""
+    within = lambda a, b: git(root, "merge-base", "--is-ancestor", a, b)[0] == 0
+    branch, here = f"iteration/{version}", git(root, "symbolic-ref", "-q", "--short", "HEAD")[1]
+    if within(name, "HEAD") or here == branch and not within("HEAD", name):
+        return ""
+    catch_up = f"git merge --ff-only {name}"
+    if here == branch:
+        return catch_up
+    if git(root, "rev-parse", "-q", "--verify", f"refs/heads/{branch}")[0] == 0:
+        return f"git switch {branch}" + (f" && {catch_up}" if within(branch, name) and not within(name, branch) else "")
+    main = next((r for r in plan_state.main_refs(root) if not r.startswith("origin/") and within(name, r)), "")
+    return f"git switch {main}" if main else f"git switch -c {branch} {name}"
+
+
+@contextlib.contextmanager
+def as_closed(root: Path, version: str, commit: str, wins: bool, documents: bool):
+    """(the folder to read documentation/ under, the version's folder) as the close left them, in a temporary folder removed
+    afterwards; commit "" — the disk as it is. The version's folder: this machine's, and the commit's files only bring back what
+    is gone — or, wins (elsewhere), are laid over it, but for summary.md, where a missing row is written from any branch.
+    documents: the rest of documentation/ comes from the commit too."""
+    where = f"documentation/plans/{version}/"
+    if not commit:
+        yield root, root / where
+        return
+    with tempfile.TemporaryDirectory(prefix="dev-pipeline-close-") as t:
+        copy = Path(t).resolve()
+        if (root / where).is_dir():
+            shutil.copytree(root / where, copy / where, ignore_dangling_symlinks=True)
+        want = []
+        for row in (after_work.raw(root, "ls-tree", "-r", "-z", commit, "--", "documentation") or "").split("\0"):
+            meta, _, name = row.partition("\t")
+            if not meta.startswith("100"):
+                continue
+            if name.startswith(where):
+                if wins and name != where + "summary.md" or not (copy / name).exists():
+                    want.append((meta.split()[2], name))
+            elif documents and not name.startswith(("documentation/plans/", "documentation/_web-docs/")):
+                want.append((meta.split()[2], name))
+        # by hand rather than git archive: a project's export-ignore would leave documents out of it
+        data = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], capture_output=True, check=True,
+                              input="".join(sha + "\n" for sha, _ in want).encode()).stdout
+        at = 0
+        for _, name in want:   # «<sha> blob <size>\n<content>\n», one after another
+            start = data.index(b"\n", at) + 1
+            at = start + int(data[at:start].split()[2]) + 1
+            path = copy / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data[start:at - 1])
+        yield copy if documents else root, copy / where
+
+
+def new_order(root: Path, docs: Path, version: str) -> bool:
+    """stands_first here or in the closed version's own answers: the next iteration writes its line over this one's."""
+    return w.stands_first(root, version) or docs != root and w.stands_first(docs, version)
+
+
+def checked(root: Path, version: str, folder: Path, key: str, ref: str, docs: Path | None = None) -> tuple[bool, str] | None:
+    """Step 0 for one of the two checks: (passed, what is wrong and what to write); None — nothing to ask of it. Both go by one rule.
+    ref — the code that goes out: HEAD, the iteration's branch when another one is checked out here, its tag once it stands.
+    docs — where documentation/ is read from: the project, or the closed version's copy (as_closed); git is asked in root."""
+    docs = docs or root
+    file, name, skill, number = after_work.CHECKS[key]
+    stage, skip = ("UI-тесты", "пропущены") if key == "ui" else ("Безопасность", "пропущен")
+    cell = stage_cell(folder, stage)
+    verdict = w.read(folder / file).partition("\n")[0].strip()
+    state, _, sha = after_work.report(folder, key)
+    new = new_order(root, docs, version)   # an iteration of the old order goes by what it wrote itself, as it always did
+    if key == "ui" and not new:
+        return None
+    skipped, again = excused(cell, "^пропущен[а-я]*"), excused(cell, "без перепроверки")
+    if skipped or skipped is False and not new:
+        return True, ""
+    row = f"допишите в строку «{stage}» итога"
+    if skipped is False:
+        return False, f"{name}: отказ записан без причины — {row} «{skip} — <причина>»"
+    if key == "ui" and state == "нет" and not again:
+        fine, why = unshown(docs, version, folder, cell)
+        if fine or why:
+            return fine, why
+    # stopped or still running, it closes nothing, whatever an earlier verdict or the summary says
+    ended = state not in ("нет", "остановлена", "идёт")
+    refused = w.declined(docs / "documentation", version).get(number)
+    if new and refused and not ended and not again:
+        return False, f"{name}: от этапа отказались, а в итоге этого не видно — запишите там строку «| {stage} | … | {skip} — {refused} |»"
+    if new and (state == "остановлена" or state == "идёт" and not again):
+        return False, (f"{name}: {'остановлена и не начата заново' if state == 'остановлена' else 'отчёт говорит «идёт»'} — закончите её, "
+                       f"а если пользователь отказался, запишите в итоге строку «| {stage} | … | {skip} — <причина> |»")
+    # in the new order what the audit found is answered for like the acceptance's (undecided); left here: it has not ended, or its
+    # line says PASS and «релиз заблокирован», the mark of an open P0, at once
+    unsure = not new or not ended or state == "пройдена"
+    if key == "audit" and unsure and not ("PASS" in verdict and "заблокирован" not in verdict or "PASS" in cell):
+        return False, (f"аудит безопасности: {verdict or 'отчёта нет'} — проведите security-audit (или исправьте находки), а если "
+                       "пользователь от него отказался, запишите в итоге строку «| Безопасность | … | пропущен — <причина> |»")
+    if not new:
+        return True, ""
+    late = after_work.stale(root, version, folder, key, ref) if ended else None
+    if ended and (left := undecided(root, folder, key, late, again)):
+        return False, left
+    if again:
+        return True, ""
+    if again is False:
+        return False, f"{name}: отказ от повторной проверки записан без причины — {row} «без перепроверки — <причина>»"
+    left = f"; если пользователь от этого отказался, {row} «без перепроверки — <причина>»"
+    names = lambda found: ", ".join(found[:6]) + (" …" if len(found) > 6 else "")
+    if state == "нет" and key == "ui":
+        return False, (f"{name}: у продукта есть экраны, а отчёта {file} с вердиктом нет — проведите её ({skill}), а если пользователь отказался, "
+                       f"запишите в итоге строку «| {stage} | … | {skip} — <причина> |»" +
+                       ("; правка не задела экраны — допишите в строку «Малая итерация» «UI-тесты: не затронуты»" if small_row(folder) else ""))
+    if state == "нет":
+        return False, (f"{name}: в итоге стоит PASS, а отчёта {file} с вердиктом нет, и не видно, какой код проверяли — верните отчёт из git "
+                       f"или проверьте заново ({skill}){left}")
+    if late is None:
+        return False, f"{name}: {after_work.unseen(sha)}; не нашёлся — проверьте заново ({skill}){left}"
+    if late:
+        return False, (f"{'после аудита' if key == 'audit' else 'после проверки приложения'} код менялся ({names(late)}) — перепроверьте "
+                       f"затронутое ({skill}){left}")
+    # a check looks at the files as they lie here, a version takes only what is committed
+    if ref == "HEAD" and (lying := after_work.changed(root, "HEAD", None, key)):
+        return False, (f"{name}: в коде есть незакоммиченные правки ({names(lying)}), в версию они не войдут — нужные закоммитьте и "
+                       f"перепроверьте затронутое, ненужные уберите, о чужих спросите{left}")
+    return True, after_work.moved(root, version, key, sha, ref)
+
+
+DONE = re.compile(r"·\s*заверш[её]н(?:[\s·,(\d.:+–)-]|обновлено|в\b|UTC|МСК)*$")   # the time may follow, another word may not
+
+
+def unproven(root: Path, folder: Path, ref: str, docs: Path) -> str | None:
+    """The cases that have not passed on the code that goes out and what to do; "" — each has; None — the project has no cases."""
+    tool = Path(__file__).resolve().parents[2] / "ui-test-cases" / "scripts" / "affected_cases.py"
+    p = subprocess.run([sys.executable, str(tool), str(root), "--rest", str(folder / "test-run.md"), "--until", ref], capture_output=True, text=True)
+    total = re.search(r"^всего: \d+ из (\d+)$", p.stdout, re.M)
+    if "нет папки" in p.stdout or total and total.group(1) == "0":
+        lying = any(re.search(r"^## TC-\d", w.read(f), re.M) for f in (docs / "documentation").glob("ui/**/*.md") if "test-cases" in f.as_posix())
+        return "тест-кейсы лежат в documentation/ui, но не закоммичены, и в версию они не войдут — закоммитьте их" if lying else None
+    if not total:
+        return "не посчитать, какие кейсы прошли на итоговом коде: " + ((p.stdout + p.stderr).strip().splitlines() or ["affected_cases.py не ответил"])[-1]
+    rows = [x.split("\t", 1) for x in p.stdout.splitlines() if "\t" in x]
+    if excused(stage_cell(folder, "UI-тесты"), "без перепроверки"):   # the user's no to a second look at what has passed; what never ran stays
+        rows = [r for r in rows if not all(re.match("после прогона на |не видно, ", x) for x in r[1].split("; "))]
+    if not rows:
+        return ""
+    blind = [x.partition(": ")[2] for x in p.stdout.splitlines() if x.startswith("не видно: ")]
+    return (f"на итоговом коде ещё не прошли кейсы ({len(rows)} из {total.group(1)}): {', '.join(r[0] for r in rows[:12])}"
+            + (f" и ещё {len(rows) - 12}" if len(rows) > 12 else "") + "; почему каждый — affected_cases.py --rest" + "".join(f"; {x}" for x in blind)
+            + " — прогоните их новым разделом «Полный набор перед меткой» (ui-test-cases run), а если пользователь отказался, запишите под его "
+            "заголовком «Пропущен — <причина>»"
+            + ("; упавшие, которые решили не исправлять, снимает «Исправить: нет — <причина>» под вердиктом" if any("не прошёл — " in r[1] for r in rows) else ""))
+
+
+def full_set(folder: Path, new: bool, root: Path | None = None, ref: str = "HEAD", docs: Path | None = None) -> str:
+    """Why the full set before the tag does not count, by the report of this version's folder; "" — it does, or none is asked: no
+    acceptance ran, the user refused it, or the iteration is a small one. The last section answers: after fixes the set is run once
+    more. Each answer has the words «Полный набор» — tag_iteration.py holds the tag by them. root — the project, when the folder
+    is not its own but a copy; ref — the code that goes out; docs — as in checked."""
+    root, cell = root or folder.parents[2], stage_cell(folder, "UI-тесты")
+    docs = docs or root
+    if not (folder / "test-run.md").is_file() or new and (small_row(folder) or excused(cell, "^пропущен[а-я]*") or
+                                                          re.match("нет экранов", cell, re.I) and not w.drawn(docs / "documentation")):
+        return ""
+    parts = [x for x in re.split(r"^(?=## )", w.read(folder / "test-run.md"), flags=re.M) if x.startswith("## Полный набор перед меткой")]
+    parts = [x for x in parts if not re.match(r"[^·\n]*· (?:разбор|повтор)", x)] if new else parts[:1]
+    if new and not parts and (left := unproven(root, folder, ref, docs)) is not None:   # every case ran and nothing changed since: nothing to add
+        return left and f"в test-run.md нет раздела «Полный набор перед меткой»: {left}"
+    if not parts:
+        return ("в test-run.md нет раздела «Полный набор перед меткой» — прогоните кейсы вне последнего прогона "
+                "(affected_cases.py --rest) или запишите там «Пропущен — <причина>» (pipeline → End, шаг 4)")
+    head, _, body = parts[-1].partition("\n")
+    skip = re.search(r"^\W*Пропущен\W* —(.*)", body, re.M | re.I)
+    if not new:   # as it always was read
+        return "" if "завершён" in head or skip else "раздел «Полный набор перед меткой» в test-run.md не завершён"
+    if skip and excused(re.sub(r"\(решил[^)]*\)", "", skip.group(1)), "^"):   # who decided is no reason
+        return ""
+    if DONE.search(head.rstrip()):
+        left = unproven(root, folder, ref, docs)
+        return f"«Полный набор перед меткой» в test-run.md не полный: {left}" if left else ""
+    return ("«Полный набор перед меткой» в test-run.md пропущен без причины — допишите её: «Пропущен — <причина>»" if skip else
+            "раздел «Полный набор перед меткой» в test-run.md не завершён — закончите прогон и допишите в конец заголовка «· завершён», а если "
+            "пользователь отказался, запишите под ним «Пропущен — <причина>»")
+
+
+# a line of run-report.md about one change: its mark — or the commit's number — first, the fields between «·»
+SAID = re.compile(r"^[\s>*`-]*(?:[Кк]оммит\s+[`*]*)?(chat-\d+|fix/[^\s`*·]+|[0-9a-f]{7,40})[`*]*\s*·", re.M)
+# what deploy-topology itself writes and checks, in its own commit; the config schema in the program's code is not among it
+STAND = re.compile(r"(?:.*/)?(?:Dockerfile[^/]*|[^/]*\.Dockerfile|(?:docker-)?compose[^/]*\.ya?ml)|(?:(?!(?:src|app|lib|internal|pkg)/)[^/]+/)?(?:docker|nginx|deploy)/.*")
+
+
+def commits_of(root: Path, version: str, ref: str, closed: bool) -> list[str] | None:
+    """The version's own commits, oldest first: what neither the main branch nor a version before it has. None — nothing tells where
+    it began. A branch merged before its close has lost some or all of them by that rule: then those on the branch itself since the
+    commit that opened it are its own too."""
+    older = lambda name: memory.VERSION.fullmatch(name) and memory.vkey(name) < memory.vkey(version)
+    known = plan_state.main_refs(root) + [
+        r for r in git(root, "for-each-ref", "--format=%(refname)", "refs/tags/v*", "refs/heads/iteration/", "refs/remotes/origin/iteration/")[1].split()
+        if older(r.rsplit("/", 1)[-1].removeprefix("v") if r.startswith("refs/tags/") else r.rsplit("/", 1)[-1])]
+    found = git(root, "rev-list", "--reverse", "--topo-order", ref, "--not", *known)[1].split() if known else []
+    if closed:
+        return found
+    opened = git(root, "log", "--reverse", "--format=%H", f"-S(^|[^0-9.]){re.escape(version)} · ", "--pickaxe-regex", ref, "--",
+                 "documentation/.dev-pipeline.json")[1].split()[:1]
+    if not opened or found and not any(git(root, "merge-base", "--is-ancestor", opened[0], r)[0] == 0 for r in plan_state.main_refs(root)):
+        return found or None
+    # --first-parent: once main is merged back, the colleagues' commits there come after the opening one as well
+    since = lambda *how: git(root, "rev-list", "--reverse", "--topo-order", *how, ref, "--not", f"{opened[0]}^@")[1].split()
+    own = {*found, *since("--first-parent")}
+    return [sha for sha in since() if sha in own]
+
+
+def brought(root: Path, sha: str) -> list[str]:
+    """The files of the program one commit changes. A merge changes what differs from both its sides and from what git makes of them
+    itself: a conflict solved by hand."""
+    parents = git(root, "rev-list", "--parents", "-n", "1", sha)[1].split()[1:]
+    sides = [after_work.changed(root, p, sha) or [] for p in parents or ["4b825dc642cb6eb9a060e54bf8d69288fbee4904"]]   # git's empty tree
+    files = [f for f in sides[0] if all(f in s for s in sides[1:]) and not f.startswith("documentation/")]
+    if files and len(parents) > 1:   # git before 2.35 does not know the option: then all of them are asked about
+        own = after_work.raw(root, "show", "--remerge-diff", "--relative", "--name-only", "--format=", "-z", sha)
+        files = files if own is None else [f for f in files if f in own.split("\0")]
+    return files
+
+
+def review_lines(text: str) -> dict[str, list[str]]:
+    """The lines about changes in a run report, by the mark or the commit's number each begins with."""
+    at = [m.start() for m in SAID.finditer(text)]
+    lines: dict[str, list[str]] = {}
+    for a, b in zip(at, at[1:] + [len(text)]):   # to the next one or an empty line: a long list of files may be wrapped
+        block = re.split(r"\n\s*\n|\n#", text[a:b])[0]
+        lines.setdefault(SAID.match(block).group(1), []).append(" ".join(block.split()))
+    return lines
+
+
+def unreviewed(root: Path, version: str, folder: Path, ref: str, closed: bool) -> tuple[bool, str] | None:
+    """Step «0 правки»: (whether a review read every change of code in a version with no plan, what is wrong). None — not asked."""
+    lines = review_lines(w.read(folder / "run-report.md"))
+    if closed and not lines:
+        return None
+    shas = commits_of(root, version, ref, closed)
+    if shas is None:
+        return True, "не видно, с какого коммита началась версия, — кто смотрел её правки, не сверено"
+    said = {sha: git(root, "log", "-1", "--format=%B", sha)[1] for sha in shas}
+    marks = {sha: re.findall(r"^Plan-Unit:\s*(\S+)\s*$", said[sha], re.M) for sha in shas}
+    if not small_row(folder) and not lines and not any(m.startswith(f"{version}/chat-") for ms in marks.values() for m in ms):
+        return None   # nothing says it is a small one: step 3 asks for the plan
+    prefix = git(root, "rev-parse", "--show-prefix")[1]
+    field = lambda line, name: next((x.partition(":")[2] for x in line.split("·") if x.strip(" *`").lower().startswith(name)), "")
+    passed = lambda line: re.match(r"\W*COMMIT\b", field(line, "ревью"))
+    names = lambda line, f: re.search(rf"(?<![\w./-])(?:\./|{re.escape(prefix)})?{re.escape(f)}(?![\w/-]|\.\w)", field(line, "файлы"))
+    def newer(sha: str, key: str) -> list[str]:
+        """The lines of this mark that were not there before the commit, whoever added them since: a line already there is about the
+        code as it was. The report as it is now is compared, so one not committed yet counts and a removed report does not."""
+        seen: Counter = Counter()
+        for p in git(root, "rev-list", "--parents", "-n", "1", sha)[1].split()[1:]:
+            was = after_work.raw(root, "show", f"{p}:./documentation/plans/{version}/run-report.md") or ""
+            seen |= Counter(review_lines(was).get(key, []))
+        return list((Counter(lines[key]) - seen).elements())
+    wrong: dict[str, list[str]] = {}   # what is wrong → the files
+    for n, sha in enumerate(shas):
+        ids = [m.removeprefix(f"{version}/") for m in marks[sha]]
+        if ids and all(re.match(r"\d+(?:\.\d+)+/", m) for m in ids):
+            continue   # another version's, under this one or merged into it: its own close asked
+        files = brought(root, sha)
+        subject = said[sha].partition("\n")[0]
+        if re.match(r"build\(deploy\)", subject) or "stand" in ids:
+            files = [f for f in files if not STAND.fullmatch(f)]
+        # made on its own branch: its last commit says what the reviewer read there (plan_state.py)
+        if not files or any(m.startswith("fix/") and m in marks[s] and plan_state.REVIEWED.search(said[s]) for m in ids for s in shas[n:]):
+            continue
+        keys = [k for k in lines if k in ids or re.fullmatch(r"[0-9a-f]{7,40}", k) and sha.startswith(k)]
+        name = ", ".join(i for i in ids if i.startswith(("chat-", "fix/"))) or f"коммит {sha[:8]} «{subject}»"
+        if not keys:
+            wrong.setdefault(f"{name}: в run-report.md нет строки о ревью", []).extend(files)
+        elif not all(passed(lines[k][-1]) for k in keys):
+            wrong.setdefault(f"{name}: последняя строка о ревью — не COMMIT", []).extend(files)
+        else:
+            said_of = lambda rows: [f for f in files if any(names(x, f) for x in rows)]
+            known, fresh = said_of([x for k in keys for x in lines[k]]), said_of([x for k in keys for x in newer(sha, k)])
+            if miss := [f for f in files if f not in known]:
+                wrong.setdefault(f"{name}: изменено больше, чем в строке о ревью", []).extend(miss)
+            if again := [f for f in known if f not in fresh]:
+                wrong.setdefault(f"{name}: после записи о ревью код менялся ещё раз", []).extend(again)
+    if not wrong:
+        return True, ""
+    parts = [f"{what} ({', '.join(list(dict.fromkeys(f))[:6])}{' …' if len(set(f)) > 6 else ''})" for what, f in wrong.items()]
+    return False, ("; ".join(parts[:4]) + (f"; и ещё {len(parts) - 4}" if len(parts) > 4 else "") + " — покажите эти правки ревьюеру "
+                   f"(code-review-unit) и запишите в documentation/plans/{version}/run-report.md новой строкой «chat-1 · база <коммит> · файлы: … · ревью: COMMIT "
+                   "(review-medium) · тесты: …»; у коммита без Plan-Unit первым в строке — его номер")
+
+
+def carried(row: list, old: str) -> str:
+    """The whole table row that promises once more what <old>, the last version, did: a new number in the first column, the old
+    name in words. A second carrying replaces the note of the first."""
+    what = re.sub(r"\s*[—–-]\s*перенесено,.*$", "", row[1] if len(row) > 1 else "") or "<что обещали>"
+    where = row[2] if len(row) > 2 and row[2] else "<где записано>"
+    return f"«| О-<новый номер> | {what} — перенесено, {memory.name(row, old)} | {where} |»"
+
+
 def main() -> None:
     args = sys.argv[1:]
     root = Path(next((a for a in args if not a.startswith("--") and Path(a).is_dir()), ".")).resolve()
@@ -89,158 +505,153 @@ def main() -> None:
     if not version:
         print("close: версия не найдена — запустите на ветке iteration/<версия> или с --version")
         sys.exit(1)
-    folder = root / "documentation" / "plans" / version
     steps: list[tuple[str, bool, str]] = []
 
-    audit = folder / "security-audit.md"
-    first = audit.read_text(encoding="utf-8", errors="replace").splitlines()[:1] if audit.exists() else []
-    verdict = first[0] if first else ""
-    row = re.search(r"^\| Безопасность \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
-                    if (folder / "summary.md").exists() else "", re.M)
-    said = row.group(1).strip() if row else ""
-    audited = ("PASS" in verdict and "заблокирован" not in verdict) or \
-              bool(said) and ("PASS" in said or said.lower().startswith("пропущен"))
-    # in the new order the audit reads the code before the fixes of both checks: its report says nothing of them, and the
-    # summary's «FIX → PASS» with no second audit even less
-    late = after_work.stale(root, version, folder, "audit") if audited and verdict and not said.lower().startswith("пропущен") \
-        and after_work.applies(root, folder, version) else []
-    late = [] if "без перепроверки" in said else late
-    # a check stopped or still running closes nothing, whatever an earlier verdict or the summary's row says
-    open_ = {}
-    if after_work.applies(root, folder, version):
-        for key, stage in (("ui", "UI-тесты"), ("audit", "Безопасность")):
-            cell = re.search(rf"^\| {stage} \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
-                             if (folder / "summary.md").exists() else "", re.M)
-            cell = cell.group(1).strip().lower() if cell else ""
-            state = after_work.report(folder, key)[0]
-            if state in ("остановлена", "идёт") and not re.match(r"пропущен", cell) and not (state == "идёт" and "без перепроверки" in cell) \
-                    and after_work.CHECKS[key][3] not in w.declined(root / "documentation", version):
-                open_[key] = (f"{after_work.CHECKS[key][1]}: {'остановлена и не начата заново' if state == 'остановлена' else 'отчёт говорит «идёт»'}"
-                              f" — закончите её, а если пользователь отказался, запишите в итоге строку «| {stage} | … | "
-                              f"{'пропущены' if key == 'ui' else 'пропущен'} — <причина> |»")
-    if "ui" in open_:
-        steps.append(("0 UI-тесты", False, open_["ui"]))
-    steps.append(("0 аудит", audited and not late and "audit" not in open_, open_["audit"] if "audit" in open_ else f"после аудита код менялся ({', '.join(late[:6])}{' …' if len(late) > 6 else ''}) — "
-                  "перепроверьте затронутое (security-audit), а если пользователь от этого отказался, допишите в строку "
-                  "«Безопасность» итога «без перепроверки — <причина>»" if late else "" if audited else
-                  f"аудит безопасности: {verdict.strip() or 'отчёта нет'} — проведите security-audit (или исправьте "
-                  "находки), а если пользователь от него отказался, запишите в итоге строку «| Безопасность | … | "
-                  "пропущен — <причина> |»"))
-
-    # the kit is asked in every version. In the old order the build script came with the stands and told that a kit is
-    # possible; now it comes with the first kit, so waiting for it would let the first version close unasked
-    if w.stands_first(root, version) or (root / "scripts" / "build-images.sh").exists():
-        kit = list((root / "release" / version).glob("*.tar")) and \
-            list((root / "release" / version / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
-        rel = re.search(r"^\| Релиз \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
-                        if (folder / "summary.md").exists() else "", re.M)
-        cell = rel.group(1).strip() if rel else ""
-        noted = cell not in ("", "—", "-")
-        critical, secrets = stopped_by_scan(root / "release" / version / "scan")
-        refused = cell.lower().startswith("не собирался")
-        halted = not refused and (secrets or critical and "принятый риск" not in cell.lower())
-        steps.append(("0 релиз", (bool(kit) or noted) and not halted,
-                      f"сканер остановил комплект release/{version}/: CRITICAL {critical}, секретов {secrets} (scan/summary.txt) — исправьте и "
-                      "пересоберите (deploy-topology → references/images.md → What stops the hand-over)" + ("" if secrets else
-                      ", а если пользователь решил отдать как есть, допишите в строку «Релиз» итога «принятый риск — <CVE>, <причина>»")
-                      if halted else "" if kit or noted else
-                      f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), а если "
-                      "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
-
-    open_docs = [d[0].label for d in doc_state.differing(root, [])[0]]
-    steps.append(("1 штамп", not open_docs, "отличаются от последнего штампа: " + ", ".join(open_docs) +
-                  " (doc_state.py dirty)" if open_docs else ""))
-    _, dirty = git(root, "status", "--porcelain", "--", "documentation", ":!documentation/plans")
-    steps.append(("2 сайт", not dirty, f"не закоммичено в documentation/: {len(dirty.splitlines())} файл(ов) — "
-                  "пересоберите сайт и закоммитьте" if dirty else ""))
-    summary = folder / "summary.md"
-    small = re.search(r"^\| Малая итерация \|[^|]*\|([^|]*)\|", summary.read_text(encoding="utf-8")
-                      if summary.exists() else "", re.M)
-    unplanned = summary.exists() and not (folder / "plan.md").exists() and not (small and small.group(1).strip())
-    steps.append(("3 итог", summary.exists() and not unplanned,
-                  f"нет {summary.relative_to(root)} (pipeline → references/summary.md)" if not summary.exists() else
-                  "нет плана и нет строки «| Малая итерация | … |» в итоге — либо это малая итерация (запишите строку: "
-                  "что пропущено и почему, pipeline → references/summary.md), либо плана не хватает (plan)"
-                  if unplanned else ""))
-    if steps[-1][1]:   # what the last version left to this one is answered for, or it is put off silently once more
-        _, taken, odd = memory.after_release(root, version)
-        owed = memory.promised(memory.last_closed(root, version))
-        past = re.search(r"^\| Прошлый итог \|[^|]*\|([^|]*)\|", summary.read_text(encoding="utf-8"), re.M)
-        if taken:
-            steps[-1] = ("3 итог", False, f"в {memory.AFTER} ещё стоит «взято в {version}»: {memory.named(taken)} — сделанное уберите из "
-                         "списка, несделанное верните в «ждёт», и скажите о нём в строке «Прошлый итог»")
-        elif odd:
-            steps[-1] = ("3 итог", False, memory.unread(odd))
-        elif owed and not (past and past.group(1).strip() not in ("", "—", "-")):
-            steps[-1] = ("3 итог", False, f"прошлая версия обещала: {'; '.join(r[0] for r in owed[:4])}{' …' if len(owed) > 4 else ''} — "
-                         "запишите строку «| Прошлый итог | … |»: что сделано и что нет (pipeline → references/summary.md)")
-    if steps[-1][1] and w.oq is not None:   # a note, not a ✗: open questions outlive the iteration, the summary names them
-        try:
-            left = w.oq.pending(w.oq.collect(root))
-        except Exception:
-            left = []
-        if left:
-            steps[-1] = ("3 итог", True, "открытые вопросы (назвать в итоге): " + "; ".join(left))
     code, tag_sha = git(root, "rev-list", "-n", "1", f"v{version}")
     tagged = code == 0 and bool(tag_sha)
-    late = ""
-    if tagged:
-        _, after = git(root, "log", "--format=%s", f"v{version}..HEAD", "--", "documentation", ":!documentation/plans")
-        if after:
-            late = f"после метки ещё коммиты в документах ({len(after.splitlines())}) — метка не несёт их"
-    full = ""
-    run = folder / "test-run.md"
-    if run.exists():
-        text = run.read_text(encoding="utf-8", errors="replace")
-        m = re.search(r"^## Полный набор перед меткой.*$", text, re.M)
-        nxt = re.search(r"^## ", text[m.end():], re.M) if m else None
-        body = (text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]) if m else ""
-        if not m:
-            full = ("в test-run.md нет раздела «Полный набор перед меткой» — прогоните кейсы вне последнего прогона "
-                    "(affected_cases.py --rest) или запишите там «Пропущен — <причина>» (pipeline → End, шаг 4)")
-        elif "завершён" not in m.group(0) and not re.search(r"^\W*Пропущен\W* —", body, re.M | re.I):
-            full = "раздел «Полный набор перед меткой» в test-run.md не завершён"
-    steps.append(("4 метка", tagged and not late and not full,
-                  full or late or (f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку"
-                                   if not tagged else "")))
-    report = memory.reports() / f"{root.name}.md"
-    # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
-    # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
-    # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)
-    head = re.compile(rf"^## .*(?<![\d.]){re.escape(version)}(?![\d.]).*$", re.M)
-    # the author date, not the committer's: sending the branch later may rewrite the tagged commit and would move the
-    # committer date past a finished reflect; with the tag still waiting for the branch, the commit it belongs on
-    mark = f"refs/pipeline/untagged/{version}/commit"
+    # the code that goes out: the tag's, for what came later is another version's; before it the iteration's branch, whichever is open here
+    branch = f"iteration/{version}"
+    local = git(root, "rev-parse", "-q", "--verify", f"refs/heads/{branch}")[0] == 0
+    away = local and git(root, "symbolic-ref", "-q", "--short", "HEAD")[1] != branch
+    mark = f"refs/pipeline/untagged/{version}/commit"   # the branch was not sent: the commit that was checked and closed
     waits = git(root, "rev-parse", "-q", "--verify", mark)[0] == 0
-    _, last = git(root, "log", "-1", "--format=%at", f"v{version}" if tagged else mark if waits else "HEAD")
-    last_utc = datetime.fromtimestamp(int(last), timezone.utc).strftime("%Y-%m-%d %H:%M") if last else ""
-    ends = []
-    text = memory.read(report)
-    for m in head.finditer(text):
-        nxt = re.search(r"^## ", text[m.end():], re.M)
-        body = text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]
-        ends += re.findall(r"Окно: [\d\- :T]+ — (\d{4}-\d\d-\d\d[ T]\d\d:\d\d)", body)
-    newest = max((e.replace("T", " ") for e in ends), default="")
-    reflected = bool(newest) and newest >= last_utc[:15]   # ten-minute slack; a run after the tag ends later anyway
-    why = ("в разборе сессий нет раздела этой версии — запустите reflect" if not ends else
-           f"разбор этой версии кончается {newest} UTC, а итерация шла до {last_utc} — запустите reflect с этого места"
-           if not reflected else "")
-    if not memory.plugin_author():   # the plugin's own faults are reviewed here only when asked
-        reflected, why = True, ""
-    if memory.reviewed(root) != version:
-        reflected, why = False, "; ".join(x for x in (why, f"в {memory.LESSONS} нет строки «Последний разбор: версия {version}» — "
-                                                      "запустите reflect: он пишет уроки проекта") if x)
-    elif git(root, "status", "--porcelain", "--", memory.LESSONS)[1]:
-        reflected, why = False, "; ".join(x for x in (why, f"{memory.LESSONS} не закоммичен") if x)
-    steps.append(("5 reflect", reflected, why))
-    running = [m for m in (folder / ".progress-server", root / "documentation" / "_web-docs" / ".site-server")
-               if m.exists() and alive(m)]
-    mine, _ = leftovers.containers(root)
-    stand = leftovers.left_containers(mine or [])
-    why = [f"работают: {', '.join(str(m.parent.relative_to(root)) for m in running)}"] if running else []
-    why += ["осталось в docker: " + "; ".join(stand[:4]) + (f" и ещё {len(stand) - 4}" if len(stand) > 4 else "")] if stand else []
-    why += ["docker не отвечает — контейнеры не проверены"] if mine is None else []
-    steps.append(("6 серверы и стенд", not running and not stand, "; ".join(why)))
+    untagged = ""   # the user's no to a tag, with its reason
+    if not tagged and w.no_tag(root, version, f"refs/heads/{branch}" if local else ""):
+        untagged = w.refusals(root / "documentation", version)[0].get(w.TAG) or "пользователь отказался"
+    sealed = f"refs/tags/v{version}" if tagged else mark if waits else ""
+    ref = sealed or (f"refs/heads/{branch}" if away else "HEAD")
+    kept = sealed or (git(root, "log", "-1", "--diff-filter=AM", "--format=%H", ref, "--", f"documentation/plans/{version}")[1]
+                      if untagged else "")   # the commit that holds the closed version
+    later = bool(kept) and moved_on(root, version, kept)
+    if untagged and later and not local:   # no tag and no branch: HEAD is the next work's code
+        ref = kept
+    way = elsewhere(root, version, sealed.removeprefix("refs/tags/")) if sealed else ""
+    with as_closed(root, version, kept, bool(way), bool(sealed) or later) as (docs, folder):
+        # the cleanup removes plan.md: it was there when git has ever held it
+        planned = (folder / "plan.md").exists() or bool(git(root, "log", "-1", "--format=%h", ref, "--",
+                                                            f"documentation/plans/{version}/plan.md")[1])
+        if not planned and new_order(root, docs, version) and (step := unreviewed(root, version, folder, ref, bool(sealed) or later)):
+            steps.append(("0 правки", *step))
+        for key, name in (("ui", "0 UI-тесты"), ("audit", "0 аудит")):
+            if step := checked(root, version, folder, key, ref, docs):
+                steps.append((name, *step))
+
+        # the kit is asked in every version. In the old order the build script came with the stands and told that a kit is
+        # possible; now it comes with the first kit, so waiting for it would let the first version close unasked
+        script = git(root, "cat-file", "-e", f"{kept}:./scripts/build-images.sh")[0] == 0 if kept else \
+            (root / "scripts" / "build-images.sh").exists()
+        if new_order(root, docs, version) or script:
+            kit = list((root / "release" / version).glob("*.tar")) and \
+                list((root / "release" / version / "scan").glob("trivy-*.json"))   # a kit is scanned, or not finished
+            rel = re.search(r"^\| Релиз \|[^|]*\|([^|]*)\|", (folder / "summary.md").read_text(encoding="utf-8")
+                            if (folder / "summary.md").exists() else "", re.M)
+            cell = rel.group(1).strip() if rel else ""
+            noted = cell not in ("", "—", "-")
+            critical, secrets = stopped_by_scan(root / "release" / version / "scan")
+            refused = cell.lower().startswith("не собирался")
+            halted = not refused and (secrets or critical and "принятый риск" not in cell.lower())
+            steps.append(("0 релиз", (bool(kit) or noted) and not halted,
+                          f"сканер остановил комплект release/{version}/: CRITICAL {critical}, секретов {secrets} (scan/summary.txt) — исправьте и "
+                          "пересоберите (deploy-topology → references/images.md → What stops the hand-over)" + ("" if secrets else
+                          ", а если пользователь решил отдать как есть, допишите в строку «Релиз» итога «принятый риск — <CVE>, <причина>»")
+                          if halted else "" if kit or noted else
+                          f"нет комплекта release/{version}/ с отчётами сканера в scan/ — спросите о комплекте и соберите его (deploy-topology, MODE kit), а если "
+                          "пользователь отказался, запишите в итоге строку «| Релиз | … | не собирался — <причина> |»"))
+
+        open_docs = [d[0].label for d in doc_state.differing(root, [])[0]]
+        theirs = "отличия в documentation/ — уже следующей работы, эту версию сверили при закрытии"
+        steps.append(("1 штамп", later or not open_docs, "" if not open_docs else theirs if later else
+                      "отличаются от последнего штампа: " + ", ".join(open_docs) + " (doc_state.py dirty)"))
+        # the refusal of a tag is left uncommitted on main for the next iteration's branch (tag_iteration.py)
+        _, dirty = git(root, "status", "--porcelain", "--", "documentation", ":!documentation/plans",
+                       *([":!documentation/.dev-pipeline.json"] if untagged else []))
+        steps.append(("2 сайт", later or not dirty, "" if not dirty else theirs if later else
+                      f"не закоммичено в documentation/: {len(dirty.splitlines())} файл(ов) — пересоберите сайт и закоммитьте"))
+        summary = folder / "summary.md"
+        unplanned = summary.exists() and not planned and not small_row(folder)
+        steps.append(("3 итог", summary.exists() and not unplanned,
+                      f"нет documentation/plans/{version}/summary.md (pipeline → references/summary.md)" if not summary.exists() else
+                      "нет плана и нет строки «| Малая итерация | … |» в итоге — либо это малая итерация (запишите строку: "
+                      "что пропущено и почему, pipeline → references/summary.md), либо плана не хватает (plan)"
+                      if unplanned else ""))
+        if steps[-1][1]:   # what the last version left to this one is answered for, or it is put off silently once more
+            _, taken, odd = memory.after_release(root, version)
+            odd = [] if later else odd   # rows written after the next work started are not this version's to read
+            last = memory.last_closed(root, version, ref)
+            owed = memory.promised(last)
+            if taken:
+                steps[-1] = ("3 итог", False, f"в {memory.AFTER} ещё стоит «взято в {version}»: {memory.named(taken)} — сделанное перенесите в "
+                             "раздел «## Сделано» этого файла (№ · что было · версия · чем закрыто), несделанное верните в «ждёт», "
+                             "и скажите о нём в строке «Прошлый итог»")
+            elif odd:
+                steps[-1] = ("3 итог", False, memory.unread(odd))
+            elif owed and not memory.past_row(summary):
+                steps[-1] = ("3 итог", False, f"прошлая версия обещала: {'; '.join(map(memory.shown, owed[:4]))}{' …' if len(owed) > 4 else ''} — "
+                             "запишите строку «| Прошлый итог | … |»: " + ("по каждому номеру — сделано, нет и почему или больше не нужно"
+                             if any(map(memory.promise, owed)) else "что сделано и что нет") + " (pipeline → references/summary.md)")
+            # one by one — until the next work starts: a row added to the old summary later does not reopen this version
+            elif not later and owed and (silent := memory.unanswered(last, summary)):
+                old = last.parent.name
+                steps[-1] = ("3 итог", False, f"версия {old} обещала, а в итоге об этом ни слова: {'; '.join(map(memory.shown, silent[:4]))}"
+                             f"{' …' if len(silent) > 4 else ''} — назовите каждый номер в строке «| Прошлый итог | … |» (сделано; нет и "
+                             "почему; больше не нужно — по слову пользователя) или, если обещано снова, добавьте в таблицу «Обещано следующей версии» "
+                             f"строку с новым номером, прежний остаётся словами «{memory.name(silent[0], old)}»: {carried(silent[0], old)}")
+        if steps[-1][1] and w.oq is not None and not later:   # a note, not a ✗: open questions outlive the iteration, the summary names them
+            try:
+                left = w.oq.pending(w.oq.collect(root))
+            except Exception:
+                left = []
+            if left:
+                steps[-1] = ("3 итог", True, "открытые вопросы (назвать в итоге): " + "; ".join(left))
+        late = ""
+        if tagged and not later:   # until the next work starts, a commit here is one the close forgot
+            _, after = git(root, "log", "--format=%s", f"v{version}..HEAD", "--", "documentation", ":!documentation/plans")
+            if after:
+                late = f"после метки ещё коммиты в документах ({len(after.splitlines())}) — метка не несёт их"
+        full = full_set(folder, new_order(root, docs, version), root, ref, docs)
+        steps.append(("4 метка", (tagged or bool(untagged)) and not late and not full,
+                      full or late or (f"без метки: {untagged}" if untagged else "" if tagged else
+                                       f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку")))
+        report = memory.reports() / f"{root.name}.md"
+        # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
+        # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
+        # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)
+        head = re.compile(rf"^## .*(?<![\d.]){re.escape(version)}(?![\d.]).*$", re.M)
+        # the author date, not the committer's: sending the branch later may rewrite the tagged commit and would move the
+        # committer date past a finished reflect; with the tag still waiting for the branch, the commit it belongs on
+        _, last = git(root, "log", "-1", "--format=%at", kept or "HEAD")
+        last_utc = datetime.fromtimestamp(int(last), timezone.utc).strftime("%Y-%m-%d %H:%M") if last else ""
+        ends = []
+        text = memory.read(report)
+        for m in head.finditer(text):
+            nxt = re.search(r"^## ", text[m.end():], re.M)
+            body = text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]
+            ends += re.findall(r"Окно: [\d\- :T]+ — (\d{4}-\d\d-\d\d[ T]\d\d:\d\d)", body)
+        newest = max((e.replace("T", " ") for e in ends), default="")
+        reflected = bool(newest) and newest >= last_utc[:15]   # ten-minute slack; a run after the tag ends later anyway
+        why = ("в разборе сессий нет раздела этой версии — запустите reflect" if not ends else
+               f"разбор этой версии кончается {newest} UTC, а итерация шла до {last_utc} — запустите reflect с этого места"
+               if not reflected else "")
+        if not memory.plugin_author():   # the plugin's own faults are reviewed here only when asked
+            reflected, why = True, ""
+        seen = memory.reviewed(root)
+        newer = later and bool(seen) and memory.vkey(seen) > memory.vkey(version)   # a later version's review has taken its place
+        if seen != version and not newer:
+            reflected, why = False, "; ".join(x for x in (why, f"в {memory.LESSONS} нет строки «Последний разбор: версия {version}» — "
+                                                          "запустите reflect: он пишет уроки проекта") if x)
+        elif not newer and git(root, "status", "--porcelain", "--", memory.LESSONS)[1]:
+            reflected, why = False, "; ".join(x for x in (why, f"{memory.LESSONS} не закоммичен") if x)
+        steps.append(("5 reflect", reflected, why))
+        # the site's server and the stands serve the whole project: once the next work has started they are its own
+        servers = [root / "documentation" / "plans" / version / ".progress-server",
+                   *([] if later else [root / "documentation" / "_web-docs" / ".site-server"])]
+        running = [m for m in servers if m.exists() and alive(m)]
+        mine, _ = leftovers.containers(root)
+        stand = [] if later else leftovers.left_containers(mine or [])
+        why = [f"работают: {', '.join(str(m.parent.relative_to(root)) for m in running)}"] if running else []
+        why += ["осталось в docker: " + "; ".join(stand[:4]) + (f" и ещё {len(stand) - 4}" if len(stand) > 4 else "")] if stand else []
+        why += ["docker не отвечает — контейнеры не проверены"] if mine is None else []
+        steps.append(("6 серверы и стенд", not running and not stand, "; ".join(why)))
 
     first = next((i for i, (_, ok, _) in enumerate(steps) if not ok), None)
     for i, (name, ok, why) in enumerate(steps):
@@ -251,6 +662,9 @@ def main() -> None:
         print(f"{mark} {name}{note}")
     for line in w.refusal_lines(root / "documentation", version):
         print(line)
+    if way and any(not ok for name, ok, _ in steps if name in ("0 правки", "0 UI-тесты", "0 аудит") or name == "4 метка" and full):
+        print(f"close: отчёты версии {version} взяты из {f'метки v{version}' if tagged else 'коммита, на котором её закрыли'}: в открытой ветке этого коммита "
+              f"нет, и дописанное здесь в отчёт не засчитается (строка в summary.md — засчитается). Сначала {way}, потом дописать и запустить проверку снова")
     if first is None:
         print(f"close: итерация {version} закрыта")
         sys.exit(0)

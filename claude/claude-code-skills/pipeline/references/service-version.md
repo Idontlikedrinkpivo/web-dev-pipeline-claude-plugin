@@ -70,7 +70,9 @@ and 3 below are skipped when the branch already has documents.
    next. Exit 2 is a question for the user, never something to work
    around: the message names the options — an earlier iteration branch
    not merged into `main` (merge it first, start from `main` anyway with
-   `--allow-unmerged`, or start on top of it with `--base`), or another
+   `--allow-unmerged`, or, when the script offers it, start on top of it with
+   `--base`; when git cannot tell, the question is whether that version is
+   merged: `references/transition-texts.md` → A small change), or another
    iteration already open (`--allow-open`). Exit 3: not a git repository —
    ask, then `--init`. A working tree whose changes conflict with the new
    branch: ask how to handle them, never stash on your own.
@@ -137,7 +139,7 @@ already run.
   then lists what under `documentation/` stayed out and prints that command for this iteration's reports — another
   session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again.
   It once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other
-  commit stages them: a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
+  commit stages them, but for a chat change's own line in `run-report.md` (`work` → `references/chat-change.md`, step 6): a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
 - **In a linked worktree** the folder is read and written in the main tree (`hooks/guard.py` lets that edit
   through); the worktree's copy is the branch's last commit.
 - **A project from before this rule** (the folder ignored whole) moves on at its next stage: `open_iteration.py`

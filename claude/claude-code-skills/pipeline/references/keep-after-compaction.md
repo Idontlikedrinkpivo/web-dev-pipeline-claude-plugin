@@ -35,6 +35,8 @@ The «every-stage» section is printed after the stage's own.
   end, servers and the main test stand (`down` without `-v`). `scripts/tag_iteration.py` sends the
   branch and tags it, never `git tag` by hand: sending may rewrite commits, and the tag must stand on one that is on the
   branch. Not sent (exit 1) — no tag, and the closing lines say so instead of giving the command that pushes it.
+  Exit 4 with a question (others' code under the closed commit) is the user's; `git tag` by hand only on their yes, with the
+  command it prints.
 - A refused check stage goes into `"declined"` of `documentation/.dev-pipeline.json` at once and is not offered again
   (`SKILL.md` → Asking before a transition). Never merge into main or delete `iteration/<version>` before the tag.
 - At every stop by the user («стоп», «на сегодня всё», «ОСТАНОВЛЕНА» from a nested session) run `reflect` for the

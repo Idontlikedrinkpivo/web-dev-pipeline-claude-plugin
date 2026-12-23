@@ -519,7 +519,8 @@ The kit comes next, but a check still runs, its rows wait for a fix, or nobody h
   C. Остановиться.
 ```
 
-B is written into the summary: a check that was not finished or not repeated, in its own row, with the reason (`references/summary.md`).
+B is written into the summary, in the check's own row, with the reason: «пропущен — …» for a check that was not finished,
+«без перепроверки — …» for one that was not repeated (`references/summary.md`).
 
 One check alone — the other was refused or is done, the product has no screens, an iteration of the old order, a small one:
 
@@ -748,6 +749,32 @@ route above its options:
 
 Ответьте сообщением: буква или свой текст.
 ```
+
+Git cannot tell whether the last closed version is in the main branch (`open_iteration.py` ends with this question,
+`plan_state.py` prints `unknown`):
+
+```text
+**Вопрос 1 из 1. Версия 1.1.0 уже слита в main?**
+
+По git этого не видно: в main с тех пор меняли те же файлы, а слитая одним коммитом версия выглядит в git так же, как
+не слитая. От ответа зависит, с какого кода начинать версию 1.2.0. Посмотреть можно на GitHub: Pull requests → Closed,
+есть ли там iteration/1.1.0 с пометкой Merged.
+
+  A. Да, слита. Начинаем с main: там и версия 1.1.0, и всё, что добавили после неё.
+  B. Нет, сначала солью. Сливаю iteration/1.1.0 в main на GitHub и пишу сюда, после этого начинаем с main.
+  C. Нет, начинаем поверх неё. В версии 1.2.0 будет код 1.1.0, но не будет того, что добавили в main отдельно от неё.
+
+Рекомендации нет: это вопрос о том, что уже сделано.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+- C only when the script offers it: a later version is closed — the branch of 1.1.0 is an old base, and the question has A and B.
+- The script names files changed after the version's summary → the title is «Версия 1.1.0 слита в main вместе с последними исправлениями?»,
+  and the reason: «После итога в версии ещё правили <файлы>. Итог в main есть, а этих правок там не видно: ветку могли слить раньше них.»
+  B becomes «Нет, сначала солью ветку ещё раз».
+- A fix outside an iteration: «…с какого кода начинать правку», A ends «Правку начинаем с main», and one more option
+  stands instead of B and C: «B. Нет. Правку начинаем от метки v1.1.0, и вместе с правкой в main придёт и эта версия.»
 
 «Где я» when no iteration is open:
 

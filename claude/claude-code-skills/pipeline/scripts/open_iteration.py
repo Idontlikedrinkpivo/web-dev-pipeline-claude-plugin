@@ -10,8 +10,11 @@ What it does, in order (pipeline → references/service-version.md):
 1. With a remote: fetch it and fast-forward the local main branch (main, else master) from it.
 2. The branch iteration/<version> exists here or on the remote: switch to it (a teammate's iteration is tracked).
    Otherwise: an earlier iteration/* branch whose content is not in main stops the run with exit 2 — the new
-   iteration would start without it; ask the user, then rerun with --allow-unmerged or --base. Then create the
-   branch from main (the working tree's uncommitted changes come along) and switch to it.
+   iteration would start without it; ask the user, then rerun with --allow-unmerged or --base. A closed version is in main
+   when its tag is, or its summary.md with no code changed after it, or with those changes too (work/scripts/plan_state.py →
+   came_in): a branch merged before its last fixes left them out. Where git cannot tell, the question is whether it is merged,
+   and to start on top of it is offered for the last closed version only: an older branch is an old base. Then
+   create the branch from main (the working tree's uncommitted changes come along) and switch to it.
 3. Creates documentation/plans/<version>/; keeps in .gitignore the lines for this machine's files there (session
    ids, progress pages, screenshots — the folder itself is in git: pipeline → references/service-version.md → The
    iteration's files in git); a project that ignored the folder whole gets the old line replaced and the folder's
@@ -38,10 +41,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import project_memory as memory  # noqa: E402
+sys.path.insert(0, str(HERE.parent.parent / "work" / "scripts"))
+import plan_state  # noqa: E402 — whether a closed version is in main: one answer for an iteration and for a fix
 PLANS_RX = re.compile(r"^/?documentation/plans/?(\*\*?)?\s*$")   # the old line: the whole folder ignored
 LOCAL = ("# dev-pipeline: файлы итерации — в git, кроме файлов этой машины",
          "documentation/plans/**/sessions.md", "documentation/plans/**/.progress-*", "documentation/plans/**/*.html",
          "documentation/plans/**/*.png", "documentation/plans/**/*.jpg", "documentation/plans/**/*.webm")
+VERSION_RX = re.compile(r"\d+\.\d+\.\d+")
 SCREEN_RX = re.compile(r"экран|интерфейс|страниц|макет|веб-приложен|мобильн|\bUI\b|frontend|фронт", re.I)
 
 
@@ -91,6 +97,69 @@ def merged(root: Path, ref: str, into: str) -> bool:
     if r.returncode != 0:
         return False  # a conflict, or a git without --write-tree: not provably merged
     return r.stdout.split()[0] == out(root, "rev-parse", f"{into}^{{tree}}")
+
+
+def not_in_main(root: Path, refs: list[str], main_ref: str) -> tuple[list[str], list[str], set[str], dict[str, str]]:
+    """(the iteration branches whose work main lacks; those of closed versions git cannot tell about; the closed versions that
+    are no base for a new one: a later version is closed, so their branches lack what was released since; {branch: the code it
+    changed after the summary main holds} — merged, but not whole)."""
+    number = lambda name: name.rsplit("/", 1)[-1]
+    tags = {t[1:] for t in out(root, "tag", "--list", "v*").split() if VERSION_RX.fullmatch(t[1:])}
+    summary = "documentation/plans/{}/summary.md".format
+    closed = tags | {number(r) for r in refs if VERSION_RX.fullmatch(number(r)) and git(
+        root, "cat-file", "-e", f"{r}:./{summary(number(r))}").returncode == 0}
+    order = lambda name: vkey(number(name)) if VERSION_RX.fullmatch(number(name)) else (0, 0, 0)
+    lacks, unsure, late = [], [], {}
+    for ref in refs:
+        into = f"origin/{main_ref}" if ref.startswith("origin/") and has_ref(root, f"refs/remotes/origin/{main_ref}") else main_ref
+        name = ref[len("origin/"):] if ref.startswith("origin/") and ref[len("origin/"):] in refs else ref
+        v = number(ref)
+        tip = f"refs/tags/v{v}" if v in tags else ref
+        there = merged(root, ref, into) or v in closed and plan_state.came_in(root, tip, v, into)
+        if not there:
+            (unsure if there is None else lacks).append(name)
+            files = plan_state.late_code(root, tip, v, into) if v in closed else None
+            if files:
+                late[name] = plan_state.files_named(files)
+    # a version older than one that is in main already was asked about when that one was opened
+    inside = {t[1:] for t in out(root, "tag", "--merged", main_ref, "--list", "v*").split()} & tags
+    inside |= set(re.findall(rf"^{summary('([0-9.]+)')}$", out(root, "ls-tree", "-r", "--name-only", main_ref, "--", "documentation/plans/"), re.M))
+    inside -= {number(n) for n in unsure}   # its summary may be there without its last fixes: it does not answer for itself
+    newest = max((vkey(v) for v in inside if VERSION_RX.fullmatch(v)), default=(0, 0, 0))
+    return (sorted(set(lacks), key=order), sorted({n for n in unsure if n not in lacks and order(n) > newest}, key=order),
+            closed - {max(closed, key=vkey, default="")}, late)
+
+
+def ask_merge(root: Path, refs: list[str], main_ref: str, allowed: bool) -> str:
+    """Stop with a question when main may lack an earlier iteration; the note to print when the user has answered it."""
+    lacks, unsure, old, late = not_in_main(root, refs, main_ref)
+    if not lacks and not unsure:
+        return ""
+    if allowed:
+        return f"started from {main_ref}; {', '.join([*lacks, *unsure])} — merged or left out by the user's word"
+    top = (lacks or unsure)[-1]
+    v = top.rsplit("/", 1)[-1]
+    tail = (f". Do not offer to start on top of {top}: a later version is closed, that branch is an old base" if v in old else
+            f"; C. start on top of it — rerun with --base {top}") + ". The branch was not created."
+    if lacks:
+        half = "; ".join(f"{n} — its summary is in {main_ref}, the code changed after it is not: {late[n]}" for n in lacks if n in late)
+        fail(f"not merged into {main_ref}: {', '.join(lacks)}. {f'Merged before the last fixes: {half}. Say so to the user. ' if half else ''}"
+             f"A new iteration from {main_ref} would start without that "
+             f"work. " + (f"Git cannot tell about {', '.join(unsure)}: ask first, as a question of its own, whether it is merged. " if unsure else "")
+             + f"Ask the user (one question): A. merge it first (on GitHub), then rerun; B. start from {main_ref} anyway — rerun with "
+             f"--allow-unmerged" + tail, 2)
+    if top in late:
+        fail(f"git cannot tell whether {top} is in {main_ref} whole: its summary is there, but the version changed code after it "
+             f"({late[top]}), and {main_ref} does not show those changes — merged before the last fixes, or whole, with a conflict settled "
+             f"by hand. Ask the user (one question): «Версия {v} слита в {main_ref} вместе с последними исправлениями?» Its reason: «После итога "
+             f"в версии ещё правили {late[top]}. Итог в {main_ref} есть, а этих правок там не видно: ветку могли слить раньше них.» A. yes — "
+             f"rerun with --allow-unmerged; B. no, merge the branch once more first (on GitHub), then rerun" + tail
+             + (f" Git cannot tell about {', '.join(unsure[:-1])} either." if unsure[1:] else ""), 2)
+    fail(f"git cannot tell whether {', '.join(unsure)} is in {main_ref}: neither its tag nor its summary.md is there, and {main_ref} "
+         f"changed the same files since — a squash merge with later edits looks like that too. Ask the user (one question, its text: "
+         f"pipeline → references/transition-texts.md → A small change): «Версия {v} уже слита в {main_ref}?» A. yes — rerun with "
+         f"--allow-unmerged; B. no, merge it first (on GitHub), then rerun" + tail, 2)
+    return ""
 
 
 def gitignore(root: Path) -> tuple[bool, bool]:
@@ -272,21 +341,9 @@ def main() -> None:
         if not base_arg and not unborn:
             refs = [r for r in out(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/iteration/",
                                    "refs/remotes/origin/iteration/").split() if r not in (branch, f"origin/{branch}")]
-            unmerged = []
-            for ref in refs:
-                into = f"origin/{main_ref}" if ref.startswith("origin/") and has_ref(
-                    root, f"refs/remotes/origin/{main_ref}") else main_ref
-                name = ref[len("origin/"):] if ref.startswith("origin/") and ref[len("origin/"):] in refs else ref
-                if name not in unmerged and not merged(root, ref, into):
-                    unmerged.append(name)
-            if unmerged and "--allow-unmerged" not in flags:
-                names = ", ".join(unmerged)
-                fail(f"not merged into {main_ref}: {names}. A new iteration from {main_ref} would start without that "
-                     f"work. Ask the user (one question): A. merge it first (on GitHub), then rerun; B. start from "
-                     f"{main_ref} anyway — rerun with --allow-unmerged; C. start on top of it — rerun with "
-                     f"--base {unmerged[-1]}. The branch was not created.", 2)
-            if unmerged:
-                notes.append(f"started from {main_ref} although {', '.join(unmerged)} is not merged (the user's choice)")
+            note = ask_merge(root, refs, main_ref, "--allow-unmerged" in flags)
+            if note:
+                notes.append(note)
         start = base_arg or main_ref
         if not has_ref(root, start):
             fail(f"no branch {start} to start from")

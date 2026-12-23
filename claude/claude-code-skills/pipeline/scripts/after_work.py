@@ -16,11 +16,13 @@ session and another machine read the same. Two lines of a report are read:
                       none yet — not asked
 
 A row counts as answered when a unit of plan.md cites it and is either not done or was committed after the report's commit, or
-when a commit after it names the row (a hotfix). Code that came in after a report's commit — units and changes from the
-chat that touch more than documents — makes the report old: what they touched is checked again. Documents are documentation/
-without what the program is built from or checked against (the API contract, the migrations), and the notes for people: *.md at
-the root, README.md, .claude/. Any other *.md lies among the code and may be part of it, a prompt for a model say. For the
-acceptance alone the test cases count too: a changed case has not been run.
+when a commit after it names the row (a hotfix). Code that differs from the report's commit makes the report old: what
+changed is checked again. The files are compared, not the commits (changed): a change nobody marked with Plan-Unit counts, a
+branch moved on top of a colleague's document does not. Documents are documentation/ without what the program is built from or
+checked against (the API contract, the migrations), and the notes for people: *.md at the root, README.md. Any other *.md lies
+among the code and may be part of it, a prompt for a model say. For the acceptance alone the test cases count too: a changed
+case has not been run. Not code either is what the stages after the checks commit themselves, nor the licence, the change log and
+the editors' files (OWN, bare).
 
 stand    exit 0 — free: the acceptance has ended, was refused, or nobody runs one; 1 — busy: it runs or is about to; 2 — it
          should be running and is silent, or was stopped: look before waiting on. --wait asks every half a minute and ends on
@@ -31,6 +33,7 @@ where_am_i.py, subsessions.py, leftovers.py and close_iteration.py read the chec
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -45,6 +48,28 @@ CHECKS = {"ui": ("test-run.md", "проверка приложения", "ui-tes
           "audit": ("security-audit.md", "аудит безопасности", "security-audit", 14)}
 CONTRACTS = ("documentation/api/", "documentation/db/migrations/")   # in documentation/, yet the code is built from them
 CASES = re.compile(r"documentation/ui/(?:.+/)?test-cases(?:/(?!README)[^/]+)?\.md")
+OPENAPI = "documentation/api/openapi.yaml"
+# What the stages commit themselves, most of it after the checks: the browser suite, the kit's scripts, tests and variables file,
+# the workflow, the stand's skill; and what no program is made of — the licence, the change log, the editors' and git's own files.
+# Counted as code it would hold back every close. A version or a source of dependencies (.nvmrc, .npmrc) is code. The places are exact: src/deploy/ and src/e2e-encryption/ are code. So are a Dockerfile, nginx, the compose files, docker/db-init and the config
+# schema, though the same stage writes them: the image, the rights in the database and the settings come from there.
+OWN = re.compile(r"""
+      (?:(?!(?:src|app|lib|internal|pkg)/)[^/]+/)*?e2e/.*          # the suite's folder; one inside the code is the code's
+    | (?:.*/)?playwright[\w.-]*\.config\.\w+
+    | (?:[^/]+/)?tests?/deploy/.*                                  # what holds the kit and the operations document to the facts
+    | (?:[^/]+/)?(?:scripts/env[-_]doc\.\w+|cmd/envdoc/.*)         # renders the variables files, never runs in the image
+    | scripts/(?:build-images|fill-kit-env|image-smoke|e2e-stands)\.sh
+    | scripts/(?:trivy_images|scan_summary|image_source)\.py
+    | (?:deploy/prod)?\.env\.example | (?:.*/)?[^/]*\.dockerignore | (?:.*/)?\.gitignore
+    | Makefile | Taskfile\.ya?ml | justfile | VERSION              # VERSION: the service's number, no more
+    | \.github/.* | \.gitlab-ci\.yml | \.circleci/.* | \.gitleaks(?:\.toml|ignore)
+    | (?:[^/]+/)?\.claude/.* | \.context/.*                       # the stand's skill; the sessions' notes
+    | (?:LICENSE|CHANGELOG)(?:-[A-Z\d.-]+)?(?:\.(?:md|txt|rst))? | (?:.*/)?\.(?:editorconfig|gitattributes)
+    | (?:[^/]+/)?(?:\.(?:vscode|idea|husky)/.*|\.mcp\.json)""", re.X)
+WRITTEN = re.compile(r"documentation/api/openapi\.yaml|(?:.*/)?(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pyproject\.toml|uv\.lock)")   # see bare
+COMMANDS = re.compile(r"(?:test|e2e|audit|build-images)\b")   # commands of package.json that run a check or the kit, never the program
+BROWSERS = re.compile(r"(?:^|.*/)node_modules/(?:@playwright/|playwright|fsevents$)")   # fsevents: Playwright brings it on a Mac
+PNPM = re.compile(r"'?(?:@playwright/[\w-]+|playwright(?:-core)?|fsevents)(?:@|'?:)")   # the same in pnpm-lock.yaml
 NOTES = {"ui": "resume.md", "audit": "resume-audit.md"}
 CODE = re.compile(r"U\d+|chat-\d+")
 ROWS = re.compile(r"(?<![\w-])(?:TC-\d+|F-?\d+)\b")
@@ -90,42 +115,148 @@ def report(folder: Path, key: str) -> tuple[str, list, str]:
 
 
 def is_code(path: str, key: str = "") -> bool:
-    """Whether a changed file can change what the check looked at."""
+    """Whether a changed file can change what the check looked at. The path is from the project's folder."""
     path = path.strip().strip('"')
     if path.startswith("documentation/"):
-        return path.startswith(CONTRACTS) or key == "ui" and bool(CASES.fullmatch(path))
-    return bool(path) and not (path.endswith(".md") and ("/" not in path or path.startswith(".claude/") or path.endswith("/README.md")))
+        return path.startswith(CONTRACTS) and not path.endswith(".md") or key == "ui" and bool(CASES.fullmatch(path))
+    return bool(path) and not OWN.fullmatch(path) and not (path.endswith(".md") and ("/" not in path or path.endswith("/README.md")))
 
 
-def since(root: Path, version: str, sha: str, documents: bool = False, key: str = "") -> list[str] | None:
-    """The units and chat changes whose code came in after the report's commit (documents: those that changed only documents
-    too); None — the report names no commit git knows."""
-    if not sha or not w.git_ok(root, "rev-parse", "-q", "--verify", f"{sha}^{{commit}}"):
+def raw(root: Path, *args: str) -> str | None:
+    """git's answer as it is; None — it refused. Here «no difference» and «no such commit» must not look alike."""
+    try:
+        p = subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
         return None
-    ids: list[str] = []
-    for one in w.git(root, "log", "--reverse", f"{sha}..HEAD", "--name-only", "--format=%x1e%B%x1f").split("\x1e"):
-        said, _, files = one.partition("\x1f")
-        if documents or any(is_code(f, key) for f in files.split("\n")):
-            ids += re.findall(rf"^Plan-Unit:\s*{re.escape(version)}/(\S+)\s*$", said, re.M)
-    return [u for u in dict.fromkeys(ids) if CODE.fullmatch(u)]
+    return p.stdout.decode("utf-8", "replace") if p.returncode == 0 else None
 
 
-def stale(root: Path, version: str, folder: Path, key: str) -> list[str]:
-    """What came in after the check and has to be looked at again. A check with rows chosen to fix looks again after any of
-    its units, one that changed only a document too: its case or finding is still open in the report."""
+def bare_pnpm(text: str) -> str:
+    """pnpm-lock.yaml without Playwright's own blocks. Whoever else needs it still names it with its exact version, and a program's
+    own dependency on it stays, so nothing of the program is hidden. yarn.lock has neither the exact version there nor what is
+    for development only: compared as it is."""
+    kept, top, group, skip = [], "", "", None
+    for line in filter(str.strip, text.split("\n")):
+        key, deep = line.strip(), len(line) - len(line.lstrip())
+        if skip is not None and deep > skip:
+            continue
+        skip = None
+        top, group = key if deep == 0 else top, key if deep == 4 else group
+        if PNPM.match(key) and (top in ("packages:", "snapshots:") and deep == 2 or (top, group, deep) == ("importers:", "devDependencies:", 6)):
+            skip = deep
+        else:
+            kept.append(line)
+    return re.sub(r"^    devDependencies:\n(?!      )", "", "\n".join(kept) + "\n", flags=re.M)   # Playwright was all there was
+
+
+def bare(path: str, text: str) -> str:
+    """A file that is code, without the lines the stages write into it after the checks: the stamp of the API contract, the
+    service's number (a small iteration has no plan to raise it, the kit does), Playwright and the commands that run it."""
+    def own(d: dict) -> dict:   # one package's own description
+        keep = lambda name, drop: {k: v for k, v in (d.get(name) or {}).items() if not drop(k)}
+        return {**d, "version": "", "devDependencies": keep("devDependencies", lambda k: "playwright" in k), "scripts": keep("scripts", COMMANDS.match)}
+    name = path.rpartition("/")[2]
+    if path == OPENAPI:
+        return re.sub(r"^info:\n(?:[ \t]+.*\n?|\n)*", "", text, flags=re.M)
+    if name == "pyproject.toml":
+        return re.sub(r"^version\s*=.*$", "", text, count=1, flags=re.M)
+    if name == "uv.lock":   # the project's own entry, not a dependency's
+        return re.sub(r"^version = .*\n(?=source = \{ (?:virtual|editable) )", "", text, flags=re.M)
+    if name == "pnpm-lock.yaml":
+        return bare_pnpm(text)
+    if name in ("package.json", "package-lock.json"):
+        try:
+            data = own(json.loads(text))
+            if name == "package-lock.json":
+                data["packages"] = {k: v if "node_modules/" in k else own(v) for k, v in data["packages"].items()
+                                    if not (BROWSERS.match(k) and v.get("dev"))}
+            return json.dumps(data, sort_keys=True)
+        except (ValueError, KeyError, TypeError, AttributeError):   # not the shape npm writes: compared as it is
+            return text
+    return text
+
+
+def changed(root: Path, sha: str, ref: str | None = "HEAD", key: str = "") -> list[str] | None:
+    """The files of code that differ between two commits, from the project's folder; None — git does not know one of them (or no
+    sha was given). The contents are compared, so it does not matter who committed what and how the branch was moved since.
+    ref None — against the files as they lie here, new ones git does not know left out: they are as often notes as code.
+    key "ui" — with the test cases, as the acceptance sees it."""
+    # --relative: the project may be a folder of a bigger repository; --no-renames: a file moved out of the code is named too;
+    # -z: a name with a space or in Russian comes as it is
+    out = raw(root, "diff", "--relative", "--no-renames", "--ignore-submodules=dirty", "--name-only", "-z", sha, *([ref] if ref else []), "--") if sha else None
+    if out is None:
+        return None
+    def same(path: str) -> bool:
+        was = raw(root, "show", f"{sha}:./{path}")
+        now = raw(root, "show", f"{ref}:./{path}") if ref else w.read(root / path)
+        return was is not None and now is not None and bare(path, was) == bare(path, now) != ""
+    return [f for f in out.split("\0") if is_code(f, key) and not (WRITTEN.fullmatch(f) and same(f))]
+
+
+def compared(root: Path, version: str, key: str, sha: str, ref: str = "HEAD") -> str:
+    """The commit a report is compared with: its own, or, when this copy has no such commit — sending the branch from another
+    machine put it on top of others' work and made new commits of it (push_branch.py) — the first one that brought the number into the
+    report. "" — neither is here."""
+    if not sha or w.git_ok(root, "rev-parse", "-q", "--verify", f"{sha}^{{commit}}"):
+        return sha
+    said = w.git(root, "log", "--reverse", f"-S{sha}", "--format=%H", ref, "--", f"documentation/plans/{version}/{CHECKS[key][0]}")
+    return said.partition("\n")[0]
+
+
+def moved(root: Path, version: str, key: str, sha: str, ref: str = "HEAD") -> str:
+    """What to say when a report is compared not with its own commit: the colleagues' code the branch was put on is not seen."""
+    base = compared(root, version, key, sha, ref)
+    return "" if base == sha else (f"коммита {sha} из строки Verdict здесь нет, поэтому сверено с коммитом отчёта {base[:8]}: код коллег, "
+                                   "который попал в ветку до него, так не виден")
+
+
+def unseen(sha: str) -> str:
+    """Why nobody can say which code a report is about, and what to do."""
+    return (f"не видно, какой код проверяли: коммита {sha} из строки Verdict здесь нет — выполните git fetch" if sha else
+            "не видно, какой код проверяли: в строке Verdict нет коммита — допишите «· коммит <номер>», тот, на котором шла проверка")
+
+
+def after(root: Path, base: str, ref: str, *args: str) -> list[str]:
+    """The commits after base, oldest first; those a moved branch only repeats (the same change under a new number) left out."""
+    return w.git(root, "-c", "core.quotepath=off", "log", "--reverse", "--right-only", "--cherry-pick", *args, f"{base}...{ref}").split("\x1e")
+
+
+def since(root: Path, version: str, sha: str, documents: bool = False, key: str = "", ref: str = "HEAD") -> list[str] | None:
+    """What came in after the report's commit, by names people know: the units and chat changes, and the files no such commit
+    explains. [] — the code is what the check saw. documents: the units that changed only documents too. None — there is no
+    commit to compare with."""
+    base = compared(root, version, key, sha, ref) if key else sha
+    files = changed(root, base, ref, key)
+    if files is None or not files and not documents:
+        return files
+    units, named, loose = [], set(), set()   # the marks only name a change: whether there is one, the files have said
+    for one in after(root, base, ref, "--relative", "--no-renames", "--name-only", "--format=%x1e%B%x1f"):
+        said, _, touched = one.partition("\x1f")
+        mine = set(touched.split("\n")) & set(files)
+        ids = re.findall(rf"^Plan-Unit:\s*{re.escape(version)}/(\S+)\s*$", said, re.M)
+        units += [u for u in ids if mine or documents and CODE.fullmatch(u)]
+        (named if ids else loose).update(mine)
+    return [*dict.fromkeys(units), *(f for f in files if f in loose or f not in named)]
+
+
+def stale(root: Path, version: str, folder: Path, key: str, ref: str = "HEAD") -> list[str] | None:
+    """What came in between the check and ref and has to be looked at again; None — the report names no commit to compare with.
+    A check with rows chosen to fix looks again after any of its units, one that changed only a document too: its case or finding
+    is still open in the report."""
     state, _, sha = report(folder, key)
-    return since(root, version, sha, documents=state in ("исправить", "не прочитано"), key=key) or []
+    return since(root, version, sha, documents=state in ("исправить", "не прочитано"), key=key, ref=ref)
 
 
 def unanswered(root: Path, folder: Path, version: str, key: str) -> list[str]:
     """The rows chosen to fix that neither a unit nor a commit has taken yet."""
     _, rows, sha = report(folder, key)
     name = CHECKS[key][0]
-    fresh = set(since(root, version, sha, documents=True) or [])
+    fresh = set(since(root, version, sha, documents=True, key=key) or [])
     done = {u.removeprefix(f"{version}/") for u in w.plan_units(root, "HEAD")}
     blocks = re.split(r"^### (?=U\d+\.)", w.read(folder / "plan.md"), flags=re.M)[1:]
     taken = [b for b in blocks if (u := b.partition(".")[0]) in fresh or u not in done]
-    said = w.git(root, "log", f"{sha}..HEAD", "--format=%B") if sha and since(root, version, sha) is not None else ""
+    base = compared(root, version, key, sha)
+    said = "\n".join(after(root, base, "HEAD", "--format=%x1e%B")) if base else ""
     def has(text: str, row: str) -> bool:
         return bool(re.search(rf"(?<![\w-]){re.escape(row)}(?![\w-])", text))
     return [r for r in rows if not any(name in b and has(b, r) for b in taken) and not has(said, r)]
@@ -219,8 +350,11 @@ def state(root: Path, folder: Path, version: str, screens: bool | None) -> tuple
     old = {k: new for k in live if at[k][0] not in ("идёт", "нет", "остановлена") and k not in ask and k not in fix
            and (new := stale(root, version, folder, k))}
     for k in started:
-        if at[k][0] not in ("идёт", "остановлена") and since(root, version, at[k][2]) is None:
-            lines.append(f"{CHECKS[k][1]}: в строке Verdict нет коммита — менялся ли код после отчёта, не видно, проверить по git")
+        if at[k][0] not in ("идёт", "остановлена"):
+            if stale(root, version, folder, k) is None:
+                opens.append(f"{CHECKS[k][1]}: {unseen(at[k][2])}; не нашёлся — перепроверить")
+            elif note := moved(root, version, k, at[k][2]):
+                lines.append(f"{CHECKS[k][1]}: {note}")
     if running:
         lines.append(f"идёт: {words(running)}")
     if at.get("ui", ("",))[0] == "идёт" and (mins := quiet(root, folder)) > QUIET:
