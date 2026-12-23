@@ -79,7 +79,7 @@ repeat by their meaning; a `POST` is not:
 ## Bodies
 
 - A request body is a JSON object — never a bare array or a scalar: `{"items": [...]}` takes a field later
-  without breaking clients.
+  without breaking clients. It is closed and has a component of its own, not the response's (SKILL.md → Step 3).
 - What the server sets — `id`, timestamps, the owner, a status moved by actions — is `readOnly: true` in the schema
   and never accepted from the client.
 - Create, change and action responses return the item as `GET` returns it, so the client does not read it again.

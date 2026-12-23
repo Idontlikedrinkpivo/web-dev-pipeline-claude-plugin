@@ -97,14 +97,19 @@ transaction. A winner whose stored fingerprint differs from this request's is th
   an API cookie (`react` → «The browser keeps no secret»), the cookie is `HttpOnly` (no script reads it), `Secure` (never over plain HTTP), has
   a `Path` scoped to the API, and `SameSite=Lax` or `Strict`; and every state-changing route (POST, PUT, PATCH,
   DELETE) is guarded against cross-site requests by one middleware registered once in `bootstrap/` that checks
-  `Origin` (`Referer` when it is missing) against the exact allowed origins, or a CSRF token — never a check per
-  route, which the next route forgets. The reason: a browser attaches cookies to a form another site posts, so the
-  cookie alone proves nothing about who sent the request; `SameSite` is not enough on its own (older browsers, a
-  sibling subdomain counts as same-site). With a Bearer token held in memory nothing is needed: the browser never
-  adds an `Authorization` header by itself, so a cross-site post arrives unauthenticated.
+  `Origin` (`Referer` when it is missing) against the exact allowed origins (settings, the app's own public address
+  among them), or a CSRF token, as §1 says — never a check per route, which the next route forgets. Refused with the
+  contract's 403: any other origin, `null` included, on the login route too, and a request that brings the cookie with
+  neither header (a browser sends `Origin` with every write; a script or a test client that signs in by cookie adds
+  it). The test: a write with a valid cookie and a foreign `Origin` gets 403, and the data has not changed. The
+  reason: a browser attaches cookies to a form another site posts, so the cookie alone proves nothing about who sent
+  the request; `SameSite` is not enough on its own (older browsers, a sibling subdomain counts as same-site). With a
+  Bearer token held in memory nothing is needed: the browser never adds an `Authorization` header by itself, so a
+  cross-site post arrives unauthenticated.
 - Settings via `pydantic-settings`, built in `bootstrap/`. Each variable is described once, as a field of the settings schema (`bootstrap/env_schema.py`) with its description (`json_schema_extra`: block, required, secret, purpose, prod, example, details); a field is the variable's name in lower case, and the config is `env_ignore_empty=True`, `extra="ignore"`, `hide_input_in_errors=True` — an empty value is unset, an unknown name is ignored, an error never echoes a value. A new variable is a new field and `uv run python scripts/env_doc.py`, which re-renders the kit file, DEPLOY.md's tables and `.env.example`; never a hand edit of those (`deploy-topology` → `references/env-and-config-contract.md`, template `references/env-doc-python.md`). A secret (a signing key, an API token, a password) has no default, so a missing one stops the start. Touch only the settings the task needs: in an existing repo, keep the defaults of settings the task is not about (removing `DATABASE_URL`'s default breaks every command run without a `.local` file). CORS lists exact origins, never `*` with credentials.
 - A signing or encryption key under 32 characters, or a placeholder (`change-me`), stops the start like a missing one. The first administrator comes from variables out of a Secret, never a default in code or a migration.
 - Each integration is configured: its URL, connect and read timeouts (`httpx.Timeout`), its pool's size where it has one, and `<INTEGRATION>_ENABLE`. No address or personal email in code or defaults.
+- Users' data goes to an outside service only as the requirements or the architecture name it — recipient, purpose, data — else the user is asked (`deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
 - TLS verification stays on: `verify=False` and `ssl=False` never appear. A corporate CA comes as a file path (`SSL_CERT_FILE`, `<INTEGRATION>_SSL_FILE`).
 - Behind a proxy: `TRUSTED_PROXIES` reaches uvicorn's `forwarded_allow_ips`, so the client's address and scheme are believed only from those networks; a link for the outside uses `PUBLIC_BASE_URL`.
 - Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to the store architecture §1 names, unless its «Решения по NFR» says «одна реплика» with the reason. The one exception is the spare login counter while Redis is down (`redis/SKILL.md` → When Redis does not answer). In Redis they follow `redis/SKILL.md` and its `references/python.md`. A scheduled job that works with PostgreSQL takes `pg_advisory_lock` and keeps a mark «this period is done» in a table, because a lock does not stop a copy that starts after the first has finished; a Redis lock is for a job that does not (`redis/SKILL.md` → Is Redis needed here; `deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
@@ -150,8 +155,9 @@ Outside `work`, read the file and check each point you rely on against the insta
    issuer's, checked by its keys as architecture §1 says, and this check does not apply): tokens through PyJWT and passwords through `pwdlib` (Argon2) — not
    `python-jose`, `passlib` or a bare `hashlib`; an unknown email still verifies against a dummy hash; decoding passes
    `algorithms=[...]`; a bad token is 401 with `WWW-Authenticate: Bearer`; a role is read from the database on each
-   request, never from a token claim; login and registration are rate-limited by address and by account where
-   architecture §1 puts it, answering the contract's 429 with `Retry-After`.
+   request, never from a token claim; the token's session number is compared there too, and a test holds a refresh or a
+   login open while the number is raised (`references/jwt-auth.md` → Ending sessions); login and registration are
+   rate-limited by address and by account where architecture §1 puts it, answering the contract's 429 with `Retry-After`.
 4. **Secrets have no default and no literal anywhere**; CORS names exact origins.
 5. **No blocking call inside `async def`** (a sync driver, `requests`, file IO, a password hash) — `def`, a thread,
    or an async library.
@@ -162,7 +168,10 @@ Outside `work`, read the file and check each point you rely on against the insta
    the request path; no user id, email, token or body in a label or a log line. A label takes a small fixed set of values (the route template, the method, the status class): an id from the path or a user's value in a label makes a new series per value.
 9. **A write takes the request model's fields by name**: no `**body.model_dump()` into a record or an update, and
    a field the client may not set — the owner, a role, a status, a price — is not in the request model; request
-   models forbid extra fields (`extra="forbid"`), so a sent one is refused, not stored.
+   models forbid extra fields (`extra="forbid"`), so a sent one is refused, not stored. A test sends an extra
+   field and finds the contract's validation status and nothing stored: the contract test does not compare
+   `additionalProperties`. An upload takes such a model too (`Annotated[Upload, File()]`): a bare
+   `file: UploadFile` lets an extra form field through.
 10. **A database conflict answers what the contract declares** (`work/references/data-rules.md`):
     a duplicate is its named error, never a bare 409; `40001`/`40P01` is 503 with `Retry-After` only after the
     shared helper's bounded reruns; anything else is the generic 500, the driver message never in the body. A use case
@@ -170,6 +179,8 @@ Outside `work`, read the file and check each point you rely on against the insta
     made before the helper — a key generated inside the use case or inside the function given to the helper is a
     finding, and so is a rerun without a key: it answers the contract's `OUTCOME_UNKNOWN` (rule 2). An idempotency
     key is settled by the unique constraint, and the same key with other data is a named error (rule 4).
-11. **With a session cookie, state-changing routes are CSRF-protected** by one middleware in `bootstrap/` (`Origin`
-    / `Referer` against exact origins, or a token), and the cookie is `HttpOnly`, `Secure`, `SameSite=Lax` or
-    `Strict`, with a `Path`; with a Bearer token in memory no such check is added.
+11. **With a session cookie (a refresh token in a cookie is one), state-changing routes are CSRF-protected**
+    by one middleware in `bootstrap/` (`Origin` / `Referer` against exact origins, or a token), and the cookie is
+    `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`, with a `Path`; with a Bearer token in memory and no cookie no such
+    check is added. A test sends a write with a valid cookie and a foreign `Origin` (or without the token) and finds 403
+    and the data unchanged; no such test is a finding.

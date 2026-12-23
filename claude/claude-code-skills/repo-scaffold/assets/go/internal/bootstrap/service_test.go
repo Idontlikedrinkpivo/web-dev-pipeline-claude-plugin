@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,11 +17,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// client sends requests to the whole service, without a network.
+// client sends requests to the whole service, without a network, and holds every answer to the contract.
 type client struct {
-	t    *testing.T
-	h    http.Handler
-	logs *bytes.Buffer
+	t     *testing.T
+	h     http.Handler
+	logs  *bytes.Buffer
+	check func(*http.Request, *httptest.ResponseRecorder) error
 }
 
 func newClient(t *testing.T, pool *pgxpool.Pool) client {
@@ -30,7 +32,11 @@ func newClient(t *testing.T, pool *pgxpool.Pool) client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return client{t, h, &logs}
+	check, err := bootstrap.ContractAnswers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client{t, h, &logs, check}
 }
 
 func (c client) send(method, path, body string) *httptest.ResponseRecorder {
@@ -42,6 +48,9 @@ func (c client) send(method, path, body string) *httptest.ResponseRecorder {
 	}
 	w := httptest.NewRecorder()
 	c.h.ServeHTTP(w, r)
+	if err := c.check(r, w); err != nil {
+		c.t.Errorf("%s %s: %d %s differs from the contract: %v", method, path, w.Code, w.Body, err)
+	}
 	return w
 }
 
@@ -67,6 +76,17 @@ func TestServiceLivesWithoutTheDatabaseAndIsNotReady(t *testing.T) {
 	c := newClient(t, pool)
 	c.want("GET", "/health/live", "", http.StatusOK, `{"status":"ok"}`)
 	c.want("GET", "/health/ready", "", http.StatusServiceUnavailable, `{"status":"not ready","checks":{"db":"down"}}`)
+}
+
+func TestAWrongMethodIsAProblemThatNamesTheAllowedOnes(t *testing.T) {
+	c := newClient(t, testdb.New(t))
+	for _, path := range []string{"/health/live", "/metrics"} {
+		w := c.send("POST", path, "")
+		if w.Code != http.StatusMethodNotAllowed || w.Header().Get("Content-Type") != "application/problem+json" ||
+			!strings.Contains(w.Body.String(), `"status":405`) || !slices.Equal(w.Header().Values("Allow"), []string{"GET"}) {
+			t.Errorf("%s: %d %v %s", path, w.Code, w.Header(), w.Body)
+		}
+	}
 }
 
 func TestRequestIDOfTheClientIsTakenOnlyWhenItLooksLikeOne(t *testing.T) {

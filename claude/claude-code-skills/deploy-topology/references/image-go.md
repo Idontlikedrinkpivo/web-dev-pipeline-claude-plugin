@@ -3,17 +3,20 @@
 Read with `images.md`, which holds the rules of every image: the pinned bases, the question about a shell, `.dockerignore`, the hand-over.
 
 ```dockerfile
-FROM golang:<pinned>-alpine AS build               # the version of go.mod, patch release included
+# golang: the version of go.mod, patch release included
+FROM --platform=$BUILDPLATFORM golang:<pinned>-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN go mod download && go mod verify
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -tags timetzdata -o /out/ ./cmd/server ./cmd/migrate
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -tags timetzdata -o /out/ ./cmd/server ./cmd/migrate
 
 FROM alpine:<pinned>
 WORKDIR /app
 COPY --from=build /out/server /out/migrate /app/
-COPY documentation/db/migrations ./documentation/db/migrations   # cmd/migrate reads this path
+# cmd/migrate reads this path
+COPY documentation/db/migrations ./documentation/db/migrations
 ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
 USER 10001
@@ -21,6 +24,10 @@ EXPOSE 8080
 CMD ["/app/server"]
 ```
 
+- **The compiler runs on the builder's processor and writes files for the target's**: `$BUILDPLATFORM`, `TARGETOS` and
+  `TARGETARCH` are Docker's own, from `--platform` of the build. Without them an `amd64` build on Apple silicon runs
+  the compiler under emulation. A digest on this base is the image index's: one architecture's digest would bring the
+  emulation back. `go mod verify` stops the build when a module in the cache was changed after its download.
 - **Without a shell** — the last stage is `FROM gcr.io/distroless/static-debian<N>:nonroot@sha256:<digest>` with
   `USER 65532`; nothing else changes, because the binary needs no runtime. `static` is enough only with
   `CGO_ENABLED=0`.

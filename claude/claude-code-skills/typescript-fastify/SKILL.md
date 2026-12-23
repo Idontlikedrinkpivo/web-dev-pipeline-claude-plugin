@@ -79,11 +79,15 @@ first. Fastify's placement in them:
    reads it), `Secure` (never over plain HTTP), has a `Path` scoped to the API and `SameSite=Lax` or `Strict`;
    and every state-changing route (POST, PUT, PATCH, DELETE) is guarded against cross-site requests by one
    `onRequest` hook registered once in `bootstrap/` that checks `Origin` (`Referer` when it is missing) against
-   the exact allowed origins, or a CSRF token (`@fastify/csrf-protection`) — never a check per route, which the
-   next route forgets. The reason: a browser attaches cookies to a form another site posts, so the cookie alone
-   proves nothing about who sent it, and `SameSite` alone is not enough (older browsers, a sibling subdomain
-   counts as same-site). With a Bearer token held in memory nothing is needed: the browser never adds an
-   `Authorization` header by itself, so a cross-site post arrives unauthenticated.
+   the exact allowed origins (settings, the app's own public address among them), or a CSRF token
+   (`@fastify/csrf-protection`), as §1 says — never a check per route, which the next route forgets. Refused with the
+   contract's 403: any other origin, `null` included, on the login route too, and a request that brings the cookie with
+   neither header (a browser sends `Origin` with every write; a script or a test client that signs in by cookie adds
+   it). The test: a write with a valid cookie and a foreign `Origin` gets 403, and the data has not changed. The
+   reason: a browser attaches cookies to a form another site posts, so the cookie alone proves nothing about who sent
+   it, and `SameSite` alone is not enough (older browsers, a sibling subdomain counts as same-site). With a Bearer
+   token held in memory nothing is needed: the browser never adds an `Authorization` header by itself, so a cross-site
+   post arrives unauthenticated.
 10. Reuse canonical identifiers; change the id format only when the task selects it.
 
 ## Errors
@@ -178,6 +182,9 @@ application's code holds to):
   one. The first administrator comes from variables out of a Secret, never a default in code or a migration.
 - Each integration is configured: its URL, connect and response timeouts, its pool's size where it has one, and
   `<INTEGRATION>_ENABLE`. No address or personal email in code or defaults.
+- Users' data goes to an outside service only as the requirements or the architecture name it — recipient, purpose,
+  data — else the user is asked (`deploy-topology` → `references/env-and-config-contract.md` → What the application's
+  code holds to).
 - TLS verification stays on: `rejectUnauthorized: false` and `NODE_TLS_REJECT_UNAUTHORIZED` never appear. A corporate
   CA comes as a file path (`NODE_EXTRA_CA_CERTS`, `<INTEGRATION>_SSL_FILE`).
 - Behind a proxy: `TRUSTED_PROXIES` reaches Fastify's `trustProxy`, so the client's address and scheme are believed
@@ -229,11 +236,17 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
    does. Login and registration are rate-limited by address and by account where architecture §1 puts it — in the
    app, `@fastify/rate-limit` on those routes or the counter of `redis/references/typescript.md`, answering the
    contract's 429 with `Retry-After`. With several copies («Решения по NFR» does not say «одна реплика») the count is
-   shared between them, and a test with two instances of the application shows it.
+   shared between them, and a test with two instances of the application shows it. The token's session number is
+   compared with the user's row on each request, and a test holds a refresh or a login open while the number is raised
+   (`references/auth.md` → Ending sessions).
 10. **A write takes the contract's fields by name**: the body is never spread into an insert or an update, and a
     field the client may not set — the owner, a role, a status, a price — is not in the request schema, and the
     schema refuses extra fields (`additionalProperties: false`; with Zod the strict object form, `zod-skill` →
-    Boundary rules), so a sent one is refused, not stored.
-11. **With a session cookie, state-changing routes are CSRF-protected** by one hook in `bootstrap/` (`Origin` /
-    `Referer` against exact origins, or a token), and the cookie is `HttpOnly`, `Secure`, `SameSite=Lax` or
-    `Strict`, with a `Path`; with a Bearer token in memory no such check is added.
+    Boundary rules), so a sent one is refused, not stored. A test sends an extra field and finds the contract's
+    validation status and nothing stored: with JSON Schema or TypeBox Fastify's default strips the field in silence,
+    so the instance takes `ajv: { customOptions: { removeAdditional: false } }`.
+11. **With a session cookie (a refresh token in a cookie is one), state-changing routes are CSRF-protected**
+    by one hook in `bootstrap/` (`Origin` / `Referer` against exact origins, or a token), and the cookie is
+    `HttpOnly`, `Secure`, `SameSite=Lax` or `Strict`, with a `Path`; with a Bearer token in memory and no cookie no such
+    check is added. A test sends a write with a valid cookie and a foreign `Origin` (or without the token) and finds 403
+    and the data unchanged; no such test is a finding.

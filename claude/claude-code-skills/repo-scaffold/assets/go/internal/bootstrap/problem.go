@@ -20,9 +20,13 @@ import (
 
 var (
 	errNotSignedIn = errors.New("not signed in")
+	errForbidden   = errors.New("not allowed") // signed in, and the role or the owner does not fit
 	errNotServed   = errors.New("the operation is not served yet")
 	errNoRoute     = errors.New("no such route")
+	errWrongHost   = errors.New("not a host of this service")
 	errPanic       = errors.New("panic")
+
+	errUnknownOperation = errors.New("bodyLimits names operations api.gen.go does not have")
 )
 
 // The contract's answers to a request that did not pass it. They are the contract's, not this file's: change them here
@@ -62,6 +66,8 @@ func answerFor(err error) problem {
 		code   string
 	}{
 		{errNotSignedIn, http.StatusUnauthorized, ""},
+		{errForbidden, http.StatusForbidden, ""},
+		{errWrongHost, http.StatusMisdirectedRequest, ""},
 		{errNotServed, http.StatusNotImplemented, ""},
 		{errNoRoute, http.StatusNotFound, ""},
 		{routers.ErrPathNotFound, http.StatusNotFound, ""},

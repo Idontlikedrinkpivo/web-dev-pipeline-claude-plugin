@@ -10,8 +10,9 @@ an existing project is a changed architecture decision (`pipeline` → `referenc
 
 ```typescript
 import { randomUUID } from "node:crypto"
+import { STATUS_CODES } from "node:http"
 
-import Fastify, { LogController } from "fastify"
+import Fastify, { type FastifyReply, LogController } from "fastify"
 import { stdSerializers } from "pino" // list pino in package.json: the err serializer hands it the other errors
 
 // A database error quotes row values in its message, its `detail`, the query's parameters and so in its stack: the
@@ -70,6 +71,16 @@ const app = Fastify({
   requestIdHeader: "x-request-id", // the caller's id when present...
   genReqId: () => randomUUID(), // ...else a new one
   logController: new LogController({ requestIdLogLabel: "request_id" }),
+  // An address that cannot be decoded (`/a/%zz`) or a parameter longer than the router takes is refused before the
+  // hooks and the error handler; Fastify's own body is not the contract's and quotes the address with its query string
+  frameworkErrors: (error, request, reply: FastifyReply) => {
+    const status = error.statusCode ?? 500
+    void reply
+      .header("x-request-id", request.id)
+      .code(status)
+      .type("application/problem+json")
+      .send({ type: "about:blank", title: STATUS_CODES[status], status })
+  },
 })
 app.addHook("onRequest", (request, reply, done) => {
   reply.header("x-request-id", request.id) // echoed, on errors and 404s too

@@ -58,7 +58,9 @@ Read first, in full; the sections below hold the detail — the packet names the
    not an email, and the checker refuses one where the other is expected.
 8. **Closed sets are `Literal` or `StrEnum`; value objects are `@dataclass(frozen=True, slots=True)`**; domain
    collections are tuples or `frozenset`, and a function does not change its arguments — the checker then refuses a
-   misspelt status and a value changed after it was checked.
+   misspelt status and a value changed after it was checked. A status read from a partner's answer is mapped at the
+   gateway: a value the code does not know becomes an explicit `"unknown"`, never a known one — a bare `Literal` field
+   refuses the whole answer.
 9. **One rule, one module**: a format, a status list, a limit is imported from its owner (the domain model's
    «Кто ещё применяет»), never typed again — a copy matches today and drifts at the next change.
 10. **A shared step lives in a module of shared steps**, never imported from another use case's module — otherwise

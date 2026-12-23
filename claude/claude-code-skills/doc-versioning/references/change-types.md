@@ -33,7 +33,12 @@ in this document or its pinned source.
 | Domain model | an entity's states, an invariant row or a named error changed or removed | a new entity, value object, state, invariant row or named error |
 | Scenarios | a use case removed; a port or operation it calls, its outcome or its errors changed | a new use case |
 | Screen spec | an element removed; an operation or field it cites, a state or a response outcome changed | a new element, state or response outcome |
-| OpenAPI | an `operationId`, path, method, schema name or property type changed or removed; a property made required; a status's meaning changed | a new operation, schema, optional property or response status |
+| OpenAPI | an `operationId`, path, method, schema name or property type changed or removed; an enum value removed; a property made required; a request body that starts refusing unknown keys; a status's meaning changed | a new operation, schema, optional property, response status or enum value |
 | DB schema | a table, column, type, FK, CHECK / UNIQUE changed or removed; a column made NOT NULL | a new table, a nullable or defaulted column, an index |
 
 A comment on one of those is no row. A removal is always «ломает».
+
+A new enum value in a **response** is «добавляет», not «ломает»: the contract grows, and the path keeps its major. A
+client that does not know the value can still fail on it, so before the release each client that reads the field is
+checked (`zod-skill` → Schema evolution and tests); the row's `Кого затрагивает` names them. A new value the server
+only accepts in a request needs no such check.

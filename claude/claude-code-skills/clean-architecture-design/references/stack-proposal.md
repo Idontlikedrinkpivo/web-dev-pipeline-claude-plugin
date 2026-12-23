@@ -44,7 +44,8 @@ Do not ask in a vacuum:
 The first option is "stay on what the repo already uses", with a comment
 on what that costs. An option to migrate exists only if the user asked to
 leave, or the current stack cannot meet a stated NFR. Do not present a
-free-choice catalog on a live codebase.
+free-choice catalog on a live codebase. The versions of what stays are
+those of its lock file: none is raised unless the user asks.
 
 ## Greenfield
 
@@ -208,9 +209,10 @@ not repeat it.
 
 ## After the user picks
 
-Majors are not part of the question: for each part take the current stable
-major from its documentation or the registry, not from memory (the LTS
-line for Node) — `repo-scaffold` installs exactly the majors §1 Стек
+Majors are not part of the question: for each new part take the current
+stable major from its documentation or the registry, not from memory (the
+LTS line for Node); what an existing project already has keeps the version
+of its lock file. `repo-scaffold` installs exactly the majors §1 Стек
 names. The linter is the one in the table, at the major its sketch in
 `machine-checkable-boundaries.md` is written against.
 

@@ -221,7 +221,7 @@ def check_images(root: Path, builds: list, out: list) -> None:
         stages = re.split(r"(?im)^FROM\s+", df.read_text(encoding="utf-8", errors="replace"))[1:]
         chosen = None
         for st in stages:
-            name = re.match(r"\S+(?:\s+AS\s+(\S+))?", st, re.I)
+            name = re.match(r"(?:--\S+\s+)*\S+(?:\s+AS\s+(\S+))?", st, re.I)
             if target and name and name.group(1) and name.group(1).lower() == target.lower():
                 chosen = st
         chosen = chosen or (stages[-1] if stages else "")

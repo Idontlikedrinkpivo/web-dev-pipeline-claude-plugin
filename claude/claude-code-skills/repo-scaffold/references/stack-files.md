@@ -22,7 +22,8 @@ Create:
 - `.dependency-cruiser.cjs` from the architecture sketch; `$1` for area
   capture, `tsPreCompilationDeps: true`, `tsConfig` pointing at the root
   `tsconfig.json` (so `paths` aliases resolve), the `not-to-unresolvable`
-  rule, and `severity: 'error'` on every rule
+  rule, `severity: 'error'` on every rule, tests out of the layer rules and imported by no production file, and
+  `node_modules` not followed
 - `eslint.config.js` — ESLint 10.7 or later (the floor `quality-gates.md`
   explains) with `typescript-eslint`, the rules and thresholds of `quality-gates.md`
 - `npm` / `pnpm` scripts `lint-boundaries` → `depcruise src --config .dependency-cruiser.cjs`; `lint` (runs `lint-boundaries` + ESLint + `knip` + `jscpd`), `typecheck` (`tsc --noEmit` over `src` and the tests), `test`
@@ -150,7 +151,7 @@ how an area is added and which checks run. Read it instead of writing the files.
 (a different router or an ORM) has no skeleton here: do not run the script, take what does not depend on it — `cmd/`, `internal/config`, `internal/testdb`,
 the linters — and say so in Closing.
 
-Forbidden in `domain/` / `application/`: chi, pgx, `net/http`, the generated `api` and `db`.
+Forbidden in `domain/` / `application/`: chi, pgx, `net/http`, `database/sql`, the generated `api` and `db`.
 
 ## C# / ASP.NET Core
 

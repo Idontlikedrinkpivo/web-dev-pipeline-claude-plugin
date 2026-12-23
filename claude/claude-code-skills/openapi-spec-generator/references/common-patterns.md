@@ -105,6 +105,7 @@ paths:
           multipart/form-data:
             schema:
               type: object
+              additionalProperties: false
               required: [file]
               properties:
                 file:
@@ -269,16 +270,23 @@ components:
 
 ## Sorting and Filtering
 
+The `enum` is the whole list of what the operation sorts by, each column with the directions it allows, so the
+contract check refuses any other value before a query is built. The columns differ, so each list has its own
+parameter. A value the caller's role may not use is the use case's validation error, never the default order.
+Several columns in one request only where the SRS asks: then `type: array` with this `enum` on `items`,
+`style: form`, `explode: false`.
+
 ```yaml
 components:
   parameters:
-    SortParam:
+    BookingSortParam:
       name: sort
       in: query
-      description: "Sort field, prefix with - for descending. E.g. -created_at,name"
+      description: "Sort order; a leading - is descending"
       schema:
         type: string
-        example: "-created_at"
+        enum: [created_at, -created_at, starts_at, -starts_at]
+        default: -created_at
 
     FilterParam:
       name: filter

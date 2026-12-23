@@ -30,6 +30,8 @@ Read first, in full; the sections below hold the detail — the packet names the
   through. → Counters
 - A lock has a lifetime and a random token, and is released only if the token is still yours — otherwise you release
   the next owner's lock. → Locks
+- A session is extended by `EXPIRE` alone, its value never written again — a rewrite brings a signed-out session back.
+  → Sessions
 - A lock stops a second run beside the first, not one after it: a scheduled job also keeps a mark «this period is
   done». Money and uniqueness are a constraint in PostgreSQL. → Locks
 - `KEYS`, `FLUSHDB`, `FLUSHALL` appear nowhere, tests included — the first stops the server for everybody, the others
@@ -190,16 +192,25 @@ For work that must not run twice at once, when PostgreSQL is not a fit (the tabl
 
 ## Sessions
 
-Only when the architecture chose server-side sessions. The cookie's rules are in the stack's login reference.
+Only when the architecture chose server-side sessions. The cookie's rules are the stack's: `fastapi/SKILL.md` → Auth
+and configuration, `typescript-fastify/SKILL.md` → Rules, 9.
 
 - The id is at least 128 random bits from the system's generator. The key holds its SHA-256, not the id: a dump of
   Redis then opens nobody's session.
 - The value is the user's id and the times, nothing to trust later: the role is read from the database, or a removed
   right works until the session ends.
 - Two limits: idle time, extended by use, and an absolute end kept in the value, which no use extends.
-- The id changes at login and when rights change; logout deletes the key, not only the cookie.
+- **Extending is `EXPIRE` and nothing else**, for the shorter of the idle time and what is left to the absolute end;
+  nothing left → 401. On a key that is gone it creates nothing and answers 0: the session ended a moment ago, so 401.
+  Writing the value again (`GET`, then `SET … EX`) brings back a session that a logout deleted in between.
+- The id changes at login and when rights change. A live session changes it by `RENAME`: the value and the lifetime go
+  along, and a key that is gone is an error, so 401 — never a copy under a new name.
+- Logout deletes the key, not only the cookie. No answer from Redis → 503, and the cookie stays: without it a second
+  try has nothing to delete, and the user believes a session closed that is not.
 - «Sign out everywhere», a changed password and a blocked user end all of the user's sessions: keep a session number in
-  the user's row, put it into the session, compare on each request. A list of sessions in Redis can lose an entry.
+  the user's row, raise it in the same `UPDATE`, put it into the session, compare on each request. Login takes the
+  number from the read that gave it the password hash, not from a later one: otherwise a login with the old password
+  that overlaps the change gets the new number. A list of sessions in Redis can lose an entry.
 
 ## When Redis does not answer
 
@@ -266,8 +277,9 @@ silent, take the table and name the choice in the report:
     an attempt over the limit is still 429, while an ordinary request passes; with Redis back, the shared count again;
   - lock — two at once, one runs; after the lifetime ran out the old owner does not release the new one's lock; a
     scheduled job started again after a success does nothing, after a failure it runs;
-  - session — an ended or revoked one is 401, a failed Redis is 503; a logout at the same moment as an extension leaves
-    the session ended;
+  - session — an ended or revoked one is 401, a failed Redis is 503; no use carries it past the absolute end; a logout
+    at the same moment as an extension leaves the session ended: a client that deletes the key right after the
+    adapter's read makes that moment, while two parallel requests hit it only sometimes;
   - message, queue — a change made while the subscriber was away is on the screen after the reconnection; a task whose
     id was lost is done by the regular pass.
 - Waiting for a lifetime: set a short one through the parameter, or shorten it with `PEXPIRE`; do not sleep for real
@@ -295,3 +307,6 @@ silent, take the table and name the choice in the report:
 7. **Only the adapter and `bootstrap/` import the client**; one client per process, in Python one more for locks,
    closed at shutdown.
 8. **No `KEYS`, `FLUSHDB`, `FLUSHALL`, `pickle`**; tests run on a real Redis at `TEST_REDIS_URL` with their own prefix.
+9. **An ended session stays ended**: extending is `EXPIRE` with its answer checked, never a `SET` of the value, and not
+   past the absolute end; the user's session number is compared on each request; the test with a logout inside an
+   extension is there.

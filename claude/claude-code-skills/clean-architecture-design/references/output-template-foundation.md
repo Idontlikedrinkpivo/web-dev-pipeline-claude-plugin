@@ -123,6 +123,11 @@ middleware; кто какую операцию вызывает — строка
 `application/` каждой области — строкой-папкой с комментарием, где их
 файлы: `# файлы сущностей — domain.md`, `# файлы сценариев —
 scenarios/<area>/<group>.md`. Один артефакт на файл.
+Переменные окружения в дереве — три части: рядом с конфигом схема
+(`env-schema.ts`, `env_schema.py`, `internal/config/describe.go`), генератор
+(`scripts/env-doc.ts`, `scripts/env_doc.py`, `cmd/envdoc`) и то, что он
+собирает: `.env.example` («собирает env:doc; Compose его не читает») и
+`deploy/prod.env.example` («собирает env:doc, руками не править»).
 
 ### Локальный запуск
 Под деревом, всегда: Compose или нет и какие процессы он поднимает (база,

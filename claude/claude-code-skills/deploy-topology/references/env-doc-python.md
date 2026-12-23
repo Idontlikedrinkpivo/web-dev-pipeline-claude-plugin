@@ -60,11 +60,12 @@ class Settings(BaseSettings):
         purpose="Сколько секунд дорабатывать запросы после SIGTERM",
         example="`25`", details="меньше 30 с grace period пода",
     ))
+    # asyncpg; with psycopg the address ends with ?options=-csearch_path%3D<схема>
     database_url: SecretStr = Field(json_schema_extra=env_doc(
         block=BACKEND, required=True, secret=True,
-        prod="postgresql+asyncpg://<пользователь>:<пароль>@<хост>:5432/<база>?options=-csearch_path%3D<схема>",
+        prod="postgresql+asyncpg://<пользователь>:<пароль>@<хост>:5432/<база>",
         purpose="Подключение к PostgreSQL",
-        example="`postgresql+asyncpg://user:***@host:5432/db?options=-csearch_path%3D<схема>`",
+        example="`postgresql+asyncpg://user:***@host:5432/db`",
         details="у migrate — учётка-владелец схемы, у backend — учётка только для данных; у каждого контейнера своё значение",
     ))
     mail_api_url: AnyUrl = Field(json_schema_extra=env_doc(

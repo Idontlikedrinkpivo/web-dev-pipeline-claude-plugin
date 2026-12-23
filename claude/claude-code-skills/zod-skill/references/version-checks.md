@@ -9,7 +9,8 @@ lockfile); an answer written beside a point is a dated hint, so confirm it again
 - **Object strictness** (`SKILL.md` → A request body or query refuses unknown keys): the name of the strict
   object form in the installed major (a `strictObject` constructor, a `.strict()` method, or both, and which is
   deprecated); the issue code an unknown key raises; and how a strict versus a plain object comes out in the
-  JSON Schema the contract test compares, in input mode too (`additionalProperties: false` or absent).
+  emitted JSON Schema, in input mode too (`additionalProperties: false` or absent) — the contract test does not compare
+  it, a test with an unknown key does.
 - **Cross-field refinements on an object:** whether the parent check still runs when some fields failed, and with
   what data.
 - **Defaults, prefaults and catch:** whether the default is validated or transformed, and when.

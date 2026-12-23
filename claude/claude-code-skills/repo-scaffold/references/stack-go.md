@@ -8,7 +8,7 @@ settled — are the other stacks' too: `work/references/data-rules.md`, its tabl
 write that two requests can make at once, or one that also calls an outside system.
 
 Contents: Lay the skeleton · What is where · The gates · Fit it to the project · Add an area · Migrations · Tests with a database ·
-When a check fails · Version-sensitive points.
+When a check fails · The reviewer checks · Version-sensitive points.
 
 ## Lay the skeleton
 
@@ -56,7 +56,7 @@ otherwise every command runs in the `golang` image of that version, and the repo
 | `VERSION` | the service version, the open iteration's number; the image's `APP_VERSION` comes from it |
 | `Makefile` | every command; `make test` writes the number of tests (`-v`) and never answers from the cache (`-count=1`); `make cover` has the coverage threshold, its only home |
 | `cmd/server`, `cmd/migrate` | the two binaries of the image; `server healthcheck` asks the running one whether it is ready |
-| `cmd/bundle` | joins `documentation/api/` into one file for the generator, without Node |
+| `cmd/bundle` | joins `documentation/api/` into one file for the generator, without Node; reads that folder only and stops when two files give a part one name |
 | `cmd/envdoc`, `internal/config` | the config schema and the generator of the three env files: `deploy-topology/references/env-doc-go.md` |
 | `internal/api/api.gen.go` | types, parameters and the server interface, from the contract; never edited |
 | `internal/shared/db` | sqlc's code and, in `queries/`, the SQL it is made from — a file per area |
@@ -65,6 +65,7 @@ otherwise every command runs in the `golang` image of that version, and the repo
 | `internal/bootstrap/problem.go` | the one table from an error to an answer, and the recovery after a panic |
 | `internal/bootstrap/observe.go`, `logging.go` | request id, metrics, the request line, the JSON log |
 | `internal/bootstrap/migrate.go` | the migration runner |
+| `internal/bootstrap/service_test.go`, `contract_test.go` | `newClient` for tests through the whole service; answers and routes held to the contract |
 | `internal/testdb` | a database for each test |
 
 Generated files are committed, and `make gen-check` (a part of `typecheck`) fails when they differ from their source.
@@ -73,9 +74,15 @@ Generated files are committed, and `make gen-check` (a part of `typecheck`) fail
 
 The thresholds of `quality-gates.md` are in the skeleton's files: golangci-lint holds sizes, duplicates (`dupl`), lost
 errors and a transaction begun outside `pg.InTx`, go-arch-lint the layers, `deadcode` what nothing calls. Generated code
-and `make gen-check` hold the contract, the coverage threshold is `COVERAGE_MIN` in the Makefile, `go test -race` finds
-race conditions. Property tests — the standard `testing/quick` or a fuzz test. Mutation testing has no tool here; the
-run's close says so.
+and `make gen-check` hold the contract's fields and types, the tests its values and routes: every answer that goes
+through `newClient` is checked against the operation, and a route the contract does not have fails `contract_test.go`.
+The coverage threshold is `COVERAGE_MIN` in the Makefile, `go test -race` finds race conditions. Property tests — the
+standard `testing/quick` or a fuzz test. Mutation testing has no tool here; the run's close says so.
+
+`-race` needs a C compiler. On a machine without one («-race requires cgo») run `make test` in the image
+`golang:<the version of go.mod>` — not `-alpine`, which has none —, where `TEST_DATABASE_URL` names
+`host.docker.internal` instead of `localhost` (on Linux: `--network host` and the address as it is). No Docker
+either: `make test RACE=`, and the report says «проверка одновременного доступа пропущена: нет компилятора C».
 
 ## Fit it to the project
 
@@ -90,16 +97,43 @@ run's close says so.
 - **Variables**: §4 «Конфигурация» of the architecture becomes fields of `config.Service` with their rows in
   `describe.go`. No frontend — `Frontend()` returns nil and goes with `BlockFrontend`.
 - **Sign-in**: `signIn` lets nobody in until it is written, so an operation with `security` answers 401. It gets the
-  request and returns `errNotSignedIn`; the user goes on in the context.
+  request and returns `errNotSignedIn`; the user goes on in the context. The user's row is read on each request and its
+  session number compared: `typescript-fastify/references/auth.md` → Ending sessions holds for Go too.
+  What a sign-in checks, each with its test:
+  - the token's signature, its issuer and its expiry (a session cookie: the session is stored, live and not ended);
+  - the role — one that does not fit is 403: `errForbidden` from `signIn`; a use case returns a named error of its own
+    with a 403 row in `answerFor`, since `application/` does not import `bootstrap/`;
+  - the owner of the record, in the use case: another user's record answers as the contract says, and nothing changes;
+  - deny by default: the contract's root `security` covers every operation, and `security: []` is written only for what
+    the requirements open to anyone.
+- **A session cookie needs a guard against other sites' forms**; a Bearer token does not. One
+  `http.NewCrossOriginProtection()` of the standard library goes before the contract check in `handler.go`: the origins
+  §1 allows through `AddTrustedOrigin`, the refusal through `SetDenyHandler` and `problem.go` as the contract's 403. It
+  passes a request with neither `Origin` nor `Sec-Fetch-Site`, so `signIn` answers such a write with `errForbidden`
+  when it brings the cookie. The test: a write with a valid cookie and a foreign `Origin` gets 403, and the data has not
+  changed.
 - **Limits**: a body is at most 1 MB (`maxBody`), a request has 20 s (`requestLimit`, then 503), reading it — 30 s. An
-  upload or an export that needs more gets its own limit on its route, or a job; raising the common one lets a slow
-  client hold every connection of the pool.
+  upload that needs more gets its row in `bodyLimits` of `handler.go`, by the Go name of the operation
+  (`"UploadScan": 5 << 20`), with a test that the limit's size passes and a larger one is 413; a wrong name stops the
+  start, and the frontend's `MAX_BODY_SIZE` is not below the largest row. Work longer than `requestLimit` is a job:
+  raising a common limit lets a slow client hold every connection of the pool.
+- **Host**: with `ALLOWED_HOSTS` set (the public names, as the frontend passes `Host` on) a request under another name
+  gets 421, so a page that points a name of its own at the server gets nothing. The probes and `/metrics` come by the
+  pod's address and skip the check. Empty, nothing is checked: the skeleton does not know the address.
+- **Unknown keys**: Go reads the key `NAME` as `name`, and only a closed request schema refuses it
+  (`openapi-spec-generator` → Step 3). A contract with open request bodies has this hole: name it in the report.
+- **Outside services**: `deploy-topology/references/env-and-config-contract.md` → What the application's code holds to
+  is Go's too.
 - **Goroutines** that must end together use `golang.org/x/sync/errgroup`; it is allowed without an architecture
   decision, being the Go team's own.
 
 ## Add an area
 
 1. **Queries** — `internal/shared/db/queries/<area>.sql`, table names without the schema, then `make gen`.
+
+   A sort from the request is the contract's `enum`, directions included, so another value is 422 before the handler.
+   The code maps each value to its order (`CASE` in the query, or a query per order) in a `switch` with no default
+   branch. A value the caller's role may not use is a named error of the use case (422), never the default order.
 
    **No query inside a `for`, in a write as in a read**: on two rows nobody notices, on fifty the request holds its locks
    through two hundred round trips. A list takes the ids of its first query into the second as `= ANY(@ids::uuid[])`. A
@@ -181,7 +215,9 @@ run's close says so.
    `TestContractOperationsNotServedYet` prints what is left; an operation that stays on its list after its unit has a
    method with another name: the compiler cannot see that mistake here, since `notServed` has the right one.
 7. Tests: the domain and the use cases — with hand-written fakes; the rest — through `newClient` with a database of
-   its own, as in `service_test.go`. Structures are compared with `github.com/google/go-cmp`, added with the first
+   its own, as in `service_test.go`. Every operation is called by such a test: there its answer is checked against the
+   contract by itself — status, headers, body; the skeleton's own answers the operation does not list are passed over
+   (`answers` in `contract_test.go`). Structures are compared with `github.com/google/go-cmp`, added with the first
    test that needs it: it prints the difference, not two long lines.
 
    Two writes that can meet get a race test through the whole service (`typescript/references/shared-test-rules.md` → 2),
@@ -258,6 +294,28 @@ A `//nolint` names its linter and its reason. What the linters were seen to miss
 a `csv.Writer`, pgx rows left open by an early `return`, an interface that holds a nil pointer, a client without a
 timeout, a goroutine nobody waits for.
 
+## The reviewer checks
+
+What the linters and `make gen-check` do not see; each line names the check, the section it points to has the rule.
+
+1. **No query inside a `for`**, in a read or a write → Add an area, 1.
+2. **A sort from the request** is the contract's `enum` and a `switch` with no default branch → Add an area, 1.
+3. **A transaction is `pg.InTx` behind a unit-of-work port**, all its queries through its `q`; a row two requests
+   change is read `FOR UPDATE` → Add an area, 4.
+4. **A rerun repeats no action outside the database** — `pg.Rerun` or `pg.NoRerun` in `bootstrap/`
+   → Add an area, 6.
+5. **Access**: who may call the operation, the role, the owner of the record, each with its test
+   → Fit it to the project, «Sign-in».
+6. **A write that signs in by a session cookie passes the cross-origin guard** → Fit it to the project.
+7. **Every operation of the unit is called through `newClient`** — only there its answer is checked against the
+   contract → Add an area, 7.
+8. **Two writes that can meet have a race test**, a write of several rows one that stops it halfway → Add an area, 7.
+9. **A test's database is `testdb`'s**, and no test skips → Tests with a database.
+10. **No `nil, nil`, no nil slice for a list** → Add an area, 5; what the linters miss → When a check fails.
+11. **A migration of a table with rows** holds its lock briefly → Migrations.
+12. **A larger body or longer work** than the common limits has its row and test, or is a job
+    → Fit it to the project, «Limits».
+
 ## Version-sensitive points
 
 Checked on 2026-12-20: Go 1.27.5, chi 5.5.0, oapi-codegen 2.9.0 with runtime 1.10.0, nethttp-middleware 1.3.1,
@@ -268,7 +326,11 @@ kin-openapi 0.154.0, pgx 5.13.0, sqlc 1.31.1, tern 2.4.3, caarlos0/env 11.4.2, g
 - oapi-codegen: the generator takes type names from `components` only; the strict handler writes nothing for `nil, nil`;
 - nethttp-middleware: an operation with `security` fails without `AuthenticationFunc`; with `MultiError` the sign-in
   error and the request's come together, and the body's size error is inside the first;
-- kin-openapi: the types of the errors that `invalidFields` takes apart;
+- kin-openapi: the types of the errors that `invalidFields` takes apart; an unknown key is reported on its object, the
+  key named in the message; `InternalizeRefs` keeps the first of two parts with one name, which `cmd/bundle` refuses;
+  it reads `text/csv` with commas only and knows neither `text/html` nor `text/event-stream`: `TestMain` in
+  `contract_test.go` has the tests take these as plain text; another type it does not know gets its row there;
+- oapi-codegen: the contract built into `api.gen.go` carries `operationId` in Go form (`uploadScan` → `UploadScan`);
 - chi: `middleware.RealIP` believes any client; `ClientIPFromXFF` takes the trusted networks;
 - tern: the mark `---- tern: disable-tx ----`; its own lock waits inside a query;
 - sqlc: a query folder with no queries is an error, so `service.sql` stays;

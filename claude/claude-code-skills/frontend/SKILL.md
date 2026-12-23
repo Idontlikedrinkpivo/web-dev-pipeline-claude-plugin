@@ -90,7 +90,9 @@ Firefox and Safari — and the report says the row is missing.
    the next person regenerates the same way. The screens after it may be built side by side (`work` →
    `references/parallel-waves.md`), so a later screen reuses the client and regenerates it only when the spec changed
    since — then the generated files are in its `Файлы`. Generated files are never hand-edited. One data function or hook per
-   `operationId`, named after it, in `features/<feature>/`.
+   `operationId`, named after it, in `features/<feature>/`. It turns a status or another closed-set value this build
+   does not know into `"unknown"` (`zod-skill` → Schema evolution and tests): a tab opened before a release gets the
+   new values, and the generated types check nothing at run time.
 2. **Map every row.** Walk the screen spec's «Элементы» table row by row — a unit for part of a screen (`S-<n> эл.
    <from>–<to>`) walks its own rows and builds on what the earlier parts set up, reading the rest of the spec only where
    its elements point: the row says what the element does in each condition and which operation and fields it uses; the

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/netip"
 	"reflect"
 	"strings"
@@ -27,6 +28,7 @@ type Service struct {
 	Port            uint16         `env:"PORT" envDefault:"8080"`
 	ShutdownTimeout Seconds        `env:"SHUTDOWN_TIMEOUT_SEC" envDefault:"25"`
 	TrustedProxies  []netip.Prefix `env:"TRUSTED_PROXIES"`
+	AllowedHosts    []HostName     `env:"ALLOWED_HOSTS"`
 	// from the image, not from the operator: no row in describe.go
 	Version string `env:"APP_VERSION" envDefault:"dev"`
 	Commit  string `env:"CI_COMMIT_SHORT_SHA" envDefault:"unknown"`
@@ -87,6 +89,31 @@ func (e *AppEnv) UnmarshalText(text []byte) error {
 	default:
 		return errors.New("not test, dev or prod")
 	}
+}
+
+// HostName is one of the names the application is opened by, as Host carries it, without a port.
+type HostName string
+
+// UnmarshalText refuses an address, a port or a pattern: no request would ever match it.
+func (h *HostName) UnmarshalText(text []byte) error {
+	name := bare(strings.TrimSpace(string(text)))
+	_, _, port := net.SplitHostPort(strings.TrimSpace(string(text)))
+	_, address := netip.ParseAddr(name)
+	if name == "" || port == nil || strings.ContainsAny(name, "/*@ ") || (strings.Contains(name, ":") && address != nil) {
+		return errors.New("not a host name without a port")
+	}
+	*h = HostName(name)
+	return nil
+}
+
+// Names says whether the Host of a request is this name; the port, the case and a closing dot are not compared.
+func (h HostName) Names(host string) bool { return strings.EqualFold(bare(host), string(h)) }
+
+func bare(host string) string {
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	return strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]"), ".")
 }
 
 // Seconds is a duration written as a whole number of seconds, from 1 to 25: less than the 30 s Kubernetes gives a pod.

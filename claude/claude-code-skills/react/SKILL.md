@@ -19,8 +19,8 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 - Server data only through the data layer: one query hook per read `operationId`, a mutation per write; a component
   never fetches → The reviewer checks 3.
-- After a successful mutation, invalidate (or `setQueryData`) the list and the item it changed — the user must never
-  need a reload → The reviewer checks 4.
+- After a mutation, and after an optimistic change is rolled back on an error, refresh every read the write touches —
+  list, item, counters, totals, the other screens showing them; never a reload → The reviewer checks 4.
 - Do not store what you can compute, and do not copy server data into `useState` → The reviewer checks 1, 5.
 - An effect only synchronizes with an outside system; what the user did is handled in the event handler
   → The reviewer checks 2.
@@ -60,11 +60,13 @@ Rule ids differ between plugin majors, so the table names each rule by what it c
    reacts to its own state. What a user did is handled in the event handler.
 3. **Server data only through the data layer**: one hook per read `operationId` (TanStack Query), a mutation per
    write; the component never fetches. A reference list (a dictionary) has one hook, shared by every screen.
-4. **After a successful mutation the read queries whose data it changed are refreshed**: invalidated
-   (`invalidateQueries` by the query key of each affected read `operationId`) or fed the response through
-   `setQueryData`. The keys are the list the item belongs to and the item itself; the dictionaries only when the
-   write changes one. A screen that keeps showing the old list after a write is the most common data-layer defect,
-   and a page reload is not the fix — the user must never need it.
+4. **After a mutation every read query whose data it changed is refreshed**: invalidated (`invalidateQueries` by
+   the query key of each affected read `operationId`) or fed the response through `setQueryData`. Those are the item,
+   the lists it belongs to and whatever is computed from them — counters, totals, summaries, a badge in the header,
+   another screen showing the same data; the dictionaries only when the write changes one. An error that rolls an
+   optimistic change back refreshes the same queries: the snapshot put back is not what the server holds now. A screen
+   that keeps showing old data after a write is the most common data-layer defect, and a page reload is not the fix —
+   the user must never need it.
 5. **Server data is not copied into `useState`** — except a form's initial values, reset with `key`.
 6. **State is minimal and grouped**: related values are one union object (`typescript` → «Impossible states are
    unrepresentable») or a `useReducer`. More than four or five `useState` in a component is a sign it does two

@@ -68,7 +68,8 @@ Follow every operation of the area from its route to the data and back.
 
 ### Lenses — `MODE app-wide`
 
-Authentication wiring and token or session validation; cookie flags
+Authentication wiring and token or session validation; a token or session
+that outlives a password change, a block or «sign out everywhere»; cookie flags
 (`HttpOnly`, `Secure`, `SameSite`); CSRF where cookies authenticate; CORS
 origins; security headers; rate limits the NFRs name; configuration
 defaults (debug off in prod, no default secrets, fail-fast on a missing

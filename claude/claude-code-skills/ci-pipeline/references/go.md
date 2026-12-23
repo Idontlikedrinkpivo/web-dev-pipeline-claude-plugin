@@ -25,5 +25,8 @@ steps:
 - **No migrate step.** Every test migrates a database of its own, and `TestSeveralCopiesMigrateAtOnce` runs the runner
   itself. For that the account of `TEST_DATABASE_URL` must be able to create databases: the service container's own
   user (`POSTGRES_USER`), not the `migrate` service's.
+- `typecheck` holds `go.mod` and `go.sum` to the code (`go mod tidy -diff`: a requirement nothing uses passes
+  `go vet`); `go mod tidy` and a commit fix it. It reads more modules than a build does, the tests of the
+  dependencies among them, so it needs the module proxy even where the build has all it needs.
 - `go vet` in `typecheck` builds the tests as well, and `-race` needs a C compiler: GitHub's Ubuntu runners have one, an
   `alpine` image in GitLab does not — take `golang:<pinned>` without `-alpine` there.

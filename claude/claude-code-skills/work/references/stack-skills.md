@@ -49,7 +49,7 @@ skill above does — so the review looks at what the linter cannot. How the pack
 
 **Dates and browsers in the review.** The files of the two rows about dates and browsers are rules to review by as
 well: `STACK REVIEW RULES` gets them under the same conditions, for any stack, Go included. They have no «The reviewer
-checks»: a `references/…` file is read whole, and `frontend`'s `SKILL.md` is named with `— sections: Browser support`.
+checks»: a `references/…` file among them is read whole, and `frontend`'s `SKILL.md` is named with `— sections: Browser support`.
 
 ## Go
 
@@ -63,10 +63,8 @@ with other libraries gets `none`, like any stack the table does not name. What a
 - a finished area of the project beside the unit's own — in `PATTERN TO MIRROR`; on the first area, the skeleton's
   `internal/bootstrap/` and `internal/shared/pg/`.
 
-There is no «The reviewer checks» for Go either. `STACK REVIEW RULES` gets the same two files under the same conditions,
-by path: they name what the linters do not see here — a query inside a loop, a payment rerun without a key,
-a database past `testdb`, a migration that locks a table. The run report has a line for it: «Правила стека»
-(`references/run-report.md`).
+`STACK REVIEW RULES` gets the same two files under the same conditions, by path. Of `stack-go.md` the reviewer reads
+«The reviewer checks» — what the linters do not see here; the migration file has no such section and is read whole.
 
 ## Sections by subject
 
@@ -78,7 +76,7 @@ match.
 |---|---|---|
 | `typescript` | Essentials | «The machine checks» — lint or `tsconfig` config, a disable comment; «The reviewer checks» — source code, not only config |
 | `react` | Essentials | «The machine checks» — lint config, a disable comment; «The reviewer checks» — a component, a hook, state or an effect (for the reviewer always) |
-| `zod-skill` | Essentials | «Boundary rules» — a wire schema, env parsing; «Failure response» — a route or handler that answers a parse failure; «Schema evolution and tests» — a changed schema or its test; «On the frontend» — a form schema, a client parsing a response; «The reviewer checks» — any schema |
+| `zod-skill` | Essentials | «Boundary rules» — a wire schema, env parsing; «Failure response» — a route or handler that answers a parse failure; «Schema evolution and tests» — a changed schema or its test, a status or another closed set read from a response; «On the frontend» — a form schema, a client parsing a response; «The reviewer checks» — any schema |
 | `vitest` | Essentials | «The machine checks» — `vitest.config`, lint config; «House rules» — any test file or helper; «The reviewer checks» — any test file |
 | `typescript-fastify` | Essentials, «Which contract and layout apply» | «Rules» — a route, a plugin, the server factory; «Errors» — the error handler, a new named error; «Collections and cursors» — a paged read; «Idempotency keys» — a create with the header; «Versions side by side» — an API with external consumers; «Service endpoints, logs and shutdown» — `bootstrap/`, health, metrics, logging; «The contract test» — a route added or changed; «The reviewer checks» — a route or `bootstrap/` code |
 | `typescript-drizzle-orm` | Essentials, «Which layout applies» | «Rules» — a table, a query, a transaction, a migration; «Shape of a repository adapter» — a repository or its mapper; «The reviewer checks» — any Drizzle code |

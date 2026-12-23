@@ -2280,5 +2280,458 @@
       }
     },
     "fix": "repo-scaffold → assets/go/internal/bootstrap/logging.go и assets/go/cmd/migrate/main.go: перенести ветку *pgconn.PgError в logField и поле reason в журнал миграций. Проверить: go test ./... и дубль уникального поля на стенде."
+  },
+  {
+    "id": "session-number",
+    "version": "1.2.339",
+    "title": "Выход на всех устройствах: доступ не возвращается",
+    "kind": "code",
+    "what": "Смена пароля, блокировка пользователя и «выйти на всех устройствах» сразу завершают все его сеансы. Раньше выданный токен действовал до конца своего срока, а обновление токена или продление сеанса в ту же секунду возвращали доступ. Для этого в таблице пользователей появляется номер сеанса: он записывается в токен или сеанс и сверяется на каждом запросе.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "package.json",
+            "pattern": "\"(?:@node-rs/argon2|argon2|@node-rs/bcrypt|bcrypt|bcryptjs)\"\\s*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/package.json",
+            "pattern": "\"(?:@node-rs/argon2|argon2|@node-rs/bcrypt|bcrypt|bcryptjs)\"\\s*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "pyproject.toml",
+            "pattern": "(?i)\\b(?:pwdlib|passlib|argon2-cffi|bcrypt)\\b"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/pyproject.toml",
+            "pattern": "(?i)\\b(?:pwdlib|passlib|argon2-cffi|bcrypt)\\b"
+          }
+        },
+        {
+          "grep": {
+            "path": "internal/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        },
+        {
+          "grep": {
+            "path": "internal/*/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        },
+        {
+          "grep": {
+            "path": "internal/*/*/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/*/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/*/*/*/*.go",
+            "pattern": "golang\\.org/x/crypto/(?:argon2|bcrypt)"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "all": [
+            {
+              "exists": "documentation/db"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "documentation/db",
+                  "pattern": "(?i)session_?(?:number|version|epoch)|token_?version|(?:session|token)s?_?valid_?(?:from|after)|password_?changed_?at"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/*.ts",
+              "src/*/*.ts",
+              "src/*/*/*.ts",
+              "src/*/*/*/*.ts",
+              "src/*/*/*/*/*.ts",
+              "src/*.py",
+              "src/*/*.py",
+              "src/*/*/*.py",
+              "src/*/*/*/*.py",
+              "src/*/*/*/*/*.py",
+              "*/src/*.ts",
+              "*/src/*/*.ts",
+              "*/src/*/*/*.ts",
+              "*/src/*/*/*/*.ts",
+              "*/src/*/*/*/*/*.ts",
+              "*/src/*.py",
+              "*/src/*/*.py",
+              "*/src/*/*/*.py",
+              "*/src/*/*/*/*.py",
+              "*/src/*/*/*/*/*.py",
+              "app/*.ts",
+              "app/*/*.ts",
+              "app/*/*/*.ts",
+              "app/*/*/*/*.ts",
+              "app/*.py",
+              "app/*/*.py",
+              "app/*/*/*.py",
+              "app/*/*/*/*.py",
+              "*/app/*.ts",
+              "*/app/*/*.ts",
+              "*/app/*/*/*.ts",
+              "*/app/*/*/*/*.ts",
+              "*/app/*.py",
+              "*/app/*/*.py",
+              "*/app/*/*/*.py",
+              "*/app/*/*/*/*.py",
+              "internal/*.go",
+              "internal/*/*.go",
+              "internal/*/*/*.go",
+              "internal/*/*/*/*.go",
+              "*/internal/*.go",
+              "*/internal/*/*.go",
+              "*/internal/*/*/*.go",
+              "*/internal/*/*/*/*.go"
+            ],
+            "where": "\\bSignJWT\\(|\\bjwt\\.(?:sign|encode)\\(|\\bjwtSign\\(|\\bjwt\\.NewWithClaims\\(",
+            "except": "from\\s+[\\\"']vitest[\\\"']|^\\s*import pytest\\b|\\btesting\\.T\\b",
+            "pattern": "(?i)session_?(?:number|version|epoch)|token_?version|(?:session|token)s?_?valid_?(?:from|after)|password_?changed_?at",
+            "beside": true
+          }
+        }
+      ]
+    },
+    "fix": "Это изменение кода и базы: сначала спросить пользователя — сделать сейчас (в ветке открытой итерации, если она идёт, иначе отдельной веткой chore/plugin-<версия>) или первым юнитом ближайшей итерации. В вопросе сказать, что после обновления всем придётся один раз войти заново: в выданных раньше токенах и сеансах номера нет. Сначала документы отдельным коммитом (pipeline → references/decision-changes.md): в SRS — что завершает сеансы (srs-writer → references/security-checklist.md), в схеме базы — столбец session_number у таблицы пользователей и новая миграция (db-schema-design → references/sensitive-data.md), в §1 архитектуры — чем завершаются сеансы, что даёт обычный выход, а если вход держится на куке, то и защита от запросов с чужих сайтов (clean-architecture-design → references/nfr-decisions.md). Если такой столбец уже есть под другим именем, оставить его. Затем код: fastapi → references/jwt-auth.md или typescript-fastify → references/auth.md, раздел Ending sessions (для Go — тот же раздел typescript-fastify); сеансы в Redis — redis → SKILL.md, раздел Sessions: продлевать только командой EXPIRE. Проверить тестами из этого раздела: после смены пароля, блокировки и «выйти на всех устройствах» старый токен получает 401; обновление токена, которое началось до выхода и закончилось после него, доступа не возвращает."
+  },
+  {
+    "id": "request-id-500-fastapi",
+    "version": "1.2.339",
+    "title": "Номер запроса у ошибки 500 в backend на Python",
+    "what": "Непойманная ошибка пишется в журнал с номером запроса, и ответ 500 несёт тот же номер в заголовке X-Request-Id. Раньше номер у таких строк был пустым, а в ответе его не было: ошибку из обращения пользователя нельзя было найти в журнале.",
+    "kind": "code",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "pyproject.toml",
+            "pattern": "\\bfastapi\\b"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/pyproject.toml",
+            "pattern": "\\bfastapi\\b"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "grep": {
+            "path": "src/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "src/*/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "app/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "app/*/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "*/src/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "*/src/*/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "*/app/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        },
+        {
+          "grep": {
+            "path": "*/app/*/bootstrap/*.py",
+            "pattern": "\\bREQUEST_ID\\.reset\\("
+          }
+        }
+      ]
+    },
+    "fix": "fastapi → references/service-endpoints.md → JSON logs: в RequestContext убрать REQUEST_ID.reset — сервер ведёт каждый запрос отдельной задачей, номер в следующий не попадёт; в обработчик Exception добавить заголовок X-Request-Id из REQUEST_ID. Проверить: вызвать на стенде необработанную ошибку с заголовком X-Request-Id — номер есть в строке журнала с err и в ответе."
+  },
+  {
+    "id": "fastify-bad-address",
+    "version": "1.2.339",
+    "title": "Backend на Node.js отвечает на испорченный адрес по контракту",
+    "kind": "code",
+    "what": "На адрес, который сервер не может разобрать, ответ теперь такой же, как на другие ошибки, с номером запроса. Раньше Fastify отвечал в своём формате и повторял в ответе адрес вместе со строкой запроса, а в ней бывает token.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "package.json",
+            "pattern": "\\\"fastify\\\"\\s*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/package.json",
+            "pattern": "\\\"fastify\\\"\\s*:"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "src/*.ts",
+          "src/*/*.ts",
+          "src/*/*/*.ts",
+          "*/src/*.ts",
+          "*/src/*/*.ts",
+          "*/src/*/*/*.ts"
+        ],
+        "where": "\\bFastify\\s*\\(\\s*\\{",
+        "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+        "pattern": "frameworkErrors",
+        "beside": true
+      }
+    },
+    "fix": "typescript-fastify → references/service-endpoints.md: в buildServer — настройка frameworkErrors с телом Problem по контракту, без адреса в тексте. Проверить тестом: запрос на /%zz?token=x получает application/problem+json, слова token в ответе нет."
+  },
+  {
+    "id": "go-bundle-checked",
+    "version": "1.2.339",
+    "title": "Контракт на Go собирается без потери частей",
+    "kind": "code",
+    "what": "Сборщик контракта читает только файлы из папки контракта, останавливается, когда два файла дают части одно имя (раньше вторая молча пропадала), и проверяет собранный контракт.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "cmd/bundle/main.go",
+            "pattern": "InternalizeRefs"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/cmd/bundle/main.go",
+            "pattern": "InternalizeRefs"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "cmd/bundle/main.go",
+          "*/cmd/bundle/main.go"
+        ],
+        "where": "InternalizeRefs",
+        "pattern": "\\bOpenRoot\\("
+      }
+    },
+    "fix": "repo-scaffold → assets/go/cmd/bundle: взять main.go и main_test.go плагина, в импортах оставить имя модуля проекта. Затем make gen и go test ./cmd/bundle. Если сборка остановилась на одинаковых именах, внешней ссылке или проверке контракта — это уже ошибка контракта: переименовать файл или исправить контракт, а не ослаблять проверку."
+  },
+  {
+    "id": "go-request-checks",
+    "version": "1.2.339",
+    "title": "Backend на Go: лимит тела по операции, проверка Host и ответ 403",
+    "kind": "code",
+    "what": "Операции загрузки можно дать свой лимит тела (раньше общий 1 МБ отклонял и согласованные 5 МБ), запрос с чужим Host отклоняется, когда задан ALLOWED_HOSTS, а нехватка прав отвечает 403.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "internal/bootstrap/handler.go",
+            "pattern": "OapiRequestValidator"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/bootstrap/handler.go",
+            "pattern": "OapiRequestValidator"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "internal/bootstrap/handler.go",
+              "*/internal/bootstrap/handler.go"
+            ],
+            "where": "OapiRequestValidator",
+            "pattern": "\\bbodyLimits\\b"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "internal/bootstrap/handler.go",
+              "*/internal/bootstrap/handler.go"
+            ],
+            "where": "OapiRequestValidator",
+            "pattern": "\\bAllowedHosts\\b"
+          }
+        }
+      ]
+    },
+    "fix": "repo-scaffold → assets/go: перенести из internal/bootstrap (handler.go, problem.go, problem_test.go) лимит по операции, проверку Host и errForbidden, из internal/config — HostName, поле AllowedHosts и строку ALLOWED_HOSTS; код проекта сохранить. Затем make env-doc и make check. Строки bodyLimits — по согласованным размерам из требований, имя операции — как в api.gen.go."
+  },
+  {
+    "id": "closed-request-bodies",
+    "version": "1.2.339",
+    "title": "Лишние поля в запросе отклоняются",
+    "kind": "code",
+    "what": "Тела запросов в контракте закрыты: запрос с лишним полем получает 422. Без этого backend на Go принимает ключ NAME как name в обход проверки, а другие молча отбрасывают или сохраняют незаявленное поле.",
+    "applies": {
+      "grep": {
+        "path": "documentation/api",
+        "pattern": "requestBody"
+      }
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "documentation/api",
+          "pattern": "additionalProperties:\\s*false"
+        }
+      }
+    },
+    "fix": "Это меняет поведение: сначала спросить пользователя. Клиент, который шлёт лишнее поле, начнёт получать 422; у API с внешними потребителями это делают только в новом мажорном пути. После «да»: сначала контракт отдельным коммитом (openapi-spec-generator → Step 3; в журнале версий — «ломает»), затем код: модели FastAPI с extra=\"forbid\"; Zod — строгий объект; схемы Fastify без Zod — ajv с removeAdditional: false; Go — make gen. Проверить тестом: запрос с лишним полем получает 422, в базе ничего не изменилось."
+  },
+  {
+    "id": "deploy-doc-outside-data",
+    "version": "1.2.339",
+    "title": "Какие данные пользователей уходят внешним службам",
+    "what": "В таблице «Внешние зависимости» DEPLOY.md у каждой службы теперь написано, зачем она нужна и какие данные пользователей получает.",
+    "applies": {
+      "grep": {
+        "path": "documentation/deploy/deploy.md",
+        "pattern": "^## Внешние зависимости"
+      }
+    },
+    "behind": {
+      "not": {
+        "grep": {
+          "path": "documentation/deploy/deploy.md",
+          "pattern": "Зачем и какие данные"
+        }
+      }
+    },
+    "fix": "deploy-topology → references/deploy-doc.md, «Внешние зависимости»: добавить колонку «Зачем и какие данные пользователей». Брать из требований и архитектуры; если там не сказано, спросить пользователя (srs-writer → references/security-checklist.md, строка о внешних службах) и записать ответ в SRS."
+  },
+  {
+    "id": "go-answers-checked",
+    "version": "1.2.339",
+    "title": "Backend на Go: тесты сверяют ответы и маршруты с контрактом",
+    "kind": "code",
+    "what": "Ответ, расходящийся с контрактом (значение вне перечня, null вместо списка, незаявленный код), и маршрут мимо контракта теперь роняют тесты; на неверный метод сервис отвечает problem+json с Allow; поиск гонок отключается для машины без компилятора C (make test RACE=); в domain/ и application/ запрещён database/sql.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "internal/bootstrap/handler.go",
+            "pattern": "OapiRequestValidator"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/internal/bootstrap/handler.go",
+            "pattern": "OapiRequestValidator"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "internal/bootstrap/service_test.go",
+              "*/internal/bootstrap/service_test.go"
+            ],
+            "where": "func newClient",
+            "pattern": "ContractAnswers"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "internal/bootstrap/handler.go",
+              "*/internal/bootstrap/handler.go"
+            ],
+            "where": "root\\.NotFound",
+            "pattern": "MethodNotAllowed"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "Makefile"
+            ],
+            "where": "go test",
+            "pattern": "\\$\\(RACE\\)"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              ".golangci.yml",
+              "*/.golangci.yml"
+            ],
+            "where": "pkg: net/http",
+            "pattern": "pkg: database/sql"
+          }
+        }
+      ]
+    },
+    "fix": "repo-scaffold → assets/go: перенести из internal/bootstrap проверку ответов и маршрутов (contract_test.go: answers, ContractAnswers, strays и их тесты; service_test.go: поле check у client и тест на 405) и wrongMethod из handler.go; из Makefile — RACE; в .golangci.yml — строку database/sql правила inner. Код проекта сохранить. Затем make check. Упавший тест означает расхождение ответа с контрактом: решить, что неверно — код или контракт; контракт меняется отдельным коммитом. Маршрут мимо контракта сначала описать в контракте."
   }
 ]

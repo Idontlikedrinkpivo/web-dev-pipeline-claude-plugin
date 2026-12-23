@@ -34,12 +34,8 @@ PATTERNS = [
     # shadows, so only the reviewer can say whether the replacement is still seen. `outline-hidden` keeps the outline.
     ("UX-63", "outline снят — проверьте замену, и в высокой контрастности (forced-colors)",
      re.compile(r"(?<![\w-])(?:outline-(?:none|0)(?![\w.-])|outline\s*:\s*['\"`]?(?:none|0(?:px|rem|em)?)(?![\w.%-]))")),
-    ("UX-64", "<div>/<span> с onClick — нужен <button> или <a>",
-     re.compile(r"<(?:div|span)\b[^>]*?\bonClick\s*=", re.S)),
     ("UX-64", "переход по onClick — нужна ссылка <a> / <Link>",
      re.compile(r"onClick\s*=\s*\{[^}]{0,200}?\b(?:navigate\(|router\.push\(|window\.location)", re.S)),
-    ("UX-75", "<img> без width и height",
-     re.compile(r"<img\b(?![^>]*\bwidth\b[^>]*\bheight\b)(?![^>]*\bheight\b[^>]*\bwidth\b)[^>]*>", re.S)),
     ("UX-75", "анимированный GIF — видео или статичное изображение",
      re.compile(r"['\"(][^'\"()\s]+\.gif\b", re.I)),
     ("UX-76", "autoFocus — только на десктопе и только на одном главном поле",
@@ -50,9 +46,27 @@ PATTERNS = [
      re.compile(r"new Date\(\s*['\"`]\d{4}-\d{2}-\d{2}['\"`]\s*\)|T00:00:00(?:\.000)?Z")),
     ("UX-77", "часовой пояс сдвигом — нужно имя IANA (Europe/Moscow)",
      re.compile(r"['\"`](?:UTC|GMT)\s?[+−-]\s?\d{1,2}(?::\d{2})?['\"`]")),
-    ("UX-19", "поле пароля без autocomplete — current-password или new-password",
-     re.compile(r"<\w+\b(?=[^>]*\btype\s*=\s*\{?\s*['\"]password['\"])(?![^>]*\bauto[Cc]omplete\b)[^>]*>", re.S)),
 ]
+
+# Rules about one tag's own attributes: matched against each tag as `tags` reads it, not against the whole text, where
+# `[^>]*` would stop at the `>` of an arrow handler. The type may be chosen in place (a «show password» button).
+TAG_PATTERNS = [
+    ("UX-19", "поле пароля без autocomplete — current-password или new-password",
+     re.compile(r"<\w+\b(?=[^>]*\btype\s*=\s*(?:\{?\s*['\"]password['\"]|\{[^{}]*?['\"`]password['\"`]"
+                r"|\"[^\"]*'password'))(?![^>]*\bauto[Cc]omplete\b)[^>]*>", re.S)),
+    ("UX-64", "<div>/<span> с onClick — нужен <button> или <a>",
+     re.compile(r"<(?:div|span)\b[^>]*?\bonClick\s*=", re.S)),
+    ("UX-75", "<img> без width и height",
+     re.compile(r"<img\b(?![^>]*\bwidth\b[^>]*\bheight\b)(?![^>]*\bheight\b[^>]*\bwidth\b)[^>]*>", re.S)),
+]
+
+# One step through a tag. Between attributes a quoted value runs to its quote, over lines; inside braces it is code,
+# where a quote with no pair on its line is an apostrophe in text, and a regular expression may hold quotes and braces.
+IN_TAG = re.compile(r""""[^"]*"|'[^']*'|(?<=\s)//[^\n]*|(?<=\s)/\*.*?\*/|.""", re.S)
+CODE_STRING = r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
+CODE_COMMENT = r"(?<![:\w])//[^\n]*|/\*.*?\*/"
+CODE_REGEX = r"(?<=[(,=:])/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/"
+IN_BRACES = re.compile("|".join((CODE_STRING, CODE_COMMENT, CODE_REGEX, ".")), re.S)
 
 
 def files(args: list[str]):
@@ -67,12 +81,56 @@ def files(args: list[str]):
                     yield f
 
 
+def read_tag(text: str, start: int) -> str | None:
+    """The tag that opens at `start`, up to its own `>`; None when what stands there does not read as a tag (a `<`
+    of a comparison in code). Every `>` before the end is blanked, and so are braces that hold another tag:
+    that tag is read on its own."""
+    parts: list[str] = []
+    depth, opened, i = 0, 0, start + 1
+    while i < len(text):
+        m = (IN_BRACES if depth else IN_TAG).match(text, i)
+        piece, i = m.group(), m.end()
+        if piece == "{":
+            if not depth:
+                opened = len(parts)
+            depth += 1
+        elif piece == "}":
+            if not depth:
+                return None
+            depth -= 1
+            if not depth and re.search(r"<[A-Za-z]", "".join(parts[opened:])):
+                del parts[opened + 1:]
+        elif not depth:
+            if piece == ">":
+                return "<" + "".join(parts).replace(">", " ") + ">"
+            if piece in ("<", ";", "(", ")"):   # none of these stands between attributes
+                return None
+        parts.append(piece)
+    return None
+
+
+def tags(text: str):
+    """(start, tag) of every `<name …>`. Where the careful reading fails, the tag ends at the first `>`, unless
+    another `<` stands before it."""
+    for m in re.finditer(r"<(?=\w)", text):
+        tag = read_tag(text, m.start())
+        if tag is None:
+            short = re.compile(r"<[^<>]*>").match(text, m.start())
+            tag = short.group() if short else None
+        if tag:
+            yield m.start(), tag
+
+
 def scan(f: Path) -> list[tuple[int, str, str]]:
     text = f.read_text(errors="replace")
     hits = set()
     for rule, what, rx in PATTERNS:
         for m in rx.finditer(text):
             hits.add((text.count("\n", 0, m.start()) + 1, rule, what))
+    for start, tag in tags(text):
+        for rule, what, rx in TAG_PATTERNS:
+            if rx.match(tag):
+                hits.add((text.count("\n", 0, start) + 1, rule, what))
     return sorted(hits)
 
 

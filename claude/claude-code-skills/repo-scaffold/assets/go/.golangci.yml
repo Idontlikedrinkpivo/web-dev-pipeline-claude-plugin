@@ -82,6 +82,7 @@ linters:
             - {pkg: github.com/jackc/pgx, desc: "pgx — only in adapters/persistence and shared"}
             - {pkg: github.com/go-chi/chi, desc: "chi — only in adapters/httpserver and bootstrap"}
             - {pkg: net/http, desc: "HTTP — only in adapters/httpserver and bootstrap"}
+            - {pkg: database/sql, desc: "the database — only in adapters/persistence and shared"}
   exclusions:
     generated: strict
     rules:

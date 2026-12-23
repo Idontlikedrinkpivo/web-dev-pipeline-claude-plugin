@@ -120,7 +120,9 @@ class SqlOrderRepository:                      # implements application.ports.Or
 `session.execute` / `exec_driver_sql` of a hand-built string. A value in the string is injection even when the app
 produces it today: the next caller passes a request field through the same function. A dynamic column or table
 name is taken from an allow-list mapping the code owns (a request value → a `Column` or a quoted literal), never
-interpolated.
+interpolated. A sort's direction is on the same list. A name outside it — or outside what the caller's role may sort
+by — is the contract's validation error before any query, never a silent default order (the route's parameter is
+typed by the contract's `enum`).
 
 **Version-sensitive points** — `references/version-checks.md`. In a `work` packet their answers come in
 `CURRENT LIB DOCS`; where it says `none`, probe the installed version in the project instead of fetching docs.
@@ -142,4 +144,5 @@ Outside `work`, read the file and check each point you rely on against the insta
    repository unchanged for the one rerun helper in `bootstrap/` (`work/references/data-rules.md`).
 6. **One `AsyncSession` per request or job**, never module-global, never shared by concurrent tasks.
 7. **No value is formatted into SQL**: `text()` and `execute` take bound parameters (`:name`), never an f-string,
-   `%` or `.format()` with a value; a dynamic identifier comes from an allow-list mapping.
+   `%` or `.format()` with a value; a dynamic identifier comes from an allow-list mapping, and a name outside it is
+   refused, not replaced by a default.

@@ -105,7 +105,10 @@ first. Drizzle's placement in them:
     the code owns: it is pasted into the statement as text, and a value in it is injection even when the app
     produces it today, because the next caller passes a request field through the same function. A dynamic column
     or table name (a sort field, a report's table) goes through an allow-list map from the request's word to the
-    column or table object (or `sql.identifier` of a literal from that map), never `sql.raw` of the input.
+    column or table object (or `sql.identifier` of a literal from that map), never `sql.raw` of the input. A sort's
+    direction is on the same list. A name outside it — or outside what the caller's role may sort by — is the
+    contract's validation error before any query, never a silent default order (the route schema holds the
+    contract's `enum`).
 
 ## Shape of a repository adapter
 
@@ -143,7 +146,8 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
 6. **A repository returns entities or read models through the mapper**, which has a round-trip test; a business
    rule in a query uses its owner's constant, never a literal.
 7. **No `sql.raw(...)` of a value from a request or a record**: values go through the `sql` tag's `${…}`, a dynamic
-   identifier through an allow-list map to the column or table object.
+   identifier through an allow-list map to the column or table object, and a name outside it is refused, not replaced
+   by a default.
 8. **`40001`/`40P01` is rethrown unchanged by the repository and rerun only by the `bootstrap/` helper**, around the
    use case's whole run. A use case that acts outside the database (a payment, a booking, a message past the
    outbox) is rerun only with one operation key made before the helper — a key generated inside the use case or

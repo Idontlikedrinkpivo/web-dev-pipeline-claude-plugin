@@ -43,6 +43,8 @@ Read first, in full; the sections below hold the detail — the packet names the
 - Wire types come from the schema or the generated contract, never a hand-written mirror → Boundary rules.
 - A failed parse is the contract's validation Problem, built by the global handler; no raw input or issues in a
   response or a log → Failure response.
+- A new enum value is safe in a request, not in a response: a client that does not know it must read it as unknown,
+  not fail → Schema evolution and tests.
 - Tests go through `safeParse` and assert issue path and code, unknown keys included → Schema evolution and tests.
 
 ## Boundary rules
@@ -60,10 +62,11 @@ Read first, in full; the sections below hold the detail — the packet names the
   the point. Never throw inside a refinement or transform; report an issue through the context.
 - **A request body or query refuses unknown keys.** Use the strict object form for request schemas, so a sent
   field the contract does not declare — an owner, a role, a price — is refused with the validation answer, not
-  dropped or stored, and the emitted JSON Schema carries the contract's `additionalProperties: false` the contract
-  test compares (`typescript-fastify` → check 10). Plain object schemas strip unknown keys silently. Which helper
+  dropped or stored, and the emitted JSON Schema carries the contract's `additionalProperties: false`
+  (`typescript-fastify` → check 10). Plain object schemas strip unknown keys silently. Which helper
   the installed major names for it is a version check (`references/version-checks.md` → Object strictness).
-  Response schemas and external API responses stay non-strict: a partner adding a field must not break the parse.
+  Response schemas and external API responses stay non-strict: a partner adding a field must not break the parse —
+  nor may a new status of theirs (→ Schema evolution and tests).
 - **Fastify routes:** the route `schema` through the Zod type provider parses, not `safeParse` in the
   handler (`typescript-fastify`). Env: once at startup, fail fast with every bad variable named.
   External API responses: right after fetch, log the mismatch with the schema name. DB rows from a
@@ -87,11 +90,43 @@ await registerUser.execute(toRegisterUserInput(result.data)) // use case gets it
 
 ## Schema evolution and tests
 
-- Additive changes are safe (new optional field, loosened constraint, new union member); anything
-  else breaks consumers: ship it optional or deprecated first, remove in the next major. A
-  non-strict object schema (a response, a partner's payload) drops unknown keys, so a removed field fails
-  silently; a strict request schema refuses a client still sending it — which is why removing a request field is a
-  breaking change.
+- **What is safe to add depends on the direction.**
+  - *What the server accepts* may widen at once: a new optional field, a looser constraint, a new enum value — every
+    request sent before still parses. Narrowing it breaks callers, and so does removing a field: the strict schema
+    refuses a client still sending it.
+  - *What the server sends* may gain a field, because response schemas are non-strict. A new value of a closed set (a
+    status, a type, a union member) is safe only for a client that expects unknown ones: in any other the enum schema
+    refuses the whole response — one order with the new status empties the list — or an exhaustive `switch` throws
+    while rendering and takes the page down. A field that may now be absent or `null` breaks a client the same way; a
+    removed one fails silently.
+  - A change that breaks ships optional or deprecated first; the removal waits for the next major.
+- **Before a new value goes out in a response, list who reads the field** and what each does with a value it does not
+  know. The changelog type stays «добавляет», with no new API path (`doc-versioning/references/change-types.md`).
+  - The project's web client ships its handling in the same release. A tab opened earlier runs the old build until it
+    is reloaded: with an unknown branch it shows the neutral label; released without one, it fails on that screen until
+    the reload («Повторить» does not help, the build is the same).
+  - An installed app, a partner, another service: the value goes out once they read it or have an unknown branch.
+    Until then the server sends the known value the user picks as the nearest, and the exact one in a new optional
+    field.
+- **A closed set read from a server released apart has an unknown branch** — the web client included, for its open
+  tabs; a partner's status read by the backend too. The boundary turns a value it does not know into `"unknown"`, a
+  member of the client's own union, so the `switch` inside stays exhaustive and the next contract value still breaks
+  the build:
+
+  ```typescript
+  // parsed by a schema; ORDER_STATUSES comes from the generated contract
+  const status = z.enum(ORDER_STATUSES).or(z.string().transform(() => "unknown" as const))
+
+  // typed by the generated client, which checks nothing at run time
+  const KNOWN = { new: true, paid: true } satisfies Record<OrderStatus, true>
+  const isKnown = (value: string): value is OrderStatus => Object.hasOwn(KNOWN, value)
+  const readStatus = (value: string) => (isKnown(value) ? value : "unknown") // `string` on purpose
+  ```
+
+  - Unknown shows a neutral label, offers no action that depends on the value, is never taken for a known one (an
+    unknown payment status is not «paid») and is never sent back.
+  - Not `.catch("unknown")`: it also hides a missing field or a wrong type. Not `LABELS[status] ?? "…"` on the
+    generated type: the lint calls that fallback unnecessary, and the next edit removes it.
 - Test through `safeParse`. Cover valid data, each invalid case, and boundaries (min/max, empty,
   optional vs nullable, unknown keys). Assert on issue path and code, not message text, unless the
   message is the contract. For boundary code, test the handler's error response too.
@@ -116,3 +151,5 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
 5. **No raw input or raw issues in a response or a log line** — field paths and the schema name only.
 6. **A form's format rule comes from the generated schema or the rules module**, never a regex typed into the form.
 7. **A request schema is the strict object form**, so an undeclared field is refused, not dropped or stored.
+8. **A closed set read from a server released apart has an unknown branch**, made at the boundary; a diff that adds a
+   value to a response names the clients that read it.

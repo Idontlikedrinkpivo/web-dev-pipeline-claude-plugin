@@ -2,6 +2,8 @@
 GO_DIR := .
 DOCS := documentation
 COVERAGE_MIN := 80
+# поиск ошибок одновременного доступа; ему нужен компилятор C, без него и без Docker — make test RACE=
+RACE ?= -race
 # the folder may have a space in its name: make cuts a target at it, so targets are relative and commands quote
 GEN := $(CURDIR)/.gen
 export PATH := $(CURDIR)/bin:$(PATH)
@@ -35,14 +37,15 @@ lint: lint-boundaries ## линтеры, слои, недостижимый ко
 lint-boundaries:
 	cd $(GO_DIR) && go-arch-lint check --project-path .
 
-typecheck: gen-check ## тесты собираются вместе с кодом
+typecheck: gen-check ## тесты собираются вместе с кодом, в go.mod нет лишнего
+	cd $(GO_DIR) && go mod tidy -diff
 	cd $(GO_DIR) && go vet ./...
 
 test: ## -v — иначе не видно ни числа тестов, ни пропущенных; -count=1 — ответ базы в кэш тестов не попадает
-	cd $(GO_DIR) && go test -race -count=1 -v ./...
+	cd $(GO_DIR) && go test $(RACE) -count=1 -v ./...
 
 cover: ## весь набор с порогом покрытия; созданный код не считается
-	cd $(GO_DIR) && go test -race -count=1 -v -coverpkg=./internal/... -coverprofile="$(GEN)/cover.out" ./...
+	cd $(GO_DIR) && go test $(RACE) -count=1 -v -coverpkg=./internal/... -coverprofile="$(GEN)/cover.out" ./...
 	cd $(GO_DIR) && grep -vE '/internal/(api|shared/db|testdb)/' "$(GEN)/cover.out" > "$(GEN)/cover.own.out"
 	cd $(GO_DIR) && go tool cover -func="$(GEN)/cover.own.out" | awk '/^total:/ {print "coverage " $$3 ", at least $(COVERAGE_MIN)%"; exit($$3 + 0 < $(COVERAGE_MIN))}'
 

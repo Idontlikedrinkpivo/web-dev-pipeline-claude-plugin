@@ -64,11 +64,12 @@ The numbers are the defaults; foundation §6 may tighten them, never loosen them
   assertion) for the tests; a `tsconfig` for tests (or
   tests in the main one) so `typecheck` covers them; `dependency-cruiser` per part (its rules from the
   architecture's sketch; `application/` and `domain/` import no framework, ORM or validation package — `zod`
-  included, `zod-skill`; the boundary rules leave out the tests beside the code, `pathNot: "\\.(test|spec)\\.ts$"` — a domain
-  test imports the test runner, and the first domain unit once failed `lint` on it); `knip` per part; `jscpd` with
-  `--threshold` (3 for production code, 8 for tests). The TypeScript major is a decision, not `latest`: pin the
-  newest one `typescript-eslint` supports in its peer range (TypeScript 7 is not yet in it as of 2026-10), and
-  record it in foundation §1 «Стек».
+  included, `zod-skill`; the layer rules leave out the tests beside the code,
+  `from.pathNot: "\\.(test|spec)\\.tsx?$"` — a domain test imports the test runner — and production code imports no test
+  file: `clean-architecture-design/references/machine-checkable-boundaries.md` → TypeScript / JavaScript); `knip` per
+  part; `jscpd` with `--threshold` (3 for production code, 8 for tests). The TypeScript major is a decision, not
+  `latest`: pin the newest one `typescript-eslint` supports in its peer range
+  (TypeScript 7 is not yet in it as of 2026-10), and record it in foundation §1 «Стек».
 - **Python:** Ruff with `C901` (max-complexity 15), `PLR0912`, `PLR0913`, `PLR0915`, `E722`, `BLE001`, `S110`, `B`
   (including `B904`, `raise … from`), `TRY`, `ASYNC`, `RUF006`, `FAST`, `PT`, `DTZ`, `UP`, `T20` (no `print`:
   stdout carries only the JSON log lines — SKILL.md §5); `mypy --strict` with

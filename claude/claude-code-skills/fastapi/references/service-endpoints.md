@@ -119,7 +119,7 @@ class RequestContext:
             return
         incoming = dict(scope["headers"]).get(b"x-request-id")
         request_id = incoming.decode("latin-1") if incoming else uuid.uuid4().hex
-        token = REQUEST_ID.set(request_id)
+        REQUEST_ID.set(request_id)  # never reset: see below
         status = 500
         started = time.perf_counter()
 
@@ -140,7 +140,6 @@ class RequestContext:
                 access_log.info(
                     "%s %s %d", scope["method"], route, status, extra={"duration_ms": round(elapsed * 1000)}
                 )
-            REQUEST_ID.reset(token)
 
 
 async def database_ready(engine: AsyncEngine | None) -> bool:
@@ -191,6 +190,11 @@ def build_service_router(engine: AsyncEngine | None) -> APIRouter:
   field — the formatter reads only `exc_info`.
 - The middleware is pure ASGI, so the request id is set before the router runs and still set when the response
   goes out; the access line is the app's own (`access_log=False` below), with the template and the duration.
+- **An unhandled exception is logged after this middleware has returned**: Starlette runs the handler for `Exception`
+  outside every added middleware, and uvicorn writes its own line after that. So the id stays set — the server gives
+  each request a task of its own, and nothing leaks into the next one. For the same reason that handler's response
+  does not pass through `send_with_id`: the handler adds the header itself,
+  `headers={"X-Request-Id": REQUEST_ID.get() or ""}`, or the one answer people report comes without its number.
 - `/metrics` is a route, not `app.mount("/metrics", make_asgi_app())`: a mount matches only below its prefix, so
   `/metrics` itself would answer a 307 to `/metrics/`.
 - The three routes answer their bodies themselves: they are status answers outside the contract, not errors, so the
@@ -204,7 +208,12 @@ def build_service_router(engine: AsyncEngine | None) -> APIRouter:
 ```python
 def create_app(settings: Settings) -> FastAPI:
     engine = (
-        create_async_engine(settings.database_url, pool_pre_ping=True, pool_timeout=10)
+        create_async_engine(
+            settings.database_url,
+            pool_pre_ping=True,
+            pool_timeout=10,
+            connect_args={"server_settings": {"search_path": "<schema>"}},  # asyncpg; psycopg takes it in the address
+        )
         if settings.database_url
         else None
     )
@@ -228,6 +237,9 @@ app = create_app(Settings())
 
 - `pool_pre_ping` tests a pooled connection before handing it out and replaces a dead one: without it the first
   request after a database restart or failover fails on a connection the server has closed.
+- asyncpg refuses `options` in the address (`connect() got an unexpected keyword argument 'options'`), so with it
+  `DATABASE_URL` carries no schema and the engine names it here; with `postgresql+psycopg://` the address carries
+  `?options=-csearch_path%3D<schema>` and `connect_args` goes.
 - `pool_timeout` is how long a request waits for a free connection — 30 s by default, so set it below the request's
   own limit. Opening a connection is bounded by the driver instead, through `connect_args` (asyncpg `timeout`,
   psycopg `connect_timeout`).

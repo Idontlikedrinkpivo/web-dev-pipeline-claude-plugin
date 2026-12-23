@@ -20,7 +20,7 @@ is continuous across the whole SRS section 4.
 
 | Требование | Подпункт | Решение |
 |---|---|---|
-| e.g. NFR-3 | Authentication & session policy | e.g. "Bearer JWT, 15-min access / 7-day rotating refresh" |
+| e.g. NFR-3 | Authentication & session policy | e.g. "Bearer JWT in memory, 15 min; refresh token 7 days, in an `HttpOnly` cookie, writes guarded by the `Origin` check; a session number in the user's row ends every session at once" |
 | e.g. NFR-4 | Authorization model | e.g. "ownership check per resource — step 1 of each scenario, «Доступ» row" |
 | e.g. NFR-6 | Secrets & credential handling | e.g. "issued tokens stored hashed; no raw secret ever persisted" |
 | e.g. NFR-7 | Rate limiting | e.g. "100 req/min per user on write endpoints" |
@@ -32,6 +32,19 @@ is continuous across the whole SRS section 4.
 A «Решение» cell is the decision in one or two sentences; the mechanism (hooks, files, libraries, the order of
 checks) goes to a `#### <Подпункт> (NFR-n)` subsection under the table, one fact per line —
 `references/writing.md` has this very row as its example.
+
+**Authentication & session policy** decides more than the kind of token; the code and its tests are built from what
+stands here:
+
+- **Requests sent from another site.** When a cookie signs the user in — a session id, a token or a refresh token in
+  it — the decision names the guard. The default is one check of `Origin` against the exact allowed origins: the
+  client does nothing for it. A CSRF token — when a requirement or the customer's security rules name it. `SameSite`
+  alone is not a guard: a sibling subdomain counts as the same site. A token kept in the page's memory needs none, and
+  the decision says so.
+- **What ends a session.** With the app's own login, a changed password, a block and «выйти на всех устройствах» end
+  every session at once, by the session number in the user's row. Plain «выйти» with a token ends only the refresh
+  token; an access token already issued works until its lifetime runs out, so the decision names that delay («до 15
+  минут»). A requirement that allows no delay calls for sessions kept on the server.
 
 The last three rows are decisions with a shape: encryption says where TLS
 terminates and what is *not* encrypted; retention says how long data lives

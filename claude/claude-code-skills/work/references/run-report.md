@@ -34,8 +34,8 @@ the documents fixed, the docs commit, the units re-done after it; or «нет».
 by the orchestrator (two-phase) or taken from the worker's report. A unit
 committed on a reported red is a weaker claim than one committed on a witnessed
 one, and the report should not blur them.
-**Правила стека** — only when a stack of this run has no skill with reviewer checks, what the review went by instead:
-«Go: правил стека для ревью нет, проверено по stack-go.md»; `none` for another stack is said here too.
+**Правила стека** — only when the review of a stack of this run had no «The reviewer checks» to read (the packet's
+`STACK REVIEW RULES` was `none` for it): which stack, and what the review went by instead.
 **Grade corrections** — units whose real difficulty did not match the plan's
 grade, with the signal the cascade missed. This is the feedback that keeps
 `complexity.md` calibrated for this project.

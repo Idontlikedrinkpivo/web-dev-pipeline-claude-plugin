@@ -29,6 +29,10 @@ type Variable struct {
 func described() []Variable {
 	return []Variable{
 		{
+			Name: "ALLOWED_HOSTS", Block: BlockService, Purpose: "Имена, под которыми открывают приложение; запрос с другим Host получает 421",
+			Example: "`shop.example.org,www.example.org`", Details: "через запятую, без порта; пусто — Host не проверяется; пробы и /metrics не проверяются",
+		},
+		{
 			Name: "APP_ENV", Block: BlockService, Prod: "prod", Purpose: "Среда приложения: test, dev или prod",
 			Example: "`prod`", Details: "без неё процесс не стартует; заглушки внешних систем разрешены только в test",
 		},

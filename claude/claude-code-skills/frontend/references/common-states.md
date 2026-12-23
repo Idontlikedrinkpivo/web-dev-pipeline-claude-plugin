@@ -23,7 +23,7 @@ spec states is a question for the specs' owner (`open-questions.md`), not a choi
 | 8 | The user leaves the screen with an error | the next screen opens on its own; the error is neither shown there nor waiting on return after the data has loaded |
 | 9 | Two requests, one failed and one succeeded, in either order | the success of one does not erase the error of the other |
 | 10 | An error arrives while the screen already shows data (a refetch, polling, a changed filter) | the outcome the spec names is visible; old data alone, as if nothing had happened, is a defect |
-| 11 | The session ended (`401`) with several requests in flight | one transition to the login with one reason; the later `401`s change nothing |
+| 11 | The session ended (`401`) with several requests in flight | one transition to the login with one reason; the later `401`s change nothing. With a refresh token there is one refresh at a time for all the tabs, the requests wait for it and repeat, and the transition comes only when it is refused |
 | 12 | `401` before any successful sign-in | the login without «сессия закончилась» |
 | 13 | A `4xx` the handler does not know (`403`, `404`, `422`) | not shown as a server error; a screen that has its own row for the code gets it and the handler stays silent |
 | 14 | Too many requests or temporarily unavailable (`429`, `503` with `Retry-After`) | the message; nothing repeats by itself before the time given |
@@ -31,6 +31,7 @@ spec states is a question for the specs' owner (`open-questions.md`), not a choi
 | 16 | Two messages at once | one is shown, by the order of precedence the specs give |
 | 17 | The state appears and goes | it is announced (`role="alert"` or `role="status"`), focus goes where the spec says and is never left on a removed element |
 | 18 | The outcome is unknown (`OUTCOME_UNKNOWN` in the contract) | no «Повторить»: the message says that the action may have been done, and leads to where its result shows (the `GET` the operation's description names) |
+| 19 | A response carries a status or another closed-set value this build does not know (a tab opened before the release) | the screen and the other rows stay; the item shows one neutral text shared by all screens, with no action that depends on the value; it is never shown as a known one |
 
 Test the situations through the app's real query client and router with only the network stubbed: 1, 4, 7, 8 and 9
 live in how those parts are wired together and stay green in a test of one component.

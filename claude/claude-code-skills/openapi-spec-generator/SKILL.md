@@ -91,7 +91,8 @@ dispatch, then the report; do not type the correction, and do not paste
 the finished spec into its prompt.
 
 `MODE as-is` (`upgrade-docs/references/as-is.md` §5): paths, statuses and error bodies come from the code; Step 3's
-problem+json rule, Step 6's status list and `references/base-schemas.md` do not apply.
+problem+json rule, Step 6's status list and `references/base-schemas.md` do not apply. A request body is closed and a
+sort is an `enum` only where the code does so today.
 
 Translate already-decided use cases into an HTTP contract. The algorithm
 lives in the SRS use case. This skill only names the route, the
@@ -172,14 +173,18 @@ the type it implies, so the stamp can type it:
   property is no change — nothing to stamp. A new operation, path, schema,
   or optional property is `добавляет`. A removed or renamed `operationId`,
   path, method, schema name, or property, a property that became required,
-  or a changed type, status, or error format is `ломает`. Wording of a
-  cited contract sentence without a shape change is `уточняет`.
+  a request body that starts refusing unknown keys, or a changed type, status,
+  or error format is `ломает`. Wording of a cited contract sentence without a
+  shape change is `уточняет`. An existing open request body stays as it is:
+  name it in CONCERNS.
 - **A breaking change follows who calls the API.** Only the project's own
   client: the `ломает` change ships in the release whose client follows it —
   front and back change together. External consumers: never a shape change
   under the same path — the change goes into a new major path beside the
   old one (Contract version). Deployed partner clients are the reason that
-  rule has no exceptions.
+  rule has no exceptions. A new enum value in a response is `добавляет`, same path:
+  DOWNSTREAM names each client that reads the field — the own web client handles it in the
+  same release, the others are checked first (`zod-skill` → Schema evolution and tests).
 - Reuse the existing `components/schemas` and `components/responses` instead of
   introducing a parallel name for the same concept.
 - Deprecate a retired operation (`deprecated: true`) and keep it until no client
@@ -283,6 +288,11 @@ contract.
 - **Always use `$ref`** for any schema used in more than one place.
 - Include `example` or `examples` on every request and response body.
 - Mark required fields with the `required` array.
+- **A request body the API takes is closed:** `additionalProperties: false` on its schema and on every object inside
+  it (a free-form map keeps a schema there), so an unknown key is a 422: an open schema lets `NAME` past the check, and
+  Go reads it as `name`. Such a schema is its own component, not composed with `allOf` (each part would refuse the
+  others' keys). Responses and the bodies of `callbacks` stay open: a new field there breaks nobody. A new request
+  field therefore reaches the server before any client sends it.
 - Use `nullable: true` on a single `type` for a field that may be absent as JSON null. Do not use `type: [string, "null"]`: that is OpenAPI 3.1, and this spec is 3.0.
 - Prefer `format` keywords: `int32`, `int64`, `float`, `date`, `date-time`, `uuid`, `email`, `uri`, `byte`, `binary`.
 - **Dates by their SRS kind** (`srs-writer` → `references/dates-and-times.md`): a moment is `date-time` with an offset
@@ -360,6 +370,9 @@ parameters:
       default: active
 ```
 
+**A sort parameter is an `enum`** of the columns this list sorts by, each with its direction
+(`references/common-patterns.md` → Sorting and Filtering): any other value is a 422, never the default order.
+
 **Headers** — only when the SRS or the architecture names them, declare
 `X-Request-ID` and other correlation ids as common
 parameters under `components/parameters`.
@@ -375,7 +388,7 @@ Status vocabulary — pick per operation, never copy the whole table:
 | `204` | Successful DELETE (no body) |
 | `400` | The request cannot be parsed at all: malformed JSON, an undecodable or tampered cursor |
 | `401` | Missing or invalid auth |
-| `403` | Authenticated but not authorized |
+| `403` | Authenticated but not authorized; with a session cookie also a write sent from another site |
 | `404` | Resource not found |
 | `409` | Only as a named use-case error, or `OUTCOME_UNKNOWN` (below) |
 | `422` | A body, query, or path field fails its schema (`code: VALIDATION_ERROR` with `errors`), or a named use-case error the SRS sets to 422 |
@@ -385,9 +398,10 @@ Status vocabulary — pick per operation, never copy the whole table:
 
 Per operation emit exactly: its success code; one response per named
 use-case error; `422` (`VALIDATION_ERROR`) when it takes a body or
-parameters; `400` only when it takes a JSON body or a cursor; `401` and
-`403` only when the operation is secured; `404` only when the path names a
-resource id; `429` only when the SRS names a rate limit; `503` when it
+parameters; `400` only when it takes a JSON body or a cursor; `401` only
+when the operation is secured; `403` only when the operation is secured,
+and with a session cookie on every write, sign-in included; `404` only when
+the path names a resource id; `429` only when the SRS names a rate limit; `503` when it
 changes stored data in a transaction and a repeat is safe, else
 `OUTCOME_UNKNOWN`; `500` always. `409` appears only as
 a named error: a uniqueness clash is the use case's named error,
@@ -428,6 +442,7 @@ Before delivering the spec, verify:
 - [ ] Every operation has exactly the codes Step 6 derives: a success code, `500`, one response per use-case failure with the Step 1 status
 - [ ] Success bodies and field names match the use case and the schema's DBML — Step 1
 - [ ] `required` and an `example` on every request and response body — Step 3
+- [ ] Every new request body is closed (Step 3); a sort parameter is an `enum` with directions (Step 5)
 - [ ] Security per Step 4; every `callbacks:` entry has a signature header
 - [ ] Paths and methods per `references/resource-design.md`: no verb but an action's last segment, no nesting past one level, no `GET` that changes data, no writable `status` a use case moves
 - [ ] Tags defined at root level to match operation tags

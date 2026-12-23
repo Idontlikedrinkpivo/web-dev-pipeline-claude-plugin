@@ -156,7 +156,12 @@ RULES
   rings, and every element the path stops on must still show focus
   (`page.emulateMedia({ forcedColors: null })` after it), no motion with
   reduced motion emulated (UX-61), icons from one set and no emoji (UX-57), Russian typography in
-  the texts (UX-78). A breach goes into the «Проверка экрана» list under
+  the texts (UX-78). On a screen with a password or confirmation-code field, in the main
+  one alone, read the hint the real field carries,
+  `locator.evaluate(el => el.autocomplete)`, against `web-design-guidelines` → Forms
+  (UX-19): a component of a UI kit can drop what the code passes to it, and an empty
+  string means the password manager and the phone get no hint (none set, or a value the
+  browser does not know). A breach goes into the «Проверка экрана» list under
   the verdict with its screen, browser and UX-n; it does not change the case's
   status.
 - Only where the SRS or the screen spec wants the browser's search to find

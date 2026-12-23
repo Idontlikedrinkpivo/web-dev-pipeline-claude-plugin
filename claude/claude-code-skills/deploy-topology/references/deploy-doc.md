@@ -229,13 +229,13 @@ requests — обычное значение, округлённое вверх;
 
 ## Внешние зависимости
 
-| Что | Адрес в переменной | Порт, протокол | Направление | Требования |
-|---|---|---|---|---|
-| PostgreSQL 17 | `DATABASE_URL` | 5432, TCP | backend, migrate → база | раздел «Для DBA» |
-| S3-совместимое хранилище | `S3_ENDPOINT` | 443, HTTPS | backend → хранилище | бакет `<project>-files`, чтение и запись |
-| Redis 7.2 или новее *(если есть в архитектуре)* | `REDIS_URL` | 6379, TCP (TLS — `rediss://`) | backend → Redis | пароль; `maxmemory-policy noeviction`; что в нём хранится и что будет, если он недоступен |
-| Почтовый сервис (внешняя система) | `MAIL_API_URL` | 443, HTTPS | backend → интернет | ключ — `MAIL_API_KEY` |
-| Прокси эксплуатации | — | 8080, HTTP | прокси → frontend | TLS завершается на прокси |
+| Что | Адрес в переменной | Порт, протокол | Направление | Зачем и какие данные пользователей | Требования |
+|---|---|---|---|---|---|
+| PostgreSQL 17 | `DATABASE_URL` | 5432, TCP | backend, migrate → база | все данные приложения | раздел «Для DBA» |
+| S3-совместимое хранилище | `S3_ENDPOINT` | 443, HTTPS | backend → хранилище | файлы, загруженные пользователями | бакет `<project>-files`, чтение и запись |
+| Redis 7.2 или новее *(если есть в архитектуре)* | `REDIS_URL` | 6379, TCP (TLS — `rediss://`) | backend → Redis | счётчики лимитов и кеш | пароль; `maxmemory-policy noeviction`; что в нём хранится и что будет, если он недоступен |
+| Почтовый сервис (внешняя система) | `MAIL_API_URL` | 443, HTTPS | backend → интернет | отправка кода входа: адрес почты и имя | ключ — `MAIL_API_KEY` |
+| Прокси эксплуатации | — | 8080, HTTP | прокси → frontend | принимает все запросы пользователей | TLS завершается на прокси |
 
 DNS-имена и адреса — ваши: приложение берёт их только из переменных. Других исходящих
 соединений нет. Проверка TLS-сертификатов не отключается. Корпоративный CA подключается файлом: смонтируйте
@@ -398,7 +398,7 @@ stubs:
 | Ресурсы | the measurement in Step 7b (below); the load profile from the SRS NFRs, or «в требованиях не задан»; a Node backend's `NODE_OPTIONS` from the memory limit |
 | Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason; the spare login counter that works only while Redis is down does not. A one-instance component is named with its lock (`pg_advisory_lock`, or a Redis lock when the job does not work with PostgreSQL) |
 | Переменные | the config schema, rendered between the `env-doc` markers by the project's env:doc (`env-and-config-contract.md` → One description per variable); compose-only variables of the stands (`DEV_BIND`, the stands' own store passwords) never appear |
-| Внешние зависимости | what the backend's schema addresses outside the pod — the database, the object store, each third-party API — each with the variable that holds its address; the external systems of architecture foundation §1 as outgoing rows, every outgoing connection named; versions from the architecture |
+| Внешние зависимости | what the backend's schema addresses outside the pod — the database, the object store, each third-party API — each with the variable that holds its address; the external systems of architecture foundation §1 as outgoing rows, every outgoing connection named; why, and which users' data — from the SRS and the architecture, never from the writer's guess; versions from the architecture |
 | Для DBA | `schema.md` «Решения по базе» (DBMS and major, schema, collation); `CREATE EXTENSION` in `documentation/db/migrations/`; the grants of `docker/db-init/roles.sql`, the database grant written with `<база>`; the pool size the config layer sets and the sum of connections from the architecture's «Решения по NFR» |
 | Логи | the fields the app's JSON formatter writes; nginx's `json_combined` |
 | Метрики | `/metrics`, the request histogram, the stack's default process metrics |
@@ -728,9 +728,9 @@ headers — split rows on `|`), and asserts:
     container its «Направление» names.
 12. **DBA.** The PostgreSQL major equals the major of the database image in `docker-compose.test.yml`; the schema
     equals the `search_path` of the `migrate` service's `DATABASE_URL` in `docker-compose.test.yml` and of the kit
-    file's `DATABASE_URL`; every `CREATE EXTENSION` in `documentation/db/migrations/*.sql` is named in «Расширения»
-    (or the row says «нет» and there is none); every `GRANT` and `ALTER DEFAULT PRIVILEGES` statement of
-    `docker/db-init/roles.sql` is in the section's SQL, whitespace aside — the database grant, which `roles.sql`
+    file's `DATABASE_URL` (asyncpg: the one the code gives the engine); every `CREATE EXTENSION` in
+    `documentation/db/migrations/*.sql` is named in «Расширения» (or the row says «нет» and there is none);
+    every `GRANT` and `ALTER DEFAULT PRIVILEGES` statement of `docker/db-init/roles.sql` is in the section's SQL, whitespace aside — the database grant, which `roles.sql`
     builds with `format('%I', current_database())`, as `GRANT CREATE ON DATABASE <база> TO <migrate account>`; and
     `roles.sql` creates the migrate account itself, so neither app container connects as the database image's
     superuser (`POSTGRES_USER` in `docker-compose.test.yml` is in no app service's `DATABASE_URL`).

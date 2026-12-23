@@ -82,35 +82,43 @@ through a port"), not only that it failed.
 
 ```js
 // .dependency-cruiser.cjs
+// The tests beside the code: a domain test imports the test runner, a use-case test its use case. The layer rules
+// leave them out; production code imports none of them.
+const TESTS = '\\.(test|spec)\\.tsx?$';
+
 module.exports = {
   forbidden: [
     { name: 'domain-imports-only-domain', severity: 'error',
       comment: 'domain/ may import its own area domain/ and shared/domain/. Move framework/IO code to adapters/.',
-      from: { path: '^src/([^/]+)/domain' },
+      from: { path: '^src/([^/]+)/domain', pathNot: TESTS },
       to:   { pathNot: '^src/(?:$1/domain|shared/domain)', dependencyTypesNot: ['core', 'type-only'] } },
     { name: 'domain-no-type-imports-from-outside', severity: 'error',
       comment: 'Even `import type` from an ORM, HTTP, or validation package leaks its shape into the domain. Map in the adapter.',
-      from: { path: '^src/[^/]+/domain' },
+      from: { path: '^src/[^/]+/domain', pathNot: TESTS },
       to:   { path: 'node_modules/(@prisma|@nestjs|typeorm|express|drizzle-orm|zod|fastify|@fastify)' } },
     { name: 'application-no-adapters-no-framework', severity: 'error',
       comment: 'Use cases talk to the outside through ports. Inject the adapter in bootstrap/.',
-      from: { path: '^src/[^/]+/application' },
+      from: { path: '^src/[^/]+/application', pathNot: TESTS },
       to:   { path: '^src/[^/]+/adapters|^src/bootstrap|node_modules/(express|@nestjs|@prisma|typeorm|drizzle-orm|zod|fastify|@fastify)' } },
     { name: 'adapters-do-not-import-bootstrap', severity: 'error',
-      from: { path: '^src/[^/]+/adapters' }, to: { path: '^src/bootstrap' } },
+      from: { path: '^src/[^/]+/adapters', pathNot: TESTS }, to: { path: '^src/bootstrap' } },
     { name: 'shared-domain-is-leaf', severity: 'error',
-      from: { path: '^src/shared/domain' }, to: { pathNot: '^src/shared/domain', dependencyTypesNot: ['core'] } },
+      from: { path: '^src/shared/domain', pathNot: TESTS },
+      to:   { pathNot: '^src/shared/domain', dependencyTypesNot: ['core'] } },
     { name: 'no-circular', severity: 'error',
       comment: 'Areas and layers form a DAG. Break the cycle with a port owned by the inner side.',
       from: {}, to: { circular: true } },
     { name: 'adapters-not-into-other-area-adapters', severity: 'error',
       comment: 'Call another area through its application/, never its adapters/.',
-      from: { path: '^src/([^/]+)/adapters' },
+      from: { path: '^src/([^/]+)/adapters', pathNot: TESTS },
       to:   { path: '^src/[^/]+/adapters', pathNot: '^src/$1/adapters' } },
     { name: 'use-case-not-into-use-case', severity: 'error',
       comment: 'A use case does not import another use case file. Move the shared step to application/shared/.',
-      from: { path: '^src/[^/]+/application/[^/]+\\.ts$' },
+      from: { path: '^src/[^/]+/application/[^/]+\\.ts$', pathNot: TESTS },
       to:   { path: '^src/[^/]+/application/[^/]+\\.ts$' } },
+    { name: 'production-does-not-import-tests', severity: 'error',
+      comment: 'A test file is not part of the application. Move what both need into a file of its own.',
+      from: { pathNot: TESTS }, to: { path: TESTS } },
     { name: 'no-utils-dumping-ground', severity: 'error',
       from: {}, to: { path: '^src/(utils|helpers|common)/' } },
     { name: 'not-to-unresolvable', severity: 'error',
@@ -120,13 +128,24 @@ module.exports = {
   // tsPreCompilationDeps: `import type { X } from '@prisma/client'` enters the graph;
   // without it the type-only rules above silently pass.
   // tsConfig: `paths` aliases (`@/orders/...`) resolve to `src/...`; without it the path rules silently pass.
-  options: { tsPreCompilationDeps: true, tsConfig: { fileName: 'tsconfig.json' } },
+  // doNotFollow: a library's own files are not the project's; followed, their cycles and optional imports fail the run.
+  // enhancedResolveOptions: a subpath a package publishes only through `exports` (`msw/node`) resolves.
+  options: {
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    doNotFollow: { path: 'node_modules' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'], conditionNames: ['import', 'require', 'node', 'default', 'types'],
+    },
+  },
 };
 ```
 
 Keep `severity: 'error'` on every rule: dependency-cruiser's default is
 `warn`, and a warning does not fail the command, so a copied rule without it
 guards nothing.
+
+A layer rule you add carries `pathNot: TESTS` in its `from`, or the first test beside the code fails `lint`.
 
 Note the `$1` in `to.pathNot`: without it, `orders/domain` importing
 `billing/domain` passes by accident. `from` and `to` are separate regexes, so a
@@ -301,8 +320,8 @@ deps:                                            # a sibling of components, not 
   its own, listed under `commonComponents`, only when a second area needs a value object.
 
 depguard is a vendor-ban backup, not a substitute for the component graph. Its rule `inner` in the skeleton's
-`.golangci.yml` bans pgx, chi and `net/http` in `domain/` and `application/`; a library that §6 keeps in the adapters
-gets its row there.
+`.golangci.yml` bans pgx, chi, `net/http` and `database/sql` (with `database/sql/driver`) in `domain/` and
+`application/`; a library that §6 keeps in the adapters gets its row there.
 
 The mask is `**/domain/{**/,}*.go`: `**/domain/**/*.go` matches only files in a folder below `domain/`, so a file
 directly in it, where Go keeps a whole package, would go unchecked and the lint would stay green.

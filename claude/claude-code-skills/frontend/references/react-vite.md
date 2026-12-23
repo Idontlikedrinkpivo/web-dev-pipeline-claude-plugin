@@ -25,7 +25,7 @@ screens that import it, and an id later on that line is a note.
 | Concern | Default | Note |
 |---|---|---|
 | Routing | React Router; TanStack Router if already in the repo | one route per `S-n`, lazy-loaded; declarative routes with TanStack Query as the one source of server data |
-| Server state | TanStack Query | query per read `operationId`, mutation per write; invalidate the list after a write |
+| Server state | TanStack Query | query per read `operationId`, mutation per write; what a write refreshes — `react/SKILL.md` → The reviewer checks 4 |
 | API client | openapi-typescript types + openapi-fetch | @hey-api/openapi-ts or Orval if the repo already uses one |
 | Forms | React Hook Form + Zod via its resolver | schema typed against the generated request body |
 | Styling / UI kit | Tailwind CSS + shadcn/ui | Radix-based primitives bring dialog focus trap and keyboard handling |

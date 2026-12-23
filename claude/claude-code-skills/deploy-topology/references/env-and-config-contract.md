@@ -63,6 +63,8 @@ Every `DATABASE_URL` in every environment carries the same `search_path`/schema 
 schema from `db-schema-design` §0 — never `public`. The schema name is a project constant, not a variable: the
 environments differ in which server hosts the schema, never in its name. A different name on the operators' instance
 is a fact for DEPLOY.md's «Для DBA», not something search_path absorbs quietly (a misnamed schema fails migrate loudly).
+One driver cannot carry it: asyncpg refuses `options` in the address, so there the address has no schema and the code
+names it when it opens the engine (`fastapi/references/service-endpoints.md` → The app factory).
 
 `migrate` and `backend` read the same `DATABASE_URL` name with different values: the schema owner for `migrate`, a
 rows-only account for `backend` (`compose-shape.md` → Two database accounts). The test stand sets both inline; in prod
@@ -201,6 +203,9 @@ terms; this list is their home. A platform that accepts the service checks each 
   code, a migration or a config file.
 - **Each integration is configured**: its URL, connect and read timeouts, its connection pool's size where it has
   one, and `<INTEGRATION>_ENABLE`. No address, IP or personal email in code or in a default.
+- **Users' data leaves only as agreed.** It goes to an outside service only where the requirements or the
+  architecture name the recipient, the purpose and the data, and no field beyond those; analytics, an error tracker and
+  an LLM API are recipients too. Nothing names it — the user is asked before the code is written.
 - **TLS verification is always on.** `verify=False`, `rejectUnauthorized: false` and their kin never appear. A
   corporate CA comes as a file path: `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `<INTEGRATION>_SSL_FILE`.
 - **The app sits behind a TLS-terminating proxy.** Trusted proxies come from `TRUSTED_PROXIES`, so the client's
@@ -245,7 +250,7 @@ Every document that speaks of variables says the same: «каждая перем
 значения машины». Where:
 
 - README (`repo-scaffold`, the «Сборка образов» and stands sections);
-- architecture.md: the config section, and the file tree — `scripts/env-doc.ts` (or `env_doc.py`), `.env.example`
+- architecture.md: the config section, and the file tree — the schema beside config, `scripts/env-doc.ts` (or `env_doc.py`, `cmd/envdoc`), `.env.example`
   «собирает env:doc; compose его не читает», `deploy/prod.env.example` «собирает env:doc, руками не править»;
 - project-map.md: the `compose:` line (files and containers — `repo-scaffold/scripts/map_check.py`) and the variables line;
 - the operations document (`operations-doc`);

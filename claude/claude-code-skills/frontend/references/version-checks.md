@@ -39,9 +39,13 @@ profile).
 
 Asked for any React project; `react/SKILL.md` names its lint rules by what they check, the ids live here.
 
+A rule that any lint plugin here or in a profile below lacks at the installed version is neither invented nor silently
+left out: take the installed version's rule that checks the same, and where there is none the reviewer checks it and
+the report names it. No library is updated for the sake of a rule.
+
 - `eslint-plugin-react-hooks`: its major and the rule ids of its `recommended` set (v7: `purity`, `refs`,
   `set-state-in-render`, `immutability`, `globals`, `set-state-in-effect`, `static-components`, `rules-of-hooks`,
-  `exhaustive-deps`); a rule that does not exist in the installed major is dropped from the config, not invented.
+  `exhaustive-deps`).
 - `@eslint-react`: the ids of the index-key rule (`no-array-index-key`) and of the DOM rule against
   `dangerouslySetInnerHTML`, as the installed major names them.
 - `eslint-plugin-testing-library`: that it loads with the installed ESLint major, and the config name for the React

@@ -84,8 +84,11 @@ quotes, focus after a failed submit).
 - The exact `autocomplete` token: sign-in `username` (or `email`) and `current-password`; sign-up and a password
   change `new-password`, so the password manager offers to save or generate; `email`, `tel`, `name`, the address
   tokens (`postal-code`, `address-line1`) → UX-19
-- A code from an SMS or email: `autocomplete="one-time-code"`, `inputmode="numeric"`, one field for the whole code,
-  so the phone offers the code from the message → UX-19
+- A code from an SMS or email: one field for the whole code, with `autocomplete="one-time-code"`, so the phone offers
+  the code from the message. `inputmode="numeric"` only when the code is digits; one with letters keeps the text
+  keyboard, and when its letters are capitals only it takes `autocapitalize="characters"` and is upper-cased before the
+  check (a physical keyboard ignores the attribute). The code is a string in code and database, never a number, so
+  leading zeros survive → UX-19
 - `aria-invalid="true"` appears together with the visible error — after the field is left or the form is submitted,
   never on an untouched field at page load — and goes as soon as the value is fixed → UX-20, UX-28
 - The right `type` (`email`, `tel`, `url`) and `inputmode` (`numeric`, `decimal`); never `type="number"` → UX-19

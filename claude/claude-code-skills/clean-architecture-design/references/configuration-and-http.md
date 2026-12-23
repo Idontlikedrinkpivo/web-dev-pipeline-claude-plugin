@@ -15,6 +15,9 @@ variable) mentioned anywhere in the three architecture documents:
 | `LOG_LEVEL` | string | нет | `info` |
 | `SHUTDOWN_TIMEOUT_SEC` | integer | нет | `25` |
 
+In the code each variable and its description live once, in the config schema (`deploy-topology` →
+`references/env-and-config-contract.md`); this table records the decision the schema is written from.
+
 The security table keeps the decision («секрет только в env»). This
 table is the inventory. A missing required variable means the process
 does not start. An environment variable mentioned in prose and missing here

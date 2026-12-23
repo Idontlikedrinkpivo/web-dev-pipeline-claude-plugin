@@ -41,7 +41,7 @@ Read first, in full; the sections below hold the detail — the packet names the
 | no `any`; outside data is `unknown` and parsed by a schema at the boundary | `no-explicit-any`, `no-unsafe-*` |
 | no `as` on outside data, no `as unknown as`, no `!` | `no-unsafe-type-assertion`, `no-non-null-assertion` |
 | an error class is never empty — it carries a `readonly kind` | `no-restricted-syntax` (empty subclass) |
-| a union of errors or statuses is handled in an exhaustive `switch` with `assertNever` | `switch-exhaustiveness-check` |
+| a union of errors or statuses is handled in an exhaustive `switch` with `assertNever`; a status from a server released apart first gets its `"unknown"` member at the boundary (`zod-skill` → Schema evolution and tests), or a new value takes the page down | `switch-exhaustiveness-check` |
 | an error made in a `catch` passes the caught one: `{ cause: e }`; a `catch` always names its variable | `preserve-caught-error` (`requireCatchParameter`; the project's error classes in `errorClassNames` — check the installed ESLint has that option, `repo-scaffold/references/quality-gates.md`) |
 | no empty `catch`, not even with a comment inside | `no-empty`, `no-restricted-syntax` (empty catch block) |
 | throw and reject only `Error` and its subclasses; a `catch` variable is `unknown` and narrowed first | `only-throw-error`, `prefer-promise-reject-errors`, `use-unknown-in-catch-callback-variable` |
