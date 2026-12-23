@@ -394,8 +394,8 @@ The one final check. Items 1–3 skip on a map-only run.
       signal must reach the process that handles it:
       `python3 "${CLAUDE_SKILL_DIR}/scripts/service_check.py" --port <port> -- <command>`.
       It starts the process, checks the three service paths, the request
-      id echoed and logged, JSON on every log line, then sends SIGTERM and
-      expects exit 0 within `SHUTDOWN_TIMEOUT_SEC` + 5 s. Without a
+      id echoed and logged, JSON on every log line, no query string in the log
+      or in the 404 body, then sends SIGTERM and expects exit 0 within `SHUTDOWN_TIMEOUT_SEC` + 5 s. Without a
       database `/health/ready` answers 503 and passes. Each `FAIL` is a
       section 5 defect to fix, not an environment quirk.
    2. The schema (with `LOG_LEVEL` and `SHUTDOWN_TIMEOUT_SEC`), env:check passing,

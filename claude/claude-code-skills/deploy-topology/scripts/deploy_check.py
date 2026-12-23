@@ -5,19 +5,21 @@ decide, so the stage closes on facts.
 
     python3 deploy_check.py [<project dir>] [--version <v>] [--stands]
 
---stands: the stage's first run, right after the skeleton — no release folder, build script or deploy document exists
-yet, so `release` and `deploy-doc` are left out and everything else is checked.
+--stands: the stage's first run, right after the skeleton — no release folder or deploy document exists yet, so
+`release` and `deploy-doc` are left out and everything else is checked; the build script has its mode `candidate` alone.
 
   compose     two stands: docker-compose.test.yml and docker-compose.dev.yml exist, docker-compose.prod.yml does not.
               In test, every service built from the project (`build:`) runs read_only, with /tmp as tmpfs, cap_drop
               ALL and no-new-privileges, and `backend` has a healthcheck on /health/ready. Every published port in
               both files binds loopback; only dev may bind `${DEV_BIND:-127.0.0.1}`. A Redis (or Valkey) service has a
-              password in its `command` and never takes the dev site's bind address.
+              password in its `command`, a healthcheck that also sees the refusal without it (NOAUTH), and never takes
+              the dev site's bind address.
   images      every Dockerfile the compose files build: the stage they build ends with a numeric USER other than 0
               and sets APP_VERSION and CI_COMMIT_SHORT_SHA; the build's .dockerignore (<Dockerfile>.dockerignore where
               there is one), tried on example paths as Docker reads it, hides .env*, keys, compose files and Dockerfiles
               in any folder, .git, the root's tests/ and release/, and hides neither the migrations nor the code.
-  nginx       a client's nginx/: no <<…>> left, no `upstream` block, /etc/nginx/conf.d in no tmpfs of an image with a
+  nginx       a client's nginx/: no <<…>> left, no `upstream` block, `location ^~ /api/` (a plain prefix loses the
+              backend's pictures to the rule for the site's own files), /etc/nginx/conf.d in no tmpfs of an image with a
               shell (rendered into /tmp).
   network     nothing about a network built into an image: no literal 127.0.0.11 (Docker's DNS) in a client's nginx/,
               a Dockerfile or the kit's build/; every proxy_pass goes to $backend_upstream, never a written address;
@@ -27,7 +29,15 @@ yet, so `release` and `deploy-doc` are left out and everything else is checked.
   code        no switched-off TLS check in the project's source; no public CDN in a client's index.html.
   source      every `build:` of the test stand carries the stamp of what it is built from (IMAGE_SOURCE), up-test fills it
               and scripts/image_source.py is there: without it the doctor never says READY. When two services build one
-              image, up-test builds it once before `up`: at the same time the second export fails on a clean machine.
+              image, up-test and up-dev each build one of them before `up`: at the same time the second export fails on a
+              clean machine.
+  candidate   one build for the checks and the kit: scripts/candidate.py and an image_source.py with is_code;
+              scripts/build-images.sh tells the mode `candidate` apart, builds only after `candidate.py fresh`, labels
+              each build stand.source and dev-pipeline.image, calls `record` and, without --stands, `pack`; the target build-candidate calls it,
+              up-candidate takes IMAGE_TAG from `candidate.py tag` and raises with --no-build --pull never, no --build.
+  local       every key of the root .env.example, TEST_* apart, reaches a service of its stand: made-up values go into
+              .env.<stand>.local of a copy of the project and each is looked up in `docker compose config` — the real
+              .local files are not opened. No Docker here: said in one line, not a problem.
   env         the project's own env:check passes — deploy/prod.env.example, deploy.md's variables tables and
               .env.example equal the render of the config schema (npm run env:check, scripts/env_doc.py
               --check, or go run ./cmd/envdoc -check); no scripts/env_files.py, no up-prod / env / env-* make target; scripts/build-images.sh
@@ -69,6 +79,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -173,6 +184,9 @@ def redis_problems(block: str) -> list[str]:
         out.append(f"Redis без пароля, если переменная {after[0]} пуста: дайте значение по умолчанию (compose-shape.md → Redis)")
     if any(p.startswith("${DEV_BIND") for p in published_ports(block)):
         out.append("порт Redis открывается в сеть через DEV_BIND — он только на 127.0.0.1 (compose-shape.md → Redis)")
+    if "NOAUTH" not in re.sub(r"(?m)(?:^|\s)#.*$", "", key_block(block, "healthcheck")):
+        out.append("healthcheck Redis не проверяет, что без пароля он не пускает: нет env -u REDISCLI_AUTH redis-cli ping 2>&1 | "
+                   "grep -q NOAUTH (compose-shape.md → Redis)")
     return out
 
 
@@ -204,6 +218,12 @@ def check_compose(root: Path, out: list) -> list[tuple[str, str, str]]:
             if env == "test" and build and "IMAGE_SOURCE" not in build:
                 out.append(f"{f.name}: сервис {name} — у build нет отметки stand.source: ${{IMAGE_SOURCE:-}}, doctor не узнает, из "
                            "какого кода образ (compose-shape.md)")
+            if build and "dev-pipeline.image" not in build:
+                out.append(f"{f.name}: сервис {name} — у build нет подписи dev-pipeline.image, старый образ при уборке не узнать "
+                           "(compose-shape.md → Invariants for this file)")
+            if build and "dev-pipeline.project" in build:
+                out.append(f"{f.name}: сервис {name} — подпись dev-pipeline.project на образе унаследует каждый его контейнер, и у заказчика "
+                           "тоже; уберите (compose-shape.md → Invariants for this file)")
             for port in published_ports(block):
                 if not loopback(port, env):
                     out.append(f"{f.name}: сервис {name} — порт {port} открыт не на 127.0.0.1"
@@ -363,6 +383,10 @@ def check_nginx(root: Path, out: list) -> None:
             if re.search(r"(?m)^\s*upstream\s+\w+\s*\{", text):
                 out.append(f"{f.relative_to(root)}: блок upstream ищет адрес один раз при старте — фронт упадёт без "
                            "бэкенда (assets/nginx → upstream.conf.template)")
+            for plain in re.findall(r"(?m)^[^#\n]*?\blocation\s+(/api(?:/[^\s{]*)?)\s*\{", text):
+                out.append(f"{f.relative_to(root)}: location {plain} без ^~ — картинки и файлы, которые отдаёт бэкенд "
+                           f"({plain.rstrip('/')}/…/a.png), nginx ищет в папке сайта и отвечает 404; напишите "
+                           f"location ^~ {plain}")
         if not list(folder.glob("templates/*")):
             out.append(f"{rel}: нет templates/")
 
@@ -566,13 +590,19 @@ def shell_script(text: str) -> tuple[str, list[list[str]]]:
     return "".join(code), commands + ([words] if words else [])
 
 
+def command_words(words: list[str]) -> list[str]:
+    """A command from its program on: without `if`, `!`, NAME=value and `timeout <n>` before it."""
+    start = next((i for i, w in enumerate(words) if w not in SHELL_PREFIX and not re.match(r"\w+=", w)), len(words))
+    words = words[start:]
+    if words[:1] == ["timeout"]:
+        words = words[next((i for i, w in enumerate(words) if i and not re.match(r"-|\d", w)), len(words)):]
+    return words
+
+
 def runs(commands: list[list[str]], script: str) -> bool:
     """Some command runs the script — itself or through its interpreter; `echo`, `[ -f … ]` and `cp` only name it."""
     for words in commands:
-        start = next((i for i, w in enumerate(words) if w not in SHELL_PREFIX and not re.match(r"\w+=", w)), len(words))
-        words = words[start:]
-        if words[:1] == ["timeout"]:
-            words = words[next((i for i, w in enumerate(words) if i and not re.match(r"-|\d", w)), len(words)):]
+        words = command_words(words)
         names = [w.rsplit("/", 1)[-1] for w in words]
         if names[:1] == [script]:
             return True
@@ -586,6 +616,57 @@ def runs(commands: list[list[str]], script: str) -> bool:
         if interpreter and not not_running & set(words[1:names.index(script, 1)]):
             return True
     return False
+
+
+SHELL_FUNCTION = re.compile(r"(^|;)[ \t]*(?:function[ \t]+)?([A-Za-z_][\w-]*)[ \t]*\([ \t]*\)[ \t\r\n]*\{(?=\s)", re.M)
+
+
+def group_end(code: str, pos: int) -> int:
+    """Where the `}` of the group opened before pos stands, -1 — nowhere: the groups inside are passed over, `${x}` is a word."""
+    depth, word, start = 1, "", pos
+    while pos <= len(code):
+        token = SHELL_TOKEN.match(code, pos) if pos < len(code) else None
+        if token and token.lastgroup in ("single", "double", "char", "escaped"):
+            start, word = start if word else pos, word + (token.group() if token.lastgroup == "char" else "x")
+        else:
+            depth += {"{": 1, "}": -1}.get(word, 0)
+            if not depth:
+                return start
+            word = ""
+        pos = token.end() if token else pos + 1
+    return -1
+
+
+def called_commands(text: str) -> list[list[str]]:
+    """A sh script's commands in the order they run: a function's body where it is called, not where it is written."""
+    bodies: dict[str, str] = {}
+    code, rest, pos = shell_script(text)[0], "", 0
+    while found := SHELL_FUNCTION.search(code, pos):
+        end = group_end(code, found.end())
+        if end < 0:
+            break
+        bodies[found[2]] = code[found.end():end]
+        rest, pos = rest + code[pos:found.start()] + found[1], end + 1
+
+    def expand(code: str, depth: int) -> list:
+        out = []
+        for words in shell_script(code)[1]:
+            head = command_words(words)[:1]
+            if head and head[0] in bodies and depth < 3:
+                out += expand(bodies[head[0]], depth + 1)
+            else:
+                out.append(words)
+        return out
+
+    return expand(rest + code[pos:], 0)
+
+
+def subcommand(words: list[str], script: str) -> str:
+    """The word after the script's name in a command that runs it, else ""."""
+    if not runs([words], script):
+        return ""
+    at = next(i for i, w in enumerate(words) if w.rsplit("/", 1)[-1] == script)
+    return words[at + 1] if at + 1 < len(words) else ""
 
 
 KIT_SAMPLE = "deploy/prod.env.example"
@@ -910,27 +991,298 @@ def env_check_command(root: Path) -> tuple[list[str], Path] | None:
     return None
 
 
+RUNNERS = ("Makefile", "justfile", "Taskfile.yml", "package.json")
+
+
+def targets(root: Path, file: str) -> dict[str, tuple[list[str], str]]:
+    """name -> (prerequisites, recipe) of a runner: a header line and the lines indented under it (Makefile, justfile,
+    Taskfile), or package.json's scripts. The file's own variables are filled in."""
+    path = root / file
+    if not path.exists():
+        return {}
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if file == "package.json":
+        try:
+            return {name: ([], str(line)) for name, line in (json.loads(text).get("scripts") or {}).items()}
+        except (ValueError, AttributeError):
+            return {}
+    values = dict(re.findall(r"(?m)^(\w+)[ \t]*[:?]?=[ \t]*(.*)$", text))
+    for _ in range(3):
+        text = re.sub(r"\$[({](\w+)[)}]", lambda m: values.get(m[1], m[0]), text)
+    if file != "Makefile":   # {{name}} of just, {{.NAME}} of Task
+        values = {k: v.strip("\"'") for k, v in (*values.items(), *re.findall(r"(?m)^[ \t]+(\w+):[ \t]+(\S.*)$", text))}
+        text = re.sub(r"\{\{[ \t]*\.?(\w+)[ \t]*\}\}", lambda m: values.get(m[1], m[0]), text)
+    if file == "Taskfile.yml":   # cmds: [a, b] as the lines it stands for
+        text = re.sub(r"(?m)^([ \t]*)cmds:[ \t]*\[(.*)\][ \t]*$", lambda m: m[1] + "cmds:" + "".join(
+            f"\n{m[1]}  - {one.strip()}" for one in re.split(r"""[ \t]*,[ \t]*(?=["'])|^["']|["']$""", m[2]) if one.strip(" \"',")), text)
+    found: dict[str, tuple[list, str]] = {}
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        head = re.match(r"()@?([A-Za-z_][\w-]*)(?:[ \t]+[*+$]*\w+(?:=(?:'[^']*'|\"[^\"]*\"|[^\s:'\"]+))?)*[ \t]*:(?!=)(.*)$" if file == "justfile" else
+                        r"( {0,2})([^\s#=:][^#=:]*?)[ \t]*:(?![=])(.*)$", line)
+        if not head:
+            continue
+        indent, rest = len(head[1]), head[3]
+        needs, _, inline = rest.partition(";")
+        body = [inline]
+        for below in lines[i + 1:]:
+            if below.strip() and not below.startswith("#") and len(below) - len(below.lstrip()) <= indent:
+                break
+            body.append(below)
+        for name in head[2].split():
+            old = found.get(name, ([], ""))
+            found[name] = (old[0] + needs.split("#")[0].split(), old[1] + "\n" + "\n".join(body))
+    return found
+
+
+def commands_of(found: dict, name: str, depth: int = 0) -> list[list[str]]:
+    """The commands the target `name` runs, as lists of words: its prerequisites first, `make x` and `npm run x` in place."""
+    needs, recipe = found[name]
+    out = [c for need in needs if need in found and depth < 3 for c in commands_of(found, need, depth + 1)]
+    recipe = re.sub(r"\\\r?\n[ \t]*", " ", recipe)
+    for command in re.split(r"\n|&&|\|\||;", recipe):
+        words = re.sub(r"^\s*(?:-[ \t]+)?(?:cmd:[ \t]*)?[@-]*", "", command).split()
+        if not words or words[0].startswith("#") or words[0] in ("echo", "printf"):
+            continue
+        called = words[-1] if words[0] in ("make", "$(MAKE)") and len(words) == 2 or words[:2] == ["npm", "run"] and len(words) == 3 else ""
+        if called in found and called != name and depth < 3:
+            out += commands_of(found, called, depth + 1)
+        else:
+            out.append(words)
+    return out
+
+
+def target(root: Path, name: str) -> list[list[str]] | None:
+    """The commands of the first runner's target `name`, None when no runner has it."""
+    for file in RUNNERS:
+        found = targets(root, file)
+        if name in found:
+            return commands_of(found, name)
+    return None
+
+
+def compose_step(words: list[str], step: str) -> bool:
+    return step in words and any("compose" in w.lower() for w in words[:words.index(step)])
+
+
+def builds_first(commands: list[list[str]], shared: list[str]) -> bool:
+    """Before the first `up`, `compose build` of exactly one of the services that share the image: with none named, or
+    both, they are built at the same time again."""
+    for words in commands:
+        if compose_step(words, "up"):
+            return False
+        if compose_step(words, "build") and len(set(words[words.index("build") + 1:]) & set(shared)) == 1:
+            return any(compose_step(later, "up") for later in commands[commands.index(words) + 1:])
+    return False
+
+
 def check_source(root: Path, builds: list, out: list) -> None:
-    """The stamp's other two ends: the script and the target that calls it."""
-    if not builds or not (root / "docker-compose.test.yml").exists():
+    """The stamp's other two ends, the script and the target that calls it; and one image of two services built before `up`."""
+    if not builds:
         return
-    if not (root / "scripts" / "image_source.py").exists():
-        out.append("scripts/image_source.py: нет — скопируйте из deploy-topology/scripts/ как есть, его вызывают up-test и doctor")
-    runners = [p.read_text(encoding="utf-8", errors="replace") for p in (root / "Makefile", root / "package.json", root / "Taskfile.yml",
-                                                                          root / "justfile") if p.exists()]
-    if not any("image_source.py stamp" in text for text in runners):
-        out.append("up-test не передаёт IMAGE_SOURCE из scripts/image_source.py stamp — образы останутся без отметки "
-                   "(compose-shape.md → Make/task-runner targets)")
-    shared: dict[str, list] = {}
-    for name, block in services((root / "docker-compose.test.yml").read_text(encoding="utf-8", errors="replace")).items():
-        image = re.search(r"^ {4}image:\s*([^\s#]+)", block, re.M)
-        if image and re.search(r"^ {4}build:", block, re.M):
-            shared.setdefault(image.group(1), []).append(name)
-    twice = next((names for names in shared.values() if len(names) > 1), None)
-    if twice and any("docker-compose.test.yml" in t for t in runners) \
-            and not any(re.search(r"docker-compose\.test\.yml\s+build\b", t) for t in runners):
-        out.append(f"up-test: {' и '.join(twice)} собирают один образ одновременно — на чистой машине сборка падает «already exists»; "
-                   f"перед up нужна docker compose … build {twice[0]} (compose-shape.md → Make/task-runner targets)")
+    if (root / "docker-compose.test.yml").exists():
+        if not (root / "scripts" / "image_source.py").exists():
+            out.append("scripts/image_source.py: нет — скопируйте из deploy-topology/scripts/ как есть, его вызывают up-test и doctor")
+        runners = [(root / f).read_text(encoding="utf-8", errors="replace") for f in RUNNERS if (root / f).exists()]
+        if not any("image_source.py stamp" in text for text in runners):
+            out.append("up-test не передаёт IMAGE_SOURCE из scripts/image_source.py stamp — образы останутся без отметки "
+                       "(compose-shape.md → Make/task-runner targets)")
+    for stand in ("test", "dev"):
+        file = root / f"docker-compose.{stand}.yml"
+        if not file.exists():
+            continue
+        shared: dict[str, list] = {}
+        for name, block in services(file.read_text(encoding="utf-8", errors="replace")).items():
+            image = re.search(r"^ {4}image:\s*([^\s#]+)", block, re.M)
+            if image and re.search(r"^ {4}build:", block, re.M):
+                shared.setdefault(image.group(1), []).append(name)
+        twice = next((names for names in shared.values() if len(names) > 1), None)
+        if not twice:
+            continue
+        commands = target(root, f"up-{stand}")
+        if commands is None or not builds_first(commands, twice):
+            what = "цели нет, а " if commands is None else ""
+            out.append(f"up-{stand}: {what}{' и '.join(twice)} собирают один образ одновременно — на чистой машине сборка падает "
+                       f"«already exists»; перед up нужна docker compose … build {twice[0]} (compose-shape.md → Make/task-runner targets)")
+
+
+# the script tells the mode `candidate` apart: a comparison or an arm of `case`
+CANDIDATE_MODE = re.compile(r"""(?:==?|!=)[ \t]*["']?candidate["']?(?![\w.-])|(?<![\w./-])["']?candidate["']?[ \t]+(?:==?|!=)[ \t]|
+    (?:^|[|;(]|\bin\b)[ \t]*["']?candidate["']?[ \t]*(?:\|[^)\n]*)?\)""", re.M | re.X)
+
+
+def image_build(words: list[str]) -> bool:
+    names = [w.rsplit("/", 1)[-1] for w in command_words(words)[:3]]
+    return names[:1] == ["docker"] and (names[1:2] == ["build"] or names[1:3] == ["buildx", "build"])
+
+
+def build_script_problems(text: str, stands: bool) -> list[str]:
+    """What keeps scripts/build-images.sh from building once: the checks and the kit take the recorded images."""
+    found = []
+    commands = called_commands(text)
+    calls = [subcommand(words, "candidate.py") for words in commands]
+    builds = [i for i, words in enumerate(commands) if image_build(words)]
+    item2 = "(images.md → Hand-over, пункт 2)"
+    if not CANDIDATE_MODE.search(shell_script(text)[0]):
+        found.append("нет режима candidate — им work собирает образы для приёмки и аудита (images.md → The candidate)")
+    if "fresh" not in calls:
+        found.append(f"нет вызова candidate.py fresh — комплект соберёт новые образы вместо проверенных {item2}")
+    elif builds and builds[0] < calls.index("fresh"):
+        found.append(f"docker buildx build раньше candidate.py fresh — комплект собирает образы заново {item2}")
+    if "fresh" in calls:
+        fresh = commands[calls.index("fresh")]
+        missing = [option for option in ("--version", "--platform") if not any(w.split("=")[0] == option for w in fresh)]
+        if missing:
+            found.append(f"candidate.py fresh без {' и '.join(missing)} — сборку другой версии или архитектуры скрипт примет за эту {item2}")
+        if re.search(r"candidate\.py[\"']?[ \t]+fresh\b[^\n;&|]*\|\|[ \t]*(?:true|:)(?![\w-])", shell_script(text)[0]):
+            found.append(f"ответ candidate.py fresh отброшен (|| true) — собирать ли заново, решает он {item2}")
+    if "clean" not in calls:
+        found.append(f"нет вызова candidate.py clean перед сборкой — в образ попадёт то, чего нет в git {item2}")
+    if "record" not in calls:
+        found.append(f"нет вызова candidate.py record — сборка нигде не записана {item2}")
+    if not builds:
+        found.append(f"нет вызова docker buildx build — образы собирает этот скрипт {item2}")
+    elif any(not any(w.startswith(("stand.source=", "--label=stand.source=")) for w in commands[i]) for i in builds):
+        found.append(f"у docker buildx build нет --label stand.source=… — кандидата не узнать по образу {item2}")
+    marks = [{w.partition("=")[2] if w.startswith("--label=") else w for w in commands[i]} for i in builds]
+    if any(not any(w.startswith("dev-pipeline.image=") for w in words) for words in marks):
+        found.append(f"у docker buildx build нет --label dev-pipeline.image=<номер проекта> — старый образ при уборке не узнать {item2}")
+    if any(w.startswith("dev-pipeline.project=") for words in marks for w in words):
+        found.append(f"подпись dev-pipeline.project на образе — её унаследует каждый контейнер, и у заказчика тоже; уберите {item2}")
+    if not stands and "pack" not in calls:
+        found.append("нет вызова candidate.py pack — не проверено, что в архиве те же образы (images.md → Hand-over, пункт 3)")
+    return found
+
+
+def check_candidate(root: Path, builds: list, stands: bool, out: list) -> None:
+    """One build for the checks and the kit: the scripts, the build script and the two targets (images.md → The candidate)."""
+    if not builds:
+        return
+    scripts = root / "scripts"
+    if not (scripts / "candidate.py").is_file():
+        out.append("scripts/candidate.py: нет — скопируйте из deploy-topology/scripts/ как есть (images.md → The candidate)")
+    stamp = scripts / "image_source.py"
+    if stamp.is_file() and not re.search(r"(?m)^def is_code\b", stamp.read_text(encoding="utf-8", errors="replace")):
+        out.append("scripts/image_source.py: прежняя копия, без is_code — скопируйте заново из deploy-topology/scripts/ "
+                   "(images.md → The candidate)")
+    script = scripts / "build-images.sh"
+    if script.is_file():
+        out += [f"scripts/build-images.sh: {p}" for p in build_script_problems(script.read_text(encoding="utf-8", errors="replace"), stands)]
+    else:
+        out.append("scripts/build-images.sh: нет — образы для проверок собирает его режим candidate (images.md → Hand-over, пункт 2)")
+    sample = "(compose-shape.md → Make/task-runner targets)"
+    build = target(root, "build-candidate")
+    if build is None:
+        out.append(f"build-candidate: нет цели — она вызывает scripts/build-images.sh candidate {sample}")
+    elif not any(subcommand(words, "build-images.sh").strip("\"'") == "candidate" for words in build):
+        out.append(f"build-candidate: не вызывает scripts/build-images.sh candidate {sample}")
+    up = target(root, "up-candidate")
+    if up is None:
+        out.append(f"up-candidate: нет цели — без неё проверки идут не на тех образах, что получит заказчик {sample}")
+        return
+    line = " ".join(w for words in up for w in words)
+    ups = [words for words in up if compose_step(words, "up")]
+    wrong = []
+    if "IMAGE_TAG" not in line or not re.search(r"candidate\.py[\"']? tag\b", line):
+        wrong.append("нет IMAGE_TAG из candidate.py tag")
+    if not ups or any("--no-build" not in words for words in ups):
+        wrong.append("нет --no-build")
+    if not ups or any("--pull=never" not in words and "--pull never" not in " ".join(words) for words in ups):
+        wrong.append("нет --pull never")
+    if any("--build" in words for words in up):
+        wrong.append("есть --build")
+    if wrong:
+        out.append(f"up-candidate: {', '.join(wrong)} — стенд поднимется не на проверяемой сборке {sample}")
+
+
+LOCAL_BLOCK = re.compile(r"# ===== \.env\.(test|dev)\.local =====\s*$")
+
+
+# compose reads these as a size, a duration, a number, yes or no, a folder: a made-up word there and it refuses the file
+OF_KIND = re.compile(r"(?i)true|false|yes|no|\d+\.\d+|\d+[ \t]*(?:[kmgt]i?b?|b)|(?:\d+(?:h|ms|us|m|s))+|\.{0,2}/\S*")
+
+
+def local_values(sample: str) -> dict[str, dict[str, str]]:
+    """stand -> {key: a made-up value of the sample's kind} of the root .env.example: an address from 127.0.0.2 on, a port a
+    number of its own, a value OF_KIND as it is, anything else a word no file holds. TEST_* are read by the tests on the machine,
+    COMPOSE_* by compose itself, not by the stand."""
+    out: dict[str, dict] = {}
+    stand, number = "", 0
+    for line in sample.splitlines():
+        if line.startswith("# ====="):
+            head = LOCAL_BLOCK.match(line)
+            stand = head[1] if head else ""
+        m = re.match(r"([A-Z][A-Z0-9_]*)=(.*)$", line)
+        if not stand or not m or m[1].startswith(("TEST_", "COMPOSE_")):
+            continue
+        number += 1
+        name, value = m[1], m[2].strip()
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", value) or name.endswith("_BIND"):
+            made = f"127.0.0.{number + 1}"
+        elif value.isdigit() or name.endswith("_PORT"):
+            made = str(40000 + number)
+        elif OF_KIND.fullmatch(value):
+            made = value
+        else:
+            made = f"zz{number}zz"
+        out.setdefault(stand, {})[name] = made
+    return out
+
+
+def not_reached(config: str, values: dict[str, str]) -> list[str]:
+    """The keys whose made-up value is in no service of `docker compose config --format json`; one OF_KIND is written there in another
+    way, so it is not asked about."""
+    def strings(value):
+        if isinstance(value, (dict, list)):
+            for item in value.values() if isinstance(value, dict) else value:
+                yield from strings(item)
+        else:
+            yield str(value)
+
+    text = "\n".join(strings(json.loads(config).get("services") or {}))
+    return [name for name, made in values.items() if not OF_KIND.fullmatch(made) and not re.search(rf"(?<!\d){re.escape(made)}(?!\d)", text)]
+
+
+def check_local_values(root: Path, out: list) -> str:
+    """Whether what a person writes into .env.<stand>.local reaches a service: compose reads a copy of the project with
+    made-up files, the real ones are not opened. Returns the line to print when it could not look."""
+    sample = root / ".env.example"
+    values = local_values(sample.read_text(encoding="utf-8", errors="replace")) if sample.is_file() else {}
+    stands = [s for s in ("test", "dev") if s in values and (root / f"docker-compose.{s}.yml").is_file()]
+    if not stands:
+        return ""
+    skipped = "значения из .env.<стенд>.local не проверены: "
+    if not shutil.which("docker"):
+        return skipped + "Docker на этой машине нет — повторите там, где он есть"
+    with tempfile.TemporaryDirectory(prefix="deploy-check-") as tmp:
+        copy = Path(tmp)
+        for item in root.iterdir():
+            if item.is_dir():
+                (copy / item.name).symlink_to(item)
+            elif item.is_file() and not re.fullmatch(r"\.env(\..*)?\.local|\.env", item.name):
+                shutil.copy(item, copy / item.name)
+        for stand in stands:
+            local = f".env.{stand}.local"
+            (copy / local).write_text("".join(f"{k}={v}\n" for k, v in values[stand].items()), encoding="utf-8")
+            env = {k: v for k, v in os.environ.items() if k not in values[stand]}   # the shell would win over the file
+            cmd = ["docker", "compose", "--env-file", local, "-f", f"docker-compose.{stand}.yml", "--profile", "*",
+                   "config", "--format", "json"]
+            try:
+                run = subprocess.run(cmd, cwd=copy, env=env, capture_output=True, text=True, timeout=120)
+            except (OSError, subprocess.TimeoutExpired) as err:
+                return skipped + f"docker compose не запустился ({type(err).__name__})"
+            if run.returncode and re.search(r"is not a docker command|unknown command|unknown (shorthand )?flag", run.stderr):
+                return skipped + "здесь нет Docker Compose или он старый — повторите там, где он есть"
+            if run.returncode:
+                said = (run.stderr.strip().splitlines() or ["без сообщения"])[-1].replace(str(copy.resolve()), ".").replace(tmp, ".")
+                out.append(f"docker-compose.{stand}.yml: docker compose config не читает файл с пробными значениями: {said[-300:]}")
+                continue
+            lost = not_reached(run.stdout, values[stand])
+            if lost:
+                out.append(f"docker-compose.{stand}.yml: значения {', '.join(lost)} из {local} не доходят ни до одной службы — нужен "
+                           "env_file или ${…}; заданное в compose жёстко из .env.example уберите (compose-shape.md → What compose "
+                           "sets and what `.local` holds)")
+    return ""
 
 
 def no_deps(cmd: list[str], root: Path, said: str) -> str:
@@ -997,10 +1349,14 @@ def main() -> None:
         check_release(root, version, out)
         check_deploy_doc(root, version, out)
     check_source(root, builds, out)
+    check_candidate(root, builds, "--stands" in args, out)
     check_env_files(root, out)
     check_env(root, out)
+    note = check_local_values(root, out)
     for line in out:
         print("✗", line)
+    if note:
+        print("—", note)
     print(f"deploy_check: сборок {len(set(builds))}, проблем {len(out)}")
     sys.exit(1 if out else 0)
 

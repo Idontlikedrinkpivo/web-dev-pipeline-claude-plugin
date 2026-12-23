@@ -97,7 +97,7 @@ minutes: its row says so. The «Состояние:» line names the running ste
 
 ### A repeat release
 
-A project with `scripts/build-images.sh` from an earlier version: the kit is optional, and every version is asked —
+A project with `documentation/deploy/deploy.md` from an earlier version: the kit is optional, and every version is asked —
 never dropped silently as «containers are already there» (several versions in a row closed with no kit and no question: the stage
 list dropped it as done). First the question (`pipeline` → `references/question-format.md`), unless the user's own
 words already asked for the kit: «Собрать комплект поставки `release/<version>/`? A. Собрать B. Не нужен — в итоге
@@ -194,8 +194,9 @@ If `repo-scaffold` left a single `docker-compose.yml`, first
 (history follows the file). Whenever this stage changed the stands, update the `compose:` line of
 `documentation/project-map/project-map.md` — both files and every container — and run
 `python3 "${CLAUDE_SKILL_DIR}/../repo-scaffold/scripts/map_check.py" .` until it exits 0. No bare
-`docker-compose.yml` remains — `docker compose up` without `-f` should
-fail rather than guess an environment.
+`docker-compose.yml` with services remains — `docker compose up` without `-f` should fail rather than guess an
+environment. The one exception is a project whose people already start it by that command (moved by `upgrade-code`): a short
+file that only includes the dev stand (`references/compose-shape.md` → A project moved to two stands).
 
 Read `references/compose-shape.md` for the concrete shape and the
 invariants each file must hold. In outline:
@@ -260,9 +261,10 @@ gives each rule's failure message and why it crashes rather than defaults.
 
 ### Step 6. The env schema and its generator
 
-Read `references/env-and-config-contract.md`, then the template of the stack — `references/env-doc-typescript.md`
-(zod), `references/env-doc-python.md` (pydantic-settings) or `references/env-doc-go.md` (the code is in the skeleton
-already) — and build, in the project:
+Read `references/env-and-config-contract.md` and the project's own schema: `repo-scaffold` left it with the generator, so a new
+setting is an entry there, not a reason to read a template. The stack's template — `references/env-doc-typescript.md` (zod),
+`references/env-doc-python.md` (pydantic-settings), `references/env-doc-go.md` — is opened only when the project has no
+generator or env:check does not start. The project has in the end:
 
 - **The schema module** beside config, which re-exports it: one entry per variable the app reads — parser, block,
   `required`, `secret`, the one-line purpose, the default, the prod value, the two table cells — plus the frontend's
@@ -273,7 +275,7 @@ already) — and build, in the project:
   `.env.example` (only what the `.local` files may hold; headers are the file names). Nobody edits the three by hand.
 - **The stand targets** (`references/compose-shape.md` → Make/task-runner targets): `.env.test.local` created empty
   with mode 0600, `.env.dev.local` required and named when missing, `up-test` and `up-dev` with
-  `--env-file .env.<stand>.local`, removing the exited one-shot containers. No `env`, `env-*` or `up-prod` target.
+  `--env-file .env.<stand>.local`, removing the exited one-shot containers; `build-candidate` and `up-candidate`. No `env`, `env-*` or `up-prod` target.
 - Only test fixture values (a dummy API key, a well-known local password) sit inline in compose. Anything that would
   matter if leaked lives only in a gitignored `.env.<stand>.local` or the operators' store.
 
@@ -329,8 +331,8 @@ the stand its proof brought up, before the cleanup — or alone
    code; `docker compose run` adds lines that are not JSON). It proves
    probes, metrics, JSON logs and the SIGTERM exit under the read-only root
    and the image's `USER`; then start `backend` again.
-2. **The platform's preflight.** `python3 "${CLAUDE_SKILL_DIR}/scripts/image_preflight.py" stand . --secret-free <project>-backend:test`:
-   its own copy of the stand on free ports; UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, a refusal
+2. **The platform's preflight.** `python3 "${CLAUDE_SKILL_DIR}/scripts/image_preflight.py" stand . --secret-free <project>-backend:test`
+   (the candidate's tag when the stand runs on it): its own copy of the stand on free ports; UID 5000, no database, a frontend with no backend, probes out of the log, `docker stop`, a refusal
    that names each required secret left empty. It takes minutes: give the call a time limit of 10 minutes. Keep the stand up: the copy's images are compared with it. Each line is a defect of the image, the
    app or the compose file, fixed before the hand-over; «не смог подобрать значение» is checked by hand.
 3. **Resources.** Idle, typical at a fixed request rate, peak under the
@@ -370,12 +372,10 @@ from the project's own Dockerfiles and compose files as they are
    `deploy/prod.env.example`, the variables file the operators fill, are env:doc's render of the schema, never
    typed. Facts come from the test stand's kit containers, the Dockerfiles, the schema, the database schema and the
    measurement; env:check and Step 7's sync test hold them together.
-3. **Write `scripts/build-images.sh`** and a `build-images` target per
-   `references/images.md` → Hand-over: one tag `<version>-<YYYYMMDD-HHMM>`
-   for every image, `docker buildx build --platform "$PLATFORM" --load` per
-   image, one `docker save` of all of them into
-   `release/<version>/<project>-<version>.tar` (e.g.
-   `release/1.4.0/room-booking-1.4.0.tar`), and beside it every other file
+3. **Write `scripts/build-images.sh`** and its targets per `references/images.md` → The candidate, Hand-over. The stands
+   write the mode `candidate`: the images of one tag `<version>-<YYYYMMDD-HHMM>` for the server's architecture, built before the
+   checks. The kit adds the mode `kit`, which **packs those same images and builds nothing**: one `docker save` of all of them into
+   `release/<version>/<project>-<version>.tar`, and beside it every other file
    the operators get: `DEPLOY.md`; `<project>.env.example`, a copy of `deploy/prod.env.example` made after the
    script's first step, env:check (`references/deploy-doc.md` → The variables file — left out
    only when the user says the operators keep variables in their own
@@ -385,8 +385,8 @@ from the project's own Dockerfiles and compose files as they are
    the next stage). The script ends by checking that every file `DEPLOY.md`
    names is in the folder, and fails naming the one that is not.
    `release/` is in `.gitignore` and `.dockerignore`. Images leave as the
-   tar only — no push: the operators load them into their own registry. Each base is resolved again first
-   (`references/images.md` → Checking a tag), and `build/` holds the Dockerfiles, `.dockerignore` and the client's `nginx/`.
+   tar only — no push: the operators load them into their own registry. The bases are resolved again before the
+   candidate (`references/images.md` → Checking a tag), not here, and `build/` holds the Dockerfiles, `.dockerignore` and the client's `nginx/`.
 4. **Run it once** and report the folder, the tar size, the image tags, the platform and where the administrators
    came from (from `.env.dev.local`: «это список стенда dev; для прода задайте `ADMIN_EMAILS=… make build-images`»);
    if Docker or buildx is not available here, say so instead of claiming the
@@ -457,9 +457,10 @@ can decide; each line it prints is fixed first.
 - `references/stands-mode.md`, `references/kit-mode.md` — the steps, the differences and the closing list of each mode.
 - `references/images.md` — the images with and without a shell, the shell
   question, tag checks, `.dockerignore`, healthchecks, the smoke, platform, tag and release folder (Steps 2, 8).
-- `scripts/image_source.py` — copied into the project's `scripts/`: what the stand's images were built from (Steps 4, 6, 7a).
-- `scripts/trivy_images.py`, `scripts/scan_summary.py`, `assets/fill-kit-env.sh` — copied into the project's
-  `scripts/` (Step 8).
+- `scripts/image_source.py`, `scripts/candidate.py` — copied into the project's `scripts/`: what the stand's images were built
+  from, and the build that is checked and handed over (Steps 4, 6, 7a, 8).
+- `scripts/trivy_images.py`, `scripts/scan_summary.py` — copied into the project's `scripts/` with the stands (Step 6), since the
+  candidate is scanned; `assets/fill-kit-env.sh` — with the kit (Step 8).
 - `references/deploy-doc.md` — what `deploy.md` holds, where each fact comes
   from, the stand's proof, and its sync test (Steps 7, 7b and 8).
 - `assets/nginx/` — the SPA image's nginx config and templates, copied as

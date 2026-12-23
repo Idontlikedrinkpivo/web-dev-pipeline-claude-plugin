@@ -44,6 +44,8 @@ One line per step, ✅ done or ✗ what is missing, in order:
               secret always does, a CRITICAL until the row permits it by number — «принятый риск — <CVE>, до <дата>, сборка <тег>: <причина>»
               (summary.md): the date not past, the build this kit's. A closed version and one of the old order: by scan/summary.txt, where the words
               «принятый риск» are enough; but a permission that has a date and a build is held to them, on the day the version was closed
+              And it is the build the two checks went on: the line «Сборка: <tag>» of their reports names the kit's tag, or the row says
+              «проверки шли на другой сборке — <причина>» (other_build)
               With no kit folder here the row is all that is left (release/ is out of git), so in the new order, until the version is
               closed, it counts only as «не собирался — <причина>», the user's no, or as release/<version>/ with the image tag; a permission in it is
               held to the same rule
@@ -102,6 +104,7 @@ import plan_state  # noqa: E402 — the main branch and its name: one answer for
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "doc-versioning" / "scripts"))
 import doc_state  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy-topology" / "scripts"))
+import candidate  # noqa: E402 — how a report names the build it speaks of
 import deploy_check  # noqa: E402 — the kit against its scan: one comparison for the build and the close
 import scan_summary  # noqa: E402
 
@@ -259,6 +262,29 @@ def stopped_scan(home: Path, version: str) -> str:
                         f"scripts/trivy_images.py {where}/{tar} {where}/scan; python3 scripts/scan_summary.py {where}/scan {version}") or ""
 
 
+def other_build(folder: Path, cell: str, tags: set) -> str:
+    """Why the kit is not the build that was checked, "" — it is: the line «Сборка: <tag> · …» of both reports names the kit's tag, or the
+    user gave it out as it is, with the reason in the row. A report without the line is one of a project with no candidate, unless
+    candidate.py wrote this version's down here."""
+    if excused(cell, "проверки шли на другой сборке"):
+        return ""
+    common = w.git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    home = w.git(folder, "rev-parse", "--show-prefix").strip().rstrip("/").rpartition("documentation/plans/")[0].rstrip("/")
+    records = (Path(common) / "pipeline-work" / folder.name / "candidate").glob("*/candidate.json") if common else ()
+    kept = any(f'"project": "{home}"' in w.read(p) for p in records)   # another project of this repository may have the same version
+    other = []
+    for what, name in (("приёмка", "test-run.md"), ("аудит", "security-audit.md")):
+        report = w.read(folder / name)
+        line = re.search(candidate.SAID, report, re.M)
+        if kept and tags and report.strip() and not line:
+            other.append(f"{what} — в отчёте нет строки «Сборка:»")
+        if line and tags and not tags & set(BUILD.findall(line.group(1))):
+            other.append(f"{what} — {line.group(1).split(' · ')[0].strip()}")
+    return other and (f"проверки шли не на той сборке, что в комплекте ({', '.join(sorted(tags))}): {'; '.join(other)}. Проверьте сборку комплекта "
+                      "(deploy-topology → references/images.md → The candidate), а если пользователь решил отдать как есть, допишите в строку "
+                      "«Релиз» итога «проверки шли на другой сборке — <причина>»") or ""
+
+
 def kit_step(root: Path, version: str, folder: Path, strict: bool, closed: bool, day: date) -> tuple[bool, str]:
     """Step «0 релиз»: (done, what is missing). strict — an iteration of the new order not closed yet; closed — the version is, in
     either order; day — the one a permission must reach: today, or the day the version was closed."""
@@ -268,7 +294,7 @@ def kit_step(root: Path, version: str, folder: Path, strict: bool, closed: bool,
     cell = stage_cell(folder, "Релиз")
     if strict:
         if not (row["refused"] and row["reason"]) and (list(home.glob("*.tar")) or (home / "scan").is_dir()):
-            if why := kit_unfit(home, version, cell, day):
+            if why := kit_unfit(home, version, cell, day) or other_build(folder, cell, scanned(home / "scan")[2]):
                 return False, why
     else:   # by the rules the version was closed with: a permission had no date or build then, and one that has them is held to them
         if not closed and not row["refused"] and (why := stopped_scan(home, version)):
@@ -292,6 +318,8 @@ def kit_step(root: Path, version: str, folder: Path, strict: bool, closed: bool,
             tags = set(BUILD.findall(re.split("принятый риск", cell, flags=re.I)[0]))
             if short := unaccepted(cell, None, tags, day):
                 return False, refusal(version, short, tags)
+        if row["built"] and not row["refused"] and (why := other_build(folder, cell, set(BUILD.findall(cell)[:1]))):
+            return False, why
         if row["refused"] and row["reason"] or row["built"]:
             return True, ""
         if row["refused"]:
@@ -817,7 +845,7 @@ def main() -> None:
                 steps.append((name, *step))
 
         # the kit is asked in every version. In the old order the build script came with the stands and told that a kit is
-        # possible; now it comes with the first kit, so waiting for it would let the first version close unasked
+        # possible; in the new one its absence says nothing: waiting for it would let the first version close unasked
         script = git(root, "cat-file", "-e", f"{kept}:./scripts/build-images.sh")[0] == 0 if kept else \
             (root / "scripts" / "build-images.sh").exists()
         new = new_order(root, docs, version)

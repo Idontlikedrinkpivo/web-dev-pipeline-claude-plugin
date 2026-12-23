@@ -247,6 +247,15 @@ between them: they share one folder, so never both at once.
    fixed. The change settles a row of `documentation/plans/after-release.md` → that row too: `pipeline` →
    `references/project-memory.md` → A hotfix settles a row. Stop here: the merge is the user's.
 
+### The build of a small iteration
+
+A small iteration has no plan whose last unit raises the number and no close of a run that builds, so this route does both,
+after the last commit of code: the manifest's `version` is this iteration's (its own commit, `Plan-Unit: <version>/version`),
+then the candidate (`references/close.md` → The build that is checked), then the checks on it — the affected cases and the
+audit, each by its question —, then the question about the kit. A hotfix inside a larger iteration builds nothing itself: before
+`work`'s close that close builds; after it, the check that looks at the fix finds the candidate not fresh and builds a new one
+(`pipeline` → `references/two-checks.md` → One build for both).
+
 ### Bigger than it looked
 
 The executor answers `HARDER_THAN_EXPECTED`, the fix reaches into a second area, or a document needs redesign. In a run

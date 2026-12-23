@@ -301,7 +301,8 @@ Only when architecture §1 «Хранилища» names it. The same service in 
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"   # host access for local test runs; drop if tests run inside compose only
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]   # redis-cli ends with 0 even when the password is refused
+      # both ways: with the password PONG, without it NOAUTH; redis-cli ends with 0 even when it is refused
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG && env -u REDISCLI_AUTH redis-cli ping 2>&1 | grep -q NOAUTH"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -313,7 +314,7 @@ Only when architecture §1 «Хранилища» names it. The same service in 
   `REDIS_URL: redis://:<fixture-password>@redis:6379/0`; in dev the password is `${DEV_REDIS_PASSWORD:-<fixture-password>}`
   in all three places.
 - **The port only on loopback, never through `DEV_BIND`** — that one opens the site, not the stores.
-  `scripts/deploy_check.py` checks both, the password and the port.
+  `scripts/deploy_check.py` checks both, the password and the port, and that the healthcheck sees a refusal without it.
 - **`command` begins with `redis-server`**: the image's start script gives up root only then; a command through `sh -c`
   leaves the server running as root.
 - No volume: nothing lives only in Redis. Where the architecture says that sessions survive a restart —
@@ -357,6 +358,26 @@ differences:
 - Everything else (worker count, local DB/storage shape, healthchecks,
   `stop_grace_period`) stays the same as test, so the two environments
   share infrastructure behavior and differ only in the mock gate.
+
+### A project moved to two stands
+
+A project that kept its services in a bare `docker-compose.yml` has people who type `docker compose up`, and data in its
+volumes. Save the names first — `docker compose config | grep -E '^name:|^volumes:|^    name:' > <scratch>/before.txt`, names only: the whole
+output holds the values of the `.env` files — then move the services into the dev file and
+leave this in the old place, so the command goes on working:
+
+```yaml
+name: <project>   # the same line as in docker-compose.dev.yml; the dev file has none → none here
+include:
+  - path: docker-compose.dev.yml
+    env_file: .env.dev.local
+```
+
+Compose ignores the `name:` of an included file and takes the folder's name instead, which opens an empty database: hence the
+copied line. Prove it: in `docker compose config` the project's `name:` and the names under `volumes:` equal those in
+`before.txt`. They differ because the project already had a dev stand of another name → the old volumes stay where they are,
+and the report names them for the user to decide. `.local` files, volumes and the make targets people already use stay as
+they are.
 
 ## What compose sets and what `.local` holds
 
@@ -421,6 +442,7 @@ Present in both files, after `backend`. The image is the SPA image of
       timeout: 5s
       retries: 5
       start_period: 10s
+    stop_grace_period: 30s              # nginx finishes requests in progress for up to 25 s; Docker's default 10 s cuts them
     restart: unless-stopped
 ```
 
@@ -428,8 +450,8 @@ Present in both files, after `backend`. The image is the SPA image of
 - `frontend` waits for `backend` to be healthy, so `up --wait` means the whole stand works; the frontend itself
   starts without a backend (`images.md`), and a cluster needs no such order.
 - The browser reaches the API through `frontend`'s `/api/` on the same
-  origin, and the backend's `/health/*` and `/metrics` are not reachable
-  through it — DEPLOY.md gives the prod pod only `frontend`'s entry. On the
+  origin. Of the backend's service addresses only `/health/ready` passes; `/health/live`, `/metrics` and `/actuator`
+  answer 404 there — DEPLOY.md gives the prod pod only `frontend`'s entry. On the
   stands `backend` may keep its loopback port for direct API checks.
 - `frontend`'s healthcheck (image with a shell) uses the 8081 health port,
   not a page of the app.
@@ -459,8 +481,19 @@ up-dev: .env.dev.local
 	docker compose --env-file .env.dev.local -f docker-compose.dev.yml up --build --wait --remove-orphans
 	docker compose --env-file .env.dev.local -f docker-compose.dev.yml rm -f migrate <object-store>-init
 
+# the images the checks go on and the customer gets (images.md → The candidate)
+build-candidate:
+	scripts/build-images.sh candidate
+
+up-candidate: .env.test.local
+	IMAGE_TAG=$$(python3 scripts/candidate.py tag) && export IMAGE_TAG && \
+	docker compose --env-file .env.test.local -f docker-compose.test.yml pull --ignore-buildable --policy missing && \
+	docker compose --env-file .env.test.local -f docker-compose.test.yml up --no-build --pull never --wait --remove-orphans
+	docker compose --env-file .env.test.local -f docker-compose.test.yml rm -f migrate <object-store>-init
+	python3 scripts/candidate.py running
+
 build-images:
-	scripts/build-images.sh
+	scripts/build-images.sh kit
 ```
 
 - Every `docker compose` call carries `--env-file .env.<stand>.local -f
@@ -470,6 +503,9 @@ build-images:
   same time: while the tag does not exist yet, the second export often fails with «already exists», so the first start on a
   clean machine or a server fell every other time. Built once beforehand, the second build comes from the cache. Taking `build:`
   off `backend` instead makes compose look for the image in a registry.
+- **`up-candidate` never builds.** `up-test` would put other images under the tests than the ones handed over. The `pull`
+  brings the database and the other ready images a new machine lacks; `--pull never` then keeps compose from looking for
+  ours in a registry. Both targets raise the same stand with the same data, one at a time.
 - No `env`, `env-test`, `env-dev`, `env-prod` or `up-prod` target, and no
   target that writes a `.local` file's contents: a person fills
   `.env.dev.local` by `.env.example`, and env:doc writes only files in git.
@@ -504,7 +540,9 @@ CI instead of shipping:
 - `docker-compose.test.yml` is copyable: no `container_name`, no volume
   `name:`, every published host port a `${VAR:-default}`, `image:` on the
   application services. Every `build:` in it has the label `stand.source` from `IMAGE_SOURCE`, and `up-test` fills
-  that variable from `scripts/image_source.py stamp`. Every `build:` of both files has the label `dev-pipeline.image`.
+  that variable from `scripts/image_source.py stamp`. `up-candidate` takes `IMAGE_TAG` from `scripts/candidate.py tag`,
+  passes `--no-build --pull never` and ends with `scripts/candidate.py running`.
+  Every `build:` of both files has the label `dev-pipeline.image`.
 - Every Dockerfile's `CMD` has no hot-reload flag, `CMD`/`ENTRYPOINT` is
   exec form, every `FROM` has an explicit tag other than `latest` or a
   digest, and the final stage's `USER` is a number other than 0.
@@ -513,8 +551,9 @@ CI instead of shipping:
   `security_opt`, and no `user:`; `migrate` and `backend` have
   different `DATABASE_URL`s, neither with the database image's superuser.
 - With a client: no `<<…>>` placeholder is left in `nginx/`, and its uncommented `proxy_pass` lines sit only under
-  `location /api/` and `location = /health/ready` (the backend's `/health/live` and `/metrics` stay off the entry
-  point), every one is `proxy_pass $backend_upstream` — never a written address — and no `upstream {` block is left:
+  `location ^~ /api/` (without `^~` a picture the backend serves is looked for among the site's files) and
+  `location = /health/ready`; `= /metrics`, `= /health`, `= /actuator` and `^~` of each with a slash (`^~ /metrics/`) `return
+  404`. Every `proxy_pass` goes to `$backend_upstream` — never a written address — and no `upstream {` block is left:
   a name resolved once at the start kills the container when the backend is not up. No `127.0.0.11` anywhere in
   `nginx/` or the Dockerfiles, and the `resolver` is `${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off`. With a shell (the
   default), `frontend`'s healthcheck reaches `:8081/_healthz` and its environment
@@ -522,10 +561,13 @@ CI instead of shipping:
   sets `NGINX_ENVSUBST_OUTPUT_DIR=/tmp`, `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` and the defaults of `BACKEND_SERVICE`,
   `BACKEND_PROTOCOL`, `SECURE_MODE`, `MAX_BODY_SIZE`, `CLIENT_TIMEOUT` and `BACKEND_TIMEOUT`, and `/etc/nginx/conf.d`
   is in no `tmpfs`; without one (the owner's decision), it has neither, its Dockerfile renders every template but
-  `upstream.conf` at build, and the stand mounts `docker/nginx/upstream.conf`.
+  `upstream.conf` at build, and the stand mounts `docker/nginx/upstream.conf`. Either Dockerfile has
+  `STOPSIGNAL SIGQUIT`.
 - `scripts/build-images.sh` runs the project's env:check before its first
-  `docker` call and before it copies `deploy/prod.env.example`, passes `--platform "$PLATFORM"` and both `--build-arg`s, saves to
-  `release/<APP_VERSION>/<project>-<APP_VERSION>.tar`, and puts
+  `docker` call and before it copies `deploy/prod.env.example`, passes `--platform "$PLATFORM"`, both `--build-arg`s and
+  `--label "stand.source=…"`, builds only after `scripts/candidate.py fresh` said no and records what it built
+  (`candidate.py record`), saves to `release/<APP_VERSION>/<project>-<APP_VERSION>.tar`, proves the archive with
+  `candidate.py pack`, asks `candidate.py checked`, and puts
   `DEPLOY.md`, `<project>.env.example`, `openapi.yaml` (bundled when
   the contract is split) and `build/` (with the client's `nginx/`) beside it; scans with
   `--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` and runs `scripts/scan_summary.py` whatever the scan's exit; with a

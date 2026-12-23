@@ -66,7 +66,8 @@ Verdict: идёт аудит
 The first line moves `идёт аудит` → `PASS · коммит <sha>` or `FIX · коммит <sha>` (open P0/P1): the commit whose code was
 read. Under it, once the user has answered, «Исправить: F2, F5» (numbers, also when the answer was «всё») or «Исправить: нет — <причина>»; an audit stopped for
 fixes the user did not want to delay says `остановлен до исправлений`, keeps no `resume-audit.md` and later starts over; `after_work.py` reads both
-(`pipeline` → `references/two-checks.md`). An open
+(`pipeline` → `references/two-checks.md`). Next comes «Сборка: …», the candidate this audit speaks of, as `python3 scripts/candidate.py line`
+prints it, or «Сборка: кандидата нет — <причина>»; a re-audit rewrites it. An open
 P0 adds `· релиз заблокирован`; the user's «собирать всё равно» is written
 under «Принятый риск» with the date. A scanner that did not run adds
 `· не запускался: <сканер>` to the verdict line.
@@ -76,8 +77,8 @@ dispatched), `✅ готово`, `⏭ пропущено: не запускал�
 from the rows: `✅` and `⏭ пропущено: не запускался` count whole, `🔍` two thirds, `🔄` a third. «Решение» per finding: `исправить`, `риск принят`,
 `отложено`, `в отчёт` (P2/P3).
 
-`deploy-topology` adds a section «Образы» when it scans the built images
-(Step 8): image, the CRITICAL and HIGH count (the lower levels are in `scan/summary.txt`), what the base image
+The section «Образы» holds the scan of the candidate (`scan/summary.txt` in the folder `python3 scripts/candidate.py folder` prints), and
+`deploy-topology` rewrites it when the kit is scanned again with a fresh database: image, the CRITICAL and HIGH count (the lower levels are in `scan/summary.txt`), what the base image
 update fixes.
 
 A re-audit after a fix plan turns the first line to `идёт повторный аудит · прошлый: FIX, коммит <sha>` and removes

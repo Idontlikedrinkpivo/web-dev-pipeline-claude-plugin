@@ -29,7 +29,7 @@ folder, multiline; a path with * is a glob of files read whatever their type —
 For a rule every part of the project holds to — {"lacks": {"paths": [files and globs], "pattern": regex}}: true while at least one of
 these files has no match, so one part brought up does not hide the others; no such files — false. Optional: "where": regex — only the
 files that match it are parts the rule is about; "except": regex — the files that match it are passed over; "beside": true — the
-pattern may stand in any file of the same folder; "part": check — the file counts only when this check holds for its folder, written
+pattern may stand in any file of the same folder, "beside": "src" — in any of the nearest folder of that name above; "part": check — the file counts only when this check holds for its folder, written
 {dir} in the check's paths and patterns (a .dockerignore works only in a folder some build takes as its context). node_modules, release, dist and hidden folders are not looked at. `list`, `next`
 and `check` name the files left: «Не обновлены: …»; a `behind` that is one grep names the files it is found in: «Где: …»
 (`not_updated` in --json, all of them). A rule about one file holding one line and not another is one pattern with \\A and
@@ -193,7 +193,11 @@ def lacking(root: Path, rule: dict) -> list[str]:
             continue
         if "part" in rule and not holds(root, for_folder(rule["part"], rel.parent.as_posix())):
             continue
-        near = [read(x) or "" for x in f.parent.iterdir() if x.is_file()] if rule.get("beside") else [text]
+        near = [text]
+        if top := next((d for d in f.parents if d.name == rule.get("beside")), None):
+            near = [read(x) or "" for x in top.rglob("*" + f.suffix) if x.is_file()]
+        elif rule.get("beside"):
+            near = [read(x) or "" for x in f.parent.iterdir() if x.is_file()]
         if not any(has.search(t) for t in near):
             out.add(rel.as_posix())
     return sorted(out)

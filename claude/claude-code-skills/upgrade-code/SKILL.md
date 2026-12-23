@@ -64,12 +64,20 @@ its files with its own `env_files.py` script and has `docker-compose.prod.yml`. 
   template, `prod.env.example` and compose. Never open a `.local` file's values; its key names only.
 - **The dev stand's `environment:` does not change silently.** Where the old values differ from what the schema
   gives, show the user the difference and let them choose.
+- **Compare what both stands get, before and after**, on a copy, so no secret is touched. A temporary folder takes the
+  project's tracked files, which hold no `.local`, and made-up `.env.test.local` and `.env.dev.local`: the key names
+  of the real ones (`grep -oE '^[A-Z][A-Z0-9_]*=' <file>` prints them without values) with invented values, plus one
+  key nobody knows and one left empty. There, before the first edit and again after it, for `test` and for `dev`:
+  `env -i PATH="$PATH" HOME="$HOME" docker compose -p compare --env-file .env.<stand>.local
+  -f docker-compose.<stand>.yml config` — the same folder and made-up files, and no variable of your shell gets in.
+  Show the user every difference. No Docker: say the comparison was not made.
 - **Never run the generator on a server**, nor tell anyone to. A server updates by `git pull --ff-only`, then
   `docker compose --env-file .env.<stand>.local -f docker-compose.<stand>.yml up -d --build`.
 - **Remove** the project's `env_files.py` script, the `{…}` marks, `docker-compose.prod.yml`, the `up-prod`, `env` and `env-*`
   targets, `.env.prod*.local` mentions; replace `env-files.test.ts` (or its Python twin) with `env-doc.test.ts`
   / `test_env_doc.py`. Run env:doc once and commit its three files.
-- **An ordinary commit**, as step 3 says: it does not bump the product's version and is no separate iteration.
+- **An ordinary commit**, as step 3 says: it does not bump the product's version and is no separate iteration. CI,
+  the project's `verify` skill, README and the project map change in it too where they name the old files or commands.
 
 ## Code audit
 

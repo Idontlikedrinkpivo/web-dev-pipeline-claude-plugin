@@ -87,6 +87,31 @@ func TestDeployDocWithoutMarksIsAnError(t *testing.T) {
 	}
 }
 
+func TestMissingFileIsSaidInWords(t *testing.T) {
+	err := run(t.TempDir(), true)
+	for _, name := range []string{kitFile, localFile} {
+		if err == nil || !strings.Contains(err.Error(), "env-doc: "+name+": нет, запустите env:doc") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestEachTableHasExactlyOnePairOfMarks(t *testing.T) {
+	vars := []config.Variable{{Name: "A", Block: "backend"}, {Name: "B", Block: config.BlockFrontend}}
+	one := "<!-- env-doc:backend -->\n<!-- /env-doc:backend -->\n<!-- env-doc:frontend -->\n<!-- /env-doc:frontend -->\n"
+	if _, err := tables(one, vars); err != nil {
+		t.Error(err)
+	}
+	for table, doc := range map[string]string{
+		"backend":  one + "<!-- env-doc:backend -->\nстарое\n<!-- /env-doc:backend -->\n",
+		"frontend": one + "<!-- /env-doc:frontend -->\n",
+	} {
+		if _, err := tables(doc, vars); err == nil || !strings.Contains(err.Error(), "env-doc:"+table) {
+			t.Errorf("%s: %v", table, err)
+		}
+	}
+}
+
 func TestLayoutOfBothFiles(t *testing.T) {
 	vars := everything(t)
 	local, err := localExample(vars)

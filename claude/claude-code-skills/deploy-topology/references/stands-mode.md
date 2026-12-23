@@ -17,13 +17,14 @@ image or the config came back as rework of finished units, and the UI acceptance
 | 3 | Step 3 — the mock gate in the app's config |
 | 4 | Step 4 — the two compose files, `scripts/image_source.py` copied, the project map's `compose:` line |
 | 5 | Step 5 — the fail-fast rules |
-| 6 | Step 6 — the schema, the generator, the stand targets. `repo-scaffold` has the schema and the generator already: extend them. The generator renders two files until the kit writes `deploy.md` |
-| 7 | Step 7 — the contract tests of what exists: all but the build script and release folder, and the deploy document's sync test |
+| 6 | Step 6 — the schema, the generator, the stand targets; Step 8.3's `scripts/build-images.sh` in its mode `candidate`, `scripts/candidate.py`, `scripts/trivy_images.py` and `scripts/scan_summary.py` copied as they are, the targets `build-candidate` and `up-candidate`. `repo-scaffold` has the schema and the generator already: extend them, without opening the stack's template. The generator renders two files until the kit writes `deploy.md` |
+| 7 | Step 7 — the contract tests of what exists, of the build script its mode `candidate` and env:check before Docker among them: all but the release folder, the mode `kit` and the deploy document's sync test |
 | 7a | Step 7a — the verify skill, proven on the skeleton (below) |
 | 7b | Step 7b, items 1 and 2 — the service contract and the platform's preflight. Resources are measured at the kit, on the finished application |
-| 9 | `deploy_check.py . --stands`, then the commit |
+| 9 | `deploy_check.py . --stands`, the commit, and after it the candidate built and started once (Proof) |
 
-Nothing is built for hand-over here: no `build-images.sh`, no `deploy.md`, no `release/`.
+Nothing is packed for hand-over here: no `kit` mode in `build-images.sh`, no `deploy.md`, no `release/`. The mode `candidate` is
+written now, since `work` builds the images to be checked at its close, long before the kit (`references/images.md` → The candidate).
 
 ## A stand with no business code
 
@@ -44,6 +45,11 @@ something to prove. What is still empty:
 answers `/health/ready` 200, the doctor says READY, cleanup returns the machine to the recorded state. This is also the last word for the report:
 say what was seen, not that files were written.
 
+**The candidate is proven after Step 9's commit**, since the build refuses uncommitted files: once `make build-candidate` and
+`make up-candidate` — the images of the server's architecture build and start here too; the report says how long the build took. Then
+`make up-test` again, and the candidate's images are removed by name: the next ones come from `work`. A fault found here is one more
+commit.
+
 **When the application cannot start yet** — the skeleton has a part that only a unit of code brings to life — prove what can
 be: every image builds, the database starts, `migrate` passes. Then say in the report which part waits and for what, and
 write it as a question addressed to «план» in `documentation/deploy/open-questions.md` (`doc-versioning` → Открытые
@@ -52,12 +58,15 @@ A chat line alone would reach nobody by the time the plan is written. A start th
 image or the skeleton: fix it here.
 
 **No Docker on this machine.** Ask about it once (`pipeline` → `references/missing-tool.md`). Without it write the files, run the tests that need no Docker, and say plainly that the stand was not
-brought up. Step 7a's skill is then a draft, and its opening lines say so; CI's trial run cannot prove the stand either.
+brought up. Step 7a's skill is then a draft: its first line is «Стенд не проверен: нет Docker» (`references/verify-skill.md` →
+SKILL.md sections), and by it every later stage counts the stand as missing until somebody runs the proof. CI's trial run cannot
+prove the stand either.
 
 ## On an increment
 
 Run it when the architecture or a plan row names a new variable, service or container; nothing else of the stands is
-rebuilt. Steps 1, 4, 6 and 7 for the difference only, then the doctor and `deploy_check.py . --stands`. A variable that
+rebuilt. Steps 1, 4, 6 and 7 for the difference only, then the doctor and `deploy_check.py . --stands`; the verify
+skill's first line gets the new date and commit. A variable that
 appears while `work` runs is the unit's own: the unit adds the schema entry and runs env:doc. Name in the report
 what changed, because the next stages follow from it: a new service or check command goes to `ci-pipeline`, and the kit
 takes the new variable from the schema by itself.
@@ -75,7 +84,8 @@ temporary containers are removed.
 
 ## Before you finish
 
-- Two compose files, each readable on its own, no prod compose, no bare `docker-compose.yml`.
+- Two compose files, each readable on its own, no prod compose, no bare `docker-compose.yml` — in a project moved to two
+  stands only the short file that includes the dev one.
 - One Dockerfile per container by `references/images.md`: numeric non-root `USER`, the shell answer, bases checked
   against the registry, `.dockerignore`.
 - App containers of the test stand hardened; `backend`'s healthcheck on `/health/ready`; two database accounts.

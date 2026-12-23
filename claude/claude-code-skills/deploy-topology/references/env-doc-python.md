@@ -126,8 +126,8 @@ REQUIRED_ENV_KEYS: Final = tuple(v.name for v in schema_variables() if v.require
 
 # The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend. The default is
 # the image's (its Dockerfile's ENV); the three that say where and how to reach the backend are required all the same —
-# the operators set them explicitly (the generator marks them [required]). The rest (TRUSTED_PROXY_CIDR, the limits,
-# the timeouts) follow with required=False.
+# the operators set them explicitly (the generator marks them [required]). The rest (the limits, the timeouts)
+# follow with required=False.
 FRONTEND: Final = "frontend"
 FRONTEND_ENV_VARIABLES: Final = (
     Documented(
@@ -147,6 +147,14 @@ FRONTEND_ENV_VARIABLES: Final = (
         name="SECURE_MODE", block=FRONTEND, required=True, secret=False, default="plain", prod="plain",
         purpose="plain — HTTP на 8080; secure — TLS на самом поде", example="`plain` или `secure`",
         details="TLS обычно у ingress; другое значение — nginx не стартует",
+    ),
+    Documented(
+        name="TRUSTED_PROXY_CIDR", block=FRONTEND, required=False, secret=False, default="127.0.0.1/32",
+        prod="127.0.0.1/32",
+        purpose="Сеть внешнего прокси: X-Forwarded-For и X-Forwarded-Proto принимаются только от неё",
+        example="`10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому",
+        details="только от неё принимаются адрес клиента и протокол. TLS снимает ваш прокси — задайте, иначе бэкенд "
+        "сочтёт соединение незащищённым",
     ),
 )
 
@@ -295,9 +303,11 @@ def _open(table: str) -> str:
 
 def render_deploy_doc(doc: str, variables: list[Documented] | None = None) -> str:
     for table, blocks in DOC_TABLES.items():
-        pair = re.compile(rf"<!-- env-doc:{table}[^>]*-->.*?<!-- /env-doc:{table} -->", re.S)
-        if not pair.search(doc):
-            raise ValueError(f"env-doc: {DEPLOY_DOC} has no <!-- env-doc:{table} … --> … <!-- /env-doc:{table} --> pair")
+        pair = re.compile(rf"<!-- env-doc:{table}\b[^>]*-->.*?<!-- /env-doc:{table} -->", re.S)
+        opened, closed = len(re.findall(rf"<!-- env-doc:{table}\b", doc)), doc.count(f"<!-- /env-doc:{table} -->")
+        if (opened, closed) != (1, 1) or not pair.search(doc):  # a second pair would keep the old values unseen
+            raise ValueError(f"env-doc: {DEPLOY_DOC}: таблице env-doc:{table} нужна ровно одна пара <!-- env-doc:{table} … --> "
+                             f"… <!-- /env-doc:{table} -->, а открывающих меток {opened}, закрывающих {closed}")
         body = f"{_open(table)}\n{render_table(blocks, variables)}\n<!-- /env-doc:{table} -->"
         doc = pair.sub(lambda _match: body, doc, count=1)
     return doc
@@ -312,19 +322,31 @@ def _rendered(root: Path) -> dict[str, str]:
 
 
 def stale_files(root: Path = ROOT) -> list[str]:
-    """The generated files that differ from their render."""
-    return [file for file, text in _rendered(root).items() if (root / file).read_text(encoding="utf-8") != text]
+    """The generated files that differ from their render, a missing one among them."""
+    return [file for file, text in _rendered(root).items()
+            if not (root / file).is_file() or (root / file).read_text(encoding="utf-8") != text]
+
+
+def stale_line(root: Path, file: str) -> str:
+    if not (root / file).is_file():
+        return f"env-doc: {file}: нет, запустите env:doc"
+    return f"env-doc: {file} differs from {Path(SCHEMA).name}; run uv run python scripts/env_doc.py in backend/"
 
 
 def main(argv: list[str]) -> int:
-    if "--check" in argv:
-        stale = stale_files()
-        for file in stale:
-            print(f"env-doc: {file} differs from {Path(SCHEMA).name}; run uv run python scripts/env_doc.py in backend/", file=sys.stderr)
-        return 1 if stale else 0
-    for file, text in _rendered(ROOT).items():
-        (ROOT / file).write_text(text, encoding="utf-8")
-    return 0
+    try:
+        if "--check" in argv:
+            stale = stale_files(ROOT)
+            for file in stale:
+                print(stale_line(ROOT, file), file=sys.stderr)
+            return 1 if stale else 0
+        for file, text in _rendered(ROOT).items():
+            (ROOT / file).parent.mkdir(parents=True, exist_ok=True)
+            (ROOT / file).write_text(text, encoding="utf-8")
+        return 0
+    except ValueError as exc:  # one line for the reader, no traceback
+        print(exc, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
@@ -363,7 +385,7 @@ from app.bootstrap.env_schema import (
 )
 from scripts.env_doc import (
     DEPLOY_DOC, ENV_FILE, LOCAL_EXAMPLE, documented_variables, render_deploy_doc, render_env_file,
-    render_local_example, stale_files,
+    render_local_example, stale_files, stale_line,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -421,6 +443,13 @@ def test_render_deploy_doc_keeps_the_text_around_and_refuses_a_missing_pair() ->
     assert render_deploy_doc(out) == out
     with pytest.raises(ValueError, match="env-doc:frontend"):
         render_deploy_doc("<!-- env-doc:backend -->\n<!-- /env-doc:backend -->\n")
+    with pytest.raises(ValueError, match="env-doc:backend"):
+        render_deploy_doc(out + "<!-- env-doc:backend -->\n<!-- /env-doc:backend -->\n")
+
+
+def test_a_missing_file_is_said_in_words(tmp_path: Path) -> None:
+    assert ENV_FILE in stale_files(tmp_path)
+    assert stale_line(tmp_path, ENV_FILE) == f"env-doc: {ENV_FILE}: нет, запустите env:doc"
 
 
 # --- layout --------------------------------------------------------------------------------------------------------
@@ -539,7 +568,10 @@ def stub(path: Path, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
-def test_build_images_with_a_failing_env_check_stops_before_docker(tmp_path: Path) -> None:
+@pytest.mark.parametrize("target", ["build-candidate", "build-images"])
+def test_a_failing_env_check_stops_the_build_before_docker(tmp_path: Path, target: str) -> None:
+    if target == "build-images" and "\nbuild-images:" not in (ROOT / "Makefile").read_text():
+        pytest.skip("the target comes with the kit (MODE kit)")
     for file in ("Makefile", "scripts/build-images.sh", ENV_FILE):
         (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / file, tmp_path / file)
@@ -548,7 +580,7 @@ def test_build_images_with_a_failing_env_check_stops_before_docker(tmp_path: Pat
     stub(tmp_path / "bin/docker", 'echo "$*" >> "$CALLS"\n')
     stub(tmp_path / "bin/uv", 'echo "env-doc: deploy/prod.env.example differs" >&2\nexit 1\n')
     env = {**os.environ, "CALLS": str(tmp_path / "docker-calls"), "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}"}
-    run = subprocess.run(["make", "build-images"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    run = subprocess.run(["make", target], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert run.returncode != 0
     assert ENV_FILE in run.stdout + run.stderr
     assert not (tmp_path / "docker-calls").exists()
@@ -574,8 +606,9 @@ def test_up_dev_without_env_dev_local_stops_naming_it(tmp_path: Path) -> None:
     assert not (tmp_path / ".env.dev.local").exists()
 ```
 
-The `build-images` test joins the file with the kit: `MODE stands` leaves it out, and drops
-`scripts/build-images.sh` from the list of the test about prod, because the script does not exist yet.
+The tests of the build go into the project with the stands: `scripts/build-images.sh` is written then, in its mode
+`candidate` (`images.md` → The candidate), and both make targets call it. So `MODE stands` keeps the test of the failing
+env:check and keeps the script in the list of the test about prod.
 
 `pyyaml` and `types-PyYAML` are dev dependencies. The old env-files test, when the project has one, is deleted in
 the same commit.
@@ -589,7 +622,8 @@ cd "$root"
 # deploy/prod.env.example and deploy.md's variables tables are rendered from the schema; a stale one stops the build
 # before Docker (needs `uv sync` in backend/).
 (cd backend && uv run python scripts/env_doc.py --check)
-# … the images, the tar …
+# … the version and the candidate, in both modes: images.md → Hand-over, пункт 2; `candidate` ends there …
+# mode `kit` only: the recorded images into the tar, and the files beside it
 cp deploy/prod.env.example "$out_dir/${project}.env.example"
 ```
 

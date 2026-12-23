@@ -12,8 +12,9 @@ takes these files from there by hand, with its own module name.
 | block, secret, the kit's value, purpose, example, details | the row of the same name in `describe.go` |
 | what only compose reads, the `.local` files, the frontend image's variables | `outside.go` |
 
-`config.Variables()` joins the halves and refuses a field without a row and a row without a field, so neither can be
-forgotten: the tests and env:check both call it. A new variable is:
+`config.Variables()` joins the halves and refuses a field without a row, a row without a field and a name described
+twice in `describe.go` or `outside.go`, so a variable is neither forgotten nor silently lost: the tests and env:check
+both call it. A new variable is:
 
 ```go
 // config.go
@@ -28,7 +29,8 @@ MailAPIToken string   `env:"MAIL_API_TOKEN"`
 ```
 
 - **`notEmpty`, not `required`**: compose passes an unset `${NAME}` as an empty string, and `required` takes it for a
-  value. With `envDefault` an empty variable gets the default.
+  value. With `envDefault` an empty variable gets the default. `Load`'s error alone says «not set» or «set but empty»,
+  which tells a missing line from an empty value; the application treats both the same.
 - **A type that can refuse** instead of a check after reading: `AppEnv` and `Seconds` in `config.go` have
   `UnmarshalText`. A rule over several variables («the stub's address only in test») is checked in `Load` after the
   parsing, and its error names the variables as well.
@@ -51,12 +53,12 @@ naming each stale file. The Makefile has both as `env-doc` and `env-check`. It f
 `cmd/envdoc/main_test.go` is there from the skeleton: drift of the three files, a hand edit, the layout, a secret
 without a value in the kit. With the stands (Step 7) copy `assets/go/stands_test.go` of this skill beside it and put
 the project's module in its import. It holds compose and the Makefile to the contract: nothing fixed in
-`environment:` is repeated for a `.local` file, two stands and no prod, `.env.test.local` is made empty and private,
-`up-dev` without its file stops.
+`environment:` is repeated for a `.local` file, two stands and no prod, `.env.test.local` is made empty and private and
+an existing one is kept, `up-dev` without its file stops.
 
-With the kit add a test that runs `make build-images` in a temporary folder with a `go` that fails and a `docker` that
-writes down its calls, and expects no call: the same as `test_build_images_with_a_failing_env_check_stops_before_docker` in
-`env-doc-python.md`.
+Copy `assets/go/build_images_test.go` there in the same step, unchanged: the build script comes with the stands. In a temporary folder it runs
+`scripts/build-images.sh` in both modes with a `go` that fails as a stale env:check does and a `docker` that writes
+down its calls: the script stops before the first one.
 
 ## `scripts/build-images.sh` — the first line
 

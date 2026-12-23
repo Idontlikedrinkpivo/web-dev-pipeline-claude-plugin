@@ -98,8 +98,8 @@ BUILD = re.compile(r"""
 # tables of pyproject.toml that set up the linters and the tests, not the program
 CHECKERS = re.compile(r"^\[\[?tool\.(?:ruff|mypy|pytest|coverage|black|isort|pyright)\b[^\n]*\n(?:(?!\[)[^\n]*\n?)*", re.M)
 
-# a whole line of comment; the first lines of a Dockerfile that look like one can be orders to the builder
-COMMENT = re.compile(r"^[ \t]*#(?![ \t]*(?:syntax|escape|check)[ \t]*=).*$", re.M | re.I)
+# a whole line of comment, as the image's stamp has it: one list says what changes the program (deploy-topology/scripts/image_source.py)
+COMMENT = after_work.source.COMMENT
 
 
 def git(root: Path, *args: str) -> str | None:

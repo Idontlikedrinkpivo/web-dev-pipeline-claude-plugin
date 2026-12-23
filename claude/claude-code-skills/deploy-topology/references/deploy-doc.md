@@ -158,9 +158,11 @@ comes from this project's files.
 короткое имя не разрешится, даже если оба Service в одном namespace. Пересобирать образ не нужно. Имя ищется
 при каждом запросе (кеш 10 с), поэтому `frontend` можно запускать раньше `backend`.
 
-Наружу публикуется только `frontend:8080`. Служебные пути backend `/health/live` и `/metrics` доступны только
-внутри кластера на порту 3000; через `frontend` проходят `/api/` и `/health/ready`. TLS и внешний прокси перед
-`frontend` — на стороне эксплуатации; `frontend` работает по HTTP.
+Наружу публикуется только `frontend:8080`. Через него проходят `/api/` и `/health/ready`; остальные служебные пути
+(`/metrics`, `/health/live`, `/actuator`) отвечают снаружи 404 и доступны только внутри кластера на порту 3000. TLS и
+внешний прокси перед `frontend` — на стороне эксплуатации; `frontend` работает по HTTP. Сеть этого прокси задайте в
+`TRUSTED_PROXY_CIDR`: протоколу и адресу клиента из его заголовков `frontend` верит только тогда, а без этого бэкенд
+получит `X-Forwarded-Proto: http` и сочтёт соединение незащищённым.
 
 Отдельного служебного порта у backend нет: проверки и метрики на порту приложения. Поэтому порт 3000
 в ingress не публикуется; наружу выходит только `frontend:8080`.
@@ -222,7 +224,7 @@ requests — обычное значение, округлённое вверх;
 | BACKEND_SERVICE | да | нет | `backend:3000`; в Kubernetes — полное имя `backend.<namespace>.svc.cluster.local:3000` | узел и порт бэкенда; имя ищется DNS-сервером из `/etc/resolv.conf` пода при каждом запросе, домены поиска не применяются: в кластере короткое имя не найдётся. По умолчанию `backend:3000` |
 | BACKEND_PROTOCOL | да | нет | `http` или `https` | протокол до бэкенда; `https` проверяет сертификат по файлу `/etc/nginx/ssl/backend-ca.pem`, без файла контейнер не стартует |
 | LOG_LEVEL | нет | нет | `notice`; допустимо `debug`, `info`, `notice`, `warn`, `error`, `crit` | подробность журнала ошибок |
-| TRUSTED_PROXY_CIDR | нет | нет | `10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому | сеть внешнего прокси: от неё принимается `X-Forwarded-For` |
+| TRUSTED_PROXY_CIDR | нет | нет | `10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому | сеть внешнего прокси: только от неё принимаются `X-Forwarded-For` (адрес клиента) и `X-Forwarded-Proto` (протокол). TLS снимает ваш прокси — задайте, иначе бэкенд сочтёт соединение незащищённым |
 | MAX_BODY_SIZE | нет | нет | `4G`; по умолчанию из требований | самый большой запрос. Больше — ответ 413. Лимит вашего ingress не ниже этого значения, иначе действует меньший |
 | CLIENT_TIMEOUT | нет | нет | `600s`; по умолчанию из требований | сколько nginx ждёт клиента между чтением и записью |
 | BACKEND_TIMEOUT | нет | нет | `600s`; по умолчанию из требований | сколько nginx ждёт бэкенд. Таймауты вашего ingress — не меньше |
@@ -287,7 +289,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
 - frontend (nginx) пишет журнал запросов JSON-строками в stdout (`@timestamp`, `level`, `logger`, `msg`,
   `status`, `request_time`, `request_id`, …), без query-строки и заголовков с учётными данными.
 - Журнал ошибок nginx идёт в stderr обычным текстом: формат задан самим nginx и не настраивается.
-- Успешные обращения к проверкам и метрикам в журнал не пишутся.
+- Успешные обращения к проверкам и метрикам в журнал не пишутся, неуспешные — пишутся. Обращения к файлам сайта
+  (скрипты, стили, картинки) nginx не записывает.
 
 ## Метрики
 
@@ -304,7 +307,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
   `SHUTDOWN_TIMEOUT_SEC` (по умолчанию 25 с), закрывает пул соединений с базой и завершается с кодом 0.
 - Рекомендуем `terminationGracePeriodSeconds` не меньше 30 (25 + 5).
 - migrate — разовый, останавливать не нужно.
-- frontend (nginx) останавливается сигналом образа SIGQUIT и дожидается текущих запросов не дольше 25 с.
+- frontend (nginx) останавливается сигналом SIGQUIT: дожидается текущих запросов не дольше 25 с. Сигнал записан в образе,
+  не подменяйте его: по SIGTERM nginx обрывает начатые запросы. `terminationGracePeriodSeconds` — тоже не меньше 30.
 
 ## Безопасность пода
 
@@ -448,6 +452,10 @@ map $host $backend_upstream {
     default "http://backend.<namespace>.svc.cluster.local:<port>";
 }
 
+geo $realip_remote_addr $trusted_forwarder {
+    default 0;
+    <сеть внешнего прокси> 1;
+}
 set_real_ip_from <сеть внешнего прокси>;
 real_ip_header X-Forwarded-For;
 real_ip_recursive on;
@@ -459,6 +467,9 @@ proxy_connect_timeout <время>;
 proxy_send_timeout <время>;
 proxy_read_timeout <время>;
 ```
+
+The proxy's network stands there twice: `set_real_ip_from` believes its `X-Forwarded-For`, `$trusted_forwarder` its
+`X-Forwarded-Proto`. The image's `nginx.conf` reads that variable, so without the `geo` block nginx does not start.
 
 **Probe timings.** Liveness: timeout 2 s, period 10 s, failure threshold 3.
 Readiness: timeout 3 s — above the 2 s database ping it waits for — period
@@ -523,8 +534,9 @@ docker compose -p "$p" -f "$f" start backend
    the machine it runs on (`docker image inspect --format
    '{{.Architecture}}' <project>-backend:test`). An image of another
    architecture runs emulated — `amd64` on Apple silicon — and its CPU
-   comes out several times too high: build the same Dockerfiles natively
-   for the measurement, or write «под эмуляцией, CPU завышен» beside the
+   comes out several times too high. So a stand left on the candidate (the
+   server's architecture) goes back to `make up-test` for the measurement: the
+   same Dockerfiles, built for this machine. Where that is impossible, write «под эмуляцией, CPU завышен» beside the
    numbers.
 2. **Sample** the app containers back to back for every phase below —
    each `docker stats --no-stream` call takes about 2 s (it waits for a
@@ -680,7 +692,7 @@ BACKEND_PROTOCOL=http
 # [required] plain — HTTP на 8080; secure — TLS на самом поде
 SECURE_MODE=plain
 
-# Сеть внешнего прокси: X-Forwarded-For принимается только от неё
+# Сеть внешнего прокси: X-Forwarded-For и X-Forwarded-Proto принимаются только от неё
 TRUSTED_PROXY_CIDR=127.0.0.1/32
 ```
 

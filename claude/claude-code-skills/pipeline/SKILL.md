@@ -202,10 +202,10 @@ stage that ran last hands over to this section; it does not end the sitting itse
    committed like the iteration's other reports. Before its row «CI», look at the server's run for the commit that was sent
    (`references/summary.md` → The run on the server): red → say in plain words what fell and offer to fix it.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
-   took a scope: **the full set once** on the final code — the cases that have not passed on it (`ui-test-cases` →
+   took a scope: **the full set once** on the candidate (`make up-candidate`) — the cases that have not passed on it (`ui-test-cases` →
    Mode run → Scope, `--rest`), the same runner, its own section «Полный набор перед меткой» in `test-run.md`.
    The scoped runs left the untouched screens unchecked; this is where a regression there shows. A failure is a
-   defect like any other — a fix plan, its run, then this step again — never a reason to skip the tag silently
+   defect like any other — a fix plan, its run, a kit already built packed again from the new candidate, then this step again — never a reason to skip the tag silently
    (`close_iteration.py` step 4 wants `--rest` at 0, or the section's «Пропущен — <причина>» line).
    Then, with the reports committed, **send the branch and tag it** in one command:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/tag_iteration.py" .` — it wants steps 0–3 of `scripts/close_iteration.py` ✅

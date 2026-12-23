@@ -104,6 +104,9 @@ top, labelled by its section's heading: «Общий итог», then «Прог
    A run the user does not want to wait for ends with `остановлен до исправлений` or `остановлен — её не ждём`, without its `resume.md`, and later starts over as a new run.
    Right under it, once the user has answered, «Исправить: TC-3, TC-12» — row numbers, also when the answer was «всё» — or «Исправить: нет — <причина>»; the line goes
    when the next run starts. `after_work.py` reads both (`pipeline` → `references/two-checks.md`).
+   Then the build the last run went on, as `python3 scripts/candidate.py line` printed it: «Сборка: 1.4.0-20261004-0936 · linux/amd64 ·
+   backend sha256:… · frontend sha256:…», or «Сборка: кандидата нет — <причина>». It stays while a later run is on and is rewritten with
+   that run's verdict; the kit is compared with it.
 
 The bars follow `work` → `references/progress-file.md` → The progress bar
 (a hundred cells in a code block, filled cells = the percent shown after

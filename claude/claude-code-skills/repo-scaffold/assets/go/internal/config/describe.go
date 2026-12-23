@@ -63,6 +63,18 @@ func described() []Variable {
 // fromImage are the variables of the image: the operators do not set them.
 func fromImage(name string) bool { return name == "APP_VERSION" || name == "CI_COMMIT_SHORT_SHA" }
 
+// once refuses a name described twice: the files would take the first row and silently lose the other.
+func once(lists ...[]Variable) error {
+	seen := map[string]bool{}
+	for _, v := range slices.Concat(lists...) {
+		if seen[v.Name] {
+			return fmt.Errorf("%s is described twice", v.Name)
+		}
+		seen[v.Name] = true
+	}
+	return nil
+}
+
 // Variables joins the tags of Service with the descriptions, in the order of describe.go.
 func Variables() ([]Variable, error) {
 	fields, err := env.GetFieldParams(&Service{})
@@ -70,6 +82,9 @@ func Variables() ([]Variable, error) {
 		return nil, fmt.Errorf("read the tags: %w", err)
 	}
 	vars := described()
+	if err := once(vars, Stand(), Frontend()); err != nil {
+		return nil, err
+	}
 	for _, f := range fields {
 		at := slices.IndexFunc(vars, func(v Variable) bool { return v.Name == f.OwnKey })
 		switch {

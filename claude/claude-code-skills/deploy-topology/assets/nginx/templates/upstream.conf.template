@@ -9,7 +9,12 @@ map $host $backend_upstream {
     default "${BACKEND_PROTOCOL}://${BACKEND_SERVICE}";
 }
 
-# Настоящий адрес клиента: X-Forwarded-For принимается только от этой сети
+# Внешний прокси: адрес клиента (X-Forwarded-For) и протокол (X-Forwarded-Proto) принимаются только от этой сети.
+# $realip_remote_addr — кто соединился на самом деле: $remote_addr к этому месту уже подменён адресом клиента
+geo $realip_remote_addr $trusted_forwarder {
+    default 0;
+    ${TRUSTED_PROXY_CIDR} 1;
+}
 set_real_ip_from ${TRUSTED_PROXY_CIDR};
 real_ip_header X-Forwarded-For;
 real_ip_recursive on;

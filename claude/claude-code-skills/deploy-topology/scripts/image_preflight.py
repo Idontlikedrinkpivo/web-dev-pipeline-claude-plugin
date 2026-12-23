@@ -14,9 +14,10 @@
              under UID 5000 (read-only root, no capabilities —
              as the file already says) and checks: every app service starts; with the database stopped, the backend
              neither exits nor is restarted by Docker, liveness is 200, readiness 503, a restarted backend stays up;
-             the frontend starts with no backend and /metrics is
-             not reachable through it; probes and scrapes leave no line in the backend's log; /metrics is Prometheus
-             text; `docker stop` ends each app service with code 0. Takes the copy down at the end.
+             the frontend starts with no backend and answers 404 on the service addresses (/metrics, /health/live,
+             /actuator); probes and scrapes leave no line in the backend's log; /metrics is Prometheus
+             text; `docker stop` ends each app service with code 0, and a request to the frontend begun before the stop
+             still gets an answer. Takes the copy down at the end.
              The copy is named `<stand>-preflight-<6 hex>` and labelled dev-pipeline.project / .stage, so an interrupted
              run is found by the clean-up; nothing is built or pulled, and its images are compared with the running
              stand's. Refused before it starts, as the copy would write into the stand or take its place: an external or
@@ -41,6 +42,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -66,6 +68,7 @@ CDN = re.compile(r"https?://(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.c
 STATIC_DIRS = ("usr/share/nginx/html/", ".next/static/")
 ENV_FILE = "deploy/prod.env.example"
 PREFLIGHT_STAGE = "preflight"  # no stage of the chain runs under it: what is left of a copy is nobody's live stand
+CLOSED_PATHS = ("/metrics", "/metrics/", "/health", "/health/live", "/actuator", "/actuator/health")  # the backend's, never the site's
 SECRET_WAIT = 20  # seconds to refuse in; the run with every variable filled, the control, waits as long
 
 
@@ -98,7 +101,7 @@ def check_image(image: str, out: list[str]) -> None:
         if DOCKER_DNS in value:
             out.append(f"{image}: {key}={value} — DNS Docker зашит в образ; в кластере его нет (images.md → Frontend image)")
     workdir = (config.get("WorkingDir") or "").strip("/")
-    created = run(["docker", "create", image])
+    created = run(["docker", "create", *label_args(copy_labels(Path.cwd())), image])
     if created.returncode != 0:
         out.append(f"{image}: docker create не прошёл: {created.stderr.strip()[-160:]}")
         return
@@ -133,7 +136,7 @@ def check_image(image: str, out: list[str]) -> None:
                         if found:
                             out.append(f"{image}: /{name} грузит {found.group(1)} — в закрытом контуре CDN недоступен")
     finally:
-        run(["docker", "rm", "-f", cid])
+        run(["docker", "rm", "-f", "-v", cid])
 
 
 def get(url: str, timeout: float = 4) -> tuple[int, str]:
@@ -153,6 +156,39 @@ def wait_for(url: str, status: int, seconds: int = 40) -> bool:
             return True
         time.sleep(1)
     return False
+
+
+def answer_while_stopping(port: int, stop, closed_in: float = 5) -> int:
+    """The status given to a request that had begun before `stop`; 0 — it was cut off. The body is held half sent until the
+    server takes no new connections, so the application needs no slow address; any status counts, a 502 too."""
+    body = b'{"preflight": "stop"}'
+    head = ("POST /api/preflight-stop HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"
+            f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n").encode()
+    stopping = threading.Thread(target=stop)
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=15) as client:
+            client.sendall(head + body[:10])
+            time.sleep(0.5)  # the server has read the half: the request is in progress
+            stopping.start()
+            end = time.monotonic() + closed_in  # below Docker's 10 s, after which it kills the container
+            while time.monotonic() < end and get(f"http://127.0.0.1:{port}/", 1)[0]:
+                time.sleep(0.2)
+            client.sendall(body[10:])
+            reply = b""
+            while b"\r\n" not in reply:
+                part = client.recv(4096)
+                if not part:
+                    break
+                reply += part
+        status = re.match(rb"HTTP/1\.[01] (\d{3})\b", reply)
+        return int(status.group(1)) if status else 0
+    except OSError:
+        return 0
+    finally:
+        if stopping.ident is None:
+            stop()
+        else:
+            stopping.join()
 
 
 class Stand:
@@ -207,6 +243,10 @@ def copy_name(stand_project: str) -> str:
 
 def copy_labels(root: Path) -> dict:
     return {"dev-pipeline.project": str(root), "dev-pipeline.stage": PREFLIGHT_STAGE}
+
+
+def label_args(labels: dict) -> list[str]:
+    return [word for key, value in labels.items() for word in ("--label", f"{key}={value}")]
 
 
 def override_text(services: dict, apps: list[str], labels: dict | None = None, images: dict | None = None,
@@ -372,10 +412,20 @@ def check_copy(stand: Stand, stand_project: str, out: list[str]) -> None:
             check_frontend(stand, first_target(frontend), out)
             if base:  # started again a moment ago: the stop below is judged only once it listens for the signal
                 wait_for(base + "/health/live", 200)
-        for name in apps:
+        for name in sorted(apps, key=lambda each: each != "frontend"):  # the frontend while it has a backend to ask
             if name == "migrate":
                 continue
-            stand.compose("stop", name)
+            entry = stand.url(name, first_target(services[name]) or 0, "") if name == "frontend" else None
+            if entry and get(entry + "/")[0]:
+                if not answer_while_stopping(int(entry.rsplit(":", 1)[1]), lambda: stand.compose("stop", "frontend")):
+                    out.append("остановка: frontend оборвал запрос, начатый до неё, — у пользователя пропадёт загрузка или "
+                               "сохранение. Для nginx в Dockerfile фронта нужна строка STOPSIGNAL SIGQUIT, а в настройке — "
+                               "worker_shutdown_timeout 25s (images.md → Frontend image); исправьте, поднимите стенд заново "
+                               "(make up-test) и повторите")
+            else:
+                if name == "frontend":
+                    print("  frontend не отвечает на опубликованном порту — ответ на запрос, начатый до остановки, не проверен")
+                stand.compose("stop", name)
             code = run(["docker", "inspect", "--format", "{{.State.ExitCode}}", stand.container(name)]).stdout.strip()
             if code != "0":
                 out.append(f"остановка: {name} завершился с кодом {code}, нужен 0")
@@ -437,9 +487,24 @@ def check_frontend(stand: Stand, target: int | None, out: list[str]) -> None:
     if url:
         if not wait_for(url + "/", 200, 15):
             out.append("фронт без бэкенда: главная страница не отвечает 200")
-        if "# TYPE" in get(url + "/metrics")[1]:
-            out.append("метрики доступны через вход: /metrics фронта отдаёт Prometheus")
+        else:
+            check_closed(url, stand.compose("exec", "-T", "frontend", "nginx", "-v").returncode == 0, out)
     stand.compose("start", "backend")
+
+
+def check_closed(url: str, nginx: bool, out: list[str]) -> None:
+    """The backend's service addresses are closed at the entry: the site's page with a 200 there reads as a live service. A frontend
+    without nginx (Next.js on Node) has a health address of its own: of it only the metrics are asked."""
+    answers = {path: get(url + path) for path in CLOSED_PATHS}
+    if "# TYPE" in answers["/metrics"][1]:
+        out.append("метрики доступны через вход: /metrics фронта отдаёт Prometheus — закройте его" +
+                   (" (location = /metrics { return 404; }) в nginx/templates/default.conf.template" if nginx else ""))
+        del answers["/metrics"]
+    opened = [f"{path} → {status}" for path, (status, _) in answers.items() if status != 404]
+    if opened and nginx:
+        out.append(f"служебные адреса фронта отвечают не 404: {', '.join(opened)} — мониторинг и сканеры примут страницу "
+                   "сайта за ответ сервиса; добавьте в nginx/templates/default.conf.template location с return 404 для "
+                   "/metrics, /health и /actuator из образца плагина (deploy-topology → assets/nginx), пересоберите образ")
 
 
 def env_variables(text: str) -> list[dict]:
@@ -532,9 +597,7 @@ def refusal_run(image: str, env: dict, name: str, labels: dict) -> tuple[dict | 
     """The image's container with these variables and no network: (its State, its output) once it has exited or
     SECRET_WAIT seconds have passed; (None, docker's error) when it did not start."""
     cmd = ["docker", "run", "-d", "--name", name, "--network", "none", "--user", FOREIGN_UID, "--read-only", "--tmpfs",
-           "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"]
-    for key, value in labels.items():
-        cmd += ["--label", f"{key}={value}"]
+           "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", *label_args(labels)]
     for key, value in env.items():
         cmd += ["-e", f"{key}={value}"]
     try:

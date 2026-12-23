@@ -106,12 +106,14 @@ Reading it: semgrep matches shapes, not data flow. A raw SQL string built
 from constants is not an injection; the auditor follows each hit to see
 whether outside input reaches it.
 
-## Docker images — `trivy` (in `deploy-topology`, not here)
+## Docker images — `trivy` (run by the build, not here)
 
-The built images exist only in `deploy-topology` Step 8, so the image scan
-runs there, over the images named in the release tar:
+`scripts/build-images.sh` scans what it builds: the candidate right after the build, by the images' names, and the kit once
+more from its tar, since the vulnerability database is newer by then. The audit reads the candidate's result and runs nothing.
+By hand, the same two commands:
 
 ```bash
+python3 <plugin>/deploy-topology/scripts/trivy_images.py "$OUT" --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --images <project>-backend:<tag> <project>-frontend:<tag>   # the candidate
 python3 <plugin>/deploy-topology/scripts/trivy_images.py release/<version>/<project>-<version>.tar "$OUT" --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
 python3 <plugin>/deploy-topology/scripts/scan_summary.py "$OUT" <version>
 ```

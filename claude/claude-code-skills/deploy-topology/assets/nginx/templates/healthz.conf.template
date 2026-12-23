@@ -4,7 +4,6 @@ server {
 
     # Health check endpoint
     location = /_healthz {
-        access_log off;
         return 200 'OK';
         add_header Content-Type text/plain;
     }

@@ -80,8 +80,8 @@ export const REQUIRED_ENV_KEYS = RECOGNIZED_ENV_KEYS.filter((key) => ENV_SCHEMA[
 /**
  * The frontend image's variables (nginx): in the kit file and DEPLOY.md, never read by the backend. The default is the
  * image's (its Dockerfile's ENV); the three that say where and how to reach the backend are required all the same —
- * the operators set them explicitly (the generator marks them [required]). The rest (TRUSTED_PROXY_CIDR, the limits,
- * the timeouts) follow with required: false.
+ * the operators set them explicitly (the generator marks them [required]). The rest (the limits, the timeouts)
+ * follow with required: false.
  */
 export const FRONTEND = "frontend";
 export const FRONTEND_ENV_VARIABLES: readonly (EnvDoc & { readonly name: string })[] = [
@@ -101,6 +101,13 @@ export const FRONTEND_ENV_VARIABLES: readonly (EnvDoc & { readonly name: string 
     name: "SECURE_MODE", block: FRONTEND, required: true, secret: false, default: "plain", prod: "plain",
     purpose: "plain — HTTP на 8080; secure — TLS на самом поде", example: "`plain` или `secure`",
     details: "TLS обычно у ingress; другое значение — nginx не стартует",
+  },
+  {
+    name: "TRUSTED_PROXY_CIDR", block: FRONTEND, required: false, secret: false, default: "127.0.0.1/32", prod: "127.0.0.1/32",
+    purpose: "Сеть внешнего прокси: X-Forwarded-For и X-Forwarded-Proto принимаются только от неё",
+    example: "`10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому",
+    details: "только от неё принимаются адрес клиента и протокол. TLS снимает ваш прокси — задайте, иначе бэкенд сочтёт " +
+      "соединение незащищённым",
   },
 ];
 
@@ -158,7 +165,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppEnv {
 ## `backend/scripts/env-doc.ts` — the generator
 
 ```ts
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -236,8 +243,13 @@ const close = (table: string): string => `<!-- /env-doc:${table} -->`;
 
 export function renderDeployDoc(doc: string, variables = documentedVariables()): string {
   return Object.entries(DOC_TABLES).reduce((text, [table, blocks]) => {
-    const pair = new RegExp(`<!-- env-doc:${table}[^>]*-->[\\s\\S]*?<!-- /env-doc:${table} -->`);
-    if (!pair.test(text)) throw new Error(`env-doc: ${DEPLOY_DOC} has no <!-- env-doc:${table} … --> … <!-- /env-doc:${table} --> pair`);
+    const pair = new RegExp(`<!-- env-doc:${table}\\b[^>]*-->[\\s\\S]*?<!-- /env-doc:${table} -->`);
+    const opened = text.split(new RegExp(`<!-- env-doc:${table}\\b`)).length - 1;
+    const closed = text.split(close(table)).length - 1;
+    if (opened !== 1 || closed !== 1 || !pair.test(text)) { // a second pair would keep the old values unseen
+      throw new Error(`env-doc: ${DEPLOY_DOC}: таблице env-doc:${table} нужна ровно одна пара <!-- env-doc:${table} … --> … ` +
+        `${close(table)}, а открывающих меток ${opened}, закрывающих ${closed}`);
+    }
     return text.replace(pair, () => `${open(table)}\n${renderTable(blocks, variables)}\n${close(table)}`);
   }, doc);
 }
@@ -251,20 +263,38 @@ function rendered(root: string): Record<string, string> {
   };
 }
 
-/** The generated files that differ from their render. */
+/** The generated files that differ from their render, a missing one among them. */
 export function staleFiles(root = ROOT): string[] {
   return Object.entries(rendered(root))
-    .filter(([file, text]) => readFileSync(path.join(root, file), "utf8") !== text)
+    .filter(([file, text]) => !existsSync(path.join(root, file)) || readFileSync(path.join(root, file), "utf8") !== text)
     .map(([file]) => file);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  if (process.argv.includes("--check")) {
+export function staleLine(root: string, file: string): string {
+  if (!existsSync(path.join(root, file))) return `env-doc: ${file}: нет, запустите env:doc`;
+  return `env-doc: ${file} differs from ${path.basename(SCHEMA)}; run npm run env:doc in backend/`;
+}
+
+function main(check: boolean): number {
+  if (check) {
     const stale = staleFiles();
-    for (const file of stale) process.stderr.write(`env-doc: ${file} differs from ${path.basename(SCHEMA)}; run npm run env:doc in backend/\n`);
-    process.exit(stale.length === 0 ? 0 : 1);
+    for (const file of stale) process.stderr.write(`${staleLine(ROOT, file)}\n`);
+    return stale.length === 0 ? 0 : 1;
   }
-  for (const [file, text] of Object.entries(rendered(ROOT))) writeFileSync(path.join(ROOT, file), text);
+  for (const [file, text] of Object.entries(rendered(ROOT))) {
+    mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
+    writeFileSync(path.join(ROOT, file), text);
+  }
+  return 0;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  try {
+    process.exit(main(process.argv.includes("--check")));
+  } catch (error) { // one line for the reader, no stack
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
 }
 ```
 
@@ -291,7 +321,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import { ENV_BLOCKS, ENV_SCHEMA, LOCAL_ENV_FILES, RECOGNIZED_ENV_KEYS, REQUIRED_ENV_KEYS, STAND_ENV_VARIABLES } from "../../src/shared/providers/config.js";
-import { DEPLOY_DOC, ENV_FILE, LOCAL_EXAMPLE, documentedVariables, renderDeployDoc, renderEnvFile, renderLocalExample, staleFiles } from "../../scripts/env-doc.js";
+import { DEPLOY_DOC, ENV_FILE, LOCAL_EXAMPLE, documentedVariables, renderDeployDoc, renderEnvFile, renderLocalExample, staleFiles, staleLine } from "../../scripts/env-doc.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const read = (name: string): string => readFileSync(path.join(root, name), "utf8");
@@ -347,6 +377,13 @@ describe("drift: the committed files are the render of the schema", () => {
     expect(out.endsWith("<!-- /env-doc:frontend -->\nпосле\n")).toBe(true);
     expect(renderDeployDoc(out)).toBe(out);
     expect(() => renderDeployDoc("<!-- env-doc:backend -->\n<!-- /env-doc:backend -->\n")).toThrow(/env-doc:frontend/);
+    expect(() => renderDeployDoc(`${out}<!-- env-doc:backend -->\n<!-- /env-doc:backend -->\n`)).toThrow(/env-doc:backend/);
+  });
+
+  it("a missing file is said in words", () => {
+    const dir = tempDir("env-doc-");
+    expect(staleFiles(dir)).toContain(ENV_FILE);
+    expect(staleLine(dir, ENV_FILE)).toBe(`env-doc: ${ENV_FILE}: нет, запустите env:doc`);
   });
 });
 
@@ -454,7 +491,7 @@ describe("compose contract", () => {
 });
 
 /** A copy of the packaging inputs with docker and npm stubbed; npm's exit code is the test's choice. */
-function packaging(npmExit: number): { dir: string; status: number | null; out: string } {
+function packaging(npmExit: number, target: string): { dir: string; status: number | null; out: string } {
   const dir = tempDir("build-images-");
   for (const file of ["Makefile", "scripts/build-images.sh", ENV_FILE]) {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
@@ -463,7 +500,7 @@ function packaging(npmExit: number): { dir: string; status: number | null; out: 
   mkdirSync(path.join(dir, "bin"));
   writeFileSync(path.join(dir, "bin/docker"), '#!/bin/sh\necho "$*" >> "$CALLS"\n', { mode: 0o755 });
   writeFileSync(path.join(dir, "bin/npm"), '#!/bin/sh\n[ "$NPM_EXIT" = 0 ] || echo "env-doc: deploy/prod.env.example differs" >&2\nexit "$NPM_EXIT"\n', { mode: 0o755 });
-  const run = spawnSync("make", ["build-images"], {
+  const run = spawnSync("make", [target], {
     cwd: dir, encoding: "utf8",
     env: { ...process.env, NPM_EXIT: String(npmExit), CALLS: path.join(dir, "docker-calls"), PATH: `${path.join(dir, "bin")}${path.delimiter}${process.env.PATH ?? ""}` },
   });
@@ -471,20 +508,22 @@ function packaging(npmExit: number): { dir: string; status: number | null; out: 
 }
 
 describe("make", () => {
-  it("build-images with a failing env:check stops before Docker and writes no release/", () => {
-    const { dir, status, out } = packaging(1);
+  const kit = read("Makefile").includes("\nbuild-images:"); // the target comes with the kit (MODE kit)
+  it.each(["build-candidate", ...(kit ? ["build-images"] : [])])("%s with a failing env:check stops before Docker and writes no release/", (target) => {
+    const { dir, status, out } = packaging(1, target);
     expect(status).not.toBe(0);
     expect(out).toContain(ENV_FILE);
     expect(existsSync(path.join(dir, "docker-calls"))).toBe(false);
     expect(existsSync(path.join(dir, "release"))).toBe(false);
   });
 
-  it("build-images.sh runs env:check before any docker call and before the kit copy", () => {
+  it("build-images.sh runs env:check before any docker call and before the kit copy, once there is one", () => {
     const script = read("scripts/build-images.sh");
     const check = script.indexOf("run --silent env:check");
     expect(check).toBeGreaterThan(0);
     expect(check).toBeLessThan(script.indexOf("docker "));
-    expect(check).toBeLessThan(script.indexOf(`cp ${ENV_FILE}`));
+    const copy = script.indexOf(`cp ${ENV_FILE}`); // the mode `kit` comes with the release kit
+    if (copy >= 0) expect(check).toBeLessThan(copy);
   });
 
   it(".env.test.local: created empty with mode 0600, an existing one kept", () => {
@@ -510,8 +549,9 @@ describe("make", () => {
 });
 ```
 
-The two `build-images` tests join the file with the kit: `MODE stands` leaves them out, and drops
-`scripts/build-images.sh` from the list of the test about prod, because the script does not exist yet.
+The tests of the build go into the project with the stands: `scripts/build-images.sh` is written then, in its mode
+`candidate` (`images.md` → The candidate), and both make targets call it. So `MODE stands` keeps them and keeps the
+script in the list of the test about prod.
 
 `yaml` is a dev dependency (or the project's own compose reader, if it has one). The old `env-files.test.ts`, when
 the project has one, is deleted in the same commit.
@@ -525,7 +565,8 @@ cd "$root"
 # deploy/prod.env.example and deploy.md's variables tables are rendered from the schema; a stale one stops the build
 # before Docker (needs `npm ci` in backend/).
 npm --prefix backend run --silent env:check
-# … the images, the tar …
+# … the version and the candidate, in both modes: images.md → Hand-over, пункт 2; `candidate` ends there …
+# mode `kit` only: the recorded images into the tar, and the files beside it
 cp deploy/prod.env.example "$out_dir/${project}.env.example"
 ```
 

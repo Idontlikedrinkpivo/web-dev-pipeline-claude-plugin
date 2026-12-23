@@ -265,11 +265,12 @@ the two share — the test stand is this run's until its verdict, the code stays
 the findings of both. Read it before the first dispatch.
 
 **The app must start locally.** Read the project's verify skill
-(`.claude/skills/verify/`) and run its doctor first. With none there is no proven
+(`.claude/skills/verify/`) and run its doctor first. With none, or with the first line «Стенд не проверен: …», there is no proven
 stand: do not write it here, ask «Тестового стенда нет…» in place of the run (`pipeline` →
-`references/transition-texts.md` → No stand). The run goes on the test stand whose images are built from the code that is here (the doctor says so),
-never on a dev server. The kit's images are a later build from the same Dockerfiles: a fault of the image shows here, but what
-the customer gets is not this very build, and fixes made after the run are not in what was accepted. Pass its path to the runner as `VERIFY`. The runner
+`references/transition-texts.md` → No stand). The run goes on the test stand, never on a dev server, and the stand runs **the candidate** —
+the images the customer will get (`pipeline` → `references/two-checks.md` → One build for both): `python3 scripts/candidate.py
+fresh` (not fresh → `make build-candidate`), `make up-candidate`, the doctor. `make up-test` would build other images in its place. No
+candidate can be built here → the stand by `up-test`, and the report says so. Pass its path to the runner as `VERIFY`. The runner
 starts the database and the app, seeds the preconditions through the API
 or the seed scripts the project has, and signs in with test credentials
 from the project's seed or example config. External sign-in (SSO, SMS)
@@ -347,7 +348,7 @@ when documents were re-stamped since — a re-stamp touches nearly every case,
 the code only a few); a small iteration
 has no plan and names its unit's screens and operations with `--touch
 S-n,<operationId>`. **The close's full set** (`pipeline` → End of the
-pipeline, before the tag): the same runner on the final code over
+pipeline, before the tag): the same runner on the candidate the kit was packed from, over
 `--rest documentation/plans/<version>/test-run.md` — the cases no run took and those that have not passed in every
 chosen browser since their code last changed (the line says why: «не прогонялся в Safari» — run it there) — in its own section
 «Полный набор перед меткой» (`всего: 0` — nothing to run, no section); a failure there

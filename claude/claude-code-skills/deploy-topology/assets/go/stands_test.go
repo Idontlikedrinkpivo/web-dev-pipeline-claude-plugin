@@ -78,12 +78,14 @@ func TestTwoStandsAndNoProdInTheRepository(t *testing.T) {
 	}
 }
 
-// makeIn runs a target of the project's Makefile in an empty folder.
-func makeIn(t *testing.T, target string) (dir, output string, err error) {
+// makeIn runs a target of the project's Makefile in dir; an empty dir is a new folder with that Makefile alone.
+func makeIn(t *testing.T, dir, target string) (in, output string, err error) {
 	t.Helper()
-	dir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte(read(t, "Makefile")), 0o600); err != nil {
-		t.Fatal(err)
+	if dir == "" {
+		dir = t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte(read(t, "Makefile")), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	run := exec.CommandContext(t.Context(), "make", target)
 	run.Dir = dir
@@ -91,8 +93,8 @@ func makeIn(t *testing.T, target string) (dir, output string, err error) {
 	return dir, string(said), err
 }
 
-func TestMakeCreatesAnEmptyPrivateLocalFileForTests(t *testing.T) {
-	dir, said, err := makeIn(t, ".env.test.local")
+func TestMakeCreatesAnEmptyPrivateLocalFileForTestsAndKeepsOne(t *testing.T) {
+	dir, said, err := makeIn(t, "", ".env.test.local")
 	if err != nil {
 		t.Fatal(err, said)
 	}
@@ -100,10 +102,18 @@ func TestMakeCreatesAnEmptyPrivateLocalFileForTests(t *testing.T) {
 	if err != nil || file.Size() != 0 || file.Mode().Perm() != 0o600 {
 		t.Error(file, err)
 	}
+	local, own := filepath.Join(dir, ".env.test.local"), "MAIL_API_TOKEN=synthetic\n"
+	if err := os.WriteFile(local, []byte(own), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, said, err = makeIn(t, dir, ".env.test.local")
+	if now, readErr := os.ReadFile(local); err != nil || readErr != nil || string(now) != own {
+		t.Error("an existing file is not kept", said, err, readErr)
+	}
 }
 
 func TestDevStandWithoutItsLocalFileStopsNamingIt(t *testing.T) {
-	dir, said, err := makeIn(t, "up-dev")
+	dir, said, err := makeIn(t, "", "up-dev")
 	if err == nil || !strings.Contains(said, ".env.dev.local") {
 		t.Error(err, said)
 	}

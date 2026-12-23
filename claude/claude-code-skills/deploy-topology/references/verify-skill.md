@@ -3,8 +3,8 @@
 Read in Step 7a, where the skill is written with the stands, right after the skeleton. A stage that is about to run the
 app and finds no `.claude/skills/verify/` (`ui-test-cases` mode run, a browser suite in `work`) does not write it in
 passing: it stops and sends the user to the stands stage, because a skill is only worth something with a proven
-stand behind it. `security-audit` only reads its Traps when it exists — its
-scanners need no running app — and never writes it. Adapted from pstack's
+stand behind it. `security-audit` reads its Traps when it exists and adds a network trap its scanners met; the skill itself
+it never writes, since the scanners need no running app. Adapted from pstack's
 `create-verification-skill` / `maintain-verification-skill`.
 
 ## Why it exists
@@ -45,10 +45,20 @@ elsewhere. Where a line was not run, it says «unverified».
 
 ## SKILL.md sections
 
+**The first line under the header** says whether the stand has been proven. Scripts read it, so its form is fixed:
+
+- `Стенд проверен: 2026-12-23, 6e96d58` — the date and the commit of the proof (Writing it, 3);
+- `Стенд не проверен: <почему>` — a draft: no Docker on this machine, or a part the skeleton cannot start yet. A stage that
+  needs a stand counts it as missing.
+
+A later proof rewrites the line. A compose file changed after that commit does not make the stand unproven — units of code
+add variables to it all the time — but the doctor runs before the next drive.
+
 - **Launch** — the exact command that starts the test stand from what is
   on disk (the project's `make up-test`, which creates an empty
   `.env.test.local` when it is missing, or the same compose command with
-  `--env-file .env.test.local` and `IMAGE_SOURCE` from `scripts/image_source.py stamp`), how to switch modes the app has (sign-in modes, feature flags), what the target
+  `--env-file .env.test.local` and `IMAGE_SOURCE` from `scripts/image_source.py stamp`); `make up-candidate` for a run that
+  checks what is handed over, the acceptance first of all (`images.md` → The candidate); how to switch modes the app has (sign-in modes, feature flags), what the target
   leaves running and what it removes. Only the test stand: the dev stand is
   the developer's, and no step builds env files — the stand's non-secret
   values are in `docker-compose.test.yml`, `.env.test.local` holds only
@@ -115,7 +125,7 @@ READY
 
 Compare the images by what they were built from, not by date or commit. A rebuild from the cache keeps the image's old
 date, so «not older than `HEAD`» said NOT READY after any commit of a document, and `up-test` did not cure it; a commit
-number misses an uncommitted edit. An image with no stamp — built before the stand had one, on another machine, or past
+number misses an uncommitted edit. A stand on the candidate carries the same stamp and is READY by the same line. An image with no stamp — built before the stand had one, on another machine, or past
 `make up-test` — is NOT READY once: one `make up-test` stamps it, and the line says so. A base image the vendor
 rebuilt under the same tag does not change the stamp: the tag in `FROM` is what the project chose.
 
@@ -147,8 +157,9 @@ the project's use cases name first; a run that needs another adds it.
    changes shared data waits for the owner's yes. The
    stand's proof (Step 7b) runs on the stand this proof brought up, before
    the cleanup (`deploy-doc.md` → The stand's proof).
-4. **Record the proof** in SKILL.md's opening lines: the date, the commit,
-   what ran and what it produced.
+4. **Record the proof**: the first line «Стенд проверен: <date>, <commit>», under it what ran and what it produced. The commit is
+   the one that holds the stand's files, so those are committed first (Step 9). The
+   proof failed or could not be run → «Стенд не проверен: <почему>». Remove only what the proof itself raised.
 5. **Commit it alone** (`test(e2e): скилл запуска стенда`), only the
    `.claude/skills/verify/` folder — never other files under `.claude/` —
    with the trailer `Plan-Unit: <version>/verify-skill`, so a whole-run review

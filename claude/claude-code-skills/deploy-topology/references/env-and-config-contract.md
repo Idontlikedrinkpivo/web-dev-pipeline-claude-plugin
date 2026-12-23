@@ -101,9 +101,10 @@ plugin ships no env script. From the schema it renders three files:
 
 1. `deploy/prod.env.example` — every variable prod reads, for the operator (the kit's `<project>.env.example`);
 2. the variables tables of `documentation/deploy/deploy.md`, between `<!-- env-doc:<table> — сгенерировано из <schema
-   path> (<command>), руками не править -->` and `<!-- /env-doc:<table> -->`; a missing marker pair is an error, the
-   text around the pair stays as it is. The document comes with the kit (`MODE kit`): while there is no file, the
-   generator renders the other two, and `deploy_check.py` at the kit's close reports a missing one;
+   path> (<command>), руками не править -->` and `<!-- /env-doc:<table> -->`; each table has exactly one such pair —
+   none or a second one is an error naming the table, since a second pair would keep the old values while env:check
+   finds nothing. The text around the pair stays as it is. The document comes with the kit (`MODE kit`): while there is
+   no file, the generator renders the other two, and `deploy_check.py` at the kit's close reports a missing one;
 3. the root `.env.example` — only the keys the `.local` files may hold.
 
 | | TypeScript | Python | Go |
@@ -112,11 +113,14 @@ plugin ships no env script. From the schema it renders three files:
 | env:check — compare, write nothing | `npm run env:check` (`… --check`) | `uv run python scripts/env_doc.py --check` | `make env-check` (`… -check`) |
 
 env:check exits 1 and names each stale file on stderr: `env-doc: deploy/prod.env.example differs from env-schema.ts;
-run npm run env:doc in backend/`. The three files are never edited by hand — a hand edit is what env:check catches.
+run npm run env:doc in backend/`; a file that is not there — `env-doc: deploy/prod.env.example: нет, запустите
+env:doc`. The three files are never edited by hand — a hand edit is what env:check catches.
 
 - `scripts/build-images.sh` runs env:check first, so a stale render stops the build before any `docker` call, and only
   then copies `deploy/prod.env.example` into `release/<version>/` (`images.md` → Hand-over).
-- `deploy_check.py` (this skill) runs the project's env:check and prints its output as findings.
+- `deploy_check.py` (this skill) runs the project's env:check and prints its output as findings. It also gives the keys
+  of the root `.env.example` made-up values in a copy of the project and looks for each in `docker compose config`: a
+  value a person writes into a `.local` file must reach a service (`TEST_*`, read by the tests on the machine, apart).
 - CI runs env:check with the tests (`ci-pipeline`).
 - The project's linters and type check cover the script: `scripts/**/*.ts` in eslint's files, knip's entries and the
   test tsconfig; `scripts/` in ruff and mypy's paths; in Go `./...` has it.
@@ -159,7 +163,8 @@ BACKEND_SERVICE=backend:3000
   defaults — the operators set them explicitly, and DEPLOY.md's table says «да». `BACKEND_SERVICE`'s value is the
   image's default (`backend:<port>`), its purpose recalls the full name in a cluster
   (`<service>.<namespace>.svc.cluster.local:<port>`: nginx's resolver does not use the search domains). The
-  frontend's other variables carry no marker.
+  frontend's other variables carry no marker; `TRUSTED_PROXY_CIDR`'s details say that `X-Forwarded-For` and
+  `X-Forwarded-Proto` are believed only from that network, and that with TLS on the proxy it must be set.
 - The root `.env.example`: per `.local` file, the keys it may hold — secrets and per-machine values — all empty
   except safe machine defaults (`DEV_BIND=127.0.0.1`, `AUTH_MODE=external`). No `<заглушка>`, and no name a compose
   file sets. Compose never reads it.
@@ -241,7 +246,8 @@ each one:
   keys the `.local` files may hold; no name a compose file sets in `environment:` with a fixed value is in a `.local`
   list; each secret in the kit file is empty or `<заглушка>`; no `docker-compose.prod.yml`, prod local file or
   `env_files` anywhere.
-- **The build**: `make build-images` with a failing env:check stops before Docker and writes no `release/`.
+- **The build**: `make build-candidate` and `make build-images` with a failing env:check stop before Docker and write no
+  `release/`.
 - **The test stand's file**: `make .env.test.local` creates an empty file with mode 0600 and keeps an existing one;
   `make up-dev` without `.env.dev.local` stops before Docker naming it.
 

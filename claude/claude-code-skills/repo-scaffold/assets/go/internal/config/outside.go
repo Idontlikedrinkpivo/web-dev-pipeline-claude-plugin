@@ -43,5 +43,11 @@ func Frontend() []Variable {
 			Name: "SECURE_MODE", Block: BlockFrontend, Required: true, Prod: "plain", Purpose: "plain — HTTP на 8080; secure — TLS на самом поде",
 			Example: "`plain` или `secure`", Details: "TLS обычно у ingress; другое значение — nginx не стартует",
 		},
+		{
+			Name: "TRUSTED_PROXY_CIDR", Block: BlockFrontend, Default: "127.0.0.1/32", Prod: "127.0.0.1/32",
+			Purpose: "Сеть внешнего прокси: X-Forwarded-For и X-Forwarded-Proto принимаются только от неё",
+			Example: "`10.0.0.0/8`; по умолчанию `127.0.0.1/32` — не доверять никому",
+			Details: "только от неё принимаются адрес клиента и протокол. TLS снимает ваш прокси — задайте, иначе бэкенд сочтёт соединение незащищённым",
+		},
 	}
 }

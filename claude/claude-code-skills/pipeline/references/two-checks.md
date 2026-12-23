@@ -30,6 +30,16 @@ follows it.
   covered both. Say the result of the first in a line and go on; what to fix is asked after the second, the acceptance's rows
   first, one question per message. Then the user decides once, knowing everything.
 
+## One build for both
+
+What is checked is what the customer gets: the acceptance's stand runs **the candidate** — the images `work` built at its close
+for the server's architecture —, the audit's scan is the scan of the same images, and the kit packs them without building again
+(`deploy-topology` → `references/images.md` → The candidate). Each check starts with `python3 scripts/candidate.py fresh`; not
+fresh, or the images are not on this machine → `make build-candidate` first. The two may start together, and one build is enough:
+the acceptance builds, the audit reads code meanwhile. Each report names the build under the verdict, by the line
+`candidate.py line` prints: `Сборка: 1.4.0-20261004-0936 · linux/amd64 · backend sha256:… · frontend sha256:…`. The kit compares
+its images with these lines. No script, no Docker → the line is «Сборка: кандидата нет — <причина>».
+
 ## Side by side
 
 - **The stand is the acceptance's while it runs.** The scanners and the auditors only read files, so the audit starts at once
@@ -61,12 +71,13 @@ follows it.
    ships meanwhile, the kit comes after. A live secret in the code is the exception — tell the user to revoke it at once.
 3. `plan` `MODE fix` takes the rows of both reports. One cause behind a case and a finding is one unit citing both, at least Mid.
    Small defects of the acceptance may go as hotfixes as ever; rows of the audit never do, nor a defect that shares its cause with one.
-4. **After the run both look again**, a check that found nothing too: it saw the code before the fixes. Each decides for its own
+4. **After the run both look again**, a check that found nothing too: it saw the code before the fixes. The run ended with a new
+   candidate, and it is what they look at. Each decides for its own
    report what changed since its `коммит`. Any change of the code counts, with a unit's mark or without: `after_work.py` compares the
    files, since a fix nobody marked changes the program as well. Documents alone touch nothing (a changed test case counts for the acceptance: it has not been run); the API contract, the
    migrations and the `*.md` among the code do count, the program is built from them (`after_work.py` tells them apart) — the acceptance by `affected_cases.py`, the audit by the operations, queries,
    settings and dependencies in the diff, with the scanners again. Nothing touched → no run: the verdict line gets the new commit
-   and «затронутого нет». Either way the report says what was looked at again, so that the verdict can be checked: the acceptance by its
+   and «затронутого нет». The line «Сборка:» is rewritten in both cases. Either way the report says what was looked at again, so that the verdict can be checked: the acceptance by its
    section of the re-run, the audit by its line «Перепроверено после исправлений: …». Tell the user in a line that it goes on
    (`references/transition-texts.md` → Checks). No question: «исправь и проверь ещё раз» was the answer. New findings → step 1 again
    (`references/convergence.md`). A refused check stays refused. The user does not want a check to look again → its own row of the

@@ -21,7 +21,7 @@ Prints one line per fact:
     ready     todo units whose «Зависит от» are all done — what may be dispatched now
     waiting   todo units still waiting, with what they wait for
     other     the iteration's other trailers (review-fix-<n>, health-<n>, decision-<n>, verify-skill, stand,
-              chat-<n>), so a run numbers its next one from here
+              version, chat-<n>), so a run numbers its next one from here
     count     «<done> из <total>» — the numbers of the progress file's count line
     low-unreviewed  only when there are any: done units «Сложность: Low» that «Low-партии» of run-report.md does not list as
               reviewed («U3, U4 → <review file>»); an impl-ui unit has a review of its own. Between waves they are normal
@@ -37,7 +37,7 @@ every commit of BASE..HEAD to its «Plan-Unit: <version>/<kind>» trailer, read 
 
     range     BASE..HEAD and how many commits it holds
     mapped    each kind found in the range (U<n>, review-fix-<n>, health-<n>, decision-<n>, verify-skill, stand,
-              chat-<n>) with its commit count — the run report must list each
+              version, chat-<n>) with its commit count — the run report must list each
     units     the plan's units with a U<n> trailer in the range — compare with the units the run report marks
               committed: one missing here, or one here the report lacks, means the report is stale
     unmapped  one line per commit with no trailer of this version, or with a kind outside that list or a U<n> the
@@ -90,7 +90,7 @@ import tempfile
 from pathlib import Path
 
 UNIT = re.compile(r"^###\s+U(\d+)\.", re.M)
-KINDS = re.compile(r"U\d+|review-fix-\d+|health-\d+|decision-\d+|verify-skill|stand|chat-\d+")
+KINDS = re.compile(r"U\d+|review-fix-\d+|health-\d+|decision-\d+|verify-skill|stand|version|chat-\d+")
 DEPS = re.compile(r"^\|\s*\*\*(?:Зависит от|Depends on)\*\*\s*\|(.*)\|\s*$", re.M)
 SHA = re.compile(r"\b[0-9a-f]{64}\b")
 

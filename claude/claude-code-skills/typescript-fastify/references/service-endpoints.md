@@ -12,7 +12,8 @@ an existing project is a changed architecture decision (`pipeline` → `referenc
 import { randomUUID } from "node:crypto"
 import { STATUS_CODES } from "node:http"
 
-import Fastify, { type FastifyReply, LogController } from "fastify"
+import Fastify, { type FastifyBaseLogger, type FastifyInstance, type FastifyReply, type FastifyRequest,
+  LogController } from "fastify"
 import { stdSerializers } from "pino" // list pino in package.json: the err serializer hands it the other errors
 
 // A database error quotes row values in its message, its `detail`, the query's parameters and so in its stack: the
@@ -32,6 +33,19 @@ function databaseError(error: unknown): { sqlstate?: string; constraint?: string
     if (current instanceof AggregateError) for (const one of current.errors) chain.add(one)
   }
   return found
+}
+
+// Fastify's own lines that quote the whole address or the raw request: they keep the route template and a code
+class QueryFreeLog extends LogController {
+  override replyAlreadySent(_error: Error, request: FastifyRequest, reply: FastifyReply) {
+    reply.log.warn({ route: request.routeOptions.url }, "reply already sent: a handler lacks `return reply`")
+  }
+  override headersAlreadySent(error: Error, request: FastifyRequest, reply: FastifyReply) {
+    this.replyAlreadySent(error, request, reply)
+  }
+  override clientError(logger: FastifyBaseLogger, _server: FastifyInstance, error: Error, label: string) {
+    logger.trace({ code: (error as NodeJS.ErrnoException).code }, `client ${label}`)
+  }
 }
 
 const app = Fastify({
@@ -70,7 +84,7 @@ const app = Fastify({
   trustProxy: deps.trustedProxies.length > 0 ? deps.trustedProxies : false, // TRUSTED_PROXIES; empty — believe nobody
   requestIdHeader: "x-request-id", // the caller's id when present...
   genReqId: () => randomUUID(), // ...else a new one
-  logController: new LogController({ requestIdLogLabel: "request_id" }),
+  logController: new QueryFreeLog({ requestIdLogLabel: "request_id" }),
   // An address that cannot be decoded (`/a/%zz`) or a parameter longer than the router takes is refused before the
   // hooks and the error handler; Fastify's own body is not the contract's and quotes the address with its query string
   frameworkErrors: (error, request, reply: FastifyReply) => {
@@ -101,14 +115,15 @@ registerServiceRoutes(app, deps) // before the area routes, so the histogram hoo
 - No `transport` and no `pino-pretty` in the app's options: a local `dev` script may pipe through it
   (`tsx watch src/index.ts | pino-pretty`), so every other run writes JSON.
 - A log line carries ids and codes — never a secret, a token, a password or personal data: no request body, no
-  `authorization` or `cookie` header, no query string (the `req` serializer above logs none of them; keep it that way).
+  `authorization` or `cookie` header, no query string. The `req` serializer, the two handlers above and
+  `QueryFreeLog` see to it; code of the project names the route template, never `request.url`.
 - A database error keeps its class, SQLSTATE and constraint name (`work/references/data-rules.md` → rule 3): pino's
   serializer would copy `detail`, `params` and every `cause`'s message. Give the error as `{ err }`, never formatted
   into the message or another field — the serializer and the hook look only there. `severity`, `query` and `params`
   are `pg`'s and Drizzle's names: with another driver in §1, log a real duplicate insert and read the line. The pool's
   warning below may keep `err.message`: a lost connection's message names no row.
 - `LogController` exists in recent Fastify 5 releases; an older one takes `requestIdLogLabel` as a top-level option
-  (`version-checks.md`).
+  (`version-checks.md`) and cannot replace its own lines, so upgrade it rather than drop `QueryFreeLog`.
 
 ## The service routes and the histogram — `bootstrap/service-routes.ts`
 
@@ -283,5 +298,5 @@ one, and are not schema entries.
 ## The check
 
 `repo-scaffold`'s quality gate runs `repo-scaffold/scripts/service_check.py` against the started entry point: the
-three paths, the request id echoed and logged, JSON on every line, exit 0 on SIGTERM within the timeout + 5 s. Run
-it again after changing any of the code above.
+three paths, the request id echoed and logged, JSON on every line, no query string in the log or the 404 body, exit 0
+on SIGTERM within the timeout + 5 s. Run it again after changing any of the code above.

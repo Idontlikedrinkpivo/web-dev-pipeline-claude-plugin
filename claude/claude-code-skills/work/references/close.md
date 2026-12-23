@@ -1,7 +1,7 @@
 # Closing a run — the checks and the final-review fixes
 
 Read by `work` at Step 7: the checks it runs itself before `code-review-full`, and the fix rounds when that
-review's verdict is not `PASS`.
+review's verdict is not `PASS`, and the build the two checks after the run look at.
 
 ## The checks
 
@@ -34,8 +34,8 @@ it), run these yourself and save each output under
 3. **A browser suite among them** runs in this order:
    1. Open its e2e section in `progress.md` (`references/progress-file.md` → The e2e section) and post the progress
       line.
-   2. Run the verify skill's doctor (`.claude/skills/verify/`) and go on when it says READY. With no verify skill
-      there is no proven stand, and one put together here in passing is what made runs lie: do not write it. Stop this
+   2. Run the verify skill's doctor (`.claude/skills/verify/`) and go on when it says READY. With no verify skill,
+      or one whose first line says «Стенд не проверен», there is no proven stand, and one put together here in passing is what made runs lie: do not write it. Stop this
       check and ask «Тестового стенда нет…» (`pipeline` → `references/transition-texts.md` → No stand): on a yes the
       stands stage builds it (`deploy-topology`, `MODE stands`; under a parent session, its session) and the run comes back
       here; on a no the suite goes into the run report as not run, with that reason.
@@ -73,3 +73,25 @@ with its re-review packet — never a second time over the whole diff — until 
 while each round makes progress (`pipeline` → `references/convergence.md`);
 when the rounds stop making progress, stop and take the open findings to the
 user.
+
+## The build that is checked
+
+After `PASS`, and again after a fix plan's run, build **the candidate**: this version's images for the server's
+architecture, once. The acceptance, the audit and the set before the tag look at these images, and the kit packs these
+same ones — a build made after the checks is one nobody has checked. The commands, the record and what a scan's finding
+means are in `deploy-topology` → `references/images.md` → The candidate; here is the order:
+
+1. Every commit of code is in. A base image has moved → its line in the Dockerfile is its own commit before the build
+   (`Plan-Unit: <version>/stand`): it changes the program, so it comes before the checks, not after them.
+2. `make build-candidate` in the background; an amd64 build on an ARM machine takes minutes. It says «собран из этих
+   файлов» → nothing the images hold has changed, go on without a build.
+   `make` ends with 2 on every failure, so read what is printed: no summary of a scan → the build failed, fix it; a CRITICAL or
+   a secret in the summary → a finding, the images are there; «проверка остановлена» → the scan did not run: name it in the
+   run report and go on, the kit is scanned again.
+3. `python3 "${CLAUDE_SKILL_DIR}/../deploy-topology/scripts/image_preflight.py" contents <image:tag>` over each image and `scripts/image-smoke.sh <tag>`. A fault is fixed as a finding of the
+   final review, then step 1 again.
+4. The line `python3 scripts/candidate.py line` prints goes into the run report.
+
+No test stand, no Docker here, or `scripts/build-images.sh` does not know `candidate` (an older project) → no build: the
+run report says «Кандидат не собран: <причина>», the checks go on images of the current code as before, and the kit stage
+will ask about it. It never holds the run up.

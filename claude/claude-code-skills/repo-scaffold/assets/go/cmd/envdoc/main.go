@@ -69,7 +69,10 @@ func run(root string, check bool) error {
 			}
 			continue
 		}
-		if now, err := os.ReadFile(path); err != nil || string(now) != text { //nolint:gosec // the three names above
+		switch now, err := os.ReadFile(path); { //nolint:gosec // the three names above
+		case errors.Is(err, os.ErrNotExist):
+			stale = append(stale, fmt.Errorf("env-doc: %s: нет, запустите env:doc", name)) //nolint:err113 // read by a person
+		case err != nil || string(now) != text:
 			stale = append(stale, fmt.Errorf("env-doc: %s differs from %s; run %s", name, source, command)) //nolint:err113 // read by a person
 		}
 	}
@@ -183,8 +186,11 @@ func tables(doc string, vars []config.Variable) (string, error) {
 	}
 	for name, own := range byTable {
 		between := regexp.MustCompile(`(?s)<!-- env-doc:` + name + `\b[^>]*-->.*?<!-- /env-doc:` + name + ` -->`)
-		if !between.MatchString(doc) {
-			return "", fmt.Errorf("env-doc: %s has no <!-- env-doc:%s … --> … <!-- /env-doc:%s --> pair", deployDoc, name, name) //nolint:err113 // read by a person
+		opened := len(regexp.MustCompile(`<!-- env-doc:`+name+`\b`).FindAllString(doc, -1))
+		closed := strings.Count(doc, "<!-- /env-doc:"+name+" -->")
+		if opened != 1 || closed != 1 || !between.MatchString(doc) { // a second pair would keep the old values unseen
+			return "", fmt.Errorf("env-doc: %s: таблице env-doc:%s нужна ровно одна пара <!-- env-doc:%s … --> … <!-- /env-doc:%s -->, "+ //nolint:err113 // read by a person
+				"а открывающих меток %d, закрывающих %d", deployDoc, name, name, name, opened, closed)
 		}
 		text := fmt.Sprintf("<!-- env-doc:%s — сгенерировано из %s (%s), руками не править -->\n%s\n<!-- /env-doc:%s -->", name, source, command, table(own), name)
 		doc = between.ReplaceAllLiteralString(doc, text)

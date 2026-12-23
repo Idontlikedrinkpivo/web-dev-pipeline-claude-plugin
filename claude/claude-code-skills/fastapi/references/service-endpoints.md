@@ -314,4 +314,4 @@ Both are optional; each field also carries its description (`json_schema_extra=e
 
 `repo-scaffold`'s quality gate runs `repo-scaffold/scripts/service_check.py` against
 `.venv/bin/python -m <package>.bootstrap.serve`: the three paths, the request id echoed and logged, JSON on every
-line, exit 0 on SIGTERM within the timeout + 5 s. Run it again after changing any of the code above.
+line, no query string in the log or the 404 body, exit 0 on SIGTERM within the timeout + 5 s. Run it again after changing any of the code above.

@@ -22,7 +22,7 @@ branch moved on top of a colleague's document does not. Documents are documentat
 checked against (the API contract, the migrations), and the notes for people: *.md at the root, README.md. Any other *.md lies
 among the code and may be part of it, a prompt for a model say. For the acceptance alone the test cases count too: a changed
 case has not been run. Not code either is what the stages after the checks commit themselves, nor the licence, the change log and
-the editors' files (OWN, bare).
+the editors' files (deploy-topology/scripts/image_source.py → OWN, bare: the stand's images are judged by the same list).
 
 stand    exit 0 — free: the acceptance has ended, was refused, or nobody runs one; 1 — busy: it runs or is about to; 2 — it
          should be running and is silent, or was stopped: look before waiting on. --wait asks every half a minute and ends on
@@ -34,7 +34,6 @@ where_am_i.py, subsessions.py, leftovers.py and close_iteration.py read the chec
 """
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 import sys
@@ -45,33 +44,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import project_scope
 import where_am_i as w
+sys.path.append(str(Path(__file__).resolve().parents[2] / "deploy-topology" / "scripts"))
+import image_source as source  # noqa: E402  what changes the program: one list for the stand, the candidate and the checks
+from image_source import WRITTEN, bare  # noqa: E402
 
 CHECKS = {"ui": ("test-run.md", "проверка приложения", "ui-test-cases run", 13),
           "audit": ("security-audit.md", "аудит безопасности", "security-audit", 14)}
-CONTRACTS = ("documentation/api/", "documentation/db/migrations/")   # in documentation/, yet the code is built from them
 CASES = re.compile(r"documentation/ui/(?:.+/)?test-cases(?:/(?!README)[^/]+)?\.md")
-OPENAPI = "documentation/api/openapi.yaml"
-# What the stages commit themselves, most of it after the checks: the browser suite, the kit's scripts, tests and variables file,
-# the workflow, the stand's skill; and what no program is made of — the licence, the change log, the editors' and git's own files.
-# Counted as code it would hold back every close. A version or a source of dependencies (.nvmrc, .npmrc) is code. The places are exact: src/deploy/ and src/e2e-encryption/ are code. So are a Dockerfile, nginx, the compose files, docker/db-init and the config
-# schema, though the same stage writes them: the image, the rights in the database and the settings come from there.
-OWN = re.compile(r"""
-      (?:(?!(?:src|app|lib|internal|pkg)/)[^/]+/)*?e2e/.*          # the suite's folder; one inside the code is the code's
-    | (?:.*/)?playwright[\w.-]*\.config\.\w+
-    | (?:[^/]+/)?tests?/deploy/.*                                  # what holds the kit and the operations document to the facts
-    | (?:[^/]+/)?(?:scripts/env[-_]doc\.\w+|cmd/envdoc/.*)         # renders the variables files, never runs in the image
-    | scripts/(?:build-images|fill-kit-env|image-smoke|e2e-stands)\.sh
-    | scripts/(?:trivy_images|scan_summary|image_source)\.py
-    | (?:deploy/prod)?\.env\.example | (?:.*/)?[^/]*\.dockerignore | (?:.*/)?\.gitignore
-    | Makefile | Taskfile\.ya?ml | justfile | VERSION              # VERSION: the service's number, no more
-    | \.github/.* | \.gitlab-ci\.yml | \.circleci/.* | \.gitleaks(?:\.toml|ignore)
-    | (?:[^/]+/)?\.claude/.* | \.context/.*                       # the stand's skill; the sessions' notes
-    | (?:LICENSE|CHANGELOG)(?:-[A-Z\d.-]+)?(?:\.(?:md|txt|rst))? | (?:.*/)?\.(?:editorconfig|gitattributes)
-    | (?:[^/]+/)?(?:\.(?:vscode|idea|husky)/.*|\.mcp\.json)""", re.X)
-WRITTEN = re.compile(r"documentation/api/openapi\.yaml|(?:.*/)?(?:package(?:-lock)?\.json|pnpm-lock\.yaml|pyproject\.toml|uv\.lock)")   # see bare
-COMMANDS = re.compile(r"(?:test|e2e|audit|build-images)\b")   # commands of package.json that run a check or the kit, never the program
-BROWSERS = re.compile(r"(?:^|.*/)node_modules/(?:@playwright/|playwright|fsevents$)")   # fsevents: Playwright brings it on a Mac
-PNPM = re.compile(r"'?(?:@playwright/[\w-]+|playwright(?:-core)?|fsevents)(?:@|'?:)")   # the same in pnpm-lock.yaml
 NOTES = {"ui": "resume.md", "audit": "resume-audit.md"}
 CODE = re.compile(r"U\d+|chat-\d+")
 ROWS = re.compile(r"(?<![\w-])(?:TC-\d+|F-?\d+)\b")
@@ -118,11 +97,10 @@ def report(folder: Path, key: str) -> tuple[str, list, str]:
 
 def is_code(path: str, key: str = "") -> bool:
     """Whether a changed file can change what the check looked at. The path is from the project's folder; the code shared by the
-    projects of one repository (../../packages/ui) is judged by its place from the repository's top."""
+    projects of one repository (../../packages/ui) is judged by its place from the repository's top. key "ui" — the acceptance sees
+    the test cases too."""
     path = path.strip().strip('"').rpartition("../")[2]
-    if path.startswith("documentation/"):
-        return path.startswith(CONTRACTS) and not path.endswith(".md") or key == "ui" and bool(CASES.fullmatch(path))
-    return bool(path) and not OWN.fullmatch(path) and not (path.endswith(".md") and ("/" not in path or path.endswith("/README.md")))
+    return source.is_code(path) or key == "ui" and bool(CASES.fullmatch(path))
 
 
 def raw(root: Path, *args: str) -> str | None:
@@ -132,51 +110,6 @@ def raw(root: Path, *args: str) -> str | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return p.stdout.decode("utf-8", "replace") if p.returncode == 0 else None
-
-
-def bare_pnpm(text: str) -> str:
-    """pnpm-lock.yaml without Playwright's own blocks. Whoever else needs it still names it with its exact version, and a program's
-    own dependency on it stays, so nothing of the program is hidden. yarn.lock has neither the exact version there nor what is
-    for development only: compared as it is."""
-    kept, top, group, skip = [], "", "", None
-    for line in filter(str.strip, text.split("\n")):
-        key, deep = line.strip(), len(line) - len(line.lstrip())
-        if skip is not None and deep > skip:
-            continue
-        skip = None
-        top, group = key if deep == 0 else top, key if deep == 4 else group
-        if PNPM.match(key) and (top in ("packages:", "snapshots:") and deep == 2 or (top, group, deep) == ("importers:", "devDependencies:", 6)):
-            skip = deep
-        else:
-            kept.append(line)
-    return re.sub(r"^    devDependencies:\n(?!      )", "", "\n".join(kept) + "\n", flags=re.M)   # Playwright was all there was
-
-
-def bare(path: str, text: str) -> str:
-    """A file that is code, without the lines the stages write into it after the checks: the stamp of the API contract, the
-    service's number (a small iteration has no plan to raise it, the kit does), Playwright and the commands that run it."""
-    def own(d: dict) -> dict:   # one package's own description
-        keep = lambda name, drop: {k: v for k, v in (d.get(name) or {}).items() if not drop(k)}
-        return {**d, "version": "", "devDependencies": keep("devDependencies", lambda k: "playwright" in k), "scripts": keep("scripts", COMMANDS.match)}
-    name = path.rpartition("/")[2]
-    if path == OPENAPI:
-        return re.sub(r"^info:\n(?:[ \t]+.*\n?|\n)*", "", text, flags=re.M)
-    if name == "pyproject.toml":
-        return re.sub(r"^version\s*=.*$", "", text, count=1, flags=re.M)
-    if name == "uv.lock":   # the project's own entry, not a dependency's
-        return re.sub(r"^version = .*\n(?=source = \{ (?:virtual|editable) )", "", text, flags=re.M)
-    if name == "pnpm-lock.yaml":
-        return bare_pnpm(text)
-    if name in ("package.json", "package-lock.json"):
-        try:
-            data = own(json.loads(text))
-            if name == "package-lock.json":
-                data["packages"] = {k: v if "node_modules/" in k else own(v) for k, v in data["packages"].items()
-                                    if not (BROWSERS.match(k) and v.get("dev"))}
-            return json.dumps(data, sort_keys=True)
-        except (ValueError, KeyError, TypeError, AttributeError):   # not the shape npm writes: compared as it is
-            return text
-    return text
 
 
 def changed(root: Path, sha: str, ref: str | None = "HEAD", key: str = "") -> list[str] | None:

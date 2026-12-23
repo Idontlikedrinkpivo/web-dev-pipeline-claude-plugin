@@ -396,6 +396,9 @@ Anything but `PASS`: the fix rounds of `references/close.md` → Fixes after the
 lists every fix before the first one, each fix lands like a unit, and `code-review-full` re-reviews only each
 round's fix commits until `PASS`, while each round makes progress.
 
+**The build that is checked.** After `PASS`, a run of fixes too, build the candidate — `references/close.md` → The build that is
+checked: the UI run and the audit look at these images, and the kit packs them.
+
 **Close.** Write the verdict path into the «Состояние:» line's «финальное ревью»
 (`RETURN_TO_UNIT → исправлено → PASS`, or plain `PASS`), write the run
 report (`references/run-report.md` — read it now) with the list «Решено без вас», shown in the chat too (each settled row marked

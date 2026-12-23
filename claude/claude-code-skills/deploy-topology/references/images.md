@@ -169,9 +169,10 @@ docker buildx imagetools inspect gcr.io/distroless/nodejs<major>-debian<N>:nonro
   user is the number the card names, and the entrypoint is what `CMD`, the
   healthcheck and the `migrate` command assume.
 
-- **At every release, again.** A pinned tag or digest stops getting fixes, so Step 8 resolves each base once
-  more: a newer patch tag of the same line or a new digest of the same moving tag replaces the old one before
-  the build. A release is what keeps the base fresh; the scan then runs on the new one.
+- **At every version, again, before the candidate.** A pinned tag or digest stops getting fixes, so `work` resolves each base
+  once more at its close (`work` → `references/close.md` → The build that is checked): a newer patch tag of the same line or a new
+  digest of the same moving tag replaces the old one in its own commit. Never at the kit: a base changed there makes a build
+  nobody has checked. The scan then runs on the new one.
 
 No access to the registry here: say so and leave the placeholder for the
 user rather than a remembered tag.
@@ -240,6 +241,7 @@ go into one question, all their numbers named. Its text is the same whether Step
 не принять такой образ на проверке перед установкой.
 
   A. Перейти на базу `<чистая база>` и пересобрать — сканер её проверил.
+     Приложение и безопасность после этого проверим ещё раз.
   B. Подождать исправленную базу — комплект не передаём, пока сканер не чист.
   C. Передать как есть — на срок и только эту сборку (`<тег образов>`).
      Напишите рядом с буквой, до какой даты и почему, например: «C, до
@@ -547,6 +549,8 @@ ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
 # the base image's user, written out for the contract test
 USER 101
 EXPOSE 8080
+# nginx finishes the requests in progress on SIGQUIT and cuts them on SIGTERM
+STOPSIGNAL SIGQUIT
 CMD ["nginx", "-g", "daemon off;"]
 ```
 
@@ -578,7 +582,7 @@ environment and `/tmp` is the only path it writes:
 | `BACKEND_SERVICE` | `host:port` of the backend | `backend:<app-port>` | `backend:<app-port>` in compose; the **full DNS name** in a cluster (`backend.<namespace>.svc.cluster.local:<app-port>`): nginx's resolver does not use the search domains |
 | `BACKEND_PROTOCOL` | `http` or `https` to the backend; `https` verifies the certificate against a mounted `/etc/nginx/ssl/backend-ca.pem` and does not start without it | `http` | `http` (same network) |
 | `LOG_LEVEL` | nginx's error log: `debug`, `info`, `notice`, `warn`, `error`, `crit` | `notice` | `notice` |
-| `TRUSTED_PROXY_CIDR` | the network of the proxy in front: `X-Forwarded-For` is believed only from it | `127.0.0.1/32` | the operators' ingress network |
+| `TRUSTED_PROXY_CIDR` | the network of the proxy in front: `X-Forwarded-For` and `X-Forwarded-Proto` are believed only from it | `127.0.0.1/32` | the operators' ingress network; with TLS on that proxy and this left at the default the backend sees `http` |
 | `MAX_BODY_SIZE` | the largest request body, nginx's size format (`1m`, `4G`); a larger one gets 413 | the image's default | the image's default, or the operators' value agreed with their ingress |
 | `CLIENT_TIMEOUT` | how long nginx waits between reads and writes to the client (`600s`) | the image's default | the same |
 | `BACKEND_TIMEOUT` | how long nginx waits to connect to, write to and read from the backend (`600s`) | the image's default | the same |
@@ -586,7 +590,9 @@ environment and `/tmp` is the only path it writes:
 
 - `/api/` is proxied to the backend on the same origin, with the
   forwarding, `X-Request-ID` and `X-Correlation-ID` headers. The SPA calls
-  relative `/api/...` URLs; no CORS, no build-time API host.
+  relative `/api/...` URLs; no CORS, no build-time API host. The location is `^~ /api/`: a plain prefix gives way to
+  the rules by a file's ending, and a picture the backend serves (`/api/files/1/a.png`) is looked for among the
+  site's own files and gets 404.
 - **The backend is looked up per request.** `upstream.conf` holds the address in a variable
   (`map … $backend_upstream` from `BACKEND_SERVICE`, every `proxy_pass $backend_upstream`) and
   `resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;` — the servers of the container's own `resolv.conf`
@@ -598,35 +604,43 @@ environment and `/tmp` is the only path it writes:
 - **In Kubernetes `BACKEND_SERVICE` is the full name** `<service>.<namespace>.svc.cluster.local:<port>`: nginx's own
   DNS client does not apply the search domains of `resolv.conf`, so a short name does not resolve even when both
   Services sit in one namespace. The schema's description of the variable, DEPLOY.md and the kit file say so.
-- `X-Forwarded-Proto` passes on what the proxy in front said, so the backend knows the client came over TLS.
+- `X-Forwarded-Proto` passes on what the proxy in front said — `http` or `https`, and only from `TRUSTED_PROXY_CIDR`
+  — so the backend knows the client came over TLS. From anybody else, or with another value, it is the scheme of the
+  connection itself: the backend trusts nginx, and a forged header would reach the application.
 - **Only `/api/` and `= /health/ready` reach the backend.** `/health/ready` through the frontend on 8080 is the
   check of the whole path after a deployment — 200 means nginx found the backend by its name and the backend its
   database; the frontend's probes stay on `/_healthz` (8081), which never asks the backend, so a probe on this path
-  would restart a frontend that is not at fault. `/health/live` and `/metrics` stay inside: a request for
-  `/metrics` there gets the SPA's `index.html`, and the cluster reaches them on the backend's own port. Do not add
-  a `location` for them.
+  would restart a frontend that is not at fault. The other service addresses — `/metrics`, `/health`, `/health/…`,
+  `/actuator`, `/actuator/…` — have a `location` with `return 404`: without it the SPA's page answers 200, and a check
+  or a scanner takes that for a live service. The cluster reaches them on the backend's own port. A screen of the client
+  gets no such address: it would answer 404.
 - `X-Request-ID` carries nginx's own `$request_id`, which its access log
   records too; the backend logs it as `request_id`, so one id follows a
   request through both logs.
 - SPA routing (`try_files … /index.html`), HTML never cached, hashed assets
   cached for a year, dotfiles denied except `.well-known`, the security
   headers, gzip — all in the template.
-- Health: `/_healthz` on port 8081, outside the access log; the frontend's
-  own check, not the backend's.
+- Health: `/_healthz` on port 8081; the frontend's own check, not the
+  backend's.
 - Read-only root: nginx writes its pid, temp files and rendered config under `/tmp` only. A file uploaded through
   it is buffered there first, so the `/tmp` volume is at least `MAX_BODY_SIZE`; DEPLOY.md says so.
 - Access log: one JSON line per request on stdout (`json_combined`) with `logger` and `msg`, the path without its
-  query string and no credential header. `json_detailed` and `json_debug` stay defined for switching. The error log
+  query string and no credential header. A 2xx on `/_healthz` and `/health/ready` is left out (`if=$log_request`); a
+  check that failed is logged, or nobody would see why a pod was restarted. The site's own files (`access_log off`) are
+  left out too. `json_detailed` and `json_debug` stay defined for switching. The error log
   is nginx's own plain text on stderr, which nginx cannot change; DEPLOY.md's «Логи» says so.
-- Stop: the image's signal is SIGQUIT, a graceful stop bounded by `worker_shutdown_timeout 25s`; SIGTERM also ends
-  it with code 0, at once.
+- Stop: `STOPSIGNAL SIGQUIT` is written in the Dockerfile. On it nginx takes no new connections and finishes the
+  requests in progress, for up to `worker_shutdown_timeout 25s`; on SIGTERM it cuts them, with the same exit code 0, so
+  the code alone proves nothing. `image_preflight.py stand` stops the frontend in the middle of a request and wants an
+  answer.
 
 ## Frontend image — without a shell (only on the owner's decision)
 
 Built only after the owner's B to «Образ фронта без оболочки» (Shell or no shell). A shell-less nginx has no
 entrypoint script to render templates at start, so the templates that do not depend on the network are rendered at
 build time, in a stage that only lends its `envsubst`. `upstream.conf` — the backend's address, the DNS server, the
-proxy's network, the limits — is **not in the image at all**: it is always a mounted file, so nothing about a network
+proxy's network with its `geo $trusted_forwarder` (nginx.conf reads that variable and does not start without it), the
+limits — is **not in the image at all**: it is always a mounted file, so nothing about a network
 is built in and the image fails to start without it rather than calling a wrong address.
 
 ```dockerfile
@@ -658,6 +672,8 @@ ARG APP_VERSION=dev CI_COMMIT_SHORT_SHA=unknown
 ENV APP_VERSION=$APP_VERSION CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA
 USER 65532
 EXPOSE 8080
+# nginx finishes the requests in progress on SIGQUIT and cuts them on SIGTERM
+STOPSIGNAL SIGQUIT
 ```
 
 - `envsubst` gets the list of these variables, so nginx's own `$uri`,
@@ -678,7 +694,7 @@ EXPOSE 8080
 
 ## The images' smoke
 
-`scripts/image-smoke.sh [TAG]` — the project's own script, run by CI's image job and once in Step 8 before the hand-over.
+`scripts/image-smoke.sh [TAG]` — the project's own script, run by CI's image job and once on the candidate at the close of `work`.
 The probes cannot catch a frontend that does not reach its backend — each asks its own container — so the smoke asks
 through the frontend, as a user does. It starts PostgreSQL, the one-shot `migrate`, `backend` and `frontend` hardened
 (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true`) on a network of their own, sends its
@@ -686,14 +702,17 @@ requests from a container of the backend image (its runtime is the HTTP client),
 checks at least:
 
 1. **frontend before backend** — `frontend` starts alone: `/_healthz` on 8081 answers, `/` serves the SPA, `/api/…`
-   answers 502 at once; then `backend` starts and `/health/ready` through the frontend on 8080 turns 200 without
-   restarting nginx (the per-request lookup).
+   answers 502 at once, `/metrics`, `/health/live` and `/actuator/health` answer 404; then `backend` starts and
+   `/health/ready` through the frontend on 8080 turns 200 without restarting nginx (the per-request lookup).
 2. **another DNS server and the full name** — on Docker's default bridge network, where `resolv.conf` has no Docker
    DNS, a frontend started with `--dns <a small DNS server>` and `BACKEND_SERVICE=<name>.test:<another port>` (a full
    name, a port other than the app's) reaches an echo server only that DNS server knows: the rendered `resolver` is
-   that server, `resolv.conf` does not name Docker's DNS, and the DNS server's log shows the query.
+   that server, `resolv.conf` does not name Docker's DNS, and the DNS server's log shows the query. The path asked is
+   `/api/files/1/a.png`: a picture comes from the backend, not from the site's folder. With
+   `X-Forwarded-Proto: https` from an address outside `TRUSTED_PROXY_CIDR` the echo sees `http`; from inside, `https`.
 3. **after the backend stops** — `/api/…` answers 502 or 504 within 10 s, the SPA is still served; both containers
-   stop on `docker stop` with exit code 0 within the grace period; every log line is JSON.
+   stop on `docker stop` with exit code 0 within the grace period; every line of the backend's log and of nginx's
+   access log (stdout) is JSON — nginx's error log (stderr) is plain text and is not held to it.
 
 The core of part 2, in a POSIX shell (a project's full `scripts/image-smoke.sh` adds the client-address
 checks). The script removes every container it started by a `trap … EXIT`, a failed run's too, and each `docker run -d`
@@ -714,7 +733,9 @@ start "$WEB2" $HARDENED --dns "$DNS_IP" -e BACKEND_SERVICE=echo.smoke.test:9000 
 docker exec "$WEB2" grep -q '^nameserver 127\.0\.0\.11' /etc/resolv.conf && fail "resolv.conf names Docker's DNS"
 docker exec "$WEB2" grep -q "^resolver $DNS_IP " /tmp/upstream.conf || fail "the rendered resolver is not $DNS_IP"
 # a request through the frontend reaches the echo server: 200 and the path it sent
-docker run --rm $HARDENED --entrypoint python "$BACKEND" -c '<GET http://<WEB2 address>:8080/api/whoami → 200, path /api/whoami>'
+docker run --rm $HARDENED --entrypoint python "$BACKEND" -c '<GET http://<WEB2 address>:8080/api/files/1/a.png → 200, that path>'
+# WEB2 trusts nobody (TRUSTED_PROXY_CIDR=127.0.0.1/32); the same request to a frontend with this network there → https
+docker run --rm $HARDENED --entrypoint python "$BACKEND" -c '<the same with X-Forwarded-Proto: https → the echo saw http>'
 docker logs "$DNS" 2>&1 | grep -q '^echo.smoke.test 1 True' || fail "the DNS server was never asked"
 ```
 
@@ -748,10 +769,55 @@ top of `scripts/build-images.sh`; the sync test holds the two together.
 The flag is explicit because a build on Apple silicon otherwise produces
 `arm64` images that do not start on `amd64` servers, and the reverse.
 
+## The candidate: one build, checked and handed over
+
+A version's images are built once for the server's architecture, **before** the acceptance and the audit; the checks look at
+them and the kit packs them. Built again after the checks, the images are other ones: a base package or a file may have
+changed in between, and the customer gets what nobody has opened. During the code the stand stays on the quick `make up-test`,
+the machine's own architecture and the tag `test`.
+
+`scripts/build-images.sh` has two modes, the first one builds and the second packs:
+
+| Call | Who | What it does |
+|---|---|---|
+| `build-images.sh candidate` (`make build-candidate`) | `work` at its close and after a fix plan; a check that finds no fresh candidate | builds the images, writes the record, scans them |
+| `build-images.sh kit` (`make build-images`; no word means `kit`) | `MODE kit` | packs the recorded images; builds first only when there are none that fit, and says so |
+
+`scripts/candidate.py` (copied from this skill's `scripts/` as it is, with `image_source.py`) keeps the record beside the
+repository's git data, outside the project's files: the tag, the version, the platform, the commit, the stamp of the source files and the number
+(`.Id`) of each image. Its commands, one plain line each; exit 0 yes, 1 no with what to do, 2 could not look:
+
+| Command | Answers |
+|---|---|
+| `fresh` | are the recorded images built from the files that are here, and still in Docker |
+| `tag [--version V --platform P]`, `commit`, `folder` | the image tag; the commit for DEPLOY.md; the folder of the record and its `scan/` |
+| `line` | the line «Сборка: …» of the two reports |
+| `running [<compose project>…]` | do the test stand and the named copies run exactly these images |
+| `clean`, `record`, `pack <tar>` | called by the build script: nothing uncommitted goes in; the record; the archive holds these very images |
+| `checked` | do the reports of the acceptance and the audit speak of this build |
+
+- **Fresh is decided by the files, not by the commit.** The stamp covers what changes the program — the code, Dockerfiles, nginx's
+  config, migrations, the contract, lock files, the build arguments of the script. Reports, documents, e2e tests and the kit's own scripts are written after the build
+  and leave it alone; a rebase changes commits and not files. A file of theirs that a Dockerfile names in `COPY` is the program's.
+- **The same files built for two versions or platforms** are two candidates, and no command guesses: it lists them and exits 1 until
+  `CANDIDATE=<tag>` stands before it (`make up-candidate CANDIDATE=<tag>`). The build script sets it itself.
+- **The images are compared by `.Id`.** It is the same number in Docker, in the stand's containers and in the archive
+  (`blobs/sha256/<number>`). `Config` in the archive's `manifest.json` is another one.
+- **The scan of the candidate comes before the checks**, so a base is replaced before anybody has tested on it. A secret is fixed at
+  once. A CRITICAL: first the tries of What stops the hand-over that change nothing in the application, then a new candidate; none
+  helps → go on, name it in the run report, and the question is asked at the kit. The database moves on: the kit is scanned again.
+- **At the kit the images turn out to be others** — the checked ones are gone from this machine, there was no candidate at the checks, or a fix for a CRITICAL
+  replaced a base. The script builds a new candidate and one of its closing lines says «ПРОВЕРКИ ШЛИ НЕ НА ЭТОЙ СБОРКЕ». Files of the program changed as well →
+  `after_work.py` names the open check, and that one is finished. Files the same → «Проверки шли на другой сборке…» (`pipeline` →
+  `references/transition-texts.md` → Checks). A: `make up-candidate`, the doctor, the smoke, every case marked «Сквозной: да» (none marked → the
+  whole set), then «Сборка:» rewritten in both reports with «· проверены сквозные кейсы». B: the words the text gives go into row 8 of
+  `progress-deploy.md`, and the summary's «Релиз» row takes them from there.
+- Old candidates stay in Docker until somebody removes them by name; nothing is pruned.
+
 ## Hand-over: one tar and the release folder
 
-Images are handed over as one file, never pushed to a registry. Write
-`scripts/build-images.sh` (and a `build-images` task-runner target) that:
+Images are handed over as one file, never pushed to a registry. The steps of `scripts/build-images.sh`: 0–2 in both modes, the
+rest in `kit` alone.
 
 0. runs the project's env:check first, before any `docker` call — the kit file
    and DEPLOY.md's variables tables are rendered from the schema, and a stale
@@ -765,8 +831,7 @@ Images are handed over as one file, never pushed to a registry. Write
    ```
 1. reads the version from the manifest and, before it writes or builds anything, refuses a version whose kit is out —
    marked as handed over, or tagged `v<version>` here or on `origin`: a kit that was given out is never replaced
-   (Version, date, tag). Then it takes the date and the commit (`COMMIT="$(git rev-parse --short HEAD)"`) once and sets
-   `PLATFORM` from the card:
+   (Version, date, tag). `PLATFORM` is set from the card; before it exists, from Step 2's answer (`linux/amd64` by default):
 
    ```bash
    given=
@@ -787,13 +852,39 @@ Images are handed over as one file, never pushed to a registry. Write
      exit 1
    fi
    ```
-2. builds each image with
-   `docker buildx build --platform "$PLATFORM" --load --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$COMMIT" --label dev-pipeline.image=<number> -t <project>-<backend|frontend>:<tag> -f <Dockerfile> <context>`
-   (`<number>` — the project's own, as in the compose files: `compose-shape.md` → «Invariants for this file»);
-3. saves both into one archive named after the project and the service
-   version, in that version's release folder:
-   `docker save <project>-frontend:<tag> <project>-backend:<tag> -o release/<APP_VERSION>/<project>-<APP_VERSION>.tar`
-   (e.g. `release/1.4.0/room-booking-1.4.0.tar`);
+2. takes the candidate, or builds it. This is the only place with `buildx build`; the date and the commit are taken once for both images:
+
+   ```bash
+   mode="${1:-kit}"
+   if ! python3 scripts/candidate.py fresh --version "$APP_VERSION" --platform "$PLATFORM"; then
+     python3 scripts/candidate.py clean || exit 1
+     TAG="$APP_VERSION-$(date -u +%Y%m%d-%H%M)" COMMIT="$(git rev-parse --short HEAD)" SOURCE="$(python3 scripts/image_source.py stamp)"
+     build() {   # <backend|frontend> <Dockerfile> <context>
+       docker buildx build --platform "$PLATFORM" --load --label "stand.source=$SOURCE" --label dev-pipeline.image=<number> \
+         --build-arg APP_VERSION="$APP_VERSION" --build-arg CI_COMMIT_SHORT_SHA="$COMMIT" -t "<project>-$1:$TAG" -f "$2" "$3"
+     }
+     build backend backend/Dockerfile . && build frontend frontend/Dockerfile . || exit 1
+     python3 scripts/candidate.py record "$TAG" --version "$APP_VERSION" --platform "$PLATFORM" --commit "$COMMIT" \
+       "<project>-backend:$TAG" "<project>-frontend:$TAG" || exit 1
+   fi
+   TAG="$(python3 scripts/candidate.py tag --version "$APP_VERSION" --platform "$PLATFORM")" || exit 1
+   export CANDIDATE="$TAG"   # the same files may be built for another version or platform too: from here on it is this one
+   COMMIT="$(python3 scripts/candidate.py commit)" || exit 1
+   if [ "$mode" = candidate ]; then
+     out="$(python3 scripts/candidate.py folder)/scan" scan=0
+     python3 scripts/trivy_images.py "$out" --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+       --images "<project>-backend:$TAG" "<project>-frontend:$TAG" || scan=$?
+     python3 scripts/scan_summary.py "$out" "$APP_VERSION" || true
+     exit "$scan"
+   fi
+   ```
+   The build contexts and Dockerfile paths are the project's own. `<number>` is the project's own, as in
+   the compose files (`compose-shape.md` → «Invariants for this file»). `stand.source` is what the doctor compares, so a
+   stand on the candidate answers READY;
+3. saves the same images into one archive named after the project and the service
+   version, in that version's release folder, and proves it holds them:
+   `docker save <project>-frontend:$TAG <project>-backend:$TAG -o release/<APP_VERSION>/<project>-<APP_VERSION>.tar`
+   (e.g. `release/1.4.0/room-booking-1.4.0.tar`), then `python3 scripts/candidate.py pack <the tar>`;
 4. puts every other file the operators get beside it:
    - `documentation/deploy/deploy.md` → `DEPLOY.md`, replacing `<версия>`
      with the version, `<тег>` with the image tag and `<коммит>` with `$COMMIT` — the receiver rebuilds by the
@@ -880,7 +971,8 @@ Images are handed over as one file, never pushed to a registry. Write
    report's checksum, or why the scan of it failed. The scan first removes its own earlier files there, so neither an
    old report nor old zeros stand in for a scan that did not happen. `deploy_check.py` builds the summary again from
    these files and compares it, and the list with the tar and `build/`;
-7. prints the folder, the tar size, both image names with tags, the platform, and where the administrators came from
+7. asks `python3 scripts/candidate.py checked || true` and prints its line, then the folder, the tar size, both image names with tags,
+   the platform, and where the administrators came from
    (`fill-kit-env.sh`'s line, with the dev-stand note).
 
 **`scan/summary.txt`** — `scan_summary.py`'s, in the registry's form; the operators read it before the JSON:

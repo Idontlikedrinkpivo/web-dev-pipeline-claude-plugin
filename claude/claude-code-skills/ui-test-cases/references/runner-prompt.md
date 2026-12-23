@@ -25,6 +25,8 @@ RUN             <ordinary | DEFECTS re-run after <fix plan> | full set before
 UI SPEC         documentation/ui/screen-specs/   FIGMA FILE  <fileKey> | none
 VERIFY          .claude/skills/verify/SKILL.md — launch, ready, doctor,
                  roles, evidence, cleanup and the stand's traps; follow it
+BUILD           <the tag of the candidate the stand runs, by scripts/candidate.py
+                 tag — or: none, up-test>
 APP START       <anything VERIFY does not cover yet, or: see VERIFY>
 BROWSERS        <the browsers of the report's «Браузеры:» line, the main one
                  first, each with its Playwright project: Chrome — chromium,
@@ -45,6 +47,11 @@ RULES
   feature or role you drove that its map lacks — written on an empty skeleton,
   it has none at first — goes into the map (VERIFY's folder is the only project
   file you may edit besides tests).
+- BUILD names a tag → raise the stand by `make up-candidate`, its copies with
+  IMAGE_TAG set to that tag, and never by up-test, which builds other images
+  under the tests; `python3 scripts/candidate.py running` (with the copies'
+  projects) exits 0 before the first case. The images are the customer's:
+  nothing in a container is fixed by hand.
 - Start the database and the app yourself; at the end stop every watcher
   (Monitor, background wait) you started and remove every stand you
   started — containers, volumes, networks — and only those

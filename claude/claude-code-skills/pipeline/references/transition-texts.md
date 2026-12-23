@@ -541,6 +541,23 @@ The kit comes next, but a check still runs, its rows wait for a fix, or nobody h
 B is written into the summary, in the check's own row, with the reason: «пропущен — …» for a check that was not finished,
 «без перепроверки — …» for one that was not repeated (`references/summary.md`).
 
+The kit's images are not the ones the checks went on (`deploy-topology` → `references/images.md` → The candidate): the checked
+ones are gone from this machine, or there was no candidate and the checks went on the stand's own images. A changed Dockerfile is a
+change of the program: then the question above.
+
+```text
+**Проверки шли на другой сборке: <почему, одной фразой>. Проверить ту, что уйдёт заказчику?**
+
+  A. Да, проверь её.
+     Плюсы: заказчик получит то, что проверено.
+     Минусы: займёт время и потратит часть лимита.
+  B. Нет, отдавай как есть.
+     Минусы: сборка могла получиться другой, и ошибку найдут пользователи.
+  C. Остановиться.
+```
+
+B is written into the summary's «Релиз» row: «проверки шли на другой сборке — <причина>».
+
 One check alone — the other was refused or is done, the product has no screens, an iteration of the old order, a small one:
 
 ```text
@@ -578,7 +595,7 @@ What the audit found is asked as the failed tests are («Аудит нашёл <
 
 ### No stand
 
-The project has no proven test stand — no verify skill — where a stage needs one. This question takes the place of «Проверить
+The project has no proven test stand — no verify skill, or its first line says «Стенд не проверен» — where a stage needs one. This question takes the place of «Проверить
 приложение?», so that one answer settles both; «Проверить безопасность?» follows it, when the audit is ahead too:
 
 ```text

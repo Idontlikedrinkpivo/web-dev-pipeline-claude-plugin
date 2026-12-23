@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"os"
 	"reflect"
 	"strings"
 	"time"
@@ -35,6 +36,7 @@ type Service struct {
 }
 
 // Load reads the environment. The error names the variables and never their values: one of them may be a secret.
+// A required one is told apart as not set or set but empty; to the application both are unset.
 func Load[T Service | Database]() (T, error) {
 	cfg, err := env.ParseAs[T]()
 	if err == nil {
@@ -51,7 +53,11 @@ func wrongNames(of reflect.Type, err error) []string {
 	var names []string
 	for _, one := range all.Errors {
 		if e, ok := errors.AsType[env.EmptyVarError](one); ok {
-			names = append(names, e.Key)
+			state := " (not set)"
+			if _, set := os.LookupEnv(e.Key); set {
+				state = " (set but empty)"
+			}
+			names = append(names, e.Key+state)
 		} else if e, ok := errors.AsType[env.ParseError](one); ok {
 			names = append(names, keyOf(of, e.Name))
 		} else {

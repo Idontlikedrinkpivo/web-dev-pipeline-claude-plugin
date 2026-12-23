@@ -1316,6 +1316,12 @@
             },
             {
               "missing": "scripts/env_doc.py"
+            },
+            {
+              "missing": "backend/cmd/envdoc/main.go"
+            },
+            {
+              "missing": "cmd/envdoc/main.go"
             }
           ]
         }
@@ -1625,7 +1631,10 @@
     "behind": {
       "any": [
         {
-          "exists": "docker-compose.yml"
+          "grep": {
+            "path": "docker-compose.yml",
+            "pattern": "^services:"
+          }
         },
         {
           "missing": "*/skills/verify/SKILL.md"
@@ -1648,7 +1657,7 @@
         }
       ]
     },
-    "fix": "Открытую итерацию не перестраивать: она заканчивается по прежнему порядку (pipeline → references/old-order.md), её номера и названия подсессий не менять. Переименовать: docker-compose.yml, если он остался рядом с двумя стендами, — в docker-compose.dev.yml (git mv) или удалить, когда dev-стенд уже есть; поправить ссылки на него в Makefile, README и карте проекта. Перенести: ничего, файлы стендов остаются на местах. Дописать: нет навыка verify — deploy-topology → references/verify-skill.md; нет CI — ci-pipeline целиком. Проверить: up-test, doctor навыка verify отвечает READY, deploy_check.py . --stands без строк. Пользователь отказался от CI — пропустить строку."
+    "fix": "Открытую итерацию не перестраивать: она заканчивается по прежнему порядку (pipeline → references/old-order.md), её номера и названия подсессий не менять. Не трогать: файлы .local, тома, строку name: и прежние цели make — ими уже пользуются, а от name: зависит, какая база откроется. docker-compose.yml со службами рядом с двумя стендами: службы перенести в docker-compose.dev.yml (git mv; dev-стенд уже есть — перенести только то, чего в нём нет), а на прежнем месте оставить короткий файл с include, чтобы docker compose up работал как раньше: deploy-topology → references/compose-shape.md → A project moved to two stands, там же сверка имени проекта и томов до и после. Дописать: нет навыка verify — deploy-topology → references/verify-skill.md; нет CI — ci-pipeline целиком. Проверить: имя проекта и тома до и после те же, up-test, doctor навыка verify отвечает READY, deploy_check.py . --stands без строк. Пользователь отказался от CI — пропустить строку."
   },
   {
     "id": "image-source",
@@ -3153,5 +3162,465 @@
       }
     },
     "fix": "Перенести в тест контракта проекта чтение CONTRACT_PENDING, остальное в файле сохранить. Fastify: typescript-fastify → references/contract-test-template.ts, строки с pending и deferred. FastAPI: fastapi → references/contract-test-template.py, то же и import os. Go: repo-scaffold → assets/go/internal/bootstrap/contract_test.go, TestContractOperationsNotServedYet, retired, notDeferred и TestOnlyADeferredOperationMayStayUnserved. Проверить: обычный запуск теста зелёный, как был; запуск с CONTRACT_PENDING=\"\" называет несделанные операции. Их список показать пользователю и спросить о каждой: сделать (plan) или отложить и почему; отложенную записать в documentation/api/open-questions.md с классом «Решить при: план». Если план ещё выполняется, добавить в него строку «Отложенные операции» и команду (plan → references/plan-template.md, разделы 1 и 5) и повторить plan-review."
+  },
+  {
+    "id": "candidate-build",
+    "version": "1.2.348",
+    "title": "Одна сборка: проверяется то, что получит заказчик",
+    "kind": "code",
+    "what": "Раньше образы для заказчика собирались после приёмки и аудита, поэтому проверяли одну сборку, а отдавали другую. Теперь образы под архитектуру сервера собираются один раз, до проверок: приёмка и аудит идут на них, а комплект только упаковывает те же самые образы. Стенд для этого поднимается командой make up-candidate. После обновления тестовый стенд нужно один раз пересобрать: отметка в образах считается по-новому.",
+    "applies": {
+      "exists": "docker-compose.test.yml"
+    },
+    "behind": {
+      "any": [
+        {
+          "missing": "scripts/candidate.py"
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/image_source.py",
+              "pattern": "^def is_code"
+            }
+          }
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "scripts/build-images.sh",
+              "pattern": "^[^#\\n]*candidate\\.py[\"']?\\s+record"
+            }
+          }
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "grep": {
+                  "path": "Makefile",
+                  "pattern": "up-candidate"
+                }
+              },
+              {
+                "grep": {
+                  "path": "Taskfile.yml",
+                  "pattern": "up-candidate"
+                }
+              },
+              {
+                "grep": {
+                  "path": "justfile",
+                  "pattern": "up-candidate"
+                }
+              },
+              {
+                "grep": {
+                  "path": "package.json",
+                  "pattern": "up-candidate"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → The candidate, Hand-over. Скопировать в scripts/ проекта как есть deploy-topology/scripts/candidate.py, image_source.py, trivy_images.py и scan_summary.py. scripts/build-images.sh: режимы candidate и kit по образцу пункта 2, сборка образов — только в одном месте; скрипта нет — написать только режим candidate. Цели build-candidate и up-candidate — references/compose-shape.md → Make/task-runner targets; прежние цели оставить. Тесты проекта — там же, The compose-contract tests. Проверить: make build-candidate, make up-candidate, doctor отвечает READY, python3 scripts/candidate.py fresh отвечает «собран из этих файлов», deploy_check.py . --stands без строк. Версия в манифесте уже выпущена (метка v<версия> или отметка ПЕРЕДАН) — скрипт откажет, и это верно: проверить deploy_check.py . --stands и make up-test, а кандидата соберёт work при закрытии следующей версии."
+  },
+  {
+    "id": "nginx-entry-rules",
+    "version": "1.2.348",
+    "kind": "code",
+    "title": "nginx фронта: картинки бэкенда открываются, служебные адреса закрыты, протоколу верим только от своего прокси",
+    "what": "Картинки и файлы, которые отдаёт бэкенд через /api/, больше не ищутся среди файлов сайта (раньше — 404). /metrics, /health/live и /actuator снаружи отвечают 404, а не главной страницей. X-Forwarded-Proto, как и адрес клиента, принимается только от сети из TRUSTED_PROXY_CIDR. В журнал не попадают только успешные проверки здоровья, сбой виден. Сертификат бэкенда проверяется и через несколько промежуточных центров. При остановке nginx отвечает на начатые запросы: сигнал SIGQUIT записан в Dockerfile.",
+    "applies": {
+      "any": [
+        {
+          "exists": "nginx/nginx.conf"
+        },
+        {
+          "exists": "*/nginx/nginx.conf"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "nginx/templates/default.conf.template",
+              "*/nginx/templates/default.conf.template"
+            ],
+            "pattern": "^\\s*location\\s+\\^~\\s+/api"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "nginx/templates/default.conf.template",
+              "*/nginx/templates/default.conf.template"
+            ],
+            "pattern": "^\\s*location\\s+=\\s+/metrics\\s*\\{\\s*return\\s+404;"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "nginx/templates/backend-https.conf.template",
+              "*/nginx/templates/backend-https.conf.template"
+            ],
+            "pattern": "^\\s*proxy_ssl_verify_depth\\s"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "nginx/nginx.conf",
+              "*/nginx/nginx.conf"
+            ],
+            "pattern": "^\\s*map\\s+\\\"\\$trusted_forwarder:\\$http_x_forwarded_proto\\\""
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "nginx/nginx.conf",
+              "*/nginx/nginx.conf"
+            ],
+            "pattern": "^\\s*access_log\\s[^;#\\n]*\\sif=\\$log_request;"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "nginx/templates/upstream.conf.template",
+              "*/nginx/templates/upstream.conf.template",
+              "docker/nginx/upstream.conf"
+            ],
+            "pattern": "^\\s*geo\\s+\\$realip_remote_addr\\s+\\$trusted_forwarder\\b"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "Dockerfile",
+              "*/Dockerfile",
+              "*.Dockerfile",
+              "*/*.Dockerfile",
+              "docker/*Dockerfile*"
+            ],
+            "where": "^FROM\\s+(?:--platform=\\S+\\s+)?\\S*nginx[^\\n]*$(?![\\s\\S]*^FROM\\s)",
+            "pattern": "^STOPSIGNAL\\s+SIGQUIT\\s*$"
+          }
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/images.md → Frontend image: заново скопировать assets/nginx/ (nginx.conf и templates/) в папку клиента, заполнить <<SERVICE>> и <<CONF_DIR>>, вернуть свои строки проекта (Content-Security-Policy и другие отличия от прежнего образца); в Dockerfile фронта — STOPSIGNAL SIGQUIT. Фронт без оболочки: в docker/nginx/upstream.conf добавить блок geo $trusted_forwarder (образец — references/deploy-doc.md), без него новый nginx.conf не запустится. Экрана сайта по адресу /metrics, /health или /actuator быть не должно: он ответит 404. DEPLOY.md: раздел «Сеть и проверки», «Логи», «Остановка», строка TRUSTED_PROXY_CIDR (описание — в схеме переменных, затем env:doc) и в «Что изменилось для развёртывания»: «Если TLS снимает внешний прокси, задайте его сеть в TRUSTED_PROXY_CIDR: с 127.0.0.1/32 бэкенд теперь получит http и сочтёт соединение незащищённым. Во фронте без оболочки смонтированный upstream.conf дополните блоком geo». Проверка: deploy_check.py, scripts/image-smoke.sh, image_preflight.py stand."
+  },
+  {
+    "id": "fastify-log-address",
+    "version": "1.2.348",
+    "title": "Параметры адреса не попадают в журнал backend на Node.js",
+    "what": "В адресе запроса после «?» бывают токены и почта. Они не должны попадать ни в журнал запросов, ни в журнал ошибок, ни в ответ «не найдено», включая предупреждения самого Fastify.",
+    "kind": "code",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "package.json",
+            "pattern": "\"fastify\"\\s*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/package.json",
+            "pattern": "\"fastify\"\\s*:"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/*/package.json",
+            "pattern": "\"fastify\"\\s*:"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "src/**/*.ts",
+              "src/**/*.mts",
+              "src/**/*.js",
+              "src/**/*.mjs",
+              "src/**/*.cjs",
+              "*/src/**/*.ts",
+              "*/src/**/*.mts",
+              "*/src/**/*.js",
+              "*/src/**/*.mjs",
+              "*/src/**/*.cjs",
+              "*/*/src/**/*.ts",
+              "*/*/src/**/*.mts",
+              "*/*/src/**/*.js",
+              "*/*/src/**/*.mjs",
+              "*/*/src/**/*.cjs"
+            ],
+            "where": "\\b[Ff]astify\\s*(?:<[^()]*>)?\\s*\\(\\s*(?:\\{|\\w+\\s*\\))|\\brequire\\([\\\"']fastify[\\\"']\\)\\s*\\(",
+            "except": "from\\s+[\\\"'](?:vitest|node:test|@jest/globals|tap)[\\\"']|\\blogger:\\s*false\\b",
+            "pattern": "setNotFoundHandler",
+            "beside": "src"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/**/*.ts",
+              "src/**/*.mts",
+              "src/**/*.js",
+              "src/**/*.mjs",
+              "src/**/*.cjs",
+              "*/src/**/*.ts",
+              "*/src/**/*.mts",
+              "*/src/**/*.js",
+              "*/src/**/*.mjs",
+              "*/src/**/*.cjs",
+              "*/*/src/**/*.ts",
+              "*/*/src/**/*.mts",
+              "*/*/src/**/*.js",
+              "*/*/src/**/*.mjs",
+              "*/*/src/**/*.cjs"
+            ],
+            "where": "\\b[Ff]astify\\s*(?:<[^()]*>)?\\s*\\(\\s*(?:\\{|\\w+\\s*\\))|\\brequire\\([\\\"']fastify[\\\"']\\)\\s*\\(",
+            "except": "from\\s+[\\\"'](?:vitest|node:test|@jest/globals|tap)[\\\"']|\\blogger:\\s*false\\b",
+            "pattern": "replyAlreadySent",
+            "beside": "src"
+          }
+        }
+      ]
+    },
+    "fix": "typescript-fastify → references/service-endpoints.md: в настройках логгера — сериализатор req без строки запроса; в buildServer — setNotFoundHandler с телом Problem по контракту и свой LogController (QueryFreeLog) вместо стандартного; в коде проекта в журнал идёт шаблон маршрута, а не request.url. Проверить: python3 <repo-scaffold>/scripts/service_check.py против запущенной точки входа — проверки про строку запроса проходят."
+  },
+  {
+    "id": "env-doc-one-pair",
+    "version": "1.2.348",
+    "kind": "code",
+    "title": "env:doc: пропавший файл и двойная метка таблицы называются словами",
+    "what": "Если файла переменных нет, проверка так и пишет «нет, запустите env:doc», а не падает с технической ошибкой. Если в deploy.md пометка таблицы стоит дважды, это ошибка: раньше вторая таблица молча оставалась старой.",
+    "applies": {
+      "any": [
+        {
+          "exists": "backend/scripts/env-doc.ts"
+        },
+        {
+          "exists": "scripts/env-doc.ts"
+        },
+        {
+          "exists": "backend/scripts/env_doc.py"
+        },
+        {
+          "exists": "scripts/env_doc.py"
+        },
+        {
+          "exists": "backend/cmd/envdoc/main.go"
+        },
+        {
+          "exists": "cmd/envdoc/main.go"
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "all": [
+            {
+              "exists": "backend/scripts/env-doc.ts"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "backend/scripts/env-doc.ts",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "exists": "scripts/env-doc.ts"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "scripts/env-doc.ts",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "exists": "backend/scripts/env_doc.py"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "backend/scripts/env_doc.py",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "exists": "scripts/env_doc.py"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "scripts/env_doc.py",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "exists": "backend/cmd/envdoc/main.go"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "backend/cmd/envdoc/main.go",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "exists": "cmd/envdoc/main.go"
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "cmd/envdoc/main.go",
+                  "pattern": "запустите env:doc"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/env-doc-typescript.md, env-doc-python.md или repo-scaffold → assets/go/cmd/envdoc: перенести в генератор проекта проверку «ровно одна пара пометок» и строку о пропавшем файле, добавить их тесты. Проверка: тесты проекта, env:check."
+  },
+  {
+    "id": "redis-noauth",
+    "version": "1.2.348",
+    "kind": "code",
+    "title": "Проверка Redis на стендах: без пароля он не пускает",
+    "what": "Проверка готовности Redis теперь убеждается не только в том, что с паролем он отвечает, но и в том, что без пароля не пускает.",
+    "applies": {
+      "exists": "docker-compose.test.yml"
+    },
+    "behind": {
+      "any": [
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "docker-compose.test.yml",
+                "pattern": "^\\s*image:\\s*[\"']?(?:\\S+/)?(?:redis|valkey)[:@\\s\"']"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "docker-compose.test.yml",
+                  "pattern": "^[^#\\n]*grep -q NOAUTH"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "all": [
+            {
+              "grep": {
+                "path": "docker-compose.dev.yml",
+                "pattern": "^\\s*image:\\s*[\"']?(?:\\S+/)?(?:redis|valkey)[:@\\s\"']"
+              }
+            },
+            {
+              "not": {
+                "grep": {
+                  "path": "docker-compose.dev.yml",
+                  "pattern": "^[^#\\n]*grep -q NOAUTH"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fix": "deploy-topology → references/compose-shape.md → Redis: в обоих файлах стендов заменить healthcheck сервиса Redis на образец (PONG с паролем и NOAUTH без него). Проверка: make up-test, deploy_check.py . --stands без строк."
+  },
+  {
+    "id": "image-owner",
+    "version": "1.2.348",
+    "title": "На образе написано, чей он",
+    "kind": "code",
+    "what": "После каждой пересборки стенда в Docker остаётся прежний образ без имени, и понять, от какого он проекта, было нельзя. Теперь каждый образ несёт подпись с номером проекта, и свои старые образы видно сразу. Номер, а не путь: образ получает заказчик.",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "docker-compose.test.yml",
+            "pattern": "^\\s+build:"
+          }
+        },
+        {
+          "grep": {
+            "path": "docker-compose.dev.yml",
+            "pattern": "^\\s+build:"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "docker-compose.test.yml",
+              "docker-compose.dev.yml"
+            ],
+            "where": "^\\s+build:",
+            "pattern": "^\\s+-?\\s*[\\\"']?dev-pipeline\\.image[\\\"']?\\s*[:=]"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "scripts/build-images.sh"
+            ],
+            "where": "\\bbuildx?\\s+build\\b|docker\\s+build\\b",
+            "pattern": "^[^#\\n]*dev-pipeline\\.image="
+          }
+        }
+      ]
+    },
+    "fix": "Номер проекта: python3 <pipeline>/scripts/project_scope.py . --id. В docker-compose.test.yml и docker-compose.dev.yml у каждого build — в labels строка dev-pipeline.image: \"<номер>\" (в кавычках); в scripts/build-images.sh у docker buildx build — --label dev-pipeline.image=<номер>. Подпись dev-pipeline.project на образ не ставить: её унаследует каждый контейнер, и у заказчика тоже. Образцы — deploy-topology → references/compose-shape.md, references/images.md (Hand-over, пункт 2). Проверка: deploy_check.py."
   }
 ]

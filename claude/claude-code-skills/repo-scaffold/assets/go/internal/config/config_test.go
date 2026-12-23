@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -44,5 +45,30 @@ func TestErrorNamesTheVariablesAndNotTheirValues(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "hunter2") {
 		t.Error(err)
+	}
+}
+
+func TestErrorTellsAnUnsetVariableFromAnEmptyOne(t *testing.T) {
+	clear(t) // every variable is set to an empty value, and put back after the test
+	if err := os.Unsetenv("DATABASE_URL"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := config.Load[config.Service]()
+	if err == nil {
+		t.Fatal("started")
+	}
+	for _, said := range []string{"APP_ENV (set but empty)", "DATABASE_URL (not set)"} {
+		if !strings.Contains(err.Error(), said) {
+			t.Errorf("no %q in %v", said, err)
+		}
+	}
+}
+
+func TestANameDescribedTwiceIsRefused(t *testing.T) {
+	port := []config.Variable{{Name: "PORT"}}
+	for _, lists := range [][][]config.Variable{{append(port, port...)}, {port, config.Stand(), port}} {
+		if err := config.Once(lists...); err == nil || err.Error() != "PORT is described twice" {
+			t.Error(err)
+		}
 	}
 }

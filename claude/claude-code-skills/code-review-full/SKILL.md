@@ -80,7 +80,8 @@ report lists:
 | `health-<n>` | the simplifier (`work/references/health.md`) |
 | `decision-<n>` | the documents of a decision changed during the run (`work/references/fixes-and-decisions.md`) |
 | `verify-skill` | the project's verify skill — a trap or a feature added to it during the run (`deploy-topology` → `references/verify-skill.md`) |
-| `stand` | the test stand made copyable (`ui-test-cases` → `references/parallel-stands.md`) |
+| `stand` | the test stand made copyable (`ui-test-cases` → `references/parallel-stands.md`), or a base image moved before the candidate (`work/references/close.md`) |
+| `version` | the manifest's number of a small iteration (`work/references/chat-change.md`) |
 | `chat-<n>` | a change asked in chat (`work/references/chat-change.md`) |
 | `fix/<name>` (the whole value, no version) | a fix made on its own branch and merged while the iteration ran. `chat-change.md` asks for its review and tests there, but this run holds no proof of them: read its diff where it meets the run's files |
 | `v<version>` (a tag merged in; its commits need no trailer) | a patch of the released version, brought into this one (`chat-change.md` → A defect in the released version). It was reviewed and closed as that version; read what the merge settled by hand, and where the patch meets the run's files |

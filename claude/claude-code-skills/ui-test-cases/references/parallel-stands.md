@@ -23,7 +23,9 @@ run needs no code change later:
   a copy starts under another project name (`docker compose -p
   <project>-e2e-2 …`) with its own ports, so copies never collide.
 - `scripts/e2e-stands.sh up N` / `down` starts N stands from the images
-  already built (no rebuild), each with its own ports (a fixed offset per
+  already built (no rebuild; `IMAGE_TAG` says which — an acceptance run gives the candidate's,
+  `IMAGE_TAG="$(python3 scripts/candidate.py tag)"`, and then checks every copy with
+  `python3 scripts/candidate.py running <their projects>`), each with its own ports (a fixed offset per
   stand), database and storage, migrated and seeded, and prints each
   stand's addresses; `down` removes them and their volumes.
 

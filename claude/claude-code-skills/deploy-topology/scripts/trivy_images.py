@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Scan every image of a release tar with trivy, one JSON file per image.
+"""Scan every image of a release tar, or images by name, with trivy, one JSON file per image.
 
 Usage: trivy_images.py <release tar> <out dir> [--severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL]
+       trivy_images.py <out dir> [--severity …] --images <image:tag> …   # the candidate: built, nothing packed yet
 
 `trivy image --input` takes a single-image archive; on the release tar
 (backend + frontend in one file) it prints nothing and exits 0. So the image
@@ -21,7 +22,7 @@ it and never ask docker.
     {"format": 1, "day": "YYYY-MM-DD", "scanner": "<version>",
      "newer": "<version>" | null, "database": "YYYY-MM-DD HH:MM UTC" | null,
      "failed": null | "<why the run did not get to the images>",
-     "images": [{"name": "<image:tag>", "id": "sha256:<its config, by the tar's manifest.json>",
+     "images": [{"name": "<image:tag>", "id": "sha256:<its config, by the tar's manifest.json; by name — docker's id>",
                  "report": "trivy-<container>.json", "sha256": "<of the report's bytes>" | null,
                  "packages": [["ОС", 18], ["Node.js", 232]], "failed": null | "<why not checked>"}]}
 It is written before the first scan with every image unchecked and again after
@@ -276,7 +277,9 @@ def docker_id(name):
 
 def check_image(name, config, listed, tar_path, severity, loaded):
     """(report, None) or (None, why) for the tar's image `name`. `loaded` holds the outcome of the run's one
-    `docker load`, made when docker has no such image or another one under its name."""
+    `docker load`, made when docker has no such image or another one under its name. tar_path None: the image is the one docker holds."""
+    if tar_path is None:
+        return scan(name, severity) if config else (None, "образа с таким именем в docker нет — сначала соберите его")
     same = {digest for digest in (config, listed) if digest}
     have = docker_id(name)
     if have not in same:
@@ -309,15 +312,19 @@ def write_listing(out_dir, listing):
 
 def main(argv):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))   # stopped from outside: an exit, so that run() removes the scanner's container
-    args = [a for a in argv if not a.startswith("--severity")]
-    severity = ALL_LEVELS
-    if "--severity" in argv:
-        severity = argv[argv.index("--severity") + 1]
-        args = [a for a in args if a != severity]
-    if len(args) != 2:
-        print("Использование: trivy_images.py <tar релиза> <папка вывода> [--severity %s]" % ALL_LEVELS)
+    args, severity, names = list(argv), ALL_LEVELS, None
+    if "--severity" in args[:-1]:
+        at = args.index("--severity")
+        severity = args[at + 1]
+        del args[at:at + 2]
+    if "--images" in args:
+        at = args.index("--images")
+        args, names = args[:at], args[at + 1:]
+    if names == [] or len(args) != (2 if names is None else 1) or any(a.startswith("--") for a in [*args, *(names or [])]):
+        print("Использование: trivy_images.py <tar релиза> <папка вывода> [--severity %s]\n"
+              "          или: trivy_images.py <папка вывода> [--severity …] --images <образ:тег> …" % ALL_LEVELS)
         return 1
-    tar_path, out_dir = args[0], Path(args[1])
+    tar_path, out_dir = (None if names else args[0]), Path(args[-1])
     out_dir.mkdir(parents=True, exist_ok=True)
     for earlier in [*out_dir.glob("trivy-*.json"), out_dir / "summary.txt", out_dir / LISTING]:
         if earlier.is_file():   # only this script's and scan_summary's files: the folder may be the audit's
@@ -332,8 +339,12 @@ def main(argv):
         return 1
 
     try:
-        images = archive_images(tar_path)
+        images = [(name, docker_id(name), None) for name in names] if names else archive_images(tar_path)
+    except OutOfTime as exc:
+        return stop(str(exc))
     except UNREADABLE as exc:   # the file's name only: the summary goes to the receiver
+        if names:
+            return stop("docker не найден")
         return stop("не удалось прочитать manifest.json из %s (%s)" % (Path(tar_path).name, type(exc).__name__))
     if not images:
         return stop("в manifest.json архива %s нет ни одного образа (RepoTags пуст)" % Path(tar_path).name)

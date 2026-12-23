@@ -18,6 +18,8 @@ commit, because a fix continues the same agent by this id (`references/fix-round
 flight. After a compaction a unit without «вернулся» is waited for, one with it goes on from its review — a recorded
 verdict is carried out once, an unrecorded one means that round's review again (`references/run-state.md`); neither is
 dispatched from the start.
+**Сборка** — the candidate built after `PASS`, the line of `python3 scripts/candidate.py line`, or «Кандидат не собран: <причина>»
+(`references/close.md` → The build that is checked).
 **Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
 written right after the batch's verdicts land; «нет» until the first batch. A Low unit reviewed on its own is listed the
 same way. `plan_state.py` reads this line, so keep the form: a unit counts as reviewed only right before an arrow, and a line in

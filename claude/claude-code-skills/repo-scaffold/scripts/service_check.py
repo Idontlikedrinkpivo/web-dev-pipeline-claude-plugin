@@ -19,7 +19,9 @@ Checks, each printed as `ok` or `FAIL` (`repo-scaffold` -> SKILL.md §5, Quality
   5. SIGTERM -> exit code 0 within --shutdown-timeout + 5 s;
   6. every line the process wrote to stdout and stderr is one JSON object with time (ISO-8601, UTC), level (a
      word), msg and logger. Node's own `(node:<pid>) ...Warning` lines are skipped: the runtime writes them, not the
-     app's logger.
+     app's logger;
+  7. a request to an unknown path with a marker in its query string: the marker is in no log line and not in the
+     404 body (a query string carries tokens and addresses).
 Exit 0 when every check passes, 1 otherwise. Standard library only.
 """
 from __future__ import annotations
@@ -241,6 +243,16 @@ def check_logs(report: Report, output: Output, request_id: str) -> None:
     report.check(carried, f"a log line carries request_id {request_id} (the request to an unknown path)")
 
 
+def check_query(report: Report, output: Output, marker: str, unknown: Optional[Answer]) -> None:
+    repeated = unknown is None or marker in unknown.body
+    shown = "" if unknown is None else f" (got {unknown.body[:200]!r})"
+    report.check(not repeated, "the 404 body does not repeat the query string" + (shown if repeated else ""))
+    leaked = [f"  {name}: {line[:200]}" for name, line in output.lines if marker in line]
+    report.check(not leaked, f"no log line holds the query string: the address is logged without it ({len(leaked)} do)")
+    for line in leaked[:3]:
+        print(line)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, required=True)
@@ -275,13 +287,15 @@ def main() -> int:
     check_ready(report, args.port, args.expect_ready)
     check_metrics(report, args.port)
     unknown_id = f"service-check-unknown-{tag}"
-    unknown = get(args.port, f"/service-check-unknown-{tag}", unknown_id)
+    marker = f"query-marker-{tag}"
+    unknown = get(args.port, f"/service-check-unknown-{tag}?token={marker}", unknown_id)
     echoed = None if unknown is None else unknown.headers.get("x-request-id")
     report.check(echoed == unknown_id, f"X-Request-Id echoed on a 404 too (sent {unknown_id}, got {echoed})")
     time.sleep(0.3)  # let the request lines reach the pipe before the stop
     stop(report, process, args.shutdown_timeout)
     output.join()
     check_logs(report, output, unknown_id)
+    check_query(report, output, marker, unknown)
 
     print(f"service check: {report.total - report.failed} of {report.total} passed")
     if report.failed:

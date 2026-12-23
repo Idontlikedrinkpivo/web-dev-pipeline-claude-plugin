@@ -30,7 +30,7 @@ names.
 | Reviewing one plan's diff | `code-review-unit`, `code-review-full` |
 | Fixing what the audit finds | a fix plan: `plan` → `work` |
 | Deciding which security requirements exist | the SRS security checklist, the architecture's security decisions, `doc-review`'s security lens |
-| Scanning the built Docker images | `deploy-topology` Step 8, where the images exist |
+| Scanning the built Docker images | the build itself: `scripts/build-images.sh` scans the candidate and, again, the kit (`deploy-topology`) |
 | Attacking a running server, load, fuzzing, infrastructure | outside this pipeline |
 | Code quality, dead code, debt | `code-review-full` per run; across the whole code: `upgrade-code` → Code audit |
 
@@ -52,6 +52,10 @@ lenses.
 
 **The UI acceptance run goes on beside the audit** in an iteration of the new order: `pipeline` → `references/two-checks.md` says
 what the two share. Steps 1–3 only read files, so start them at once; the stand is the acceptance's until it ends (Step 4).
+The build under audit is the candidate, the images the customer will get: its scan is already done, and the report names it
+(`two-checks.md` → One build for both; the line «Сборка: …» and the section «Образы»: `references/report.md`). Not fresh by `python3 scripts/candidate.py
+fresh` → the acceptance builds it; with no acceptance in this iteration run `make build-candidate` yourself, or write
+«Сборка: кандидата нет — <причина>».
 
 ## Progress and report
 
@@ -239,7 +243,7 @@ decides.
   request — Step 4b.
 - The finding numbers are one sequence across the auditors — Step 3.
 - `resume-audit.md` is gone once the verdict line is written — Progress and report.
-- The report's first line is the verdict with its commit, the second «Исправить: …» once the user chose; every open
+- The report's first line is the verdict with its commit, the second «Исправить: …» once the user chose, then «Сборка: …»; every open
   P0/P1 has the user's choice — Step 5.
 - Every accepted risk is written into architecture §1 «Принятые риски» with
   its reason and date — Step 5.
