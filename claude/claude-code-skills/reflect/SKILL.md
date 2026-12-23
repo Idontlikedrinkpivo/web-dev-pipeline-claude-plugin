@@ -156,11 +156,16 @@ the user goes on in the same session, runs no review — the next part or the cl
    `python3 "${CLAUDE_SKILL_DIR}/scripts/sessions.py" errors "$PWD" <tmp>/errors.md --since <the same start>`
    (and the same `--also`) — an agent that fixed its own failed command
    never told the session, and a wrong flag or path a skill gave shows up
-   only there.
+   only there. Last, the live checks — what the plugin's author wants to see in real work:
+   `python3 "${CLAUDE_SKILL_DIR}/scripts/session_checks.py" "$PWD" <tmp> --since <the same start>` (and the same `--also`). It
+   writes `<tmp>/checks-<session>.md` with the checks that session could have answered, and prints «подходило к этим сессиям:
+   <n>». «списка на этом компьютере нет» is the usual answer everywhere but at the author's: then no reviewer gets a
+   list and the report has no section about them.
 3. **Review.** Read `executor-catalog` and resolve `session-reviewer`.
    Dispatch one per digest, and one for `errors.md` (its lines in
    `references/reviewer-prompt.md` → The errors digest), in parallel, in the
-   foreground, with the packet in `references/reviewer-prompt.md`: the digest path, the plugin's skills
+   foreground, with the packet in `references/reviewer-prompt.md`: the digest path, that session's
+   file of live checks or «нет», the plugin's skills
    folder (`${CLAUDE_SKILL_DIR}/..`), the plugin version installed now — the
    `version` field of the plugin's manifest in that same folder,
    `.claude-plugin/plugin.json`; the same number goes into the section's «версия плагина».
@@ -171,6 +176,9 @@ the user goes on in the same session, runs no review — the next part or the cl
    that already says the right thing is marked «уже в правилах с <version>,
    нарушено» rather than proposed again. The lessons they saw: one trouble in several sessions is one lesson, and it goes on to
    step 6 only with a document, a test or a decision that shows it.
+   The reviewers' CHECKS become one row a check: «не прошло» in any session outweighs «прошло», and either outweighs «не
+   видно». Look at the place each «прошло» names before you write it: the row closes the check for good, and a wrong one hides
+   a fault from everybody. A «не прошло» is also a finding, numbered in this report. A check no session met is only counted.
 5. **Measure.**
    `python3 "${CLAUDE_SKILL_DIR}/scripts/measure.py" "$PWD" --since <the same start>` (and the same `--also`)
    plus `--progress documentation/plans/<version>/progress.md` for each iteration of the window — at the close
@@ -221,6 +229,16 @@ The report's shape.
 - **Закрепить:** текстом правила | скриптом / проверкой: <which>
 - **Повторялось:** <n> раз (<sessions>)
 
+### Живые проверки
+
+Подходило к этим сессиям: <n> · прошло: <n> · не прошло: <n> · не видно: <n> · момента не было: <n>
+
+| Проверка | Итог | Что видно | Где |
+|---|---|---|---|
+| `<id>` | прошло | <what was seen> | <session id short>, <date time>, <the plugin's version there> |
+| `<id>` | не прошло | <what happened instead> → находка <n> | <the same> |
+| `<id>` | не видно | <what the transcript lacks>; проверить: <where to look> | <the same> |
+
 ### Расход
 <measure.py's output from «Окно» on, unchanged>
 
@@ -228,6 +246,9 @@ The report's shape.
 ```
 
 Order by cost to the user: repeated corrections first.
+
+**«### Живые проверки»** stands only when step 2 gave a list. No row — the counts line alone. The four columns and the three words
+of «Итог» are read by a script in the plugin's repository: keep them as they are, and write a `|` inside a cell as `\|`.
 
 **Its heading.** `<n>` is the `часть:` line `sessions.py window` printed: this iteration's sections already in
 the file plus one, a section without «часть» counting as one. A stop writes «· часть <n>, до <what ended it>»

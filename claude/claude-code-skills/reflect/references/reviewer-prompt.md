@@ -23,6 +23,7 @@ DIGEST          <path to the digest .md> — chronological lines:
                 Over ~400 KB: read it in parts with offsets, all of it.
 PLUGIN SKILLS   <path to the installed plugin's skills folder> — read the
                 SKILL.md and references of any skill a finding touches.
+LIVE CHECKS     <path to checks-<session>.md> | нет — see LIVE CHECKS OF THE PLUGIN
 DETAILS FILE    <absolute path beside the digest, `<digest name>-details.md` — optional, for long
                 evidence beyond the report's fields>
 PLUGIN VERSION  <x.y.z installed now> — the session may have run an older one.
@@ -56,6 +57,24 @@ FIND (the plugin)
   Compaction); after a compaction mark, a unit redone though committed,
   uncommitted work dropped, or a step lost that resume.md should have held.
 
+LIVE CHECKS OF THE PLUGIN   (only when the field above is a path)
+The file lists what the plugin's author could not try without real work.
+Each line: the check's id, the first version that counts, what to do and
+what must be seen. For each, ask whether its moment came in this session:
+- it did not — count it, no line about it. Most checks end here;
+- it came, and what must be seen is there — «прошло»;
+- it came, and something else happened — «не прошло», and a finding too;
+- it came, and the record does not show the outcome — «не видно», with
+  the place where it can be seen (a file, a git command, the user).
+«Прошло» needs a place that shows the outcome itself. Nobody complaining,
+a stage closed, a session saying «готово» about its own work: none of
+these shows it. What only an eye can judge — a picture reads well, a
+screen is like its frame — is «прошло» on the user's word alone.
+The digest leaves tool output out. The whole transcript is named in the
+file: search it with Grep or Bash by a command, a file name or a time,
+and print only the lines you need — it runs to tens of megabytes.
+A moment on a plugin older than the check's version does not count.
+
 DO NOT REPORT
 - trouble of the project itself (its data, a stand, somebody else's
   system): that is a lesson. How the plugin dealt with it is a finding
@@ -80,6 +99,10 @@ FINDINGS
     Почему: правила нет | правило есть, нарушено | правило неверно | потеряно после сжатия
     Предложение: <the change>
     Закрепить: текстом правила | скриптом / проверкой: <which>
+CHECKS     (or: нет)
+  <id> · прошло | не прошло | не видно · <what is seen, or what is not
+    and where to look> · <date time> · <the plugin's version then>
+  момента не было: <n>
 NOTHING FOUND   <only when FINDINGS is empty: why the session looks clean>
 DETAILS    <the DETAILS FILE path if you wrote it, or: none>
 ```
@@ -94,7 +117,7 @@ One more reviewer gets the iteration's failed tool calls
 each with who hit it (the session or an agent type), the skill in use, one
 example call and its error. The packet is the same — the two rules at its top most of all: a failed command is where a password
 stands in the open — without LESSONS OF THE
-PROJECT (the field says `нет`), with these lines in
+PROJECT and without LIVE CHECKS (both fields say `нет`), with these lines in
 place of DIGEST and FIND:
 
 ```

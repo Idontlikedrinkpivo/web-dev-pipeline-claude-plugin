@@ -159,7 +159,8 @@ def typed(path: Path) -> list[tuple]:
     return out
 
 
-def cmd_list(cwd: str, since: str | None, also: list[str]) -> None:
+def in_window(cwd: str, since: str | None, also: list[str]) -> list[tuple]:
+    """(path, start, end, typed messages, the longer session it is only the start of | None) of every main session."""
     dirs, roots = session_dirs(cwd, also)
     if not dirs:
         print(f"no sessions: {project_dir(cwd)}", file=sys.stderr)
@@ -178,15 +179,20 @@ def cmd_list(cwd: str, since: str | None, also: list[str]) -> None:
         if since and b and b[:len(since)] < since:  # a date, or a date and time (2026-10-09T12:10)
             continue
         rows.append((p, a, b, typed(p)))
-    for p, a, b, msgs in rows:
-        dup = next((q for q, _, _, m in rows if q != p and msgs and len(m) > len(msgs) and m[:len(msgs)] == msgs), None)
+    return [(p, a, b, msgs, next((q for q, _, _, m in rows if q != p and msgs and len(m) > len(msgs) and m[:len(msgs)] == msgs), None))
+            for p, a, b, msgs in rows]
+
+
+def cmd_list(cwd: str, since: str | None, also: list[str]) -> None:
+    rows = in_window(cwd, since, also)
+    for p, a, b, _, dup in rows:
         if dup:
             print(f"# повтор {dup.stem[:8]}: {p}")
             continue
         note = ""
         title = continuation_of(p)
         if title:  # a session cleared at a hand-over: the reviewer reads both transcripts as one stage
-            prev = max(((qa, q) for q, qa, _, _ in rows if q != p and qa <= a and opened_as(q) == title),
+            prev = max(((qa, q) for q, qa, *_ in rows if q != p and qa <= a and opened_as(q) == title),
                        default=(None, None))[1]
             note = f"\t# продолжение «{title}» после передачи" + (f" · продолжает {prev.stem[:8]}" if prev else "")
         print(f"{p}\t{a}\t{b}\t{p.stat().st_size // 1024} KB{note}")
