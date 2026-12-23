@@ -140,7 +140,7 @@ Rebuild the page whenever the variables change.
   canvas (a diagram editor's drawing area — its frame named `холст: <что>`) are the exceptions; the canvas says so
   in the annotation. Texts on a canvas still take a text style.
 - No layer keeps a Figma default name (`Frame 12`, `Rectangle 3`, `Group 5`, `Text`) outside an icon or glyph;
-  interactive and data layers are named by action (`figma-packet.md` → layer names).
+  interactive and data layers are named by action (`figma-packet.md` → RULES).
 - Screens hold instances, not detached copies; no hidden layer is left on a screen outside an instance.
 - On `✅ Экраны` and `🧩 Компоненты` every top-level node is a Section; nothing stray on a page.
 

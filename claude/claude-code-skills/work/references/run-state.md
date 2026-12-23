@@ -9,7 +9,7 @@ the rest of `plans/`: a run handed to another machine lost it while it sat outsi
 executors' `DECISIONS` (the `FROM DEPENDENCIES` of later units), «В работе», «Low-партии», BASE and the
 cross-unit watch. It is written with Edit — it is not a progress file, so the guard's progress-file rule does not
 touch it — and committed only in the reports commit («chore: отчёты итерации <version>», the command
-`scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close, and the resume note alone when a request from the chat is written into it (`pipeline` → `references/service-version.md` → The iteration's files in
+`pipeline/scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close, and the resume note alone when a request from the chat is written into it (`pipeline` → `references/service-version.md` → The iteration's files in
 git), never by a unit's commit: a unit stages only its own files, so the plan stays byte-identical and no
 unit's `Файлы` grows. The agents' details files (`U<n>-details.md`, reviews, logs, diffs) stay in
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`, outside git. A second run

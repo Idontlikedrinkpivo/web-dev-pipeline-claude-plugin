@@ -13,6 +13,9 @@ Refused:
   `iteration/<version>` (pipeline → One branch per iteration);
 - Bash `git commit` whose `Plan-Unit:` line is split from the next trailer by a blank line or another `-m` — git
   then drops it from the trailers and the unit reads as unmapped (run-hygiene → Commits);
+- Bash that moves main / master or deletes the iteration's branch while the open iteration has no tag: a merge into
+  main, a push or a local fetch whose target is main (any flags, `+`, several refspecs, `:main`, `--delete main`),
+  `update-ref`, `branch -D iteration/<version>` — also from a linked worktree (pipeline → End of the pipeline);
 - Bash `git commit` without paths in a shared folder while the index holds files this command did not add — it would
   take another session's staged work into its own commit (commit e5a1fb2 took six files of unit U60, Project manager
   assistant 0.1.0); name the paths (pipeline → references/parent-session.md → One tree, one index);
@@ -22,8 +25,9 @@ Refused:
   redirect, tee, sed -i / perl -i or a Python heredoc — also when the same command runs a progress script — the page
   is redrawn only after Edit/Write or by the progress scripts (pipeline → references/progress-keeping.md → How). In
   Python what is judged is the file opened for writing, not a progress file the script only reads;
-- Bash `git stash`, `git reset --hard`, `git clean`, `git checkout -- .` / `git restore .` in the main working tree
-  — they wipe other agents' and the user's uncommitted work (run-hygiene → Executors in the shared tree);
+- Bash `git stash`, `git reset --hard`, `git clean`, `git checkout [<commit>] -- .` / `git restore .`, a forced switch
+  (`git checkout -f`, `git switch -f`) in the main working tree, also when a worktree reaches it with `cd` or
+  `git -C` — they wipe other agents' and the user's uncommitted work (run-hygiene → Executors in the shared tree);
 - Edit / Write of a file outside the worktree the agent runs in — its edit lands in the main tree
   (executor-catalog → worker-prompt RULES);
 - Edit of a progress file whose new text carries a bar (twenty or more █/░ cells) — the bar is set by
@@ -56,7 +60,7 @@ RUNNER = re.compile(r"(?<![\w./-])(?:npm (?:run )?(?:test|lint|typecheck)|npx (?
                     r"uv run (?:pytest|ruff|mypy)|ruff check|mypy|tsc|vitest)(?![\w.-])|\brun_check\.py\b")
 COMMIT = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?commit\b")
 CHAIN = re.compile(r"&&|\|\||;|\n")
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2(?=\s|$|\))", re.S)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w[\w.-]*)\1[^\n]*\n(.*?)\n\s*\2(?=\s|$|\))", re.S)
 PROGRESS_FILE = re.compile(r"documentation/plans/[^/\s'\"]+/(?:progress[\w-]*\.md|test-run\.md|security-audit\.md)$")
 PROGRESS_NAME = re.compile(r"^/?(?:progress[\w-]*|test-run|security-audit)\.md$")   # the end of a path joined in the code
 
@@ -71,8 +75,214 @@ def heredocs(cmd: str) -> tuple[str, list[str]]:
     return HEREDOC.sub("<<HEREDOC", cmd), bodies
 
 
+DOUBLE = re.compile(r"\"(?:\\.|[^\"\\])*(\"?)")
+
+
+def each_quoted(cmd: str, put) -> str:
+    """The command with each quoted text `'…'`, `"…"` replaced by `put(the text with its quotes)`. A quote that is never
+    closed stays; the quotes its scan has passed are not tried again — one lost quote in a long command with many `\\"`
+    took 20 seconds, on every call."""
+    out, at, i, dead = [], 0, 0, 0
+    for m in re.finditer(r"['\"]", cmd):
+        i = m.start()
+        if i < at or (m.group() == '"' and i < dead):
+            continue
+        if m.group() == "'":
+            end = cmd.find("'", i + 1) + 1
+        else:
+            d = DOUBLE.match(cmd, i)
+            end = d.end() if d.group(1) else 0
+            dead = d.end()
+        if end:
+            out += [cmd[at:i], put(cmd[i:end])]
+            at = end
+    return "".join(out) + cmd[at:]
+
+
 def unquoted(cmd: str) -> str:
-    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "Q", cmd)
+    return each_quoted(cmd, lambda _: "Q")
+
+
+DEEP = 40   # `"$( "$( …`: past this many levels the text is read as plain, not to end in a RecursionError
+
+
+def double_quoted(s: str, i: int, level: int = 0) -> tuple[int, str, list[str]] | None:
+    """The "…" that opens at `i`: (where it ends, its text, the commands of its `$(…)` and backticks); None — no end."""
+    text, subs = "", []
+    i += 1
+    while i < len(s):
+        c = s[i]
+        if c == '"':
+            return i + 1, text, subs
+        if c == "\\":
+            text += s[i + 1:i + 2] if s[i + 1:i + 2] in ('"', "\\", "$", "`") else s[i:i + 2]
+            i += 2
+            continue
+        end = substitution(s, i, level + 1)
+        if end is None:
+            return None
+        if end:
+            subs.append(s[i + (2 if c == "$" else 1): end - 1])
+            text += "$(" + subs[-1] + ")"
+            i = end
+            continue
+        run = re.compile(r"[^\"\\$`]+|\$").match(s, i)
+        text += run.group()
+        i = run.end()
+    return None
+
+
+def substitution(s: str, i: int, level: int = 0) -> int | None:
+    """Where the `$(…)` or the backticks that open at `i` end; 0 — nothing opens there, None — it has no end."""
+    if s[i] == "`":
+        m = re.compile(r"`(?:\\.|[^`\\])*`", re.S).match(s, i)
+        return m.end() if m else None
+    if not s.startswith("$(", i):
+        return 0
+    if level > DEEP:
+        return None
+    depth, i = 1, i + 2
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            i += 1
+        elif c == "'":
+            i = s.find("'", i + 1)
+            if i < 0:
+                return None
+        elif c == '"':
+            q = double_quoted(s, i, level)
+            if q is None:
+                return None
+            i = q[0] - 1
+        elif c == "#" and s[i - 1] in " \t\n;(":
+            i = s.find("\n", i)
+            if i < 0:
+                return None
+        elif c in "()":
+            depth += 1 if c == "(" else -1
+            if not depth:
+                return i + 1
+        i += 1
+    return None
+
+
+def shell_pieces(s: str):
+    """A shell line piece by piece: ("word", its text without quotes, the commands substituted into it) or ("sep", the
+    character, []). Comments, redirects and their targets are left out. Something never closed is read as plain text."""
+    i, word, subs, target, nested = 0, None, [], False, True
+    while i <= len(s):
+        c = s[i] if i < len(s) else "\n"
+        if c in " \t\r\n;&|()<>" or c == "`" and not nested:   # the word ends here
+            redirect = c in "<>" or s.startswith("&>", i)
+            if word is not None or subs:
+                fd = redirect and c != "&" and (word or "").isdigit()   # the 2 of `2>`
+                yield "word", None if target or fd else word, subs
+                target = False
+            word, subs = None, []
+            if redirect:
+                m = re.compile(r"&?[<>]+(&[\d-])?").match(s, i)
+                i, target = m.end(), not m.group(1)
+                continue
+            if c not in " \t\r":
+                target = False
+                yield "sep", c, []
+            i += 1
+        elif c == "#" and word is None:
+            end = s.find("\n", i)
+            i = end if end >= 0 else len(s)
+        elif c == "\\":
+            if s[i + 1:i + 2] != "\n":   # a line continued: nothing is there
+                word = (word or "") + s[i + 1:i + 2]
+            i = min(i + 2, len(s))
+        elif c == "'":
+            end = s.find("'", i + 1)
+            if end > 0:
+                word = (word or "") + s[i + 1:end]
+            i = end + 1 if end > 0 else i + 1
+        elif c == '"':
+            q = double_quoted(s, i) if nested else None
+            if q:
+                i, word, subs = q[0], (word or "") + q[1], subs + q[2]
+                continue
+            nested = False
+            m = re.compile(DOUBLE.pattern, re.S).match(s, i)
+            if m.group(1):
+                word = (word or "") + m.group()[1:-1]
+            i = m.end() if m.group(1) else i + 1
+        else:
+            end = substitution(s, i) if nested and c in "$`" else 0
+            if end:
+                subs.append(s[i + (2 if c == "$" else 1): end - 1])
+                word = (word or "") + "$(" + subs[-1] + ")"
+                i = end
+                continue
+            nested = nested and end is not None
+            if c != "`":
+                run = re.compile(r"\$?[^\s;&|()<>`'\"\\$]*").match(s, i)
+                word = (word or "") + run.group()
+                i = max(run.end(), i + 1)
+
+
+LEAD = {"{", "!", "if", "then", "else", "elif", "do", "while", "until", "time"}   # shell words before the command
+
+
+def reach(base: str, to: str) -> str:
+    """The folder `cd <to>` leads to from `base`. A path that starts with a variable or a command nobody can compute
+    here starts anew: glued to the folder before it, `cd "$ROOT"` out of a worktree looked like a step deeper into it."""
+    to = os.path.expanduser(to)
+    if to.startswith("~"):   # `~2`, an unknown user
+        to = "$" + to
+    path = os.path.normpath(os.path.join("" if to.startswith("$") else base, to))
+    return path if "$" in path or not to.startswith("$") else os.path.join("$", path)
+
+
+def git_calls(bare: str, folder: str = "", known=None, level: int = 0) -> list[tuple[str, str, list[str]]]:
+    """The git commands a shell line runs, in order: (the folder `cd` and `git -C` name for it, "" for the session's
+    own; the subcommand; its arguments). Read word by word, not by a pattern over the text: the same words inside
+    quotes — a commit message, a search, an echo — are one word there and no command; `"$(git …)"` is one, and is read.
+    A folder that depends on what cannot be computed here keeps its `$`. `known` puts in the outer line's variables."""
+    own = shell_vars(bare)
+    # twice: a variable may be set through another one, `S=/tmp/s; R=$S/repo`
+    opened = lambda t: known(own(own(t))) if known else own(own(t))
+    out: list[tuple[str, str, list[str]]] = []
+    words: list[str] = []
+    back = "$OLDPWD"        # where `cd -` returns
+    outer: list[tuple[str, str]] = []   # the folders to come back to after `( … )`
+    for kind, text, subs in shell_pieces(bare):
+        for sub in subs if level < DEEP else []:
+            out += git_calls(sub, folder, opened, level + 1)
+        if kind == "word":
+            if text is not None:
+                word = opened(text)
+                words.append("$(" + word[1:] if word.startswith("`") else word)
+            continue
+        while words and (words[0] in LEAD or re.match(r"\w+=", words[0])):
+            words.pop(0)
+        names = [os.path.basename(w) for w in words]
+        # a shell inside the command; one behind `docker exec` or `ssh` runs elsewhere
+        shell = next((i for i, n in enumerate(names[:-2]) if n in ("sh", "bash", "zsh") and re.fullmatch(
+            r"-[a-z]*c", words[i + 1]) and (i == 0 or names[0] in ("timeout", "env", "nohup"))), None)
+        if names[:1] == ["cd"]:
+            to = ([w for w in words[1:] if w not in ("--", "-P", "-L")] or ["~"])[0]
+            old = re.match(r"(?:-$|~-|\$OLDPWD\b|\$\{OLDPWD\})/*(.*)", to)
+            folder, back = reach(back, old.group(1)) if old else reach(folder, to), folder
+        elif shell is not None:
+            out += git_calls(words[shell + 2], folder, opened, level + 1) if level < DEEP else []
+        elif "git" in names and names[0] not in ("echo", "printf"):
+            i, at = names.index("git") + 1, folder
+            while i < len(words) and words[i].startswith("-"):
+                if words[i] == "-C" and i + 1 < len(words):
+                    at = reach(at, words[i + 1])
+                i += 2 if words[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
+            if i < len(words):
+                out.append((at, words[i], words[i + 1:]))
+        words = []
+        if text == "(":
+            outer.append((folder, back))
+        elif text == ")" and outer:
+            folder, back = outer.pop()
+    return out
 
 
 def commit_message(cmd: str, bodies: list[str]) -> str | None:
@@ -108,18 +318,18 @@ def trailer_lost(message: str) -> bool:
 
 
 def commit_issue(cmd: str, bare: str, bodies: list[str], branch: str, open_iteration: str | None) -> str | None:
-    if not COMMIT.search(bare):
-        return None
     parts = [p for p in CHAIN.split(unquoted(bare)) if p.strip()]
-    if len(parts) > 1 and any(RUNNER.search(p) for p in parts if not COMMIT.search(p)):
+    if COMMIT.search(bare) and len(parts) > 1 and any(RUNNER.search(p) for p in parts if not COMMIT.search(p)):
         return deny("git commit is chained to a test, lint or typecheck run in one command, so it lands before anyone "
                     "has read the output. Run the check first (run_check.py), read its summary, then commit in its own "
                     "call (work → references/run-hygiene.md → Commits).")
-    if branch in ("main", "master") and open_iteration:
+    if branch in ("main", "master") and open_iteration and any(sub == "commit" for _, sub, _ in git_calls(bare)):
         return deny(f"this commit would land on {branch} while iteration {open_iteration} is open; every commit of "
                     f"the iteration goes on iteration/{open_iteration}. Switch with "
                     f"`python3 <pipeline>/scripts/open_iteration.py {open_iteration}` (it only switches) and commit "
                     "there (pipeline → One branch per iteration).")
+    if not COMMIT.search(bare):
+        return None
     message = commit_message(cmd, bodies)
     if message and trailer_lost(message):
         return deny("git would not read this commit's `Plan-Unit:` line as a trailer (a blank line or another -m "
@@ -129,25 +339,85 @@ def commit_issue(cmd: str, bare: str, bodies: list[str], branch: str, open_itera
     return None
 
 
-MOVES_MAIN = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:fetch\s+\.\s+\S+:(?:refs/heads/)?(?:main|master)\b"
-                        r"|update-ref\s+refs/heads/(?:main|master)\b|push\s+\S+\s+\S*:(?:refs/heads/)?(?:main|master)\b)")
-MERGE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?merge(?![\w-])(?!\s+--abort)")   # not merge-base
-TO_MAIN = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch)\s+(?:-\S+\s+)*(?:main|master)\b")
+MAIN = {"main", "master", "refs/heads/main", "refs/heads/master"}
 
 
-def merge_issue(bare: str, branch: str, open_iteration: str | None, tagged: bool) -> str | None:
+def moves_main(sub: str, args: list[str]) -> bool:
+    """A push, a local fetch or an update-ref whose target is main / master. `git push origin main` passes: it sends the
+    local main as it is, and nothing here lets the iteration into that one."""
+    names = [a for a in args if not a.startswith("-")]
+    if sub == "update-ref":
+        return next((n for n in names if n.startswith("refs/")), "") in MAIN
+    if sub == "push" and {"-d", "--delete"} & set(args):
+        return bool(MAIN & set(names))
+    return (sub == "push" or sub == "fetch" and "." in names) and any(
+        ":" in n and n.rpartition(":")[2] in MAIN for n in names)
+
+
+# the options of init, clone and `worktree add` that take the next word: that word is no path of the repository made
+MADE_VALUED = {"-b", "-B", "--initial-branch", "--branch", "--template", "--separate-git-dir", "--object-format", "--ref-format", "-o",
+               "--origin", "-u", "--upload-pack", "--reference", "--reference-if-able", "--depth", "--shallow-since", "--shallow-exclude",
+               "-j", "--jobs", "--filter", "-c", "--config", "--server-option", "--bundle-uri", "--reason"}
+
+
+def makes(folder: str, sub: str, args: list[str]) -> tuple[str, str]:
+    """(the folder an init, a clone or a `worktree add` fills, the source of the clone)."""
+    names = [a for i, a in enumerate(args) if not a.startswith("-") and (i == 0 or args[i - 1] not in MADE_VALUED)]
+    if sub == "clone":
+        source = names[0] if names else ""
+        return reach(folder, names[1] if len(names) > 1 else re.sub(r"\.git$", "", os.path.basename(source.rstrip("/")))), source
+    names = names[1:] if sub == "worktree" else names   # after `add`
+    return (reach(folder, names[0]) if names else folder), ""
+
+
+def merge_issue(bare: str, branch_at, open_iteration: str | None, tagged: bool) -> str | None:
     """main/master moved — a local merge or fast-forward, a push to it — or the iteration branch deleted while the
     open iteration has no tag: the close (audit, summary, tag) has not run (pipeline → End of the pipeline). A
-    command that tags the iteration first passes."""
-    if not open_iteration or tagged or re.search(rf"\bgit\s+tag\s+(?:-\S+\s+)*v{re.escape(open_iteration)}\b", bare):
+    command that tags the iteration itself passes. `branch_at(folder)` — the branch checked out in the folder a
+    command names, None when that is another project's repository."""
+    if not open_iteration or tagged:
         return None
-    drop = re.search(rf"\bgit\s+(?:-C\s+\S+\s+)?branch\s+(?:-\S+\s+)*-[dD]\w*\s+(?:\S+\s+)*"
-                     rf"iteration/{re.escape(open_iteration)}(?![\w.])", bare)   # this iteration's branch only
-    if MOVES_MAIN.search(bare) or drop or (MERGE.search(bare) and (branch in ("main", "master") or TO_MAIN.search(bare))):
-        return deny(f"iteration {open_iteration} is not closed (no tag v{open_iteration}): moving main/master or "
-                    "deleting the iteration branch now skips its close — the audit, the summary, the tag. Run "
-                    "close_iteration.py, tell the user the steps it marks ✗ and ask «Слить как есть или сначала "
-                    "закрыть итерацию?» (pipeline → End of the pipeline); merging as it is stays the user's, on GitHub.")
+    calls = [c for c in git_calls(bare) if c[1] in ("tag", "checkout", "switch", "merge", "push", "fetch", "update-ref", "branch",
+                                                    "init", "clone", "worktree")]
+    if any(sub == "tag" and f"v{open_iteration}" in args and not {"-d", "--delete", "-l", "--list", "-v", "--verify"} & set(args)
+           for _, sub, args in calls):
+        return None
+    now: dict[str, str] = {}   # the branch a folder is on after this command's own checkouts
+    # what this command itself made in a folder. A temporary folder alone excuses nothing: it may hold a worktree of
+    # this project, and a clone's push goes back to the repository it was taken from
+    made: dict[str, str] = {}
+    for folder, sub, args in calls:
+        names = [a for a in args if not a.startswith("-")]
+        inside = [m for m in made if (folder + "/").startswith(m + "/")]
+        kind = made[max(inside, key=len)] if inside else ""
+        if sub in ("init", "clone") or sub == "worktree" and args[:1] == ["add"]:
+            at, source = makes(folder, sub, args)
+            new = sub if sub == "init" else kind if sub == "worktree" else \
+                "copy" if re.search(r"\$|://|^[\w.-]+@", source) or branch_at(reach(folder, source)) is not None else "clone"
+            if made.get(at, "init") == "init":   # two `$(mktemp -d)` look the same here: the stricter one stays
+                made[at] = new
+            if sub == "worktree" and len(names) > 2 and not {"-b", "-B"} & set(args):
+                now[at] = names[2]   # `worktree add <path> main`
+        if sub in ("tag", "init", "clone", "worktree"):
+            continue
+        other = branch_at(folder) is None and (bool(kind) or not inside)   # a worktree of this project stays this project
+        if moves_main(sub, args):
+            if kind == "init" and "$" in folder or other and kind != "copy":
+                continue
+        elif other or kind and "$" in folder:
+            continue
+        if sub in ("checkout", "switch"):
+            if names and "--" not in args and (len(names) == 1 or {"-b", "-B", "-c", "-C"} & set(args)):
+                now[folder] = names[0]
+            continue
+        drop = sub == "branch" and f"iteration/{open_iteration}" in names and any(
+            a == "--delete" or re.fullmatch(r"-[a-zA-Z]*[dD][a-zA-Z]*", a) for a in args)   # this iteration's only
+        into = sub == "merge" and "--abort" not in args and now.get(folder, branch_at(folder)) in ("main", "master")
+        if drop or into or moves_main(sub, args):
+            return deny(f"iteration {open_iteration} is not closed (no tag v{open_iteration}): moving main/master or "
+                        "deleting the iteration branch now skips its close — the audit, the summary, the tag. Run "
+                        "close_iteration.py, tell the user the steps it marks ✗ and ask «Слить как есть или сначала "
+                        "закрыть итерацию?» (pipeline → End of the pipeline); merging as it is stays the user's, on GitHub.")
     return None
 
 
@@ -353,34 +623,49 @@ OWN_WORKTREE = re.compile(r"(?:^|/)\.claude/worktrees/|pipeline-work/|(?:^|/)wt-
 def paths_kept(cmd: str) -> str:
     """Quoted text blanked as `unquoted` does, but a quoted path («"$W/wt-c"») kept, its spaces joined — so a
     `cd` or `git -C` into an own worktree is still seen."""
-    def one(m: re.Match) -> str:
-        inner = m.group(0)[1:-1]
+    def one(text: str) -> str:
+        inner = text[1:-1]
         return "Q" if re.search(r"[;&|\n]", inner) or "/" not in inner else inner.replace(" ", "_")
-    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", one, cmd)
+    return each_quoted(cmd, one)
 
 
-def destructive(bare: str) -> bool:
-    """A stash of everything, reset --hard, clean -f or checkout of the whole tree run in the shared folder — not
-    one run after `cd` into a worktree of its own or with `git -C` on one: resetting a stream's worktree `wt-c` was
-    refused 3 times as if it were the main tree (ai-initiatives 2.3.0)."""
-    in_own = False
-    for seg in CHAIN.split(paths_kept(bare)):
-        seg = seg.strip()
-        cd = re.match(r"cd\s+(\S+)", seg)
-        if cd:
-            in_own = bool(OWN_WORKTREE.search(cd.group(1)))
+def wipes(sub: str, args: list[str]) -> bool:
+    """A git command that throws away everything uncommitted in its folder, not the files it names."""
+    if sub == "stash":
+        return (args[0] if args and not args[0].startswith("-") else "push") in ("push", "save") and "--" not in args
+    if sub == "reset":
+        return "--hard" in args
+    if sub == "clean":
+        return any(re.match(r"-\w*f", a) for a in args)
+    if sub == "restore":
+        has = lambda long, letter: any(a == long or re.fullmatch(rf"-[a-zA-Z]*{letter}[a-zA-Z]*", a) for a in args)
+        return bool({".", ":/"} & set(args)) and (has("--worktree", "W") or not has("--staged", "S"))
+    if sub in ("checkout", "switch"):
+        flags = args[: args.index("--")] if "--" in args else args
+        # -f as one of a bundle (`-qf`), not the letter of a branch name (`-bfix`)
+        forced = any(re.fullmatch(r"--force|--discard-changes|-[qdmtlp]*f[qdmtlp]*", a) for a in flags)
+        named = "--" in args and args[-1] != "--" or len([a for a in args if not a.startswith("-")]) > 1 \
+            and not any(re.match(r"-[bBcC]|--orphan|--create", a) for a in flags)   # `checkout -f HEAD a.ts`
+        whole = {".", ":/"} & set(args) and not {"--ours", "--theirs"} & set(flags)   # a conflict's side is not a wipe
+        return bool(sub == "checkout" and whole or forced and not named)
+    return False
+
+
+def destructive(bare: str, cwd: str = "", worktree_root: str | None = None, main_root: str | None = None) -> bool:
+    """`wipes` run in the shared folder — not one run after `cd` into a worktree of its own or with `git -C` on one:
+    resetting a stream's worktree `wt-c` was refused 3 times as if it were the main tree (ai-initiatives 2.3.0). A
+    session inside a worktree is judged by the folder it reaches: its own copy passes, the main tree does not."""
+    for folder, sub, args in git_calls(bare):
+        if not wipes(sub, args):
             continue
-        target = re.search(r"\bgit\s+-C\s+(\S+)", seg)
-        if in_own or (target and OWN_WORKTREE.search(target.group(1))):
-            continue
-        for m in re.finditer(r"\bgit\s+(?:-C\s+\S+\s+)?stash\b([^|]*)", seg):
-            rest = m.group(1).split()
-            sub = rest[0] if rest and not rest[0].startswith("-") else "push"
-            if sub in ("push", "save") and "--" not in rest:
+        if not worktree_root:
+            if not OWN_WORKTREE.search(folder):
                 return True
-        if re.search(r"\bgit\s+(?:-C\s+\S+\s+)?(?:reset\s+(?:\S+\s+)*--hard\b|clean\s+(?:\S+\s+)*-\w*f"
-                     r"|checkout\s+(?:-q\s+)?(?:--\s+)?\.(?:\s|$)|restore\s+(?!.*--staged)(?:--\S+\s+)*\.(?:\s|$))", seg):
-            return True
+        elif main_root and folder and "$" not in folder:   # a variable: which folder it is cannot be told
+            real, wt, main = (os.path.realpath(p) for p in (os.path.join(cwd, folder), worktree_root, main_root))
+            if (real + os.sep).startswith(main + os.sep) and not (real + os.sep).startswith(wt + os.sep) \
+                    and not OWN_WORKTREE.search(real[len(main):]):
+                return True
     return False
 
 
@@ -428,10 +713,10 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
                         f"dev-pipeline.stage=<{open_iteration or 'version'}/stage> (stage=user for a stand the user asked for), "
                         "and write it into resume.md → «Запущено» (pipeline → references/handover-check.md → The stage's "
                         "leftovers).")
-        if not worktree_root and destructive(bare) and "/.claude/worktrees/" not in bare:
-            return deny("git stash (of everything) / reset --hard / clean -f / checkout -- . in the main working "
-                        "tree wipe uncommitted work of other agents and of the user. Restore only the files you "
-                        "changed, by name (`git checkout -- <file>`, `git stash push -- <paths>`), or ask the user "
+        if destructive(bare, cwd, worktree_root, main_root) and (worktree_root or "/.claude/worktrees/" not in bare):
+            return deny("git stash (of everything) / reset --hard / clean -f / checkout -- . / checkout -f in the main "
+                        "working tree wipe uncommitted work of other agents and of the user. Restore only the files you "
+                        "changed, by name (`git checkout -- <file>`, `git stash push -- <paths>`), switch branches without -f, or ask the user "
                         "(work → references/run-hygiene.md → Executors in the shared tree).")
     paths = []   # the files the edit writes: Claude Code's file_path, or the headers of Codex's apply_patch
     if tool == "apply_patch":
@@ -500,18 +785,10 @@ def log_refusal(project: str, tool: str, inp: dict, why: str) -> None:
 
 
 def commit_dir(cmd: str, cwd: str) -> str:
-    """The folder whose repository the commit lands in: `git -C <dir> commit`, else the last `cd <dir>` before the
-    commit, else the session's cwd — a live refusal came from reading the branch of the session's folder while the
-    command had changed into the project («cd <project> && … git commit» on the iteration branch)."""
-    bare = heredocs(cmd)[0]
-    at = COMMIT.search(bare)
-    if not at:
-        return cwd
-    m = re.search(r"\bgit\s+-C\s+(['\"]?)([^'\"\s]+)\1\s+commit\b", bare)
-    if m:
-        return os.path.join(cwd, os.path.expanduser(m.group(2)))
-    cds = re.findall(r"(?:^|[;&|(]\s*)cd\s+(['\"]?)([^'\"\s;&|]+)\1", bare[: at.start()])
-    return os.path.join(cwd, os.path.expanduser(cds[-1][1])) if cds else cwd
+    """The folder whose repository the commit lands in: `git -C <dir> commit`, else the `cd <dir>` before it, else the
+    session's cwd — a live refusal came from reading the branch of the session's folder while the command had changed
+    into the project («cd <project> && … git commit» on the iteration branch)."""
+    return os.path.join(cwd, next((folder for folder, sub, _ in git_calls(heredocs(cmd)[0]) if sub == "commit"), ""))
 
 
 def git(cwd: str, *args: str) -> str:
@@ -519,6 +796,12 @@ def git(cwd: str, *args: str) -> str:
         return subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=5).stdout.strip()
     except Exception:
         return ""
+
+
+def common_dir(cwd: str) -> str:
+    """The .git all worktrees of a repository share; "" outside a repository."""
+    d = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return os.path.realpath(d) if d else ""
 
 
 def open_iteration(project: str) -> str | None:
@@ -550,20 +833,27 @@ def main() -> None:
     branch, sweep = "", None
     if tool == "Bash" and re.search(r"\b(?:merge|fetch|update-ref|push|branch)\b", str(inp.get("command", ""))):
         cmd = str(inp.get("command", ""))
-        target = commit_dir(cmd, cwd)
-        if os.path.realpath(git(target, "rev-parse", "--show-toplevel") or "-") == \
-                os.path.realpath(git(project, "rev-parse", "--show-toplevel") or "+"):
-            it = open_iteration(project)
-            tagged = bool(it) and bool(git(project, "rev-parse", "-q", "--verify", f"refs/tags/v{it}"))
-            why = merge_issue(heredocs(cmd)[0], git(target, "rev-parse", "--abbrev-ref", "HEAD"), it, tagged)
-            if why:
-                try:
-                    log_refusal(project, tool, inp, why)
-                except Exception:
-                    pass
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                         "permissionDecisionReason": why}}, ensure_ascii=False))
-                return
+        shared = common_dir(project)
+
+        def branch_at(folder: str) -> str | None:   # main belongs to the repository, so its worktrees count too
+            own = "$" in folder and OWN_WORKTREE.search(folder)
+            known = folder.partition("$")[0]   # `/tmp/run-$(date +%s)`: the part before the variable says enough
+            at = os.path.join(cwd, folder) if "$" not in folder else os.path.dirname(known) if os.path.isabs(known) else cwd
+            if not shared or common_dir(at) != shared:
+                return None
+            return "" if own else git(at, "rev-parse", "--abbrev-ref", "HEAD")
+
+        it = open_iteration(project)
+        tagged = bool(it) and bool(git(project, "rev-parse", "-q", "--verify", f"refs/tags/v{it}"))
+        why = merge_issue(heredocs(cmd)[0], branch_at, it, tagged)
+        if why:
+            try:
+                log_refusal(project, tool, inp, why)
+            except Exception:
+                pass
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                     "permissionDecisionReason": why}}, ensure_ascii=False))
+            return
     if tool == "Bash" and "commit" in str(inp):
         target = commit_dir(str(inp.get("command", "")), cwd)
         # the iteration rule is about this project's repository only, not another one the command commits to
@@ -572,7 +862,7 @@ def main() -> None:
             branch = git(target, "rev-parse", "--abbrev-ref", "HEAD")
             gd = git(target, "rev-parse", "--absolute-git-dir")
             # a worktree has an index of its own; a merge, a pick or a rebase is concluded without paths
-            if not is_worktree and not any(os.path.exists(os.path.join(gd, n)) for n in (
+            if os.path.realpath(gd) == common_dir(target) and not any(os.path.exists(os.path.join(gd, n)) for n in (
                     "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")):
                 staged = git(target, "-c", "core.quotepath=false", "diff", "--cached", "--name-only").splitlines()
                 swept = sweeps_index(heredocs(str(inp.get("command", "")))[0], staged,

@@ -25,15 +25,17 @@ themselves.
 - `kind` — `"code"` when the change touches the project's code or settings (linter and CI config, a project
   skill, `.claude/settings.json`): `upgrade-code` makes it, with the project's checks around it. Leave it out for
   a document change, like the row above — `upgrade-docs` makes those.
-- `id` — stable, kebab-case; a project's stamp lists skipped ids, so never rename one.
-- `version` — the release that brings the change (the version `sync.sh` is about to print).
+- `id` — stable, kebab-case; a project's stamp lists skipped ids, so a lost one brings back a question the user has
+  declined. Renamed or replaced — the former id goes into `"aliases": [...]` (`claude/tools/change_ids.py` checks it).
+  The Codex edition's id goes there too when it is the same change: a project may be opened in both.
+- `version` — the release that brings the change (`bash claude/tools/release.sh --dry-run` prints it).
 - `applies` — true only for projects that have the thing at all: no API, no API rule.
 - `behind` — true while the project lacks the change, false once it is made. It is the check the upgrade skill
   runs after the fix, so it must turn false when the fix is done, and stay false on a project written by the new
   release. Try it on a project written before the change and on one written after (the room-booking fixtures, a
   real project).
 - A later change that supersedes an earlier one replaces it: one row, the later version, a check for the final
-  form.
+  form, the earlier id in `aliases`.
 
 ## Checks
 
@@ -44,5 +46,11 @@ text files (`.md .yaml .yml .json .txt .sql .dbml .html`) under a folder, or eve
 its type (`*/Dockerfile`, `*/src/bootstrap/*` — keep globs to fixed depths: `**` walks `node_modules`); the pattern is
 a Python regex in multiline mode. Prefer a sign that only the old format has — a heading it used, a word the new rule forbids —
 over a sign of the new one; and keep it away from text where the old word is legitimate (a changelog, a quote).
+
+A sign of the new form that every part must have (each Dockerfile, each linter config) is a `lacks` check, not
+`{"not": {"grep": …}}`, which one new part satisfies for all: `{"lacks": {"paths": [...], "pattern": regex}}` is true
+while any of the files lacks the pattern, and the script names them. Leave out the parts the rule does not suit
+(`where` and `except` by the file's text, `part` by a check on its folder, `{dir}`), or the change stays pending forever; try it on a mixed project — one part new, one old, one of
+another kind (a database image, a worker). The options are in the docstring of `project_format.py`.
 
 Check by hand: `python3 upgrade-docs/scripts/project_format.py list <project>` on both projects.

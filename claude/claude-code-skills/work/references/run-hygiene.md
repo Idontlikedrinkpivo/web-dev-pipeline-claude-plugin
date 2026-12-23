@@ -190,8 +190,9 @@ The packet says it (`executor-catalog/references/worker-prompt.md` → RULES); t
 orchestrator checks it when the unit returns:
 
 - in the main tree an executor never runs `git stash`, `git reset`, `git checkout --`
-  (the hook refuses `git stash` of everything, `reset --hard`, `clean -f`, `checkout -- .`, and an edit from a
-  worktree into the main tree; `git checkout -- <file>` by name passes)
+  (the hook refuses `git stash` of everything, `reset --hard`, `clean -f`, `checkout [<commit>] -- .`, `checkout -f`,
+  also when a worktree reaches the main tree with `cd` or `git -C`, and an edit from a worktree into the main tree;
+  `git checkout -- <file>` by name passes)
   or `git clean`. In its own worktree — after `cd` into it or with `git -C` on it (`.claude/worktrees/…`,
   `.git/pipeline-work/…`, `wt-*`) — these pass, and so does a write to `.git/pipeline-work/` from the main tree (the
   DETAILS FILE, review packets) — from a worktree the harness refuses it;

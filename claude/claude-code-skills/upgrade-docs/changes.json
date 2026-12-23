@@ -404,7 +404,7 @@
   },
   {
     "id": "quality-gates",
-    "version": "1.2.159",
+    "version": "1.2.333",
     "title": "Автоматические проверки качества кода",
     "kind": "code",
     "what": "В каждой части проекта (бэкенд, фронтенд) работают автоматические проверки: линтер с порогами сложности и размера функций и файлов, запретом пустых catch и неподтверждённых промисов; проверка типов и тестов тоже; границы слоёв и для фронтенда; мёртвый код и дубли. work запускает их после каждого юнита, CI — на каждый push. На старом коде — «храповиком»: нарушители списком, новые и изменённые файлы — по полным правилам.",
@@ -470,6 +470,16 @@
               }
             }
           ]
+        },
+        {
+          "lacks": {
+            "paths": [
+              "eslint.config.*",
+              "*/eslint.config.*"
+            ],
+            "except": "(?:from|import|require\\()\\s*['\\\"](?:\\.\\.?/|@[\\w.-]+/eslint-config(?:['\\\"/]))",
+            "pattern": "\\bcomplexity\\b"
+          }
         },
         {
           "all": [
@@ -549,7 +559,7 @@
   },
   {
     "id": "devops-ready",
-    "version": "1.2.183",
+    "version": "1.2.333",
     "title": "Готовность к передаче в эксплуатацию (Kubernetes)",
     "kind": "code",
     "what": "Сервис готов к требованиям DevOps: служебные пути /health/live (процесс жив, базу не трогает), /health/ready (база доступна, иначе 503) и /metrics в формате Prometheus; логи — JSON-строками в stdout с request_id; по SIGTERM сервис дорабатывает текущие запросы за SHUTDOWN_TIMEOUT_SEC и выходит с кодом 0. Образы — под числовым непривилегированным пользователем, на стенде контейнеры работают с ограничениями привилегий и двумя учётными записями БД; DEPLOY.md открывается карточкой сервиса и описывает проверки, ресурсы по замеру, зависимости, права для DBA, логи, метрики и остановку; openapi.yaml лежит в папке выпуска.",
@@ -708,63 +718,18 @@
           ]
         },
         {
-          "all": [
-            {
-              "any": [
-                {
-                  "exists": "Dockerfile"
-                },
-                {
-                  "exists": "*/Dockerfile"
-                },
-                {
-                  "exists": "*.Dockerfile"
-                },
-                {
-                  "exists": "*/*.Dockerfile"
-                },
-                {
-                  "exists": "docker/*Dockerfile*"
-                }
-              ]
-            },
-            {
-              "not": {
-                "any": [
-                  {
-                    "grep": {
-                      "path": "Dockerfile",
-                      "pattern": "^USER\\s+[1-9][0-9]*\\s*$"
-                    }
-                  },
-                  {
-                    "grep": {
-                      "path": "*/Dockerfile",
-                      "pattern": "^USER\\s+[1-9][0-9]*\\s*$"
-                    }
-                  },
-                  {
-                    "grep": {
-                      "path": "*.Dockerfile",
-                      "pattern": "^USER\\s+[1-9][0-9]*\\s*$"
-                    }
-                  },
-                  {
-                    "grep": {
-                      "path": "*/*.Dockerfile",
-                      "pattern": "^USER\\s+[1-9][0-9]*\\s*$"
-                    }
-                  },
-                  {
-                    "grep": {
-                      "path": "docker/*Dockerfile*",
-                      "pattern": "^USER\\s+[1-9][0-9]*\\s*$"
-                    }
-                  }
-                ]
-              }
-            }
-          ]
+          "lacks": {
+            "paths": [
+              "Dockerfile",
+              "*/Dockerfile",
+              "*.Dockerfile",
+              "*/*.Dockerfile",
+              "docker/*Dockerfile*"
+            ],
+            "where": "^FROM\\s",
+            "except": "^FROM\\s+(?:--platform=\\S+\\s+)?(?:\\S+/)?(?:postgres(?:ql)?|postgis|timescaledb[\\w-]*|pgvector|mysql|mariadb|redis|valkey|mongo|rabbitmq|kafka|minio|clickhouse[\\w-]*|elasticsearch|opensearch|keycloak|grafana|prometheus|playwright)(?=[:@\\s])[^\\n]*$(?![\\s\\S]*^FROM\\s)|^(?:CMD|ENTRYPOINT)\\b[^\\n]*\\b(?:playwright|vitest|jest|pytest)\\b",
+            "pattern": "^USER\\s+[1-9][0-9]*(?::[0-9]+)?\\s*$"
+          }
         },
         {
           "all": [
@@ -963,6 +928,7 @@
   },
   {
     "id": "question-class-addressee",
+    "aliases": ["question-class-recipient"],
     "version": "1.2.274",
     "title": "Класс открытого вопроса называет этап, который его решает",
     "what": "Класс в open-questions.md теперь адресат: «Блокирует старт», «Решить при: <этап>» (схема БД, API, архитектура, макеты, ТЗ на экраны, тест-кейсы, план, разработка, релиз, эксплуатация), «Отложено» или «Решено: <где>». Каждый этап перед работой видит вопросы, адресованные ему из файлов других документов; прежнее «Можно решить при архитектуре» ещё читается как «Решить при: архитектура».",
@@ -1020,7 +986,7 @@
   },
   {
     "id": "dockerignore-whole",
-    "version": "1.2.282",
+    "version": "1.2.333",
     "title": "Полный .dockerignore",
     "kind": "code",
     "what": "В контекст сборки и в образ не попадают .env* без исключений (раньше .env.example разрешался), compose-файлы, Dockerfile, тесты, документы и ключи. Содержимое готового образа теперь проверяется скриптом.",
@@ -1035,28 +1001,83 @@
       ]
     },
     "behind": {
-      "not": {
-        "any": [
-          {
-            "grep": {
-              "path": ".dockerignore",
-              "pattern": "^Dockerfile\\*"
-            }
-          },
-          {
-            "grep": {
-              "path": "*/.dockerignore",
-              "pattern": "^Dockerfile\\*"
-            }
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              ".dockerignore"
+            ],
+            "part": {
+              "any": [
+                {
+                  "exists": "Dockerfile"
+                },
+                {
+                  "grep": {
+                    "path": "*compose*.y*ml",
+                    "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[\"']?(?:\\./)?\\./?[\"']?(?=[\\s,}#]|$)"
+                  }
+                },
+                {
+                  "not": {
+                    "grep": {
+                      "path": "*compose*.y*ml",
+                      "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[^\\s#&{]"
+                    }
+                  }
+                }
+              ]
+            },
+            "pattern": "^(?:\\*\\*/)?Dockerfile\\*"
           }
-        ]
-      }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "*/.dockerignore"
+            ],
+            "part": {
+              "any": [
+                {
+                  "grep": {
+                    "path": "*compose*.y*ml",
+                    "pattern": "^[^#\\n]*\\b(?:context|build):[ \\t]*[\"']?(?:\\./)?{dir}/?[\"']?(?=[\\s,}#]|$)"
+                  }
+                },
+                {
+                  "all": [
+                    {
+                      "any": [
+                        {
+                          "exists": "{dir}/Dockerfile"
+                        },
+                        {
+                          "exists": "{dir}/*.Dockerfile"
+                        }
+                      ]
+                    },
+                    {
+                      "not": {
+                        "grep": {
+                          "path": "*compose*.y*ml",
+                          "pattern": "^[^#\\n]*\\bdockerfile:[ \\t]*[\"']?(?:\\./)?{dir}/"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "pattern": "^(?:\\*\\*/)?Dockerfile\\*"
+          }
+        }
+      ]
     },
     "fix": "deploy-topology → references/images.md → .dockerignore: записать список целиком в каждый контекст сборки; затем scripts/deploy_check.py и scripts/image_preflight.py contents <образ:тег>. Что нашлось в образе — убрать из копирования в итоговой стадии."
   },
   {
     "id": "image-version-inside",
-    "version": "1.2.282",
+    "version": "1.2.333",
     "title": "Версия сборки внутри образа",
     "kind": "code",
     "what": "Dockerfile задаёт APP_VERSION и CI_COMMIT_SHORT_SHA из аргументов сборки, у backend есть метрика app_build_info. Раньше версия была только в теге. В папке выпуска появились build/ (Dockerfile и .dockerignore) и scan/ (отчёты сканера).",
@@ -1071,28 +1092,24 @@
       ]
     },
     "behind": {
-      "not": {
-        "any": [
-          {
-            "grep": {
-              "path": "Dockerfile",
-              "pattern": "^ENV .*APP_VERSION="
-            }
-          },
-          {
-            "grep": {
-              "path": "*/Dockerfile",
-              "pattern": "^ENV .*APP_VERSION="
-            }
-          }
-        ]
+      "lacks": {
+        "paths": [
+          "Dockerfile",
+          "*/Dockerfile",
+          "*.Dockerfile",
+          "*/*.Dockerfile",
+          "docker/*Dockerfile*"
+        ],
+        "where": "^FROM\\s",
+        "except": "^FROM\\s+(?:--platform=\\S+\\s+)?(?:\\S+/)?(?:postgres(?:ql)?|postgis|timescaledb[\\w-]*|pgvector|mysql|mariadb|redis|valkey|mongo|rabbitmq|kafka|minio|clickhouse[\\w-]*|elasticsearch|opensearch|keycloak|grafana|prometheus|playwright)(?=[:@\\s])[^\\n]*$(?![\\s\\S]*^FROM\\s)|^(?:CMD|ENTRYPOINT)\\b[^\\n]*\\b(?:playwright|vitest|jest|pytest)\\b",
+        "pattern": "^ENV\\b(?:[^\\n]*\\\\\\n)*[^\\n]*\\bAPP_VERSION="
       }
     },
     "fix": "deploy-topology → references/images.md: ARG и ENV перед USER в итоговой стадии каждого Dockerfile, --build-arg и копирование в build/ в scripts/build-images.sh; метрика — fastapi или typescript-fastify → references/service-endpoints.md."
   },
   {
     "id": "service-code-for-platform",
-    "version": "1.2.282",
+    "version": "1.2.333",
     "title": "Код сервиса: метрики сборки и пула, доверенные прокси",
     "kind": "code",
     "what": "В /metrics появились app_build_info и db_pool_connections, TRUSTED_PROXIES задаёт, чьим X-Forwarded-* верить. У FastAPI выключены /docs, /redoc и /openapi.json. Секрет короче 32 символов останавливает старт, у каждой интеграции свои настройки, проверка TLS не отключается, общее состояние — вне процесса.",
@@ -1113,33 +1130,15 @@
       ]
     },
     "behind": {
-      "not": {
-        "any": [
-          {
-            "grep": {
-              "path": "src/bootstrap/*",
-              "pattern": "app_build_info"
-            }
-          },
-          {
-            "grep": {
-              "path": "*/src/bootstrap/*",
-              "pattern": "app_build_info"
-            }
-          },
-          {
-            "grep": {
-              "path": "src/*/bootstrap/*",
-              "pattern": "app_build_info"
-            }
-          },
-          {
-            "grep": {
-              "path": "*/src/*/bootstrap/*",
-              "pattern": "app_build_info"
-            }
-          }
-        ]
+      "lacks": {
+        "paths": [
+          "src/bootstrap/service-routes.ts",
+          "*/src/bootstrap/service-routes.ts",
+          "src/*/bootstrap/serve.py",
+          "*/src/*/bootstrap/serve.py"
+        ],
+        "beside": true,
+        "pattern": "app_build_info"
       }
     },
     "fix": "fastapi или typescript-fastify → references/service-endpoints.md: перенести изменения кода; deploy-topology → references/env-and-config-contract.md → What the application's code holds to: сверить настройки и записать найденное в план исправлений. Проверка: repo-scaffold/scripts/service_check.py и deploy-topology/scripts/image_preflight.py stand."
@@ -1253,6 +1252,7 @@
   },
   {
     "id": "env-schema",
+    "aliases": ["schema-env-two-stands"],
     "version": "1.2.306",
     "title": "Переменные окружения — из схемы настроек, стендов два",
     "kind": "code",
@@ -1693,7 +1693,7 @@
   },
   {
     "id": "node-image-no-npm",
-    "version": "1.2.323",
+    "version": "1.2.333",
     "title": "В рабочем образе Node.js нет npm и Yarn",
     "kind": "code",
     "what": "Базовый образ Node.js несёт npm, corepack и Yarn вместе с их собственными пакетами. Работающему приложению они не нужны, а сканер их считает: в проверочном проекте 52 находки из 98 и единственная критическая были из npm, и из-за неё комплект не собирался. Теперь рабочая часть образа удаляет их после установки зависимостей.",
@@ -1732,98 +1732,18 @@
       ]
     },
     "behind": {
-      "any": [
-        {
-          "all": [
-            {
-              "grep": {
-                "path": "Dockerfile",
-                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
-              }
-            },
-            {
-              "not": {
-                "grep": {
-                  "path": "Dockerfile",
-                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "all": [
-            {
-              "grep": {
-                "path": "*/Dockerfile",
-                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
-              }
-            },
-            {
-              "not": {
-                "grep": {
-                  "path": "*/Dockerfile",
-                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "all": [
-            {
-              "grep": {
-                "path": "*.Dockerfile",
-                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
-              }
-            },
-            {
-              "not": {
-                "grep": {
-                  "path": "*.Dockerfile",
-                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "all": [
-            {
-              "grep": {
-                "path": "*/*.Dockerfile",
-                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
-              }
-            },
-            {
-              "not": {
-                "grep": {
-                  "path": "*/*.Dockerfile",
-                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "all": [
-            {
-              "grep": {
-                "path": "docker/*Dockerfile*",
-                "pattern": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )"
-              }
-            },
-            {
-              "not": {
-                "grep": {
-                  "path": "docker/*Dockerfile*",
-                  "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
-                }
-              }
-            }
-          ]
-        }
-      ]
+      "lacks": {
+        "paths": [
+          "Dockerfile",
+          "*/Dockerfile",
+          "*.Dockerfile",
+          "*/*.Dockerfile",
+          "docker/*Dockerfile*"
+        ],
+        "where": "^FROM (?:--platform=\\S+ )?node:\\S+(?: (?:AS|as) \\S+)?[ \\t]*$(?![\\s\\S]*^FROM )",
+        "except": "^(?:CMD|ENTRYPOINT)\\b[^\\n]*\\b(?:playwright|vitest|jest|pytest)\\b",
+        "pattern": "rm -rf [^\\n]*/usr/local/lib/node_modules"
+      }
     },
     "fix": "deploy-topology → references/images.md → Backend image — with a shell (TypeScript): в последней стадии Dockerfile удалить npm, npx, corepack и Yarn в той же строке RUN, что ставит зависимости. Сначала проверить, что команда запуска, команда migrate и healthcheck в compose вызывают node напрямую: где стоит npm run или npx, заменить на node dist/<файл>.js. Если скрипт миграций лежит вне src (scripts/migrate.ts) и в dist не попадает, перенести его в src. Проверка: make up-test (миграции прошли, doctor отвечает READY), затем скан при следующей сборке комплекта."
   }

@@ -64,7 +64,7 @@ REDIS = re.compile(r"(?:^|/)(?:redis|valkey)(?:[:@]|$)", re.I)
 
 
 DOCKERIGNORE = {".env": r"^\.env\s*$", ".env.*": r"^\.env\.\*", "docker-compose*": r"^docker-compose\*",
-                "Dockerfile*": r"^Dockerfile\*", ".git": r"^\.git/?\s*$", "tests/": r"^(\*\*/)?tests?/?\s*$",
+                "Dockerfile*": r"^(\*\*/)?Dockerfile\*", ".git": r"^\.git/?\s*$", "tests/": r"^(\*\*/)?tests?/?\s*$",
                 "*.pem": r"^(\*\*/)?\*\.pem\s*$", "*.key": r"^(\*\*/)?\*\.key\s*$"}
 TLS_OFF = re.compile(r"verify\s*=\s*False|rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED|ssl\s*=\s*False|"
                      r"InsecureRequestWarning|CERT_NONE|InsecureSkipVerify\s*:\s*true")

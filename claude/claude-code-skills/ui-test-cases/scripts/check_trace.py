@@ -2,7 +2,7 @@
 """Check the «Трассировка» line of every user test case against the documents it cites.
 
 usage: python3 check_trace.py [--docs documentation] [--quiet]
-Exit 0 — every trace resolves; 1 — broken references (printed one per line); 2 — no test cases found.
+Exit 0 — every trace resolves, or there are no test cases yet; 1 — broken references (printed one per line).
 Standard library only, so it runs in the plugin, in a git pre-commit hook and in CI alike.
 
 Checks, per case (`## TC-<n>.` … next case):

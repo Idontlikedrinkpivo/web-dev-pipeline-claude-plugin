@@ -150,7 +150,7 @@ written in each source file.
    is lost unless this plan carries it. When the list is not empty, ask
    one question (`pipeline/references/question-format.md`): put them into
    this plan as its first units, or leave them for `upgrade-code`. A yes
-   fills DEFERRED in the packet — id, title and `fix` of each.
+   fills DEFERRED in the packet — id, title, `fix` and the «Не обновлены: …» parts of each.
 4. **Increment, brownfield and a code audit's fix: the inventory.** Resolve the
    `code-explorer` row and dispatch it under `executor-catalog` → Dispatch
    contract. Read that section's bullets and stop before its example. Ask

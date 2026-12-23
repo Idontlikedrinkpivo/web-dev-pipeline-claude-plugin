@@ -73,7 +73,7 @@ def wanted(root: Path) -> bool:
     if not any((doc / p).exists() for p in ("requirements", "plans", ".dev-pipeline.json")):
         return False
     try:
-        return "docs-site" not in json.loads((doc / ".dev-pipeline.json").read_text()).get("skipped", [])
+        return "docs-site" not in (json.loads((doc / ".dev-pipeline.json").read_text()).get("skipped") or [])
     except (OSError, ValueError, AttributeError):
         return True
 

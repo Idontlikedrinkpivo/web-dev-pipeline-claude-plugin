@@ -10,6 +10,13 @@ dir="${CLAUDE_PROJECT_DIR:-}"
 [ -n "$dir" ] || dir="$PWD"
 src=$(printf '%s' "$input" | sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' | head -n 1)
 
+# The other hooks do nothing, silently, on a missing or too old Python: the owner is told once, in a pipeline project.
+if { [ -f "$dir/documentation/.dev-pipeline.json" ] || [ -d "$dir/documentation/plans" ]; } && [ "$src" != compact ] && [ "$src" != resume ] &&
+  ! python3 -S -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then
+  have=$(command -v python3 >/dev/null 2>&1 && python3 -V 2>&1 | grep '^Python [0-9]' | head -n 1)   # a Mac without the developer tools has a stub that only asks to install them
+  echo "dev-pipeline: передай владельцу этой строкой в начале ответа: «Защита и страницы прогресса плагина dev-pipeline сейчас не работают: нужен Python 3.9 или новее, а здесь ${have:-его нет}. Поставьте его (Mac: brew install python; Linux: пакет python3) и откройте новую сессию»."
+fi
+
 # Format changes of the plugin the project's files do not have yet (upgrade-docs, upgrade-code): on a new session or /clear,
 # not after a compaction or a resume; silent when in line.
 root="$(cd "$(dirname "$0")/.." && pwd)"

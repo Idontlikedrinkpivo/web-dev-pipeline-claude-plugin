@@ -94,7 +94,8 @@ hands out one change per call.
      rule, a removed row. When the fix seems to need one, one question about that item alone; the rest of the
      change goes on. Never decline the whole change because one item looks like meaning.
    - Check it: `python3 "${CLAUDE_SKILL_DIR}/scripts/project_format.py" check . <id>` must print `done`. If it still
-     says `still behind`, the change is not finished — finish it or tell the user what stopped it.
+     says `still behind`, the change is not finished — finish it, in every part «Не обновлены: …» names, or tell the
+     user what stopped it.
    - Commit it alone: `docs: <title of the change> (плагин <version>)`, with the documents it touched; when the
      project has a documentation site, wait for its rebuild first (`docs-site` → `rebuild.py . --wait`) and stage
      `documentation/_web-docs` too. This commit is not a stamp, and its hunks get no changelog row

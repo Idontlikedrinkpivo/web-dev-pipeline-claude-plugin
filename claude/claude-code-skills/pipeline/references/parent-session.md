@@ -76,7 +76,8 @@ itself, as before, and the host compacts it in place (`references/context.md` �
      the script names is opened in step 4, in this same turn, with no new question — the user agreed to the list
      when it was made, and the answer to «что дальше» (`continue` asks it) only picks which session gets
      «начинай». Opening that one alone left the rest for a later turn and a card each.
-     A part the script lists apart («откроются только при передаче работы») stays unopened. No list (a new
+     A part the script lists apart («откроются только при передаче работы») stays unopened.
+     **No list** (a new
      iteration, a fresh clone, another person's machine — the ids of other machines reach nobody) → step 2. On a clone
      the script restores what git proves: a document stage by its stamp, the check, the plan, the UI tests and the
      audit by their passed verdict become rows «закрыт» with no session. The run, and the checks after it, only when every

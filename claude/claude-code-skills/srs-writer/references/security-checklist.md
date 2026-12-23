@@ -1,6 +1,6 @@
 # Security sub-checklist — SRS §4
 
-Read when writing or checking §4 of an SRS. One row per sub-item, each with its own `NFR-ID`. The rules for «Не применимо» and for sub-items the source is silent on are in SKILL.md → Security sub-checklist. In the SRS file write «Не применимо», not "Not applicable". The English names in this table are the topics; the requirement cell is Russian.
+Read when writing or checking §4 of an SRS. One row per sub-item, each with its own `NFR-ID`. The rules for «Не применимо» and for sub-items the source is silent on are in `references/srs-template.md` → Security sub-checklist. In the SRS file write «Не применимо», not "Not applicable". The English names in this table are the topics; the requirement cell is Russian.
 
 | Sub-item | What to state as the requirement |
 |---|---|

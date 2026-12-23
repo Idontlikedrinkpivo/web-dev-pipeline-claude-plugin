@@ -26,13 +26,24 @@ project's code and settings, brought in by the upgrade-code skill; no kind — d
 check that it applies to the project (`applies`) and a check that the project is still behind (`behind`). A check is one of
 {"exists": path}, {"missing": path} (a path with * is a glob), {"grep": {"path": file or folder, "pattern": regex}} (text files under a
 folder, multiline; a path with * is a glob of files read whatever their type — `*/Dockerfile`, `*/src/bootstrap/*`), {"all": [...]}, {"any": [...]}, {"not": check}; paths are relative to the project.
-The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "skipped": [ids], "accepted": [the code audit's
-kept deviations while the project has no architecture: {"id", "audit", "rule", "where": [...], "reason", "date"}]}, committed with the
-documents. Changes up to the stamped version count as done; a project without a stamp is checked against all.
-Read-only except skip and stamp. Standard library only. Adding a row: ../references/adding-a-change.md.
+For a rule every part of the project holds to — {"lacks": {"paths": [files and globs], "pattern": regex}}: true while at least one of
+these files has no match, so one part brought up does not hide the others; no such files — false. Optional: "where": regex — only the
+files that match it are parts the rule is about; "except": regex — the files that match it are passed over; "beside": true — the
+pattern may stand in any file of the same folder; "part": check — the file counts only when this check holds for its folder, written
+{dir} in the check's paths and patterns (a .dockerignore works only in a folder some build takes as its context). node_modules, release, dist and hidden folders are not looked at. `list`, `next`
+and `check` name the files left: «Не обновлены: …» (`not_updated` in --json).
+A change that got a new id keeps the former ones, and the id the Codex edition gave the same change, in "aliases": every command
+takes them, a refusal recorded under one holds, and skip records them all.
+The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
+"skipped": [ids], "accepted": [the code audit's kept deviations while the project has no architecture: {"id", "audit",
+"rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents. Changes up to the
+stamped version count as done; a project without a stamp is checked against all, and so is one whose stamp is the other
+plugin's (stamped_version below). The refusals hold under any stamp.
+Read-only except skip, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
 """
 from __future__ import annotations
 
+import glob
 import json
 import re
 import sys
@@ -50,22 +61,67 @@ def ver(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v))
 
 
-def installed() -> str:
+def installed_plugin() -> tuple:
+    """(whose version numbers these are, the installed version); "0" — no manifest found."""
     for d in [HERE, *HERE.parents]:
-        for p in (d / ".claude-plugin" / "plugin.json", d / ".codex-plugin" / "plugin.json", d / "plugin.json"):
+        for p, by in ((d / ".claude-plugin" / "plugin.json", "claude"), (d / ".codex-plugin" / "plugin.json", "codex"),
+                      (d / "plugin.json", "claude")):
             if p.is_file():
                 try:
-                    return json.loads(p.read_text(encoding="utf-8"))["version"]
+                    return by, json.loads(p.read_text(encoding="utf-8"))["version"]
                 except (ValueError, KeyError):
                     pass
-    return "0"
+    return "claude", "0"
 
 
-def stamp_of(root: Path) -> dict:
+def installed() -> str:
+    return installed_plugin()[1]
+
+
+def stamp_of(root: Path, write: bool = False) -> dict:
+    """The project's stamp, {} when there is none. A broken file reads as none, but is never written over: it holds
+    the user's refusals and other answers. The keys used here come out in their own types whatever a hand left there:
+    the session-start hook hides an error, so a crash would silence the line about the updates."""
+    p = root / STAMP
     try:
-        return json.loads((root / STAMP).read_text(encoding="utf-8"))
+        st = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
+        st = None
+    if isinstance(st, dict):
+        for k in ("plugin", "by"):
+            if k in st:
+                st[k] = "" if st[k] is None else str(st[k])
+                if not st[k]:
+                    del st[k]
+        if "skipped" in st:
+            v = st["skipped"]
+            st["skipped"] = [str(x) for x in v] if isinstance(v, (list, dict)) else [v] if isinstance(v, str) and v else []
+        return st
+    if write and p.exists():
+        sys.exit(f"{STAMP} испорчен и не прочитан, поэтому ничего не записано: в нём отказы и ответы пользователя. "
+                 "Исправить файл (или вернуть прежний из git) и запустить снова.")
+    return {}
+
+
+def write_stamp(root: Path, st: dict) -> None:
+    first = {k: st[k] for k in ("plugin", "by") if k in st}
+    (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
+    (root / STAMP).write_text(json.dumps({**first, **st}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def stamped_version(st: dict) -> str | None:
+    """The stamp's version when it says something about this plugin's changes, else None.
+
+    The two editions count their versions apart, so the other's number — newer or older — tells nothing here. A stamp
+    without `by` is an old one of either: newer than the installed plugin it cannot be ours. Our own newer one is a plugin
+    rolled back, and counts. Not across the first two numbers: an edition that does not know `by` changes the version and
+    leaves our name beside it, and a wrong guess here only means that the files are checked again."""
+    v, (me, now) = st.get("plugin"), installed_plugin()
+    if not ver(v or "") or st.get("by", me) != me:
+        return None
+    if now != "0" and ver(v) > ver(now) and ("by" not in st or ver(v)[:2] != ver(now)[:2]):
+        return None
+    return v
 
 
 def grep(root: Path, path: str, pattern: str) -> bool:
@@ -88,7 +144,64 @@ def present(root: Path, path: str) -> bool:
     return any(root.glob(path)) if "*" in path else (root / path).exists()
 
 
+NOT_PARTS = {"node_modules", "release", "dist"}  # other people's code and what a build made
+
+
+def read(p: Path) -> str | None:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def for_folder(c: object, folder: str, key: str = "") -> object:
+    """The check with {dir} replaced by the folder, taken literally in a pattern and in a glob."""
+    if isinstance(c, dict):
+        return {k: for_folder(v, folder, k) for k, v in c.items()}
+    if isinstance(c, list):
+        return [for_folder(x, folder, key) for x in c]
+    if not isinstance(c, str):
+        return c
+    return c.replace("{dir}", re.escape(folder) if key == "pattern" else glob.escape(folder) if "*" in c else folder)
+
+
+def lacking(root: Path, rule: dict) -> list[str]:
+    """The files of a `lacks` check that have no match, relative to the project."""
+    has, where, but = (re.compile(rule[k], re.M) if k in rule else None for k in ("pattern", "where", "except"))
+    out = set()
+    for f in {f for path in rule["paths"] for f in root.glob(path) if f.is_file()}:
+        rel = f.relative_to(root)
+        if any(d in NOT_PARTS or d.startswith(".") for d in rel.parts[:-1]):
+            continue
+        text = read(f)
+        if text is None or (where and not where.search(text)) or (but and but.search(text)):
+            continue
+        if "part" in rule and not holds(root, for_folder(rule["part"], rel.parent.as_posix())):
+            continue
+        near = [read(x) or "" for x in f.parent.iterdir() if x.is_file()] if rule.get("beside") else [text]
+        if not any(has.search(t) for t in near):
+            out.add(rel.as_posix())
+    return sorted(out)
+
+
+def lagging(root: Path, c: dict) -> list[str]:
+    """The files that keep the check `behind` true, as far as its `lacks` parts name them."""
+    if "lacks" in c:
+        return lacking(root, c["lacks"])
+    if "any" in c or ("all" in c and holds(root, c)):
+        return sorted({f for x in c.get("any", c.get("all")) for f in lagging(root, x)})
+    return []
+
+
+def left(root: Path, c: dict, indent: str = "") -> str:
+    """The line that names the parts still behind, "" when the check names none."""
+    files = lagging(root, c["behind"])
+    return f"\n{indent}Не обновлены: {', '.join(files)}" if files else ""
+
+
 def holds(root: Path, c: dict) -> bool:
+    if "lacks" in c:
+        return bool(lacking(root, c["lacks"]))
     if "exists" in c:
         return present(root, c["exists"])
     if "missing" in c:
@@ -112,11 +225,18 @@ def kind(c: dict) -> str:
     return c.get("kind", "docs")
 
 
+def names(c: dict) -> set:
+    return {c["id"], *c.get("aliases", [])}
+
+
+def all_changes() -> list[dict]:
+    return json.loads(CHANGES.read_text(encoding="utf-8"))
+
+
 def pending(root: Path, only: str | None = None) -> list[dict]:
     st = stamp_of(root)
-    since, skipped = ver(st.get("plugin", "0")), set(st.get("skipped", []))
-    changes = json.loads(CHANGES.read_text(encoding="utf-8"))
-    return [c for c in changes if ver(c["version"]) > since and c["id"] not in skipped
+    since, skipped = ver(stamped_version(st) or "0"), set(st.get("skipped", []))
+    return [c for c in all_changes() if ver(c["version"]) > since and not names(c) & skipped
             and (only is None or kind(c) == only) and holds(root, c["applies"]) and holds(root, c["behind"])]
 
 
@@ -130,10 +250,11 @@ def main() -> None:
         todo = pending(root)
         if not todo:
             return
-        st, now = stamp_of(root).get("plugin"), installed()
-        head = (f"The dev-pipeline plugin is {now}; this project was brought in line with {st}." if st else
-                f"The dev-pipeline plugin is {now}; this project has no stamp of the plugin version.")
-        print(f"{head} {len(todo)} change(s) of the plugin's formats are not in the project yet.")
+        st = stamp_of(root)
+        head = (f"this project was brought in line with {st['plugin']}." if stamped_version(st) else
+                f"the project's stamp {st['plugin']} is not this plugin's number, so the files themselves were checked."
+                if st.get("plugin") else "this project has no stamp of the plugin version.")
+        print(f"The dev-pipeline plugin is {installed()}; {head} {len(todo)} change(s) of the plugin's formats are not in the project yet.")
         groups = [k for k in SKILL if any(kind(c) == k for c in todo)]
         for k in groups:
             print(f"{WHAT[k].capitalize()} — the {SKILL[k]} skill: "
@@ -147,15 +268,16 @@ def main() -> None:
         if only not in SKILL:
             sys.exit(f"--kind is docs or code, not {only}")
         todo = pending(root, only)
-        order = [c["id"] for c in json.loads(CHANGES.read_text(encoding="utf-8"))]
+        order = [c["id"] for c in all_changes()]
         after = sys.argv[sys.argv.index("--after") + 1] if "--after" in sys.argv else None
+        after = next((c["id"] for c in all_changes() if after in names(c)), after)
         rest = [c for c in todo if after is None or after not in order or order.index(c["id"]) > order.index(after)]
         if not rest:
             print(f"nothing pending of kind {only}" + (f" after {after}" if after and todo else ""))
             return
         c = rest[0]
         print(f"change {todo.index(c) + 1} of {len(todo)} pending ({only})")
-        print(f"[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}")
+        print(f"[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
         return
     if cmd == "list":
         only = sys.argv[sys.argv.index("--kind") + 1] if "--kind" in sys.argv else None
@@ -163,10 +285,11 @@ def main() -> None:
             sys.exit(f"--kind is docs or code, not {only}")
         todo = pending(root, only)
         if "--json" in sys.argv:
-            print(json.dumps(todo, ensure_ascii=False, indent=1))
+            print(json.dumps([{**c, "not_updated": lagging(root, c["behind"])} for c in todo], ensure_ascii=False, indent=1))
             return
         st = stamp_of(root)
-        print(f"plugin {installed()}; project stamp {st.get('plugin', 'none')}; skipped {st.get('skipped', [])}")
+        foreign = " (not this plugin's number, not counted)" if st.get("plugin") and not stamped_version(st) else ""
+        print(f"plugin {installed()}; project stamp {st.get('plugin', 'none')}{foreign}; skipped {st.get('skipped', [])}")
         if not todo:
             print("nothing pending" + (f" of kind {only}" if only else ""))
         elif "--count" in sys.argv:
@@ -175,24 +298,23 @@ def main() -> None:
         if rest:
             print(f"also pending, for the {SKILL[kind(rest[0])]} skill: " + ", ".join(c["id"] for c in rest))
         for c in ([] if "--count" in sys.argv else todo):
-            print(f"\n[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}")
+            print(f"\n[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
         return
     if cmd == "check":
         cid = sys.argv[3]
-        c = next((c for c in json.loads(CHANGES.read_text(encoding="utf-8")) if c["id"] == cid), None)
+        c = next((c for c in all_changes() if cid in names(c)), None)
         if c is None:
             sys.exit(f"no change {cid}")
         behind = holds(root, c["applies"]) and holds(root, c["behind"])
-        print("still behind" if behind else "done")
+        print("still behind" + left(root, c) if behind else "done")
         sys.exit(1 if behind else 0)
     if cmd == "born":
-        st = stamp_of(root)
+        st = stamp_of(root, write=True)
         if "plugin" in st:
             print(f"{STAMP}: already stamped — left as it is")
             return
-        st = {"plugin": installed(), **st}  # a file the code audit started (its `accepted` list) keeps its keys
-        (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
-        (root / STAMP).write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        st["by"], st["plugin"] = installed_plugin()
+        write_stamp(root, st)  # a file the code audit started (its `accepted` list) keeps its keys
         print(f"{STAMP}: born at {installed()}")
         return
     if cmd == "set":
@@ -223,17 +345,20 @@ def main() -> None:
         print(f"missing: {len(missing)}; the project's own files under documentation/: {len(own)}")
         return
     if cmd in ("skip", "stamp"):
-        st = stamp_of(root)
-        if cmd == "skip":
-            st["skipped"] = sorted(set(st.get("skipped", [])) | {sys.argv[3]})
+        st = stamp_of(root, write=True)
+        if cmd == "skip":  # every id of the change: the other edition's plugin knows it by its own
+            cid = sys.argv[3] if len(sys.argv) > 3 else ""
+            known = next((names(c) for c in all_changes() if cid in names(c)), {cid} & {d[0] for d in doc_set.SET})
+            if not known:
+                sys.exit(f"такого изменения или документа нет: «{cid}» — отказ не записан. Обозначения печатают list, next и set")
+            st["skipped"] = sorted(set(st.get("skipped", [])) | known)
         else:
             todo = pending(root)
             if todo:
                 print("not stamped — pending: " + ", ".join(f"{c['id']} ({SKILL[kind(c)]})" for c in todo))
                 sys.exit(1)
-            st["plugin"] = installed()
-        (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
-        (root / STAMP).write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            st["by"], st["plugin"] = installed_plugin()
+        write_stamp(root, st)
         print(f"{STAMP}: {json.dumps(st, ensure_ascii=False)}")
         return
     sys.exit(__doc__)

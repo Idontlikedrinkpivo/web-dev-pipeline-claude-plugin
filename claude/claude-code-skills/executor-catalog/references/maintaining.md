@@ -6,8 +6,8 @@ not need it.
 - **Re-point a tier** — change only the `model:` (or `effort:`) line of
   `_agents/<name>.md`, after reading `model-economics.md`, and fix that page in
   the same edit if it no longer reads true. Nothing in the catalog table or
-  downstream moves. The plugin or the installed link picks the change up after
-  `bash claude/sync.sh` and `claude plugin update dev-pipeline@dev-pipeline-marketplace`;
+  downstream moves. The change reaches the installed plugin with a release
+  (`bash claude/tools/release.sh`, which also runs `claude plugin update`);
   a running session needs a restart.
 - **A new row needs a dispatcher and an agent file, not a unique model.**
   Fill `Dispatched by` with the skill and the moment it fires, and add
