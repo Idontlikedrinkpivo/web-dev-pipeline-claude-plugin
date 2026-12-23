@@ -36,11 +36,16 @@ decision is a stop for the user, never two approaches. A UI unit
    «оптимистичная проверка версии с повтором»). When a second approach
    that differs in kind cannot be named, there is only one: run the normal
    round.
-2. **Restore the base.** Save the current attempt as a patch, new files
-   included — `git add -N` them, `mkdir -p` the folder, then `git diff HEAD --binary >
-   "$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>-attempt.patch"`
-   (`pipeline` → `references/pause-and-resume.md` → Pausing) — and reset the
-   tree to the last commit: both attempts start from the same commit.
+2. **Restore the base.** Both attempts start from the same commit, so the current one is saved and taken out of the
+   folder — the unit's files by name, new ones included, never the whole folder: the rest of it is other sessions' work:
+
+   ```bash
+   python3 "<skills folder>/pipeline/scripts/save_patch.py" save --local <version> U<n>-attempt -- <the unit's files>
+   python3 "<skills folder>/pipeline/scripts/save_patch.py" undo <the patch it printed>
+   ```
+
+   A file of the unit among the changed ones `save` lists as left out — save again with it before `undo`. `--local`
+   keeps the patch in the git folder: nobody continues a failed attempt on another machine, and it need not go to GitHub.
 3. **Dispatch two `impl-critical`** with the unit's packet, every previous
    report, and one more line under `APPROACH`: «Подход A: <sentence>.
    Другой подход пробует второй исполнитель — не переходи на него». In

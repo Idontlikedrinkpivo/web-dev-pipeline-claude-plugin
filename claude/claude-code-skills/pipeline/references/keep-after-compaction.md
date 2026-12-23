@@ -131,7 +131,7 @@ The «every-stage» section is printed after the stage's own.
 ## docs-consistency
 
 - One `docs-consistency-checker` dispatch; its findings are the user's to settle, each into its document.
-- At the close: its own edits committed, then `push_branch.py` — on every verdict — then the plan is offered, not
+- At the close: its own edits committed, then `push_branch.py . --own <its report>` — on every verdict — then the plan is offered, not
   started.
 
 ## plan
@@ -159,7 +159,8 @@ The «every-stage» section is printed after the stage's own.
 - A parallel unit works in its worktree with repo-relative paths.
 - No `sleep` — `run_in_background` or Monitor; every watcher stopped when its work ends.
 - The close: `code-review-full`, the run report, `resume.md` deleted, the iteration's reports committed by their paths
-  and the branch sent (`pipeline/scripts/push_branch.py`; a conflict, exit 2, is asked first), then the question about
+  and the branch sent (`pipeline/scripts/push_branch.py . --own <run report> <progress file>`; exits 2–4 sent nothing and are
+  settled first), then the question about
   what comes next: «Проверить приложение и безопасность?» — the two checks together (`references/two-checks.md`).
 
 ## security-audit

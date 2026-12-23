@@ -67,7 +67,9 @@ RETURNED FINDINGS
    this unit was sent back for, round by round; or: none — first review>
   Look at each one first: is it fixed in THE DIFF? Judge by the problem, not
   by the line number, since the code has moved. One that still stands is a
-  finding again, at its severity. Then review the whole diff as if for the
+  finding again, at its severity. An «Отклонено» line is a finding the
+  session dropped, with the check it made: repeat that check, and raise the
+  finding again only when it does not hold. Then review the whole diff as if for the
   first time: a fix in one place breaks another.
 
 ALREADY RECORDED THIS RUN

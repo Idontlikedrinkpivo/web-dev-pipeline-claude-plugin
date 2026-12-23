@@ -390,7 +390,7 @@ changed decision is final at its own commit;
 `docs-consistency` pushes at its close, after its fixes are committed — on
 every verdict, also with nothing to fix. Every later stage — the plan, its run, the UI tests,
 the audit, the release — runs it at its close too, and so does every stop (`references/pause-and-resume.md`):
-before the push the session commits this iteration's reports by path — the script commits nothing: it sends what is committed and lists what stayed out, its own and other sessions' (`references/service-version.md` → The iteration's files in git). Drafts stay committed on
+before the push the session commits this iteration's reports by path — the script commits nothing: it sends what is committed and lists what stayed out — and names the reports the stage wrote itself, `push_branch.py . --own <report>…`: a stage whose report is not in git has not reached the others (`references/service-version.md` → The iteration's files in git). Drafts stay committed on
 this machine until then, so people on the branch see each other's documents
 once they are final. The whole branch goes, `work`'s code included, so a stage
 closed or stopped here goes on from any machine; `main` stays untouched until the user, who reviews
@@ -399,10 +399,11 @@ the result first, merges the branch on GitHub and pushes the tag `v<version>`
 script pushes `iteration/<version>` to `origin` when the project has one,
 after taking the others' commits (`git pull --rebase`); never `main`, never a
 tag, never `--force`. Its one line goes into the message. Exit 1 (no access,
-no network) is no stop — say it with the command it prints; exit 2 (the
-others' commits conflict with these) is a question to the user before
-anything else; exit 3 (a document the push carries fails `doc_check.py`;
-nothing was pushed) — fix the lines it prints, commit, and run it again.
+no network) is no stop — say it with the command it prints. On the rest nothing was pushed. Exit 2 has two meanings, its line
+says which: the others' commits conflict with these — a question to the user before anything else; or a rebase, a merge or a
+cherry-pick stands halfway in this folder — finish or abort your own, never another session's: repeat later, then ask the user.
+Exit 3 (a document fails `doc_check.py`, or `U<n>-returned.md` quotes a secret) — fix what it names the way it says, run it again; exit 4 (an `--own` report is missing or
+not committed) — write it or run the command it prints, and run it again.
 
 For a **gate**, three options, always in this order: run it, skip it and
 go on, stop. For an **offer**, two: yes, stop. Where the project can do without the offered stage — the stands, CI, the document

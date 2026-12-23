@@ -6,25 +6,56 @@ finds that a fix did not land. It is about code units only. When rounds stop is 
 
 ## Write the round down first
 
-Append the round to `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/U<n>-returned.md`:
+Append the round to `documentation/plans/<version>/U<n>-returned.md`:
 
 ```
 ## Круг <k> — <verdict> · <SIGNAL line, or: сигнала нет>
 <every blocking finding as the reviewer gave it: severity | file:line | what | the fix asked for | the quoted line>
 Закрыто в этом круге: <findings of earlier rounds the review found fixed, or: —>
+Отклонено: <замечание> — проверка сессии: <команда или файл:строка; a line per finding you dropped, none — no line>
 Сигнал снят: <which and why, when you dropped one (below); no line otherwise>
 ```
 
 One file, because three readers need the same list: the executor who fixes, the next review (its `RETURNED FINDINGS` —
 without it a finding that was not fixed looks like a new one, and nothing moves the unit up), and the stronger executor
-if the unit goes up. It holds findings, never the executor's answers: the High risk pass reads it and is kept from
-those on purpose. A fix after the unit's commit (a Low batch) goes on in the same file, and its re-review gets the file
+if the unit goes up. It holds findings and what you checked yourself, never the executor's answers: the High risk pass
+reads it and is kept from those on purpose. So an «Отклонено» line gives the command you ran or the line you read, which
+that reviewer can repeat; a finding dropped on the executor's word alone has no such line — check it first, and only then
+drop it. A fix after the unit's commit (a Low batch) goes on in the same file, and its re-review gets the file
 too.
 
-The file is outside git, so it stays on the machine that wrote it. A unit whose rounds show in the run report («круг <k>»
-in «В работе») or in its Ревью cell, with no such file here, was reviewed on another machine: the next review runs as a
-first one, with `RETURNED FINDINGS none`, and you say so to the user in a line — «История кругов U7 осталась на другой
-машине, ревью идёт как первое».
+The file goes to git with the iteration's reports, never with the unit's commit (`references/run-state.md`), and from
+there to GitHub: a finding about a password or a key names the place, and the value in the quoted line is `***`
+(`push_branch.py` refuses to send one that is not, exit 3). In a
+wave you write it in the main tree and the executor reads it there, by the absolute path you give: its worktree holds
+only what was committed when it was made.
+
+**No such file, though the rounds show** — «круг <k>» in «В работе», or the unit's Ревью cell. Look for the history before
+the next review, in this order:
+
+1. `git fetch`, then the file on the iteration's branch: `git show origin/iteration/<version>:documentation/plans/<version>/U<n>-returned.md`.
+2. The place it had before this rule, on the machine that ran the rounds:
+   `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/` — copy it into `plans/<version>/`.
+3. The run report's and the note's lines about the unit («Открытые замечания и что пробовали»): write the findings they
+   name into a new file, with «восстановлено по отчёту прогона» in its heading.
+4. Ask the user to send it from the first computer — not in a run left to go on alone, where nobody answers:
+
+   ```text
+   **Вопрос 1 из 1. Пришлёте замечания к задаче с первого компьютера?**
+
+   Задачу <U7 (отмена брони)> уже проверяли на другом компьютере, а список найденного сюда не пришёл. Без него проверка
+   начнётся с нуля и может не заметить, что старое замечание так и не исправлено.
+
+     A. Да — напишу там «стоп»: чат сохранит и отправит отчёты, здесь скажу «готово». (рекомендую)
+     B. Нет, проверяйте заново.
+
+   Рекомендую A: это одна команда на том компьютере, и найденное не придётся искать второй раз.
+
+   Ответьте сообщением: буква или свой текст.
+   ```
+
+Only when none of them gives it does the next review run as a first one, with `RETURNED FINDINGS none`, and you say so to
+the user in a line — «История кругов U7 осталась на другой машине, ревью идёт как первое».
 
 ## Who fixes
 
@@ -92,7 +123,8 @@ impl-medium → impl-hard, замечание осталось после пра
 - A file the named solution needs and the unit does not list: first look for it in the `Файлы` of the units in progress
   right now — dispatched and not committed, as in a wave. Two such units never change one file at once
   (`references/parallel-waves.md` → Parallel only when), so when one of them has it, this unit waits for that one's
-  commit, its own changes kept as a patch out of the main tree meanwhile (there → Bring the wave home). A unit not yet
+  commit, its own changes kept out of the main tree meanwhile (`pipeline/scripts/save_patch.py`: `save --local`
+  and `undo`, `restore` after that commit). A unit not yet
   started may list the file too: it comes to it after this one's commit, nothing to wait for. Then the file goes into
   the packet's list and into the run report in a line — the plan mis-listed it, as with a `BLOCKED` on a missing file
   (Step 6).

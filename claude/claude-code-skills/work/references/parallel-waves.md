@@ -40,17 +40,18 @@ one commit — and most plans never need this file.
 - **A worktree that started elsewhere.** The executor compares its HEAD with `START COMMIT` before anything else and
   returns `BLOCKED · worktree at <sha>` when they differ. Nothing is written there yet: move it —
   `git -C <worktree> reset -q --hard <START COMMIT>` — and resume the same executor; not a new dispatch, not an escalation.
+  When your own session runs in a worktree, the hook lets you clean only that one: give this command, or the one that
+  moves a stream on after its unit's commit, to the resumed executor as its first step — in its copy it passes.
 - **Bring the wave home, one unit at a time.** A worker never commits or stages (`executor-catalog` →
   `references/worker-prompt.md` → RULES), so its worktree branch carries nothing: what comes home is the
   worktree's changes, as a patch. When the wave's workers have returned, for each unit in plan order:
-  1. in its worktree, save the changes, new files included — the recipe of `pipeline` →
-     `references/pause-and-resume.md` → Pausing, step 2:
+  1. in its worktree, save the changes, new files included — the folder is this unit's alone, so all of it:
 
      ```bash
      w="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"
      cp .pipeline-work/U<n>-details.md "$w/"     # the worker's details: it cannot write outside its worktree; none — run-hygiene.md → A details file that is not there
      git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
-     git diff --binary > "$w/U<n>.patch"
+     git diff HEAD --binary > "$w/U<n>.patch"   # without HEAD a file somebody staged is left out
      git reset -q                       # undo the intent-to-add; the files stay
      ```
 

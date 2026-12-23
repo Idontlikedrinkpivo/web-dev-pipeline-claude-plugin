@@ -445,7 +445,7 @@ new text before the verdict.
 
 The session commits the suite, `test(e2e): пользовательские тесты
 <version>`, so CI and the next run start from it. The report is in the
-version folder, committed with it at the close (the reports commit before `pipeline/scripts/push_branch.py`).
+version folder; the close commits it («chore: отчёты итерации <version>») and sends the branch: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/<version>/test-run.md`.
 A failing test for a real defect stays in the suite: it is the check the
 fix plan must turn green.
 

@@ -243,6 +243,8 @@ decides.
   P0/P1 has the user's choice — Step 5.
 - Every accepted risk is written into architecture §1 «Принятые риски» with
   its reason and date — Step 5.
+- The report is committed by its path and the branch sent: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"
+  . --own documentation/plans/<version>/security-audit.md`; without `--own` when the user keeps the report out of git.
 
 ## References
 

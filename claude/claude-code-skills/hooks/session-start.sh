@@ -98,7 +98,7 @@ push="$root/pipeline/scripts/push_branch.py"
 echo "Most often lost:"
 echo "- A stage's progress: only the line python3 \"$link\" <progress file .md> prints, pasted as printed — never a link written by hand, never the .md."
 echo "- A finished document: committed before asking about the next stage or stopping."
-echo "- At every stage's close (work too) and every stop the iteration's branch is pushed with python3 \"$push\" — a document only once final, never a draft; the tag and the merge are the user's."
+echo "- At every stage's close (work too) and every stop the iteration's branch is pushed with python3 \"$push\" . --own <the stage's report> — a document only once final, never a draft; the tag and the merge are the user's."
 echo "- A turn ends only with the next step already running, unless it ends on a question to the user."
 echo "- Every Monitor or background wait you started: stopped when its work ends."
 # the rules of the stage the session ran last, from its transcript (pipeline → references/keep-after-compaction.md)

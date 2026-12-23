@@ -23,7 +23,7 @@ branch, runs `/dev-pipeline:continue` and goes on. Stage 12 and after it too:
 the plan, its review, the progress files, `resume.md` and the reports are in
 `plans/`, committed and pushed at every stage's close and every stop
 (`references/service-version.md` → The iteration's files in git), so a run stopped on one machine
-goes on on another from `resume.md`.
+goes on on another from `resume.md` and the patch of the unfinished item beside it (`references/pause-and-resume.md`).
 
 Everyone works in the **iteration's branch** (`iteration/<version>`). No
 personal branches: at any time a stage's documents belong to one person, so
@@ -32,7 +32,8 @@ commits never collide, and `git pull --rebase` before every push (the plugin's
 
 A push goes only through `scripts/push_branch.py`; by hand only when the script says the command to run, and then the
 proof is git's ref-update line (`<old>..<new> <branch> -> <branch>`) — «Everything up-to-date» proves nothing:
-a session once took it for success and said the commit was on the server; it was not.
+a session once took it for success and said the commit was on the server; it was not. A rebase or a merge left halfway in the
+folder stops it before anything is sent (exit 2): whoever began it finishes or aborts it, no other session does.
 
 ## What a stage needs on the branch
 
@@ -61,7 +62,7 @@ built them: whoever goes on elsewhere starts them by the verify skill first.
 
 A hand-over is «everything of this stage is committed and pushed» — the
 stage's close already does it (`SKILL.md` → Commit each document;
-`scripts/push_branch.py`) — plus one line in the chat, ready to forward:
+`scripts/push_branch.py`, the stage's own report named with `--own`) — plus one line in the chat, ready to forward:
 «<этап> готов и запушен в `iteration/<version>`; у вас: git pull, затем
 «продолжи» — выберите этап из списка», and, when the stage is the mockups, «; если поправите кадры —
 «макеты поменялись»», so the designer's later edits reach the documents. Nothing else: no question about who

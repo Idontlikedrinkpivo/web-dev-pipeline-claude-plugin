@@ -235,7 +235,10 @@ RULES
   included. Drop a check or a cast only when the result is the same for every
   input; any difference you see goes to CONCERNS, never fixed on the way.
 - In the shared working tree: no `git stash`, `git reset`, `git checkout --`
-  or `git clean`; link installed dependencies (`ln -s …/node_modules`) only
+  or `git clean`. With WORKTREE yes these are for your own copy only, the
+  folder you start in: never the main tree or another agent's worktree, by
+  `cd`, `git -C` or a relative path — they hold work nobody has committed,
+  and a hook refuses it. Link installed dependencies (`ln -s …/node_modules`) only
   inside your own worktree, and only where no folder of that name exists; a
   shared list or config that parallel units would all edit (the lint ratchet,
   a barrel file) is not edited — put your lines in the report. Run the test

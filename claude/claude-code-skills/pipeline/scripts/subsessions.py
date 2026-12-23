@@ -232,9 +232,19 @@ def set_transitions(root: Path, version: str, way: str) -> str:
             git_out(root, "rev-parse", "-q", "--verify", f"refs/{where}/{branch}")[0] == 0 for where in ("heads", "remotes/origin")):
         # the branch carries its own copy of the file: an edit made outside it would block the switch
         sys.exit(f"sessions: не записано — ветка {branch} есть, а открыта другая: сначала open_iteration.py {version}")
-    if not record(root, "transitions", f"{version} · {w.WAYS[way]}"):
+    if not record(root, "transitions", beside_open(root, "transitions", version, f"{version} · {w.WAYS[way]}")):
         sys.exit(f"sessions: не записано — {MARK} испорчен, поправьте его")
     return commit_answers(root, version)
+
+
+def beside_open(root: Path, key: str, version: str, line: str) -> str | list[str]:
+    """The value to record under a key: this iteration's line beside those of the other iterations still open (a folder with
+    files and no summary.md); with none of them the line alone, a plain string."""
+    said = (w.answers(root) or {}).get(key, "")
+    other = [x for x in (said if isinstance(said, list) else [said]) if isinstance(x, str)
+             and (head := x.partition("·")[0].strip()) != version and re.fullmatch(r"\d+\.\d+\.\d+", head)
+             and (f := root / "documentation/plans" / head).is_dir() and any(f.iterdir()) and not (f / "summary.md").exists()]
+    return [*other, line] if other else line
 
 
 def renumber(root: Path, version: str) -> None:
@@ -280,12 +290,8 @@ def start_chain(root: Path, version: str, created: bool = False) -> str:
                 "--remotes")[1].split()):
             return ""
     # another iteration still open keeps its line: the next one's list can be made while this one runs
-    said = (w.answers(root) or {}).get("chain", "")
-    other = [x for x in (said if isinstance(said, list) else [said]) if isinstance(x, str)
-             and (f := root / "documentation/plans" / x.partition("·")[0].strip()) and re.fullmatch(r"\d+\.\d+\.\d+", f.name)
-             and f.is_dir() and any(f.iterdir()) and not (f / "summary.md").exists()]
-    line = f"{version} · стенды и CI сразу после каркаса"
-    return "" if record(root, "chain", [*other, line] if other else line) else (
+    line = beside_open(root, "chain", version, f"{version} · стенды и CI сразу после каркаса")
+    return "" if record(root, "chain", line) else (
         f"порядок этапов не записан — {MARK} испорчен: поправьте его (коммит — только с этим файлом) и запустите снова")
 
 

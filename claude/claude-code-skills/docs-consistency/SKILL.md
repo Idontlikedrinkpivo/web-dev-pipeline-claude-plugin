@@ -91,7 +91,7 @@ plan.
   <вердикт>`. It never writes or touches `docs-consistency.md`: that file's
   presence means the whole-set check ran.
 - **Commit and push** as in Before you finish, with the subject `docs:
-  сверка экранов со спецификацией — <вердикт>`.
+  сверка экранов со спецификацией — <вердикт>`; `--own` names this report.
 
 ## Workflow
 
@@ -307,11 +307,12 @@ skipped: none
   (and `documentation/_web-docs` after its rebuild, when the project has
   the site). Nothing it changed is left uncommitted.
 - The branch is pushed after that commit, before the transition question —
-  `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"` — on every
+  `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/<version>/docs-consistency.md`
+  (the report committed first, «chore: отчёты итерации <version>») — on every
   verdict, also with nothing changed: the set the plan will be built on is
   then on the remote for everyone on the branch (`pipeline` → Commit each
   document as soon as it is written: «a finished document is sent»). Its
-  exit 3 (a document `doc_check.py` refuses) is fixed before the question.
+  exits 3 (a document `doc_check.py` refuses) and 4 (the report is not in git) are fixed before the question.
 - `documentation/plans/<version>/docs-consistency.md` exists with `Verdict:`
   on line 1 and the `checked:` block `scripts/checked.py` printed — Step 0,
   Report.

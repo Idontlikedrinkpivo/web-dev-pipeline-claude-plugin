@@ -15,7 +15,8 @@ done is never read from it — the trailers on the whole iteration branch decide
 **В работе** — each dispatch still out, `U7 → impl-medium (задача <id>)`, written before the `Agent` call, the id
 added as soon as the call gives it. The executor returned — add «вернулся, ревью»; the line is cleared at the unit's
 commit, because a fix continues the same agent by this id (`references/fix-rounds.md`). «нет» when no unit is in
-flight. After a compaction a unit without «вернулся» is waited for, one with it goes on from its review; neither is
+flight. After a compaction a unit without «вернулся» is waited for, one with it goes on from its review — a recorded
+verdict is carried out once, an unrecorded one means that round's review again (`references/run-state.md`); neither is
 dispatched from the start.
 **Low-партии** — each Low batch reviewed: its units and the review's file, `U3, U4 → <review file path>`,
 written right after the batch's verdicts land; «нет» until the first batch. The next batch takes every committed

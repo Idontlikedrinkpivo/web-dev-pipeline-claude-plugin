@@ -3,7 +3,8 @@
     python3 where_am_i.py [<project dir>]
 
 Prints, in Russian: the branch; the open iteration(s) — two open ones end in a request to ask which is current;
-a resume note left by a stopped run (read it first); progress files with unfinished rows; each pipeline document
+a resume note left by a stopped run (read it first), how long ago the run last wrote here — under half an hour it may
+still go on in another window — and whether the note is behind the code; progress files with unfinished rows; each pipeline document
 with its version, gates and pins (stale when a «ломает» row came after the pin); the plan's review, the
 document-set check, the UI run and the audit with their verdicts; the order chosen after the SRS and the screens'
 check against the requirements (references/branch-order.md, docs-consistency → Early mode); how the user wants the
@@ -24,11 +25,13 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import json
 import os
 import re
 import signal
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -240,6 +243,68 @@ def progress(folder: Path) -> list:
         tail = ", ".join(f"{STATUS_WORD[s]} {n}" for s, n in left.items())
         out.append((name, stage, state, tail, verdict.group(1) if verdict else "", bool(left)))
     return out
+
+
+def written_here(folder: Path) -> dict:
+    """{file name: when} of what the asking chat itself wrote into this version's folder, by its own transcript: after a
+    compaction it reads its own fresh files and must not take itself for another window."""
+    chat, out = re.sub(r"[^\w-]", "", os.environ.get("CLAUDE_CODE_SESSION_ID", "")), {}
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    for log in (home / "projects").glob(f"*/{chat}.jsonl") if chat else ():
+        try:
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                lines = [l for l in fh if f"plans/{folder.name}/" in l]
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                row = json.loads(line)
+                result = row.get("toolUseResult")   # of an edit that went through: a read has no path here, a refused edit is a text
+                path = result.get("filePath") if isinstance(result, dict) else ""
+                when = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).timestamp()
+                if path and Path(path).parent.resolve() == folder:
+                    out[Path(path).name] = max(when, out.get(Path(path).name, 0))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue   # a line cut short, or of another shape
+    return out
+
+
+def last_trace(root: Path, folder: Path, note: str) -> tuple[float, str] | None:
+    """(minutes ago, file) of the stopped run's last write by somebody else; None when nothing says it goes on: the chat that
+    asks leads it, or every report is committed — a stop does that, and in a fresh clone a file's time is the clone's."""
+    from subsessions import age   # it reads this file: imported here, not at the top
+    folder = folder.resolve()
+    audit = ("security-audit.md", "resume-audit.md")
+    rows = git(root, "status", "--porcelain", "-z", "--untracked-files=all", "--ignored", "--", str(folder)).split("\0")
+    names = {r.rsplit("/", 1)[-1] for r in rows}
+    files = [folder / n for n in names if n.endswith(".md") and n != "sessions.md" and (n in audit) == (note in audit)
+             and (folder / n).is_file()]
+    if not files:
+        return None
+    mine = written_here(folder)
+    theirs = lambda p: p.stat().st_mtime > mine.get(p.name, 0) + 60   # the two clocks are read a moment apart
+    if note in mine and not theirs(folder / note):
+        return None
+    if note not in audit:   # the agents of a run write there; a machine that only received the branch has no such folder
+        runs = Path(git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "pipeline-work" / folder.name
+        files += [p for p in runs.iterdir() if p.is_file()] if runs.is_dir() else []
+    return min(((age(p), p.name) for p in files if theirs(p)), default=None)
+
+
+def behind(root: Path, text: str) -> str:
+    """The last commit of the code when the note is older than it, «<sha> (<time>)». By the minute, as the note has no seconds,
+    and by the author's date: a push may lay the same commits anew, later than the note. Reports and the site's pages, always
+    committed after the note, are not the code."""
+    said = re.search(r"Обновлено:[\s*]*(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d)?(?: ?([+-]\d\d:?\d\d))?", text)
+    sha, _, when = git(root, "--no-literal-pathspecs", "log", "-1", "--format=%h %at", "--", ".", ":(exclude)documentation/plans",
+                       ":(exclude)documentation/_web-docs").partition(" ")
+    if not said or not when.isdigit():
+        return ""
+    try:   # with no offset — this machine's zone
+        noted = datetime.strptime(" ".join(filter(None, said.groups())), "%Y-%m-%d %H:%M" + (" %z" if said.group(3) else "")).timestamp()
+    except (ValueError, OverflowError):
+        return ""
+    return f"{sha} ({datetime.fromtimestamp(int(when)):%Y-%m-%d %H:%M})" if int(when) // 60 > noted // 60 else ""
 
 
 def iterations(plans: Path) -> tuple:
@@ -505,7 +570,7 @@ def answers(root: Path, ref: str = "") -> dict | None:
 def answer(doc: Path, key: str, version: str | None, ref: str = "") -> str:
     """An answer recorded for this iteration only: the text after «<version> · » of that key in
     documentation/.dev-pipeline.json (or in another branch's copy), "" when the line is absent, broken or of
-    another version. "chain" may hold a line for each of two open iterations."""
+    another version. "chain" and "transitions" may hold a line for each open iteration."""
     data = answers(doc.parent, ref) or {}
     said = data.get(key, "")
     lines = {h.strip(): tail.strip().lower() for h, _, tail in (str(x).partition("·") for x in (said if isinstance(said, list) else [said]))}
@@ -1120,10 +1185,20 @@ def main() -> None:
         import after_work   # it reads this file: imported here, not at the top
         if note in after_work.dead_notes(root, folder):
             continue   # its check starts over: the line about the two checks says to delete it
-        upd = re.search(r"Обновлено:\s*([^·\n]+)", read(folder / note))
+        text = read(folder / note)
+        upd, seen, newer = re.search(r"Обновлено:[\s*]*([^·\n]+)", text), last_trace(root, folder, note), behind(root, text)
+        ago = "" if not seen else f"{seen[0]:.0f} мин" if seen[0] < 120 else f"{seen[0] / 60:.0f} ч" if seen[0] < 2880 else f"{seen[0] / 1440:.0f} дн."
+        busy = seen and seen[0] < 30
         print(f"Прерванный прогон: documentation/plans/{cur}/{note}" + (f" (обновлено {upd.group(1).strip()})" if upd else "")
+              + (f" · последняя запись {ago} назад ({seen[1]})" if seen else "")
               + " — прочитать первым и сверить с git (pipeline → references/pause-and-resume.md)")
-        opens.append(f"прерванный прогон — продолжить по documentation/plans/{cur}/{note}")
+        if busy:
+            print("  !! возможно, ещё идёт в другом окне: пока не ясно, закрыта ли та сессия, ничего не запускать и не коммитить "
+                  "(там же → Picking up)")
+        if newer:
+            print(f"  !! записка старше коммита {newer}: сверить с кодом — часть записанного могла быть уже сделана")
+        opens.append("прерванный прогон — " + ("возможно, ещё идёт в другом окне: сначала узнать, закрыта ли та сессия, потом " if busy else "")
+                     + f"продолжить по documentation/plans/{cur}/{note}")
 
     if folder:
         rows = progress(folder)

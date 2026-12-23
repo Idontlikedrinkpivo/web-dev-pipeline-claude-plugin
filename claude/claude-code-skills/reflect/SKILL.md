@@ -151,7 +151,7 @@ the user goes on in the same session, runs no reflect — the next part or the c
    version. Then run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`: its line «!! уроков действует …» means
    the list has outgrown its reader — check every live row against the documents and `CLAUDE.md`, move what they say already, merge
    rows about one trouble. Commit the file alone, `docs: уроки проекта — <version>`, on the iteration's branch, and run
-   `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"`. On any other branch leave it uncommitted and say where it lies.
+   `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/lessons.md`. On any other branch leave it uncommitted and say where it lies.
 7. **[плагин] Write the report.** Append one section to the file `window` named in «разбор плагина: да — отчёт: …»
    (asked for where it said «нет» → `~/.claude/dev-pipeline-feedback/<project folder's basename>.md`; create the
    folder and the file when missing; never rewrite earlier sections). Shape

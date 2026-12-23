@@ -25,9 +25,10 @@ Refused:
   redirect, tee, sed -i / perl -i or a Python heredoc — also when the same command runs a progress script — the page
   is redrawn only after Edit/Write or by the progress scripts (pipeline → references/progress-keeping.md → How). In
   Python what is judged is the file opened for writing, not a progress file the script only reads;
-- Bash `git stash`, `git reset --hard`, `git clean`, `git checkout [<commit>] -- .` / `git restore .`, a forced switch
-  (`git checkout -f`, `git switch -f`) in the main working tree, also when a worktree reaches it with `cd` or
-  `git -C` — they wipe other agents' and the user's uncommitted work (run-hygiene → Executors in the shared tree);
+- Bash `git stash`, `git reset --hard`, `git clean -f`, `git checkout [<commit>] -- .` / `git restore .`, a forced switch
+  (`git checkout -f`, `git switch -f`) anywhere but in the runner's own copy: from a worktree that is this worktree, from
+  the main folder a stream's registered one, never the main folder itself — whatever `cd` or `git -C` leads there. They
+  wipe other agents' and the user's uncommitted work (run-hygiene → Executors in the shared tree);
 - Edit / Write of a file outside the worktree the agent runs in — its edit lands in the main tree
   (executor-catalog → worker-prompt RULES);
 - Edit of a progress file whose new text carries a bar (twenty or more █/░ cells) — the bar is set by
@@ -51,7 +52,9 @@ import re
 import shlex
 import subprocess
 import sys
+import unicodedata
 from datetime import datetime
+from itertools import product
 from pathlib import Path
 
 # the tool as a command, not a word inside a file name: `git add vitest.config.ts` was refused as a test run
@@ -227,12 +230,19 @@ def shell_pieces(s: str):
 LEAD = {"{", "!", "if", "then", "else", "elif", "do", "while", "until", "time"}   # shell words before the command
 
 
+MAIN_DIR = "$\x02"   # the main folder in a path that was computed from `git rev-parse --git-common-dir`
+
+
 def reach(base: str, to: str) -> str:
     """The folder `cd <to>` leads to from `base`. A path that starts with a variable or a command nobody can compute
     here starts anew: glued to the folder before it, `cd "$ROOT"` out of a worktree looked like a step deeper into it."""
     to = os.path.expanduser(to)
     if to.startswith("~"):   # `~2`, an unknown user
         to = "$" + to
+    if to.startswith("$(") and "--git-common-dir" in to:   # the one computed path whose place is known: the main folder's .git
+        head, _, rest = to.rpartition(")")
+        to = MAIN_DIR + ("" if "dirname" in head else "/.git") + rest
+        return MAIN_DIR + os.path.normpath("/" + to[len(MAIN_DIR):]).rstrip("/")
     path = os.path.normpath(os.path.join("" if to.startswith("$") else base, to))
     return path if "$" in path or not to.startswith("$") else os.path.join("$", path)
 
@@ -249,6 +259,7 @@ def git_calls(bare: str, folder: str = "", known=None, level: int = 0) -> list[t
     words: list[str] = []
     back = "$OLDPWD"        # where `cd -` returns
     outer: list[tuple[str, str]] = []   # the folders to come back to after `( … )`
+    pushed: list[str] = []              # … and after `popd`
     for kind, text, subs in shell_pieces(bare):
         for sub in subs if level < DEEP else []:
             out += git_calls(sub, folder, opened, level + 1)
@@ -257,26 +268,40 @@ def git_calls(bare: str, folder: str = "", known=None, level: int = 0) -> list[t
                 word = opened(text)
                 words.append("$(" + word[1:] if word.startswith("`") else word)
             continue
+        every = words
         while words and (words[0] in LEAD or re.match(r"\w+=", words[0])):
-            words.pop(0)
+            words = words[1:]
         names = [os.path.basename(w) for w in words]
         # a shell inside the command; one behind `docker exec` or `ssh` runs elsewhere
         shell = next((i for i, n in enumerate(names[:-2]) if n in ("sh", "bash", "zsh") and re.fullmatch(
             r"-[a-z]*c", words[i + 1]) and (i == 0 or names[0] in ("timeout", "env", "nohup"))), None)
-        if names[:1] == ["cd"]:
+        if names[:1] in (["cd"], ["pushd"]):
+            pushed += [folder] * (names[0] == "pushd")
             to = ([w for w in words[1:] if w not in ("--", "-P", "-L")] or ["~"])[0]
             old = re.match(r"(?:-$|~-|\$OLDPWD\b|\$\{OLDPWD\})/*(.*)", to)
             folder, back = reach(back, old.group(1)) if old else reach(folder, to), folder
+        elif names[:1] == ["popd"] and pushed:
+            folder = pushed.pop()
+        elif names[:1] == ["eval"]:
+            out += git_calls(" ".join(words[1:]), folder, opened, level + 1) if level < DEEP else []
         elif shell is not None:
             out += git_calls(words[shell + 2], folder, opened, level + 1) if level < DEEP else []
         elif "git" in names and names[0] not in ("echo", "printf"):
-            i, at = names.index("git") + 1, folder
+            i, at, files = names.index("git") + 1, folder, ""   # files — the folder git writes into when it is named apart
+            before = every[:len(every) - len(words) + i - 1]
+            for n, w in enumerate(before):
+                if w.startswith("GIT_WORK_TREE="):
+                    files = w.partition("=")[2]
+                elif names[0] == "env" and (w in ("-C", "--chdir") and n + 1 < len(before) or w.startswith("--chdir=")):
+                    at = reach(at, w.partition("=")[2] or before[n + 1])
             while i < len(words) and words[i].startswith("-"):
                 if words[i] == "-C" and i + 1 < len(words):
                     at = reach(at, words[i + 1])
+                elif words[i].startswith("--work-tree"):
+                    files = words[i].partition("=")[2] or "".join(words[i + 1:i + 2])
                 i += 2 if words[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
             if i < len(words):
-                out.append((at, words[i], words[i + 1:]))
+                out.append((reach(at, files) if files else at, words[i], words[i + 1:]))
         words = []
         if text == "(":
             outer.append((folder, back))
@@ -525,7 +550,7 @@ def py_writes_progress(body: str, argv: list[str]) -> bool:
 
 def shell_vars(bare: str):
     """Opens `$f` where the same command assigned it: `f=…/progress.md; python3 - "$f" <<…`."""
-    var = {m[0]: m[1].strip("'\"") for m in re.findall(r"(?:^|[\s;&|])(\w+)=(\"[^\"]*\"|'[^']*'|[^\s;&|]+)", bare)}
+    var = {m[0]: m[1].strip("'\"") for m in re.findall(r"(?:^|[\s;&|])(\w+)=(\"[^\"]*\"|'[^']*'|\$\([^()]*\)|[^\s;&|]+)", bare)}
     return lambda s: re.sub(r"\$\{?(\w+)\}?", lambda v: var.get(v.group(1), v.group(0)), s)
 
 
@@ -629,43 +654,163 @@ def paths_kept(cmd: str) -> str:
     return each_quoted(cmd, one)
 
 
-def wipes(sub: str, args: list[str]) -> bool:
+EXCLUDE = re.compile(r":(?:[!^]|\([a-z,]*exclude[a-z,]*\))")
+HERE = re.compile(r"\$(?:PWD\b|\{PWD\}|\(pwd\)|\(git rev-parse --show-toplevel\))")   # the runner's folder, spelled by the shell
+NOWHERE = "/\x02" * 40   # stands for a folder nobody can compute here: only paths relative to it mean something
+
+
+def whole(arg: str, at: str) -> bool:
+    """The path takes in the whole folder `at` where the command runs: `.`, `..`, `src/..`, `:/`, `**`, `"$PWD"`, its full path."""
+    magic = re.match(r":(?:/|\([a-z,]*\))?", arg)
+    path = HERE.sub(lambda _: at, arg[magic.end():] if magic else arg)
+    if not arg or "$" in path:
+        return False
+    if magic and ("/" in magic[0] or "top" in magic[0]):   # counted from the repository's root
+        path = "./" + path if path.strip("/.*") else "."
+    while re.search(r"(?:^|/)\*+/*$", path):   # `src/**` is all of src
+        path = re.sub(r"(?:^|/)\*+/*$", "", path) or ("/" if path.startswith("/") else ".")
+    path = os.path.normpath(os.path.join(at, path))
+    return lies_in(at, path) or os.path.isabs(arg) and lies_in(true_path(at), true_path(path))
+
+
+def takes_all(sub: str, args: list[str], at: str) -> bool:
+    """Its paths are the whole folder — or everything but some: `checkout -- ':!documentation/plans'`."""
+    paths = args[args.index("--") + 1:] if "--" in args else [
+        a for i, a in enumerate(args) if not a.startswith("-") and not (sub == "restore" and i and args[i - 1] in ("-s", "--source"))
+        and not (sub == "checkout" and re.fullmatch(r"(?:HEAD|@)(?:[~^]\d*)*", a))]
+    return any(whole(p, at) for p in paths) or bool(paths) and all(map(EXCLUDE.match, paths))
+
+
+def wipes(sub: str, args: list[str], folder: str = "", cwd: str = "") -> bool:
     """A git command that throws away everything uncommitted in its folder, not the files it names."""
+    at = os.path.normpath(os.path.join(cwd, folder)) if "$" not in folder else ""
+    everything = takes_all(sub, args, at if os.path.isabs(at) else NOWHERE)
     if sub == "stash":
-        return (args[0] if args and not args[0].startswith("-") else "push") in ("push", "save") and "--" not in args
+        return (args[0] if args and not args[0].startswith("-") else "push") in ("push", "save") and (
+            "--" not in args or everything)
     if sub == "reset":
-        return "--hard" in args
+        return bool({"--hard", "--merge"} & set(args))   # --merge drops what is staged
+    if sub == "read-tree":
+        return "--reset" in args and "-u" in args
+    if sub in ("checkout-index", "rm"):
+        letters = "".join(a[1:] for a in args if re.fullmatch(r"-[a-zA-Z]+", a))
+        force = "f" in letters or "--force" in args
+        return force and (everything and "--cached" not in args if sub == "rm" else "a" in letters or "--all" in args)
     if sub == "clean":
-        return any(re.match(r"-\w*f", a) for a in args)
+        # -e takes a pattern: the rest of its word or the next one
+        flags = [a if a.startswith("--") else a.split("e")[0] for i, a in enumerate(args)
+                 if a.startswith("-") and not (i and re.fullmatch(r"-[a-zA-Z]*e|--exclude", args[i - 1]))]
+        has = lambda long, letter: any(a == long or re.match(rf"-[a-zA-Z]*{letter}", a) for a in flags)
+        return has("--force", "f") and not has("--dry-run", "n")
     if sub == "restore":
         has = lambda long, letter: any(a == long or re.fullmatch(rf"-[a-zA-Z]*{letter}[a-zA-Z]*", a) for a in args)
-        return bool({".", ":/"} & set(args)) and (has("--worktree", "W") or not has("--staged", "S"))
+        return everything and (has("--worktree", "W") or not has("--staged", "S"))
     if sub in ("checkout", "switch"):
         flags = args[: args.index("--")] if "--" in args else args
         # -f as one of a bundle (`-qf`), not the letter of a branch name (`-bfix`)
         forced = any(re.fullmatch(r"--force|--discard-changes|-[qdmtlp]*f[qdmtlp]*", a) for a in flags)
         named = "--" in args and args[-1] != "--" or len([a for a in args if not a.startswith("-")]) > 1 \
             and not any(re.match(r"-[bBcC]|--orphan|--create", a) for a in flags)   # `checkout -f HEAD a.ts`
-        whole = {".", ":/"} & set(args) and not {"--ours", "--theirs"} & set(flags)   # a conflict's side is not a wipe
+        whole = everything and not {"--ours", "--theirs"} & set(flags)   # a conflict's side is not a wipe
         return bool(sub == "checkout" and whole or forced and not named)
     return False
 
 
-def destructive(bare: str, cwd: str = "", worktree_root: str | None = None, main_root: str | None = None) -> bool:
-    """`wipes` run in the shared folder — not one run after `cd` into a worktree of its own or with `git -C` on one:
-    resetting a stream's worktree `wt-c` was refused 3 times as if it were the main tree (ai-initiatives 2.3.0). A
-    session inside a worktree is judged by the folder it reaches: its own copy passes, the main tree does not."""
-    for folder, sub, args in git_calls(bare):
-        if not wipes(sub, args):
-            continue
-        if not worktree_root:
-            if not OWN_WORKTREE.search(folder):
-                return True
-        elif main_root and folder and "$" not in folder:   # a variable: which folder it is cannot be told
-            real, wt, main = (os.path.realpath(p) for p in (os.path.join(cwd, folder), worktree_root, main_root))
-            if (real + os.sep).startswith(main + os.sep) and not (real + os.sep).startswith(wt + os.sep) \
-                    and not OWN_WORKTREE.search(real[len(main):]):
-                return True
+def true_path(path: str) -> str:
+    """The path as it can be compared: links followed (/tmp → /private/tmp), «й» in its one-letter form."""
+    return unicodedata.normalize("NFC", os.path.realpath(path))
+
+
+def lies_in(path: str, root: str) -> bool:
+    return (path + os.sep).startswith(root.rstrip(os.sep) + os.sep)
+
+
+ANY = "\x01"   # a part of a path that cannot be computed here
+
+
+def holders(folder: str, cwd: str, home: str, trees: list[str]) -> list[str]:
+    """The trees (`git worktree list`) a command's folder may lie in: one, none, or — behind a variable — each that its
+    known names fit: `"$W/wt-c"` is the copy called wt-c, `"$W"` may be any."""
+    deepest = lambda path: sorted((t for t in trees if lies_in(path, t)), key=len)[-1:]
+    if folder.startswith(MAIN_DIR) and trees:
+        return deepest(true_path(trees[0] + folder[len(MAIN_DIR):]))
+    text, i = "", 0
+    while i < len(folder):
+        var = re.compile(r"\$(?:\{[^}]*\}|\([^/]*|\w*)|\*").match(folder, i)
+        end = substitution(folder, i) or (var.end() if var else 0)
+        text += "" if end and text.endswith(ANY) else ANY if end else folder[i]
+        i = end or i + 1
+    if not text.startswith(ANY):
+        text = true_path(os.path.join(cwd, text))
+    if ANY not in text:
+        return deepest(text)
+    first, _, rest = text.partition(os.sep)
+    if first == ANY and rest and rest[0] != "." and ANY not in rest and os.path.isdir(os.path.join(home, rest)):
+        return deepest(true_path(os.path.join(home, rest)))   # `"$ROOT/src"`: the runner's own tree has that folder
+    parts = text.split(os.sep)
+    shape = [".*" if p == ANY else "[^/]*".join(map(re.escape, p.split(ANY))) for p in parts]
+    if first != ANY and text.startswith(ANY):   # `$P-old/…`: the variable may hold a whole path
+        shape[0] = ".*" + shape[0]
+    for n in range(len(parts), 0, -1):
+        known = os.sep.join(shape[:n])
+        fit = [t for t in trees if re.fullmatch(known, t)]
+        if fit:
+            return fit
+    return []
+
+
+FOR = re.compile(r"\bfor\s+(\w+)\s+in\s+([^;\n]+)")
+
+
+def each_round(bare: str) -> list[list[tuple[str, str, list[str]]]]:
+    """The git commands of the line, once for every value its `for` loops go through: `for w in wt-a wt-b; do git -C
+    "$w" …` names its folders there."""
+    loops = {m[1]: [text for kind, text, _ in shell_pieces(m[2]) if kind == "word" and text] for m in FOR.finditer(bare)}
+    count = 1
+    for values in loops.values():
+        count *= len(values)
+    if not loops or not 0 < count <= 32 or count * len(bare) > 100_000:   # every round reads the line anew
+        return [git_calls(bare)]
+    own = shell_vars(bare)
+    put = lambda values: lambda t: own(re.sub(r"\$\{?(\w+)\}?", lambda v: values.get(v.group(1), v.group(0)), t))
+    return [git_calls(bare, known=put(dict(zip(loops, values)))) for values in product(*loops.values())]
+
+
+def destructive(bare: str, cwd: str = "", worktree_root: str | None = None, main_root: str | None = None,
+                worktrees: list[str] | None = None) -> bool:
+    """`wipes` run in a folder that is not the runner's own copy. From a worktree its own is that worktree alone: the main
+    folder and another agent's copy are not, a repository of another project is not judged. From the main folder it is a
+    registered worktree a stream works in, by its place or name (OWN_WORKTREE): resetting `wt-c` was refused 3 times as if
+    it were the main tree (ai-initiatives 2.3.0). A copy this command itself makes is its own as well.
+    `worktrees` — the folders of `git worktree list`, the main one first; None — not known, and the name alone decides."""
+    if not any(wipes(sub, args, folder, cwd) for folder, sub, args in git_calls(bare)):
+        return False
+    trees = [true_path(t) for t in worktrees or []]
+    own = true_path(worktree_root) if worktree_root else trees[0] if trees else ""
+    for calls in each_round(bare):
+        made: list[str] = []
+        for folder, sub, args in calls:
+            if sub == "clone" or sub == "worktree" and args[:1] == ["add"]:
+                new = makes(folder, sub, args)[0]
+                at = os.path.join(cwd, new)
+                if "$" in new or not os.path.isdir(at) or not os.listdir(at):   # one that is there already is somebody's
+                    made.append(new)
+            if not wipes(sub, args, folder, cwd) or any(lies_in(folder, m) for m in made):
+                continue
+            if trees:
+                at = holders(folder, cwd, own, trees)
+                if worktree_root:
+                    if at and not any(lies_in(t, own) for t in at):
+                        return True
+                elif not at or any(t == own or not OWN_WORKTREE.search(os.path.relpath(t, own)) for t in at):
+                    return True
+            elif not worktree_root:
+                if not OWN_WORKTREE.search(folder):
+                    return True
+            elif main_root and folder and "$" not in folder:   # a variable: which folder it is cannot be told
+                at, main = true_path(os.path.join(cwd, folder)), true_path(main_root)
+                if lies_in(at, main) and not lies_in(at, own) and not OWN_WORKTREE.search(at[len(main):]):
+                    return True
     return False
 
 
@@ -689,7 +834,8 @@ def unlabelled_container(bare: str) -> bool:
 
 
 def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: str | None = None,
-           worktree_root: str | None = None, main_root: str | None = None, project: str = "") -> str | None:
+           worktree_root: str | None = None, main_root: str | None = None, project: str = "",
+           worktrees: list[str] | None = None) -> str | None:
     """A refusal text, or None to let the call through."""
     if tool == "Bash":
         cmd = str(inp.get("command", ""))
@@ -713,9 +859,12 @@ def decide(tool: str, inp: dict, cwd: str, *, branch: str = "", open_iteration: 
                         f"dev-pipeline.stage=<{open_iteration or 'version'}/stage> (stage=user for a stand the user asked for), "
                         "and write it into resume.md → «Запущено» (pipeline → references/handover-check.md → The stage's "
                         "leftovers).")
-        if destructive(bare, cwd, worktree_root, main_root) and (worktree_root or "/.claude/worktrees/" not in bare):
-            return deny("git stash (of everything) / reset --hard / clean -f / checkout -- . / checkout -f in the main "
-                        "working tree wipe uncommitted work of other agents and of the user. Restore only the files you "
+        if destructive(bare, cwd, worktree_root, main_root, worktrees):
+            whose = f"Your own copy is {worktree_root}: clean only there; another agent's copy is cleaned by the agent that works in it. " \
+                if worktree_root else "From the main folder only a stream's worktree may be cleaned: one that `git worktree list` shows " \
+                "under .claude/worktrees or pipeline-work, or named wt-*. "
+            return deny("git stash (of everything) / reset --hard / clean -f / checkout -- . / checkout -f in a folder that is not "
+                        f"your own copy wipe uncommitted work of other agents and of the user. {whose}Elsewhere restore only the files you "
                         "changed, by name (`git checkout -- <file>`, `git stash push -- <paths>`), switch branches without -f, or ask the user "
                         "(work → references/run-hygiene.md → Executors in the shared tree).")
     paths = []   # the files the edit writes: Claude Code's file_path, or the headers of Codex's apply_patch
@@ -869,8 +1018,13 @@ def main() -> None:
                                      git(target, "rev-parse", "--show-prefix"))
                 if swept:
                     sweep = sweep_refusal(swept)
+    worktrees = None
+    if tool == "Bash" and any(
+            wipes(sub, args, folder, cwd) for folder, sub, args in git_calls(heredocs(str(inp.get("command", "")))[0])):
+        listed = git(cwd if is_worktree else project, "worktree", "list", "--porcelain")
+        worktrees = [line[len("worktree "):] for line in listed.splitlines() if line.startswith("worktree ")] or None
     why = decide(tool, inp, cwd, branch=branch, open_iteration=open_iteration(project) if branch else None,
-                 worktree_root=top if is_worktree else None, main_root=main_root, project=project) or sweep
+                 worktree_root=top if is_worktree else None, main_root=main_root, project=project, worktrees=worktrees) or sweep
     if why:
         try:
             log_refusal(project, tool, inp, why)

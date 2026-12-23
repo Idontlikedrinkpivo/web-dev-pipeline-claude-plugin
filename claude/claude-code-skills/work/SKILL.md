@@ -133,7 +133,7 @@ units, so `todo` does not show them.
 **The run's state besides the commits** — the run report (`plans/<version>/run-report.md`) with its «В работе»
 line, the resume note, the task list, and the progress file with its line — is `references/run-state.md`: read
 it now and after every compaction. In short: write each dispatch into «В работе» before its `Agent` call and
-append to the run report after every commit; refresh `resume.md` after every commit and stop; one task per
+append to the run report after every commit; refresh `resume.md` at each step of a unit and at every stop; one task per
 unit; the progress line comes from `progress_link.py` — before the first dispatch, after every commit and stop,
 and last — never by hand.
 
@@ -390,10 +390,10 @@ round's fix commits until `PASS`, while each round makes progress.
 report (`references/run-report.md` — read it now) with the list «Решено без вас», shown in the chat too (each settled row marked
 `Решено: <где>`), stop every watcher the run started, and delete `resume.md`. Then **send the branch**, so the code and
 its reports do not live on this machine alone: commit the iteration's reports by their paths («chore: отчёты итерации
-<version>») and run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py"`. A stop of the run
+<version>») and run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/<version>/run-report.md
+documentation/plans/<version>/progress.md`. A stop of the run
 sends it too (`pipeline` → `references/pause-and-resume.md` → Pausing). What its exits mean: `pipeline` → "Commit
-each document as soon as it is written"; on a conflict with others' commits (exit 2) nothing was sent, so that question
-comes before the one about the next stage. The PR, the merge and the tag's push wait for the user, who looks at the
+each document as soon as it is written"; exits 2–4 sent nothing, so they are settled before the question about the next stage. The PR, the merge and the tag's push wait for the user, who looks at the
 finished iteration first.
 
 **The run ends with the question about what comes next**, below the progress line: the UI run and the security audit, one

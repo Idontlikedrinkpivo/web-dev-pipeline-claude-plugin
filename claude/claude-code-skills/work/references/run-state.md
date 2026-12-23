@@ -11,7 +11,7 @@ cross-unit watch. It is written with Edit — it is not a progress file, so the 
 touch it — and committed only in the reports commit («chore: отчёты итерации <version>», the command
 `pipeline/scripts/push_branch.py` prints) with the rest of `plans/<version>/` at every stop and at the close, and the resume note alone when a request from the chat is written into it (`pipeline` → `references/service-version.md` → The iteration's files in
 git), and by a chat change with its line (`references/chat-change.md`, step 6), never by a unit's commit: a unit stages only its own files, so the plan stays byte-identical and no
-unit's `Файлы` grows. The agents' details files (`U<n>-details.md`, reviews, logs, diffs) stay in
+unit's `Файлы` grows. So does the history of a unit's review rounds, `U<n>-returned.md` beside it (`references/fix-rounds.md`). The agents' details files (`U<n>-details.md`, reviews, logs, diffs) stay in
 `$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>/`, outside git. A second run
 in the iteration adds its own section under its own BASE. Append to it after every commit and read it back
 after a compaction. A run started before this rule has its report in `pipeline-work/<version>-run.md`: at the
@@ -20,8 +20,16 @@ cannot reach outside the tree). Its «В работе» line
 lists each unit in flight — `U7 → impl-medium (задача <id>)` — from its
 dispatch to its commit, with «вернулся, ревью» once the executor has answered
 (`references/run-report.md`). After a compaction a unit without that mark is
-still running: wait for its result, or confirm its task ended; one with it goes
-on from its review. Neither goes to a second executor as if new. Its «Low-партии» line — which
+still running: wait for its result, or confirm its task ended. One with the mark goes on from its review, by what is
+written about the round (`U<n>-returned.md`, the note's «Сейчас»):
+
+- the round's verdict is recorded — carry it out, once: first see whether the commit or the dispatch of the fix it asks for is already
+  there (`git log`, «круг <k>» in «В работе»);
+- no verdict — a reviewer of this chat still at work is waited for; otherwise that round's review is run again, whole and under the
+  same number: half a review heard by a lost session is not one, and nothing was sent back by it.
+
+Neither goes to a second executor as if new; in another chat than the one that led the run, `pipeline` →
+`references/pause-and-resume.md` → Picking up says how to tell what the executor left. Its «Low-партии» line — which
 Low units a batch review already covered — is read with «В работе» after a
 compaction: the next batch takes exactly the committed Low
 units not listed there, none skipped, none reviewed twice. A report started by plugin
@@ -29,7 +37,7 @@ units not listed there, none skipped, none reviewed twice. A report started by p
 
 **The resume note.** On start read `documentation/plans/<version>/resume.md`
 when a run left one (`pipeline` → `references/pause-and-resume.md` → Picking
-up). Refresh it after every commit and every stop, keeping its «Просьбы из чата, ещё не в плане» until the plan has them
+up). Refresh it at each step of a unit (`references/run-hygiene.md` → Context) and at every stop, keeping its «Просьбы из чата, ещё не в плане» until the plan has them
 (`references/chat-change.md` → While a run is in progress), and delete it when the run
 closes (Step 7): a note left behind sends the next session after a run that
 is over.

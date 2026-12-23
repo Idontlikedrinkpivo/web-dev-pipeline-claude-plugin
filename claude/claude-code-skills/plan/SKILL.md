@@ -203,7 +203,9 @@ written in each source file.
      to a stage). The operations gaps are two lists of their own, not in that one: «взято в план» with the units
      and «отложено» with the reason of each, read from §1's line «Пробелы эксплуатации» — after a `revise` the writer's
      report no longer has them. Their rows are noted, not marked `Решено`: `references/modes.md` → Gaps the operations
-     stage left. Repeat §1's line «Уроки прошлых версий» whole, with those that do not concern this version: the user cannot tell a lesson set aside from one nobody read. Only then ask, per `pipeline` → "Asking before a
+     stage left. Repeat §1's line «Уроки прошлых версий» whole, with those that do not concern this version: the user cannot tell a lesson set aside from one nobody read. Commit the plan with its `open-questions.md` and `plan-review.md` by their
+     paths and send the branch: `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/<version>/plan.md
+     documentation/plans/<version>/plan-review.md` (its exits: `pipeline` → Commit each document). Only then ask, per `pipeline` → "Asking before a
      transition", about the stage the table names after this one. Do not
      name a next step from memory. A row of `open-questions.md` classed
      `Блокирует старт` goes into that question, each with the units it

@@ -17,8 +17,11 @@ What it does, in order (pipeline → references/service-version.md):
    create the branch from main (the working tree's uncommitted changes come along) and switch to it.
 3. Creates documentation/plans/<version>/; keeps in .gitignore the lines for this machine's files there (session
    ids, progress pages, screenshots — the folder itself is in git: pipeline → references/service-version.md → The
-   iteration's files in git); a project that ignored the folder whole gets the old line replaced and the folder's
-   files committed. That commit is made alone on the iteration branch when nothing else is staged. An iteration that
+   iteration's files in git); a project that ignored the folder whole gets the old line replaced. That commit holds
+   .gitignore alone, on the iteration branch, when nothing else is staged. The files the old line kept out are named and
+   left as they are: once the whole folder went in, older versions' archives and docx with it, and which of them belong
+   in git is the user's to say. Until then a line in .gitignore says that they wait; every run names them again, and
+   upgrade-docs/changes.json (plans-in-git) counts the change as not finished. An iteration that
    only starts gets the order of its stages recorded in documentation/.dev-pipeline.json; one under way keeps its own
    (subsessions.py → start_chain). That line, and how the user wants the transitions asked when it was recorded before the
    branch existed, are committed here.
@@ -34,6 +37,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -47,6 +51,8 @@ PLANS_RX = re.compile(r"^/?documentation/plans/?(\*\*?)?\s*$")   # the old line:
 LOCAL = ("# dev-pipeline: файлы итерации — в git, кроме файлов этой машины",
          "documentation/plans/**/sessions.md", "documentation/plans/**/.progress-*", "documentation/plans/**/*.html",
          "documentation/plans/**/*.png", "documentation/plans/**/*.jpg", "documentation/plans/**/*.webm")
+# stands in .gitignore from the old line's removal to the user's answer; changes.json (plans-in-git) looks for its beginning
+WAITING = "# dev-pipeline: прежние файлы documentation/plans/ не разобраны — решает пользователь; решено — убрать эту строку"
 VERSION_RX = re.compile(r"\d+\.\d+\.\d+")
 SCREEN_RX = re.compile(r"экран|интерфейс|страниц|макет|веб-приложен|мобильн|\bUI\b|frontend|фронт", re.I)
 
@@ -162,6 +168,13 @@ def ask_merge(root: Path, refs: list[str], main_ref: str, allowed: bool) -> str:
     return ""
 
 
+def outside(root: Path) -> list[str]:
+    """The files of documentation/plans/ that are neither in git nor kept out of it by a line of .gitignore."""
+    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--exclude-standard", "--", "documentation/plans"],
+                       capture_output=True)
+    return sorted(x for x in r.stdout.decode("utf-8", "replace").split("\0") if x)
+
+
 def gitignore(root: Path) -> tuple[bool, bool]:
     """.gitignore keeps this machine's files of documentation/plans/ out, not the folder: (changed, the old
     whole-folder line was there)."""
@@ -173,7 +186,10 @@ def gitignore(root: Path) -> tuple[bool, bool]:
     add = [l for l in LOCAL if l not in keep]
     if not old and not add:
         return False, False
-    p.write_text("\n".join(keep + add) + "\n", encoding="utf-8")
+    write = lambda rows: p.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    write(keep + add)
+    if old and WAITING not in keep and outside(root):
+        write(keep + add + [WAITING])
     return True, old
 
 
@@ -184,15 +200,43 @@ def commit_gitignore(root: Path, state: tuple[bool, bool], notes: list) -> None:
     if git(root, "rev-parse", "-q", "--verify", "HEAD").returncode == 0 and \
             git(root, "diff", "--cached", "--quiet").returncode != 0:
         notes.append("other changes are staged, so .gitignore was left uncommitted: commit it on its own "
-                     "(«chore: файлы итерации в git»"
-                     + (", with `git add documentation/plans`" if old else "") + ") before the stage's commit")
+                     "(«chore: файлы итерации в git») before the stage's commit")
         return
     git(root, "add", ".gitignore", check=True)
-    if old:
-        git(root, "add", "--", "documentation/plans")
     git(root, "commit", "-q", "-m", "chore: файлы итерации в git" if old else "chore: файлы этой машины вне git", check=True)
-    notes.append("committed .gitignore: documentation/plans/ is in git but for this machine's files"
-                 + (" (the folder's files committed)" if old else ""))
+    notes.append("committed .gitignore: documentation/plans/ is in git but for this machine's files")
+
+
+def not_sorted_out(root: Path, version: str) -> str | None:
+    """The files the old line kept out of git, while the user has not said which of them go in; None — nothing waits."""
+    p = root / ".gitignore"
+    if not p.exists() or WAITING not in p.read_text(encoding="utf-8").splitlines():
+        return None
+    files = outside(root)
+    mark = "убрать из .gitignore строку «# dev-pipeline: прежние файлы … не разобраны …» и закоммитить его"
+    if not files:
+        return ("Прежние файлы documentation/plans/: на этом компьютере неразобранных нет. Они были здесь и ответ пользователя "
+                f"получен — {mark}. Лежали на другом компьютере — разобрать их там.")
+    mine = [f for f in files if f.startswith(f"documentation/plans/{version}/") and f.endswith((".md", ".patch"))]
+    rest = [f for f in files if f not in mine]
+    named = lambda some: ", ".join(f[len("documentation/plans/"):] for f in some[:5]) + (f" и ещё {len(some) - 5}" if some[5:] else "")
+    g = "git" if root == Path(".").resolve() else f"git -C {shlex.quote(str(root))}"
+
+    def command(message: str, paths: list[str]) -> str:
+        line = " ".join(map(shlex.quote, paths))
+        return f'  {g} add -- {line} && {g} commit -q -m "{message}" -- {line}'
+    rows = [f"Прежние файлы documentation/plans/ не разобраны, их {len(files)}: раньше папка была вне git целиком. Какие из них "
+            "хранить в git — вопрос пользователю, сам скрипт их не коммитит."]
+    if mine:
+        rows += [f"Отчёты открытой итерации {version} ({len(mine)}): {named(mine)} — без них на другом компьютере её не продолжить. Команда:",
+                 command(f"chore: отчёты итерации {version}", mine)]
+    if rest:
+        # a past version goes whole; of the open one, file by file: its folder also holds the reports above
+        parts = sorted({f if f.split("/")[2] == version else "/".join(f.split("/")[:3]) for f in rest})
+        rows += [f"Остальное ({len(rest)}): {named(rest)}. Команда — оставить в ней те папки и файлы, которые выбрал пользователь:",
+                 command("chore: прежние файлы plans/ в git", parts),
+                 "Что остаётся вне git — строкой в .gitignore, например «" + parts[0] + ("/" if (root / parts[0]).is_dir() else "") + "»."]
+    return "\n".join([*rows, f"После ответа: {mark}."])
 
 
 def design_line(root: Path, picked_up: bool = False) -> str:
@@ -376,6 +420,9 @@ def main() -> None:
         print(line)
     if found:
         print(found)
+    waits = not_sorted_out(root, version)
+    if waits:
+        print(waits)
     import where_am_i   # beside this script; asked here too, since a new iteration may open with no «где я» before it
     for late in [*where_am_i.untagged(root), where_am_i.stray_chain(root, version)]:
         if late:

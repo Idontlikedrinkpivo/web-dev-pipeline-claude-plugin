@@ -121,7 +121,8 @@ iteration (`pipeline` → End of the pipeline).
 ## The iteration's files in git
 
 `documentation/plans/` is in git: the plan, its review, the progress files, `resume.md`, `work`'s run report
-(`run-report.md`: executors' decisions, dispatches out, Low batches, BASE — `work` → `references/run-state.md`),
+(`run-report.md`: executors' decisions, dispatches out, Low batches, BASE — `work` → `references/run-state.md`), the
+findings each unit was sent back with (`U<n>-returned.md` — `work` → `references/fix-rounds.md`),
 the stage reports (`docs-consistency.md`, `test-run.md`, `security-audit.md`) and `summary.md` reach whoever
 pulls the iteration's branch, so another person — or another machine — goes on with any stage, the plan and its run included, from the
 same files. Earlier the folder was out of git, and a colleague's session did not know the documents' check had
@@ -133,17 +134,23 @@ already run.
   (`pipeline-work/`), never in the tree — a parallel unit's waits in its worktree's `.pipeline-work/` until the
   orchestrator takes it.
 - **Committed by the session** before each push — «chore: отчёты итерации <version>», by their paths, the `.md`
-  files of `documentation/plans/<version>/` only — at every stage's close and every stop
+  files of `documentation/plans/<version>/` and the `.patch` files of its unfinished work (`scripts/save_patch.py`) only — at every stage's close and every stop
   (`references/pause-and-resume.md`); `resume.md` alone also when a request made during the run is written into it, with no
   push (`work` → `references/chat-change.md` → While a run is in progress). `scripts/push_branch.py` commits nothing: it sends what is committed,
   then lists what under `documentation/` stayed out and prints that command for this iteration's reports — another
   session's unfinished file never holds the push back; a file of your own in that list is committed and pushed again.
-  It once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). No other
+  It once committed and pushed 336 files of `plans/` on its own (older versions, archive, docx). A stage names the reports
+  it wrote itself with `--own`: one missing or not committed holds the push (exit 4), since without it the next person's
+  session takes the stage for not done. No other
   commit stages them, but for a chat change's own line in `run-report.md` (`work` → `references/chat-change.md`, step 6): a unit's commit stays that unit's, and `plan_state.py` skips these commits when it maps a run.
 - **In a linked worktree** the folder is read and written in the main tree (`hooks/guard.py` lets that edit
   through); the worktree's copy is the branch's last commit.
 - **A project from before this rule** (the folder ignored whole) moves on at its next stage: `open_iteration.py`
-  replaces the old line and commits the files already there.
+  replaces the old line, commits `.gitignore` alone and names the files the line kept out, with the commands. Which of them go
+  into git is the user's to say: older versions, archives and other people's papers lie there too. Ask once, with the open
+  iteration's reports recommended — nobody can go on with it elsewhere without them. What stays out gets its own line in
+  `.gitignore`, or every push names it. Then remove the line «прежние файлы … не разобраны» there: while it stands, every
+  opening names the files again and `upgrade-docs` counts the change as not made.
 - **A public repository:** `security-audit.md` names live weaknesses — `security-audit` asks before its push.
 
 ## The API's own version

@@ -182,7 +182,8 @@ skill in the same run, its own commit with `Plan-Unit: <version>/verify-skill`.
 A parallel unit's executor works in its own worktree (`WORKTREE yes` in its
 packet): every path the packet or a file it reads gives is relative to the
 repository root, never the main tree's absolute path — an absolute one sends
-its edits into the main tree, and the harness refuses them. The executor never commits, so its worktree branch
+its edits into the main tree, and the harness refuses them. One path is absolute, a file it only reads: its unit's
+`U<n>-returned.md` (`references/fix-rounds.md`). The executor never commits, so its worktree branch
 holds nothing to merge: the wave comes home as one patch per worktree, applied and committed one unit at a time
 (`references/parallel-waves.md` → Bring the wave home).
 
@@ -190,12 +191,18 @@ The packet says it (`executor-catalog/references/worker-prompt.md` → RULES); t
 orchestrator checks it when the unit returns:
 
 - in the main tree an executor never runs `git stash`, `git reset`, `git checkout --`
-  (the hook refuses `git stash` of everything, `reset --hard`, `clean -f`, `checkout [<commit>] -- .`, `checkout -f`,
-  also when a worktree reaches the main tree with `cd` or `git -C`, and an edit from a worktree into the main tree;
-  `git checkout -- <file>` by name passes)
-  or `git clean`. In its own worktree — after `cd` into it or with `git -C` on it (`.claude/worktrees/…`,
-  `.git/pipeline-work/…`, `wt-*`) — these pass, and so does a write to `.git/pipeline-work/` from the main tree (the
-  DETAILS FILE, review packets) — from a worktree the harness refuses it;
+  or `git clean` (the hook refuses `git stash` of everything, `reset --hard`, `clean -f`, `restore .`,
+  `checkout [<commit>] -- .`, `checkout -f`, and an edit from a worktree into the main tree;
+  `git checkout -- <file>` by name passes);
+- a whole folder is cleaned only by the one it belongs to: what it holds uncommitted is somebody's unfinished unit, and
+  nothing brings it back. The hook looks at the folder the command really reaches — by `cd`, `git -C` or a relative path:
+  - from a worktree — this worktree only; not the main tree and not a neighbour's worktree. A neighbour that has to move
+    is moved by the agent that works in it: resume that agent;
+  - from the main tree — a stream's worktree of this project: one that `git worktree list` shows under
+    `.claude/worktrees/` or `.git/pipeline-work/`, or named `wt-*`. Never the main tree, and no other folder, whatever
+    its name;
+- a write to `.git/pipeline-work/` from the main tree (the DETAILS FILE, review packets) passes; from a worktree the
+  harness refuses it;
 - a link to installed dependencies (`ln -s …/node_modules`) is made only inside the
   executor's own worktree, and only where no folder of that name exists;
 - a worktree is removed only after its unit is committed — before that the executor

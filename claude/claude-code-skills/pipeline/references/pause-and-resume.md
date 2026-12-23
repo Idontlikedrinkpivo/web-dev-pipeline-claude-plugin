@@ -18,11 +18,12 @@ resume note holds exactly that.
 `documentation/plans/<version>/resume.md`, for the security audit `resume-audit.md` — it runs beside the UI test run
 (`two-checks.md`), and each run removes its own note. An audit stopped on a plugin before 1.2.323 left `resume.md`: go on from
 it and move it to the new name. In git with the rest of
-`plans/`, pushed at a stop (Pausing, step 5) together with `work`'s run report (`run-report.md` beside it), so
-another machine picks up from both. Created when the run starts, written with the Edit tool, kept
-short, refreshed after each item (a unit committed, a case run, an area
-audited) so an abrupt end — the app quit, a compaction, a lost connection —
-still leaves it current. **Removed when the run ends** — finished, or
+`plans/`, pushed at a stop (Pausing, step 5) together with `work`'s run report (`run-report.md` beside it) and the
+patch of the unfinished item, so another machine picks up from them. Created when the run starts, written with the Edit tool, kept
+short, and refreshed at every step and every stop, so an abrupt end — the app quit, a compaction, a lost connection —
+still leaves it current: in `work` each step of a unit (`work` → `references/run-hygiene.md` → Context), in the UI run
+each case, in the audit each scanner, area and the verify pass. «Обновлено» is this machine's time from `date '+%Y-%m-%d %H:%M'`, never a guess:
+`scripts/where_am_i.py` compares it with the last commit of the code and says when the note is behind. **Removed when the run ends** — finished, or
 closed with its report: a note left behind tells the next session that a
 run stopped mid-way when none did (`scripts/where_am_i.py` reports any note
 it finds as a stopped run).
@@ -35,7 +36,7 @@ it finds as a stopped run).
 - **Сейчас:** <the item in flight and who has it — «U14 у impl-medium, круг 2»>
 - **Следующий шаг:** <the exact next action>
 - **Открытые замечания и что пробовали:** <F-id — attempt 1 → result; attempt 2 → result; premise checked: …>
-- **Незакоммиченное:** <<git dir>/pipeline-work/<version>/U14.patch — what it holds> | нет
+- **Незакоммиченное:** <the path save_patch.py printed, the last one when there are several — what it holds; «только на этом компьютере» when it said so> | нет
 - **Запущено:** <stands by compose project, stream containers, worktrees, buckets, temporary databases, watchers by task id> | ничего
 - **Решения по ходу, ещё не в документах:** <decision → its owner document> | нет
 - **Просьбы из чата, ещё не в плане:** <`work` only — each in the user's words: `work` → `references/chat-change.md`> | нет
@@ -50,29 +51,37 @@ saying they are leaving with the run unfinished:
 1. Stop at a safe boundary: let the item in flight finish if it is close,
    otherwise stop its executor (TaskStop) and confirm it stopped — an agent
    reported «completed» may still have children running.
-2. Save what is not committed without breaking «one unit, one commit»,
-   new files included, in the repository's own git folder (a worktree has
-   its own):
+2. Save what is not committed — the files of the item in flight, new and deleted ones included, by name:
 
    ```bash
-   d="$(git rev-parse --path-format=absolute --git-common-dir)/pipeline-work/<version>"; mkdir -p "$d"
-   git ls-files --others --exclude-standard -z -- . ':!.pipeline-work' | xargs -0 git add --intent-to-add --
-   git diff --binary > "$d/<item>.patch"
-   git reset -q                       # undo the intent-to-add; the files stay
+   python3 "<skills folder>/pipeline/scripts/save_patch.py" save <version> <item> -- <the item's files>
    ```
 
-   Check the patch holds every changed and new file, then restore the tree
-   to the last commit — all but `documentation/plans/`, whose note, progress and run report step 5 commits: a
-   restore there loses them. No `wip:` commit on the iteration branch.
+   A unit in a worktree of its own (`work` → `references/parallel-waves.md`): run it there, once per worktree. The patch lands
+   in `documentation/plans/<version>/` of the folder that has the iteration's branch and goes with the reports (step 5);
+   commit, send and lay it back from that folder, by the path it printed. Read the output to its end:
+   a file of this item among the changed ones it lists as left out — run it again with that file named too; «только на
+   этом компьютере» (it holds something like a secret) — tell the user this item goes on only here.
+
+   The folder stays as it is: whoever goes on here has the edits in place, and a return of the whole folder to the last
+   commit wipes other sessions' and the user's drafts. No `wip:` commit on the iteration branch either — one unit is one commit.
 3. Stop the watchers; stands, stream containers, worktrees and temporary databases follow the stage's cleanup
    (`references/handover-check.md` → The stage's leftovers), or stay up and are named in the note's «Запущено»
    when the user said they resume soon — the session that picks up removes them at its close.
 4. Bring the note up to date and post its link with the progress line.
-5. Commit the note, the progress, `work`'s run report (`run-report.md`) and the other reports of
-   `plans/<version>/` by their paths, «chore: отчёты итерации <version>», then run `pipeline/scripts/push_branch.py`
-   — it commits nothing, pushes the branch and names what stayed uncommitted, with that command, so whoever continues — on this
-   machine or another — starts from them; the agents' details files and the patch stay in `pipeline-work/`, on
-   this machine only.
+5. Commit the note, the progress, `work`'s run report (`run-report.md`), the patch and the other reports of
+   `plans/<version>/` by their paths, «chore: отчёты итерации <version>», then send the branch, your own of them named —
+   `pipeline/scripts/save_patch.py send <patch> --own <note> <progress file>`, with no patch `pipeline/scripts/push_branch.py .
+   --own <note> <progress file>` — so whoever continues, on this machine or another, starts from them. Only the agents'
+   details files stay in `pipeline-work/`, on this machine.
+   `send` is the same push with the same exit codes; when `origin` has others' commits, which uncommitted files keep out,
+   it takes the patch's files out of the folder for the time of the push. Two answers are its own, both exit 1:
+   - **«ветка не ушла, правка сохранена здесь»** — something uncommitted outside the patch is in the way. Your own report:
+     commit it and send again. Someone else's file: leave it, and write in the note and tell the user that the branch, the
+     patch with it, stays on this computer until its owner commits that file.
+   - **«наложить вручную»** — the others' commits changed the same files, so the edits are in the patch alone. Run the
+     command it printed, settle the conflicts, unstage these files by name (`git restore --staged -- <files>`), then
+     `save_patch.py drop <version> <item>` and steps 2 and 5 again: the old patch fits the branch no more.
 6. Where the plugin's author works — `python3 "<skills folder>/reflect/scripts/sessions.py" window "$PWD"` says «разбор плагина:
    да» (`reflect` → Who gets what) — run `reflect` over the window since its last section — a part, «… · часть <n>, до <что остановило>», `<n>` from
    `sessions.py window` (`reflect` → The section → Its heading); the close's `reflect` then reads only what came
@@ -90,6 +99,54 @@ commits in `git log` since its base, `git status`, the patch file, `docker
 ps` for the stands, the task list for the watchers. Reality wins over the
 note; say in one line what differed. Then continue from «Следующий шаг»:
 nothing already committed is redone, no attempt the note lists is repeated
-without a new reason, a patch is reapplied with `git apply` (new files
-come back with it) before its item is redispatched. Refresh the note right
-after.
+without a new reason, and the patch the note names is laid back before its item is redispatched (below).
+
+**First, whose run it is.** This chat led it — after a compaction, say — go on. Another chat led it: two sessions on one
+unit overwrite each other's edits, and the note cannot tell a dead session from one at work in the next window. Find out
+before anything is dispatched, edited or committed:
+
+- **A session of `sessions.md` led it** — the run is its own whatever its state: the parent looks at it and writes to it
+  (`references/parent-session.md`), and takes no unit over.
+- **In the app** — `mcp__ccd_session_mgmt__list_sessions` (often deferred: ToolSearch), with `include_archived`: the session of
+  this project that led the run. `live: false` — closed; `state` `working` or `needs_input` — running. Open but idle, or not
+  in the list (a terminal session may be missing there) — go by the age, as in a terminal.
+- **In a terminal** — the age of the last write that `where_am_i.py` prints beside the note. Half an hour or older, or
+  no age at all (every report is committed: the run was stopped, or its branch came from another machine) — closed;
+  «возможно, ещё идёт в другом окне» — not clear.
+
+**Closed → go on**, without a question. **Running or not clear → one question**, and until the answer nothing is
+dispatched or committed. When the user has already said that the other window is closed, that is the answer.
+
+```text
+**Вопрос 1 из 1. Та сессия закрыта?**
+
+<Разработку> версии <1.3.0> вёл другой чат, последняя запись — <12 минут назад>. Если он ещё работает, оба чата
+возьмутся за одно и то же — <отмену брони (`U7` — номер задачи в плане)> — и затрут правки друг друга.
+
+  A. Да, закрыта — продолжайте здесь с того места, где она остановилась.
+  B. Нет, она работает — здесь ничего не делайте, я вернусь в то окно.
+
+Рекомендации нет: это видно только вам. Если не уверены, посмотрите, не открыт ли тот чат в другом окне.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+**Then, where the unit stands** (`work`). The executor's task id in «В работе» means nothing in another chat, so its
+file says it: `U<n>-details.md` in `pipeline-work/<version>/` (in a wave, in the worktree's `.pipeline-work/`) holds the
+round the note names — the executor returned, go on from your checks and the review. No file, or without that round —
+it was cut off: go on from what lies in the folder, a new dispatch with that as its `PREVIOUS ATTEMPT`.
+
+The patch:
+
+```bash
+python3 "<skills folder>/pipeline/scripts/save_patch.py" restore <patch>
+```
+
+Run it on any machine: where the run stopped the edits are still in the folder, and it only says so. A refusal names the
+files: commits changed them since — as «наложить вручную» in Pausing, step 5; they hold uncommitted edits — an executor
+of this item may have gone on after the patch, then go on from them, and anyone else's are the user's to settle. A patch
+that stayed on another computer: say so, the item starts over from its last commit. Refresh the note right after.
+
+**Once the item is committed its patches go**, or the next session is offered work already done: `save_patch.py drop
+<version> <item>` deletes this chat's, and the restored one of another chat when it is named after them. The deletion is
+committed with the reports.

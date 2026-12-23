@@ -310,6 +310,8 @@ The session checks:
 - `plan-review.md` exists beside the plan with `Verdict: <verdict>` on its
   first line and `checked: <sha256>` of the reviewed `plan.md` on its
   second; two halves merged into one table and one verdict — Report.
+- Asked for by the user, not by `plan`, which sends it at its own close: the report is committed by its path and the branch
+  sent, `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/<version>/plan-review.md`.
 
 ## References
 

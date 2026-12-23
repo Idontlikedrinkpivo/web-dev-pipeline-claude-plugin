@@ -38,8 +38,8 @@ tag.
 The branch merged and deleted: nothing is tagged, the user is asked with the commit that first brought the summary — not its last
 edit, the user fills its tables long after the release — and with the version's fixes after it, where git shows them (merged_away).
 
-Exit 0: the tag stands (--forget: the refusal is recorded); 1: not sent; 2 and 3: push_branch.py's (others' commits conflict; a
-document's form is broken); 4: the close has not come to the tag, the user has something to decide, or the arguments are wrong.
+Exit 0: the tag stands (--forget: the refusal is recorded); 1: not sent; 2 and 3: push_branch.py's (others' commits conflict, or a rebase
+or a merge stands halfway; a document's form is broken); 4: the close has not come to the tag, the user has something to decide, or the arguments are wrong.
 Standard library only.
 """
 from __future__ import annotations

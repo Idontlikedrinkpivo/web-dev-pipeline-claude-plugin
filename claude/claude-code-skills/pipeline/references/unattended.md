@@ -113,4 +113,6 @@ session until the user writes again.
   asks only in its stage's stop cases. A turn that finds the run idle — the
   last one was cut off, the session was compacted, the user wrote into a
   silence — rebuilds the rows from disk and git and starts the next step
-  at once, saying in one line that it resumed.
+  at once, saying in one line that it resumed. One exception: another chat led
+  the run and may still be working in its window — then «Та сессия закрыта?»
+  comes first (`references/pause-and-resume.md` → Picking up).

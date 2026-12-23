@@ -49,7 +49,10 @@ project's root and answer from its output. It prints, in this order:
    folder means a long run stopped mid-way, or goes on in another session now; both can be there. Read it
    before anything else and check its claims against git, the tree and
    `docker ps` (`references/pause-and-resume.md` → Picking up); the answer
-   is to continue that run from its «Следующий шаг».
+   is to continue that run from its «Следующий шаг». Two lines under it come first. «Возможно, ещё идёт в другом окне» —
+   somebody else wrote there less than half an hour ago: settle whose run it is (the same place) before you offer to go on.
+   «Записка старше коммита <sha>» — the session ended between a commit and the note: read that commit and those before it
+   against «Сейчас» and «Следующий шаг», bring the note up to date, and only then go on.
 4. **Progress files with unfinished rows** — a stage that stopped half
    way (`⏳ ждёт`, `🔄 в работе`, `🔍`, `🔁`, `⛔` rows). A half-done
    stage is not a done one, even when its document exists. Give its line

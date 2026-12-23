@@ -15,7 +15,8 @@ OpenAPI, the three architecture documents, the screen specs — and the open-que
   pins          every `path@version` in sources: the path exists; the version is not ahead of the source's own and
                 is one the source has had (a row of its journal).
   ids           an FR / NFR / BR / UC / A id (SRS) or an operationId (OpenAPI) that the main branch has and the
-                working copy lost, with no «удалён: <id>» journal row — a renumber or a silent deletion.
+                working copy lost, with no «удалён: <id>» journal row — a renumber or a silent deletion. One that
+                main gained after the branch left it, and the branch never had, is not lost: the branch is behind.
   migrations    a released migration file (the main branch or the newest v* tag has it) changed or deleted, the
                 whole folder included — released ones are append-only, this iteration's own may be corrected; what
                 main added or changed after the branch left it is not the branch's change. The schema's
@@ -168,15 +169,23 @@ def srs_text(root: Path, ref: str | None) -> str:
     return "\n".join(git(root, "show", f"{ref}:{n}") for n in names)
 
 
+def had(root: Path, fork: str, name: str, rel: str) -> bool:
+    """The branch ever held this id under rel: where it left main, or in a commit of its own since (squash-merged, say)."""
+    whole = rf"(^|[^A-Za-z0-9_-]){re.escape(name)}($|[^A-Za-z0-9_.-]|[.-]($|[^0-9]))"
+    return bool(git(root, "grep", "-lE", whole, fork, "--", rel) or
+                git(root, "log", "--format=%h", "-G", whole, f"{fork}..HEAD", "--", rel))
+
+
 def check_ids(root: Path, ref: str | None, out: list) -> None:
-    if not ref:
+    fork = git(root, "merge-base", ref, "HEAD").strip() if ref else ""
+    if not fork:   # no common commit: a lost id cannot be told from one that only main has
         return
     before, now = srs_text(root, ref), srs_text(root, None)
     if before and now:
         removed_rows = " ".join(re.findall(r"(?i)удал[её]н[^|]*", now))
         lost = sorted(set(SRS_ID.findall(before)) - set(SRS_ID.findall(now)) - set(SRS_ID.findall(removed_rows)),
                       key=lambda x: (x.split("-")[0], [int(n) for n in re.findall(r"\d+", x)]))
-        for i in lost:
+        for i in (x for x in lost if had(root, fork, x, "documentation/requirements/srs")):
             out.append(f"documentation/requirements/srs: {i} был в {ref}, а теперь его нет нигде и нет строки "
                        f"«удалён: {i}» — номера не меняют и не удаляют молча (doc-versioning → ID stability)")
     api_before = "\n".join(git(root, "show", f"{ref}:{n}") for n in git(
@@ -186,7 +195,7 @@ def check_ids(root: Path, ref: str | None, out: list) -> None:
         ops = lambda t: set(re.findall(r"operationId:\s*['\"]?(\w+)", t))
         removed = " ".join(re.findall(r"(?i)удал[её]н[^\n]*", api_now))
         for op in sorted(ops(api_before) - ops(api_now)):
-            if op not in removed:
+            if op not in removed and had(root, fork, op, "documentation/api"):
                 out.append(f"documentation/api: операция `{op}` была в {ref}, а теперь её нет и нет записи "
                            f"«удалён: {op}» в info.x-changelog")
 

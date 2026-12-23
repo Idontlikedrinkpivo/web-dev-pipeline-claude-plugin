@@ -921,10 +921,10 @@
     "behind": {
       "grep": {
         "path": ".gitignore",
-        "pattern": "^/?documentation/plans/?(\\*\\*?)?\\s*$"
+        "pattern": "^/?documentation/plans/?(\\*\\*?)?\\s*$|^# dev-pipeline: прежние файлы documentation/plans/ не разобраны"
       }
     },
-    "fix": "python3 <pipeline>/scripts/open_iteration.py <версия открытой итерации> — заменит строку в .gitignore на строки файлов этой машины и закоммитит файлы plans/; затем python3 <pipeline>/scripts/push_branch.py. Без открытой итерации — то же вручную: строку documentation/plans/ в .gitignore заменить строками из open_iteration.py (LOCAL) и закоммитить .gitignore с documentation/plans."
+    "fix": "python3 <pipeline>/scripts/open_iteration.py <версия открытой итерации> — заменит строку в .gitignore на строки файлов этой машины, закоммитит только .gitignore и назовёт прежние файлы папки с командами. Какие из них хранить в git — вопрос пользователю: выбранные закоммитить этими командами, остальные исключить строкой в .gitignore, потом убрать из него строку «прежние файлы … не разобраны» и закоммитить его — с этого места изменение сделано; затем python3 <pipeline>/scripts/push_branch.py. Без открытой итерации — то же вручную: сначала вопрос и коммит выбранных файлов (git add -f, папка ещё исключена), потом строку documentation/plans/ в .gitignore заменить строками из open_iteration.py (LOCAL) и строками того, что остаётся вне git, и закоммитить .gitignore."
   },
   {
     "id": "question-class-addressee",
