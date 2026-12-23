@@ -10,7 +10,7 @@ are counted here as well. Both commands take the same `--project`. Run it every 
 loop or a watch — and once more with --done when it ends.
 
 It rewrites only the «## e2e» section of the file (created when missing, at the end), then rebuilds the page beside
-the file itself: this script is the one allowed writer of a progress file outside Edit/Write, because a run of
+the file itself: it is one of the four scripts allowed to write a progress file outside Edit/Write, because a run of
 hundreds of tests cannot be followed one Edit at a time (work → references/progress-file.md → The e2e section).
 Standard library only.
 """

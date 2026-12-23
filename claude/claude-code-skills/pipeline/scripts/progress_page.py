@@ -134,8 +134,9 @@ def derived(text: str) -> tuple[int, str] | None:
 
 
 def bars(text: str) -> list[dict]:
-    """Every bar of the file, in order: the heading it sits under (none above the first `## ` — the file's own
-    bar), its percent, its count line, and the status counts of its own section's table."""
+    """Every bar of the file, in order: its line number and filled cells, the heading it sits under (none above the
+    first `## ` — the file's own bar), its percent, its count line, and the status counts of its own section's
+    table."""
     lines = text.splitlines()
     heads = [(i, len(m.group(1)), re.sub(r"[*`]", "", m.group(2)).strip())
              for i, l in enumerate(lines) for m in [re.match(r"^(#{1,4})\s+(.*)$", l)] if m]
@@ -153,32 +154,52 @@ def bars(text: str) -> list[dict]:
             if x and not x.startswith(("```", "|", "#")):
                 count = re.sub(r"[*`]", "", x)
                 break
-        out.append({"label": label, "pct": int(m.group(1)), "count": count,
+        out.append({"line": i + 1, "filled": l.count("█"), "label": label, "pct": int(m.group(1)), "count": count,
                     "chips": status_counts(lines, i, nxt), "hint": hint("", label)})
     return out
 
 
-UPDATED = re.compile(r"обновлено\s+\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?(?: ?[+-]\d{2}:?\d{2})?)?")
+# the time, or the blank a new state line carries instead of it: the first script call fills it
+UPDATED = re.compile(r"обновлено:?(?:[ \t]+(?:\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?(?: ?[+-]\d{2}:?\d{2})?)?|<[^>\n]*>|…)"
+                     # typed by hand in another form: up to the next « · » or the line's end («обновлено 3 экрана» is no time)
+                     r"|(?:[ \t]+[\d.](?:[\d.:T+\- ]*[\d.])?)?(?=[ \t*`_)]*(?:·|$)))", re.I | re.M)
+
+
+def state_line(text: str, start: int = 0, end: int | None = None) -> tuple[int, str] | None:
+    """(offset, line) of the state line of text[start:end], a line outside a table that says «обновлено», whatever the
+    form of its time: the first «Состояние: …» — a file's general state stands above the lines of its later sections,
+    and a finished one must not pass for it; none — the `Verdict:` line (test-run.md); none — the last line with a
+    time (its label was lost)."""
+    found, at = [], 0
+    for line in text.splitlines(keepends=True):
+        bare = re.sub(r"[*`]", "", line).strip()
+        if at >= start and (end is None or at < end) and not bare.startswith("|") and "обновлено" in bare.lower():
+            found.append((bare, (at, line.rstrip("\r\n"))))
+        at += len(line)
+    for label in (r"Состояние", r"Verdict|Вердикт"):
+        for bare, hit in found:
+            if re.match(rf"(?:{label})\s*:", bare):
+                return hit
+    return next((hit for _, hit in reversed(found) if UPDATED.search(hit[1])), None)
 
 
 def stamp(text: str, start: int = 0, end: int | None = None) -> str:
-    """The text with the «обновлено YYYY-MM-DD HH:MM» of the last state line between `start` and `end` set to now: the
-    file's state line is the last one, the same line the page shows (lines_of) — the first may belong to an earlier,
-    finished section. A part with no state line stamps the file's. The scripts stamp it (progress_set.py,
-    progress_link.py) so no agent edits the time by hand and forgets it."""
+    """The text with the «обновлено …» of the state line of text[start:end] (state_line) set to now — the line the
+    page shows when no bounds are given. A section with no state line of its own stamps the file's general one:
+    another section's time never moves. The scripts stamp it (progress_set.py, progress_link.py) so no agent edits
+    the time by hand and forgets it."""
     here = dt.datetime.now().astimezone()
     now = here.strftime("%Y-%m-%d %H:%M")
     if re.search(r"^Verdict:", text, re.M):   # a check's report: another machine tells by the time whether the run is alive
         now += " " + here.isoformat()[-6:]
-
-    def last(a: int, b: int) -> "re.Match | None":
-        found = None
-        for m in UPDATED.finditer(text, a, b):
-            if not text[text.rfind("\n", 0, m.start()) + 1:].lstrip().startswith("|"):
-                found = m
-        return found
-    m = last(start, len(text) if end is None else end) or last(0, len(text))
-    return text if not m else text[: m.start()] + f"обновлено {now}" + text[m.end():]
+    hit = state_line(text, start, end) or state_line(text)
+    if not hit:
+        return text
+    times = list(UPDATED.finditer(text, hit[0], hit[0] + len(hit[1])))
+    if not times:
+        return text
+    m = times[-1]
+    return text[: m.start()] + f"обновлено {now}" + text[m.end():]
 
 
 CSS = """
@@ -210,8 +231,7 @@ def percent(text: str) -> int | None:
 
 
 def lines_of(text: str) -> tuple[str, str]:
-    """The count line (right under the bar's block) and the state line — the last line outside a table that carries
-    «обновлено …», which every file's «Состояние: …» line does (test-run.md: its `Verdict:` line)."""
+    """The count line (right under the bar's block) and the file's general state line (state_line)."""
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     count = ""
     for i, l in enumerate(lines):
@@ -220,8 +240,10 @@ def lines_of(text: str) -> tuple[str, str]:
             count = after[0] if after and not after[0].startswith(("|", "#")) else ""
             break
     if not count:
-        count = next((l for l in lines if re.search(r"\d+\s*из\s*\d+", l) and not l.startswith("|") and len(l) < 160), "")
-    state = next((l for l in reversed(lines) if "обновлено" in l.lower() and not l.startswith("|")), "")
+        above = lines[:next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))]   # never a section's count
+        count = next((l for l in above if re.search(r"\d+\s*из\s*\d+", l) and not l.startswith("|") and len(l) < 160), "")
+    hit = state_line(text)
+    state = hit[1].strip() if hit else ""
 
     def clean(s: str) -> str:
         return re.sub(r"[*`]", "", s)

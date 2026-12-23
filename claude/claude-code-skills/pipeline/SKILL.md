@@ -373,15 +373,18 @@ commit once took 35 backend files staged by another session. When the project ha
 for the site's rebuild —
 `python3 "${CLAUDE_SKILL_DIR}/../docs-site/scripts/rebuild.py" . --wait` —
 and stages `documentation/_web-docs` with them, so each commit holds the site
-of its own documents (`docs-site` → Built at the first document). The stamp (`doc-versioning` →
+of its own documents; it exits non-zero — commit the documents without the site and tell the user why
+(`docs-site` → Built at the first document). The stamp (`doc-versioning` →
 `references/version-birth.md`; the frames register and test cases plainly)
 follows at the stage's close — once its gates ran or were skipped, or when
 the user stops at a gate's or transition's question (the stop line names
 the gates not run). A stop, a compaction, or another person who picks the
 work up from git (`references/team.md`) then finds every finished document
 on the branch, and `scripts/where_am_i.py` reads from the commits what is
-written and which stage is still open. **A finished document is sent,
-not a draft.** A document is final when the gates of its stage that apply to
+written and which stage is still open. **A stage's close sends
+a finished document; a stop may send a draft.** The branch goes whole, so a document whose stage is still open goes with
+it; the others tell it by «… этап не закрыт» with no close commit after it («… · review: …»; the business
+requirements' says «… · допрос: …»; the frames register and test cases have none — «где я» tells). A document is final when the gates of its stage that apply to
 it ran or the user skipped them and their fixes are committed, and
 `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/doc_check.py" . --only <each document of the stage>`
 passes before the stamp commit (its lines are fixed first); only then run
@@ -394,9 +397,8 @@ changed decision is final at its own commit;
 `docs-consistency` pushes at its close, after its fixes are committed — on
 every verdict, also with nothing to fix. Every later stage — the plan, its run, the UI tests,
 the audit, the release — runs it at its close too, and so does every stop (`references/pause-and-resume.md`):
-before the push the session commits this iteration's reports by path — the script commits nothing: it sends what is committed and lists what stayed out — and names the reports the stage wrote itself, `push_branch.py . --own <report>…`: a stage whose report is not in git has not reached the others (`references/service-version.md` → The iteration's files in git). Drafts stay committed on
-this machine until then, so people on the branch see each other's documents
-once they are final. The whole branch goes, `work`'s code included, so a stage
+before the push the session commits this iteration's reports by path — the script commits nothing: it sends what is committed and lists what stayed out — and names the reports the stage wrote itself, `push_branch.py . --own <report>…`: a stage whose report is not in git has not reached the others (`references/service-version.md` → The iteration's files in git). Until
+the first close or stop, drafts are only on this machine. The whole branch goes, `work`'s code included, so a stage
 closed or stopped here goes on from any machine; `main` stays untouched until the user, who reviews
 the result first, merges the branch on GitHub and pushes the tag `v<version>`
 — no skill opens a PR or merges. The

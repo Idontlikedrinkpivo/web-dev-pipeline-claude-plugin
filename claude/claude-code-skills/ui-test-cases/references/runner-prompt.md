@@ -207,18 +207,20 @@ RULES
   arrives — one bar over all stands and a line per stand under the count.
   A timeout under load is re-run alone before it counts as a failure.
 - Keep the report live: each status change is one Edit of the row in the
-  section that is running, with the update time on the Verdict line; then
-  the bars it moves — that section's and «Общий итог» — and their count
-  lines with `python3 <SKILLS ROOT>/pipeline/scripts/progress_set.py
+  section that is running; then the bars it moves — that section's and
+  «Общий итог» — and their count lines with
+  `python3 <SKILLS ROOT>/pipeline/scripts/progress_set.py
   documentation/plans/<version>/test-run.md <done> <total> [--section
-  "<heading>"]`, never a hand-copied bar (run-report.md → How it is kept).
-  The main bar is the share of automated cases that pass, not the share
+  "<heading>"]`, which also stamps the time on the Verdict line — never a
+  hand-copied bar or a typed time (run-report.md → How it is kept). The
+  main bar is the share of automated cases that pass, not the share
   checked. Nothing else writes the report from the shell (python, sed,
   cat >): the plugin's hook rebuilds the page only after Edit, Write or the
-  progress scripts, and refuses other shell writes to it. Set the Verdict only after the
-  run's разбор; when anything runs again (a repeat, a run after fixes),
-  first turn it to «идёт перепрогон · прошлый: <verdict>, коммит <sha>».
-  «Общий итог» counts each case in each browser by its latest result there.
+  progress scripts, and refuses other shell writes to it. Set the Verdict
+  only after the run's разбор; when anything runs again (a repeat, a run
+  after fixes), first turn it to «идёт перепрогон · прошлый: <verdict>,
+  коммит <sha>». «Общий итог» counts each case in each browser by its
+  latest result there.
 - Your own browser only: launch it with its own profile on a free port; never connect to a
   debugging port or take «the first tab» of a browser you did not start — another runner's or
   the user's. Close the browser and any launcher script (`node launch.mjs`) when you finish and

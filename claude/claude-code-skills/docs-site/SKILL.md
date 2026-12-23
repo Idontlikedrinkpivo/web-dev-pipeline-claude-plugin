@@ -31,7 +31,8 @@ only has numbers.
    clones the repository opens it without building. A rebuild over unchanged documents changes no file, and an
    edited document changes its own page, the navigation and the search index — commit only when `git status`
    shows a change.
-2. **Read the report** the script prints: pages, ids per kind, ids mentioned but never defined, broken links.
+2. **Read the report** the script prints (exit 2 prints why there is no new site instead: give the user that
+   reason and stop): pages, ids per kind, ids mentioned but never defined, broken links.
    An id that is mentioned and defined nowhere, or a broken link between documents, is a defect of the
    documents, not of the site: name each in the close. Do not edit a document to make the site prettier.
 3. **Open it and look at it** exactly as `open-docs` → Open, steps 2–3 say
@@ -50,13 +51,16 @@ of a document under `documentation/` (`plans/` and the site itself left out), a 
 `scripts/rebuild.py`: one build at a time, a burst of edits costs two builds, the API page rebuilt only when
 `documentation/api/` changed. **A commit that includes documents first waits for that rebuild**
 (`python3 "${CLAUDE_SKILL_DIR}/scripts/rebuild.py" . --wait`) **and stages `documentation/_web-docs` with them**, so
-every commit holds the site of its own documents. The commit that first carries the site ends with its link
+every commit holds the site of its own documents. A non-zero exit means the site does not match them: commit the
+documents without `documentation/_web-docs` and tell the user the reason its line gives — a stale site committed
+beside new documents passes for current; the next call builds again by itself. With exit 0, a line about
+the API page (no Node.js here: a table, or the old page unchecked) is for the user too; the site is committed. The commit that first carries the site ends with its link
 (step 3), so the user knows it exists. Another repository with a `documentation/` folder gets no site, nor does
 a project whose user declined it (`upgrade-docs` → `docs-site` skipped).
 
 **«Открой сайт», «открой документацию»** is the `open-docs` skill (`/dev-pipeline:open-docs`): it waits for a rebuild in
-flight, builds a missing site or rebuilds one another plugin version built (`scripts/rebuild.py
---if-outdated`), serves it and opens it — step 3 alone. It also stops the server on «закрой
+flight, builds a missing site or rebuilds one that lags behind its documents or that another plugin version built
+(`scripts/rebuild.py --if-outdated`), serves it and opens it — step 3 alone. It also stops the server on «закрой
 сайт»; the iteration's close stops it too.
 
 `documentation/_web-docs/` is generated: never edit it, and never read it as a source — documents, checks and

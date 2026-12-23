@@ -29,7 +29,7 @@ no changelog, no `sources:`.
 | U3 | … | impl-medium | ⛔ остановлено: <one-line reason> | — |
 | U4 | … | impl-hard | ⏳ ждёт | — |
 
-Состояние: <what runs now> · финальное ревью <не запускалось | verdict of code-review-full> · BASE `<sha>` · обновлено <YYYY-MM-DD HH:MM>
+Состояние: <what runs now> · финальное ревью <не запускалось | verdict of code-review-full> · BASE `<sha>` · обновлено …
 ````
 
 Statuses: `⏳ ждёт`, `🔄 в работе`, `🔍 ревью`, `✅ готово`,
@@ -50,8 +50,9 @@ Never the code alone: a column of `COMMIT` and `FIX_THEN_COMMIT (текст
 The state line, as in every progress file (`pipeline` →
 `references/progress-files.md` → Shape), starts «Состояние:» and names
 what runs now (`U4 у impl-hard, U5 на ревью`), the final review's verdict
-path, and the base commit; its time is stamped by `progress_set.py` and
-`progress_link.py`, never typed.
+path, and the base commit. Its time is stamped by `progress_set.py` and
+`progress_link.py`, never typed: a new state line is written «обновлено …»
+and the first script call puts the time there.
 
 When a decision changes during the run (`pipeline` →
 `references/decision-changes.md`), a section «Изменённые решения» appears
@@ -79,8 +80,10 @@ not appended to.
 
 The user watches the page beside the file, `progress.html`, and the plugin's
 `PostToolUse` hook rebuilds that page only after an **Edit** or **Write** of
-the file. Change it with **Edit** — one call per row or line that changes —
-and use **Write** only to create it or rebuild it on a resumed run. Never
+the file. Change the table rows and the text of the state line with **Edit** —
+one call per row or line that changes — and leave the bar, the count and the
+time to the scripts (below). Use **Write** only to create it or rebuild it on
+a resumed run. Never
 write it from the shell (`python`, `sed`, `cat >`, a heredoc, a script): the
 hook does not fire, so the file on disk changes but the page keeps showing
 the old version.
@@ -88,12 +91,12 @@ the old version.
 Change it the moment a status changes, not in a batch at the commit:
 `🔄 в работе` when the unit is dispatched (with its executor), `🔍 ревью`
 when `code-review-unit` starts, `✅ готово` right after the unit's commit
-lands — and the progress bar line with each change. A committed unit
+lands; after a change that moves the count, run `progress_set.py` (below). A committed unit
 reworked again (a later review's fix, a changed decision) goes back to
 `🔍 ревью: правка после коммита <sha>` while that fix is made and reviewed,
 and to `✅ готово` with its new commit; the bar drops by one meanwhile. The
 user once asked why unit 41 was under review while the page called it done.
-The bar, the count line and the «обновлено» time are set by
+The bar, the «N из M» of the count line and the «обновлено» time are set by
 `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/progress_set.py" documentation/plans/<version>/progress.md <done> <total>`
 (the fixes section: add `--section "## Исправления по финальному ревью"`), never by
 copying the bar into an Edit. A
@@ -125,9 +128,9 @@ as a bar. Every unit
 weighs the same, whatever its grade or size: percent = ⌊done × 100 /
 total⌋, rounded down so the bar never shows 100% before the last unit
 lands, and the filled cells equal the percent. Done means `✅ готово`
-(units out of the run's scope do not count). The bar and the count change
-in the same Edit as the row; the line under the table carries the run's
-state and the update time. The fixes section has its own bar, in the same
+(units out of the run's scope do not count). After an Edit of a row,
+`progress_set.py` brings the bar and the count after it; the line under the
+table carries the run's state and the update time. The fixes section has its own bar, in the same
 shape, over its blocking findings (`✅ готово` of the rows that block).
 
 ## The e2e section
@@ -136,8 +139,9 @@ A browser suite in Step 7 (the критерии готовности) runs for a
 the user follows it in the same file. **Run it through `run_check.py`** (`run_check.py e2e -- npx playwright
 test --project=chromium …`): in a project with an open iteration it counts the suite (`--list`), adds the section with nothing
 checked yet, and keeps it current every minute from the streamed log through
-`pipeline/scripts/progress_e2e.py` — the one writer of a progress file allowed outside Edit/Write, since hundreds
-of tests cannot be followed one Edit at a time — with a last pass at the end. Post the progress line when it
+`pipeline/scripts/progress_e2e.py` — one of the four scripts allowed to write a progress file outside Edit/Write
+(`pipeline` → `references/progress-keeping.md` → How), since hundreds of tests cannot be followed one Edit at a
+time — with a last pass at the end. Post the progress line when it
 starts. The project is always named, in the counting too: the config has one per promised browser, and without it the
 suite and its total are that many times bigger (which one — `playwright-cli` → `references/test-config.md` → Browsers).
 By hand, outside `run_check`, the same takes three commands:
@@ -177,8 +181,10 @@ say so and fill the section from the summary.
 When `code-review-full` returns anything but `PASS`, the fixes are planned in
 the file **before the first fix is dispatched**, so the user can follow them
 the same way as the units, and the progress line goes to the chat again
-before the first fix (`work` → Step 7). Add this section under the units table, set the
-«финальное ревью» part of the «Состояние:» line to the verdict:
+before the first fix (`work` → Step 7). Add this section under the units table with **Edit**,
+without its bar and count line, then let `progress_set.py … <done> <blocking findings> --section
+"## Исправления по финальному ревью" --create --label Исправлено` put them in — an Edit that carries a bar is
+refused. Set the «финальное ревью» part of the «Состояние:» line to the verdict:
 
 ````markdown
 ## Исправления по финальному ревью
@@ -195,7 +201,7 @@ before the first fix (`work` → Step 7). Add this section under the units table
 | F2 | старый валидатор вместимости остался в HTTP-адаптере | P1 | RF1 (U2, U5) | mechanical-worker | ⏳ ждёт | — |
 | F3 | имя `roomCap` против `capacity` | P2 | — | — | ⏭ пропущено: в отчёт, не блокирует | — |
 
-Состояние: вердикт RETURN_TO_UNIT · замечаний 3 (P1 — 2, P2 — 1) · повторное ревью: ждёт · обновлено <YYYY-MM-DD HH:MM>
+Состояние: вердикт RETURN_TO_UNIT · замечаний 3 (P1 — 2, P2 — 1) · повторное ревью: ждёт · обновлено …
 ````
 
 - **One row per finding**, in the review's order, with its severity. A
@@ -213,8 +219,9 @@ before the first fix (`work` → Step 7). Add this section under the units table
   `🔁 возвращено: F1` while it is open and `✅ готово: исправлено в F1` once its fix
   commit lands; a follow-up gets its own `RF<n>` row at the bottom of the
   units table.
-- **Each fix updates its rows when its commit lands** (both tables, the
-  section's bar and count, the update time), like a unit.
+- **Each fix updates its rows when its commit lands** (both tables, with
+  Edit), then `progress_set.py --section` sets the section's bar, count and
+  time, like a unit's.
 - **The re-reviews** (`code-review-full` over each round's fix commits, until
   `PASS`): each round's verdict goes to «повторное ревью:» on the line under
   the fixes table («круг 2: закрыто 2, осталось 1»), and the «Состояние:»

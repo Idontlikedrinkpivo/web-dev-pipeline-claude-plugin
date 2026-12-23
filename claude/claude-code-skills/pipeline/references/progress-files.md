@@ -67,8 +67,14 @@ documents at once, so their rows moved in lockstep and told the user nothing.
   state line is the report's `Verdict:` line (`ui-test-cases` →
   `references/run-report.md`). **The time is stamped by the scripts** —
   `progress_set.py` for the section it sets, `progress_link.py` for the
-  file's line each time it prints the chat line — never typed by an agent:
-  typed by hand it was forgotten and stood hours behind the rows.
+  file's general state line each time it prints the chat line — never typed
+  by an agent: typed by hand it was forgotten and stood hours behind the
+  rows. A new state line is written «обновлено …», and the first script call
+  puts the time there. The **general state line** — the one the top of the
+  page shows — is the first «Состояние:» line of the file, in `test-run.md`
+  the `Verdict:` line. A later section may keep a state line of its own: its
+  time moves only when that section is updated, so a finished run does not
+  look alive; a section without one moves the general line's.
 - **The page.** Each progress file has its page beside it, the same name
   in `.html` (`progress-screen-specs.md` → `progress-screen-specs.html`):
   the stage's label, the title, the bar drawn as a bar, the count, one
@@ -107,8 +113,9 @@ documents at once, so their rows moved in lockstep and told the user nothing.
   page's path from the repository root, which the user's own browser
   reloads by itself (a terminal, Codex). `--count "<text>"` replaces the
   count when a section other than the top one is running (the fixes, the
-  e2e suite). Paste the line as printed: a link typed by hand is how a
-  `.md` link or a dead file path reaches the user. A subagent that owns
+  e2e suite). Paste the line as printed, as plain text of the message — in
+  backticks or a code block the link does not open. A link typed by hand is
+  how a `.md` link or a dead file path reaches the user. A subagent that owns
   rows does not post the line; the session does when its dispatch returns.
 - **One set of statuses** in every progress file (below), so the user reads
   every file the same way.
@@ -127,8 +134,9 @@ section, a scanner, a fix, a stand — uses only these seven. A stage may add
 a short detail after a colon (`🔄 в работе: печать`), never a new word or emoji
 (`✅ закоммичен`, `✅ прошёл после исправления теста` were both seen: the page
 counted each apart from its status, and the user read a word nobody defined).
-`progress_link.py` names such a row on stderr; fix it before pasting the line. `🔍` names the kind of
-check instead of the word «проверка» when it has one: `🔍 ревью`, `🔍 аудит`, `🔍 разбор`:
+`progress_link.py` names such a row on stderr with its line, in every column
+whose header starts with «Статус»; fix it before pasting the line. `🔍` names
+the kind of check instead of the word «проверка» when it has one: `🔍 ревью`, `🔍 аудит`, `🔍 разбор`:
 
 | Status | Means |
 |---|---|
@@ -140,12 +148,13 @@ check instead of the word «проверка» when it has one: `🔍 ревью
 | `⛔ остановлено: <причина>` | cannot go on without a decision or a missing input, or could not run |
 | `⏭ пропущено: <почему>` | not needed, out of the run's scope, or moved to the report |
 
-The one exception is a test case's **outcome** in a UI test run's
-`test-run.md`, whose table is the defect report: `✅ прошёл`,
+Two exceptions. A test case's **outcome** in a UI test run's
+`test-run.md`, whose table is the defect report, is `✅ прошёл`,
 `❌ не прошёл`, `⛔ заблокирован: <причина>`, `⏭ не автоматизирован:
 <причина>`, and the triage results (`ui-test-cases` →
 `references/run-report.md` → Statuses). While a
-case waits or runs it uses `⏳ ждёт` and `🔄 в работе` like any row.
+case waits or runs it uses `⏳ ждёт` and `🔄 в работе` like any row. And a surviving mutant that waits for the
+user's word stands in `progress-mutation.md` as `❓ ждёт решения`.
 
 ## The files
 

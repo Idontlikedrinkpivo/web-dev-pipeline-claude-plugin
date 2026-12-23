@@ -14,11 +14,14 @@ documentation/plans/<version>/progress*.md, test-run.md or security-audit.md; a 
 progress_link.py call on one; or a shell command that writes such a file or hands it to a script, when it changed on disk
 during the turn (a heredoc wrote progress-container-split.md with open(…,'w') and the turn ended with no line —
 2026-11-07)? Reading one, or naming it in a text, is neither: another session may have changed it meanwhile. An iteration
-already tagged needs no line. Then the turn's assistant text must carry a link to the page (`[progress….html](…)`). And whatever the turn did,
-its text may not link the .md itself. Either miss blocks the stop once, with what to do; a second stop in a row
-(stop_hook_active) always passes, so the hook can never trap the session.
+already tagged needs no line. Then the last message of the turn must carry a link to the page — a line pasted earlier is
+far up the chat by the end: label `progress….html`, address ending in that same name, outside code, where it can be
+clicked. And whatever the turn did, that message may not link the .md itself, by its label or its address. Either miss
+blocks the stop once, with what to do; a second stop in a row (stop_hook_active) always passes, so the hook can never
+trap the session.
 
-    stdin: the Stop JSON (transcript_path, stop_hook_active, cwd)
+    stdin: the Stop JSON (transcript_path, last_assistant_message, stop_hook_active, cwd). Without
+    last_assistant_message the last message is the transcript's assistant text after the turn's last tool call.
 
 Acts only in a pipeline project: documentation/.dev-pipeline.json or documentation/plans/ (as session-start.sh). Never fails on its own error.
 """
@@ -32,8 +35,11 @@ from pathlib import Path
 
 FILE = r"(?:progress[\w-]*|test-run|security-audit)\.md"
 PROGRESS_PATH = re.compile(r"documentation/plans/[^/\s'\"]+/" + FILE + r"$")
-PAGE_LINK = re.compile(r"\[(?:progress[\w-]*|test-run|security-audit)\.html\]\(")
-MD_LINK = re.compile(r"\[" + FILE + r"\]\(")
+PAGE = r"(?:progress[\w-]*|test-run|security-audit)\.html"
+# [label](address), the address bare or in <…> around a path with spaces
+LINK = re.compile(r"\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^)\n]*?)\s*\)")
+FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 SCRIPTS = re.compile(r"progress_(?:set|e2e|link)\.py")
 NAMED = re.compile(r"documentation/plans/([^/\s'\"]+)/(" + FILE + r")")
 ARGUMENT = re.compile(r"(?:^|[\s'\"])(?:[^\n'\"]*?documentation/plans/[^/\s'\"]+/)?(" + FILE + r")(?=['\"\s]|$)")
@@ -108,11 +114,44 @@ def started(entries_before: str) -> float:
         return 0.0
 
 
-def judge(entries: list[dict], project: str = "", since: float = 0.0) -> tuple[set[str], bool, set[str]]:
-    """(progress files this turn wrote, whether its text links a page, the .md files its text links)."""
+def clickable(text: str) -> str:
+    """The message without its code, where a link is only letters: fenced blocks, and inline spans that hold a link.
+    A span without one is kept bare — [`progress.html`](…) is a link."""
+    out, fence = [], ""
+    for line in text.split("\n"):
+        m = FENCE.match(line)
+        if fence:
+            if m and m[1].startswith(fence) and not m[2].strip():
+                fence = ""
+        elif m and not (m[1][0] == "`" and "`" in m[2]):
+            fence = m[1]
+        else:
+            out.append(line)
+    return CODE.sub(lambda m: "" if "](" in m[2] else m[2], "\n".join(out))
+
+
+def links(text: str) -> tuple[bool, set[str]]:
+    """(whether the message links a progress page, the progress .md files it links)."""
+    page, md_links = False, set()
+    for label, target in LINK.findall(clickable(text)):
+        label, target = label.strip(), target.strip("<>").strip()
+        address = re.split(r"[?#](?=[^/]*$)", target)[0]
+        name = address.rsplit("/", 1)[-1]
+        if re.fullmatch(PAGE, label) and name == label:
+            page = True
+        if "references/" in address:   # the plugin's own progress-*.md are its rules
+            continue
+        if re.search(r"(?:^|/)" + FILE + r"$", label):
+            md_links.add(label.rsplit("/", 1)[-1])
+        elif re.fullmatch(FILE, name):
+            md_links.add(name)
+    return page, md_links
+
+
+def judge(entries: list[dict], project: str = "", since: float = 0.0) -> tuple[set[str], str]:
+    """(progress files this turn wrote, its assistant text after its last tool call)."""
     wrote: set[str] = set()
-    page = False
-    md_links: set[str] = set()
+    said: list[str] = []
     for d in entries:
         if d.get("type") != "assistant":
             continue
@@ -120,6 +159,7 @@ def judge(entries: list[dict], project: str = "", since: float = 0.0) -> tuple[s
             if not isinstance(c, dict):
                 continue
             if c.get("type") == "tool_use":
+                said = []
                 inp = c.get("input") or {}
                 if c.get("name") in ("Edit", "Write", "MultiEdit"):
                     path = str(inp.get("file_path") or "").replace(os.sep, "/")
@@ -143,11 +183,8 @@ def judge(entries: list[dict], project: str = "", since: float = 0.0) -> tuple[s
                         except OSError:
                             pass
             elif c.get("type") == "text":
-                text = c.get("text") or ""
-                if PAGE_LINK.search(text):
-                    page = True
-                md_links.update(m.group(0)[1:-2] for m in MD_LINK.finditer(text))
-    return wrote, page, md_links
+                said.append(str(c.get("text") or ""))
+    return wrote, "\n".join(said)
 
 
 def main() -> None:
@@ -164,14 +201,17 @@ def main() -> None:
         return
     entries = turn(Path(t))
     since = started(str(entries[0].get("timestamp") or "")) if entries else 0.0
-    wrote, page, md_links = judge(entries, project, since)
+    wrote, said = judge(entries, project, since)
+    answer = data.get("last_assistant_message")
+    page, md_links = links(answer if isinstance(answer, str) and answer.strip() else said)
     reasons = []
     if wrote and not page:
         names = ", ".join(sorted(wrote))
-        reasons.append(f"this turn changed {names} but did not paste the progress line. Run "
+        reasons.append(f"this turn changed {names} but its last message has no progress line. Run "
                        f"python3 \"<pipeline skill folder>/scripts/progress_link.py\" documentation/plans/<version>/"
                        f"{sorted(wrote)[0]} (add --desktop when the session has the built-in browser) and paste the "
-                       "line it prints as the last line of your message — the count and the link to the page")
+                       "line it prints as the last line of your message, as plain text (in backticks or a code block the "
+                       "link does not open) — the count and the link to the page")
     if md_links:
         names = ", ".join(sorted(md_links))
         reasons.append(f"your message links {names} itself; the user gets the page, never the Markdown — replace it "

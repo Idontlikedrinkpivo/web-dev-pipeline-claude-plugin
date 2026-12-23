@@ -429,7 +429,7 @@ REPORT (last message, exactly these fields)
 
 ```
 STATUS            DONE | BLOCKED
-PROGRESS          each screen's row, bar and count set as you went: yes |
+PROGRESS          each screen's row (MODE direction: tile's) set as you went: yes |
                   no — which not
 FILE KEY          the fileKey
 TOKENS            library | local (created) | local (updated) | none

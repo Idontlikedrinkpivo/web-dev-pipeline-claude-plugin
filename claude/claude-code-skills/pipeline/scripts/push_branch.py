@@ -29,7 +29,8 @@ When `origin` already has the branch, it first takes the others' commits (`git p
 on a conflict is undone (`git rebase --abort`) and the script stops with exit 2 — the session asks the user. So exit 2
 has two meanings, and the line says which: an operation somebody left unfinished, or others' commits that conflict. A conflict
 only in the generated site documentation/_web-docs/ is not the user's: the upstream version of those files is taken, the
-rebase goes on, the site is rebuilt once (docs-site/scripts/rebuild.py) and committed alone; other conflicts are the
+rebase goes on, the site is rebuilt once from the merged documents (docs-site/scripts/rebuild.py) and committed alone —
+a build that fails commits nothing, is said with its reason and does not stop the push; other conflicts are the
 user's. A push
 the remote refuses (no access, no network, a branch moved meanwhile) is exit 1 with the reason and the command to
 run by hand; the stage goes on, it is not a stop. Exit 3: a contract document the push carries fails
@@ -168,21 +169,29 @@ def rebase_onto(root: str, upstream: str, site: str) -> tuple[int, str, bool]:
 
 
 def rebuild_site(root: str) -> None:
-    """After a site conflict: one rebuild of the site and a commit of it alone; a failure is said, the push goes on."""
+    """After a site conflict: one rebuild of the site from the merged documents and a commit of it alone. The push never
+    waits for a site that did not build: that is said with the reason, nothing of it is committed, the push goes on."""
     script = Path(__file__).resolve().parents[2] / "docs-site" / "scripts" / "rebuild.py"
-    note = "push: конфликт только в сайте документации — взят вариант с сервера, сайт пересобран"
+    taken = "push: конфликт только в сайте документации — взят вариант с сервера"
+    left = "документы и код отправляю, сайт пересоберите позже"
     if not script.exists():
-        print(note.replace("сайт пересобран", "сайт НЕ пересобран: rebuild.py не найден; пересоберётся при следующем документе"))
+        print(f"{taken}; сайт НЕ пересобран: rebuild.py не найден; {left}")
         return
-    ok = True
-    for extra in ([], ["--wait"]):
-        r = subprocess.run([sys.executable, str(script), root, *extra], capture_output=True, text=True)
-        ok = ok and r.returncode == 0
-    if not ok:
-        print(note.replace("сайт пересобран", "сайт НЕ пересобран: rebuild.py завершился с ошибкой; пересоберётся при "
-                           "следующем документе"))
-    else:
-        print(note)
+    # The merged pages come from two builds, yet the fingerprint may have merged cleanly and match: void its documents
+    # line, so the check rebuilds. The contract's line stays — an unchanged API page is kept, also without Node.
+    mark = Path(root, SITE, "assets", "sources.txt")
+    if mark.exists():
+        mark.write_text(re.sub(r"(?m)^docs .*", "docs -", mark.read_text(encoding="utf-8")), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(script), root, "--wait", "--report"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if r.returncode:
+        lines = (r.stdout + r.stderr).strip().splitlines()
+        reason = lines[-1].split("Причина: ", 1)[-1] if lines else f"код {r.returncode}"
+        git(root, "checkout", "-q", "--", f"{SITE}/assets/sources.txt")
+        print(f"{taken}; сайт НЕ пересобран: {reason}; {left}")
+        return
+    table = re.search(r"API: (таблица операций.*?) · ids", r.stdout)
+    print(f"{taken}, сайт пересобран" + (f"; страница API — {table[1]}, а не интерактивная" if table else ""))
     if git(root, "status", "--porcelain", "--", SITE)[1]:
         git(root, "add", "-A", "--", SITE)
         git(root, "commit", "-q", "-m", "docs: сайт документации (после слияния)", "--", SITE)

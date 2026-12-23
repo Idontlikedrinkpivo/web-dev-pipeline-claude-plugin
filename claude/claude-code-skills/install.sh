@@ -8,12 +8,18 @@
 #   _agents/*.md          -> ~/.claude/agents/<name>.md   (one agent per executor-catalog row)
 #   <skill>/ with SKILL.md -> ~/.claude/skills/<skill>    (except the names in DRAFTS)
 #
+# NOT installed this way — only the plugin brings them:
+#   the hooks                  nothing refuses a dangerous command, spots a password in a message, draws the
+#                              progress pages or holds a compaction while a unit is in flight
+#   the Figma and Context7 servers   connect them yourself: claude mcp add
+#
 #   bash install.sh              install or refresh the links (safe to re-run)
 #   bash install.sh --uninstall  remove only the links that point into this folder
 #
 # Never overwrites a real file or folder: a target that exists and is not a
-# symlink is reported and skipped. A symlink is replaced only when it points
-# somewhere else. CLAUDE_CONFIG_DIR is honoured when set.
+# symlink is reported and skipped. So is a symlink with the same name that leads
+# outside this folder: it is somebody else's skill or agent. Only a link that
+# already leads into this folder is refreshed. CLAUDE_CONFIG_DIR is honoured when set.
 
 # Skill folders that are not ready to share. Space-separated folder names.
 DRAFTS=""
@@ -22,8 +28,8 @@ set -u
 set -o pipefail
 shopt -s nullglob
 
-usage() {
-  sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+usage() {   # the header above, whatever its length
+  sed -n '2,/^$/p' "$0" | sed '/^$/d; s/^# \{0,1\}//'
 }
 
 MODE="install"
@@ -92,6 +98,11 @@ link() {
       return 0
     fi
     current="$(readlink "$dst")"
+    if ! points_here "$dst"; then
+      warn "$dst: чужая ссылка (ведёт в $current) — оставлена, своя не поставлена. Она осталась от прежнего места этой папки или больше не нужна — удалите её сами и запустите скрипт снова"
+      skipped=$((skipped + 1))
+      return 0
+    fi
     if rm "$dst" && ln -s "$src" "$dst"; then
       printf 'RELINK %s (was -> %s)\n' "$dst" "$current"
       relinked=$((relinked + 1))
@@ -172,6 +183,9 @@ install_all() {
   echo "Summary: $linked linked, $relinked relinked, $kept already in place, $removed pruned, $skipped skipped, $failed failed."
   echo "Drafts not installed: ${DRAFTS:-none}"
   echo "Restart Claude Code so it loads new or changed agents and skills."
+  echo
+  echo "Не установлены: хуки (охрана опасных команд, поиск паролей, страницы прогресса) и серверы Figma и Context7."
+  echo "Полная установка — плагином: claude plugin install dev-pipeline@dev-pipeline-marketplace"
 }
 
 uninstall_all() {

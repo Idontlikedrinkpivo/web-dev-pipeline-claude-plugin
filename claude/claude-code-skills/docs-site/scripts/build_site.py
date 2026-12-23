@@ -9,13 +9,15 @@ Swagger UI (inside the site, works offline) over the contract bundled by Redocly
 documentation/api/openapi.yaml, or, without Node or network, a table of operations.
 documentation/plans/ (working files) is never included. Prints a short report: pages, ids, ids mentioned but never defined,
 broken links. The site opens from disk (index.html) — no server needed. It lives in documentation/_web-docs/ and is
-committed, so a clone has it without a build: the pages carry the commit and date of the documents' last change,
+committed, so a clone has it without a build: assets/sources.txt holds the fingerprint of the sources it was built
+from (rebuild.py compares it with the documents), the pages carry the commit and date of the documents' last change,
 not the build time, and the navigation sits in assets/nav.js, so a rebuild over unchanged documents changes
 nothing and an edited document changes its own page, not every page.
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import html
 import json
 import os
@@ -23,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 import urllib.parse
 from pathlib import Path
 
@@ -56,6 +59,9 @@ def fold_log(body: str) -> str:
 OLD_SITES = ("site", "_site")  # the site's folder before 1.2.129 and before 1.2.147: never read as documents
 
 ASSET_EXT = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
+FINGERPRINT = "assets/sources.txt"  # inside the site: the sources it was built from
+UNCHECKED, TABLE = "?", "table:"  # before the contract's value there: a page kept from a build that left no value, a
+# table of operations — another machine may be able to make the real page
 
 SWAGGER_PAGE = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Контракт API — {title}</title>
@@ -165,6 +171,46 @@ def rel(target: str, frm: str) -> str:
 
 
 
+def sources(docs: Path, out_name: str = "_web-docs") -> list:
+    """(name from documentation/, file) of everything the site is built from: the documents, the pictures and the
+    contract's folder. The one definition of it — the build reads these, the fingerprint covers them."""
+    skip = ("plans", out_name, *OLD_SITES)
+    found = []
+    for p in docs.rglob("*"):
+        r = p.relative_to(docs)
+        if r.parts[0] in skip or any(x.startswith(".") for x in r.parts) or not p.is_file() \
+                or p.suffix == ".md" and p.name.startswith("progress"):
+            continue
+        if r.parts[0] == "api" or p.suffix == ".md" or p.suffix.lower() in ASSET_EXT:
+            found.append((unicodedata.normalize("NFC", r.as_posix()), p))  # macOS may spell «й» in two ways
+    return sorted(found, key=lambda f: f[0])
+
+
+def fingerprint(docs: Path, out_name: str = "_web-docs") -> dict:
+    """{docs, api}: sha256 over the names and contents of the sources — all of them, and the contract's folder alone
+    (only it needs the slow API page anew). By content, not mtime: a clone or a touch changes nothing, a deletion
+    does. Line ends are levelled, so another machine gets the same value."""
+    whole, api = hashlib.sha256(), hashlib.sha256()
+    for name, p in sources(docs, out_name):
+        try:
+            data = p.read_bytes().replace(b"\r\n", b"\n")
+        except OSError:
+            data = b"unreadable"  # matches no build: the next one fails and says why
+        row = name.encode("utf-8", "surrogateescape") + b"\0" + hashlib.sha256(data).digest()
+        whole.update(row)
+        if name.startswith("api/"):
+            api.update(row)
+    return {"docs": whole.hexdigest(), "api": api.hexdigest()}
+
+
+def recorded(site: Path) -> dict:
+    """The fingerprint a built site carries; {} for none (an older plugin built it)."""
+    try:
+        return dict(line.split(" ", 1) for line in (site / FINGERPRINT).read_text(encoding="utf-8").splitlines())
+    except (OSError, ValueError):
+        return {}
+
+
 def plugin_version() -> str:
     """The installed plugin's version, written into the site: open-docs rebuilds a site another version built."""
     root = Path(__file__).resolve().parents[2]
@@ -191,6 +237,7 @@ class Site:
         self.broken: list[str] = []
         self.api_mode = "нет"
         self.api_why = ""
+        self.kept_api = False
         self.out_name = self.final.resolve().relative_to(docs.resolve()).parts[0] \
             if str(self.final.resolve()).startswith(str(docs.resolve()) + os.sep) else None
 
@@ -213,11 +260,11 @@ class Site:
     def collect(self) -> None:
         order = {name: i for i, (name, _) in enumerate(SECTIONS)}
         files = []
-        for p in sorted(self.docs.rglob("*.md")):
+        for _, p in sources(self.docs, self.out_name):
+            if p.suffix != ".md":
+                continue
             r = p.relative_to(self.docs)
             top = r.parts[0] if len(r.parts) > 1 else ""
-            if top in ("plans", self.out_name, *OLD_SITES) or top.startswith(".") or p.name.startswith("progress"):
-                continue
             natural = [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(r))]  # S-2 before S-11
             files.append((order.get(top, len(SECTIONS)), natural, str(r), p, top))
         for _, _, r, p, top in sorted(files, key=lambda f: (f[0], [(0, x) if isinstance(x, int) else (1, x) for x in f[1]])):
@@ -271,7 +318,7 @@ class Site:
             if re.match(r"^paths:\s*$", line):
                 in_paths = True
                 continue
-            if in_paths and re.match(r"^\S", line):
+            if in_paths and re.match(r"^[^\s#]", line):  # a comment at the margin does not end the paths
                 in_paths = False
             if in_paths:
                 m = re.match(r"^  (['\"]?/[^:'\"]*['\"]?):\s*$", line)
@@ -562,13 +609,19 @@ class Site:
         api, assets = self.out / "api", self.out / "assets" / "swagger"
         api.mkdir(parents=True, exist_ok=True)
         built_api, built_assets = self.final / "api", self.final / "assets" / "swagger"
-        if self.api_on == "keep" and (built_api / "openapi.json").exists() and (built_assets / "swagger-ui-bundle.js").exists():
+        had = (built_api / "openapi.json").exists() and (built_assets / "swagger-ui-bundle.js").exists()
+
+        def keep() -> None:
             for f in ("openapi.json", "operations.json"):  # the slow part; the rest is written anew from them
                 if (built_api / f).exists():
                     shutil.copy(built_api / f, api / f)
             shutil.copytree(built_assets, assets, dirs_exist_ok=True)
             self.op_tags = json.loads((api / "operations.json").read_text()) if (api / "operations.json").exists() else {}
             self.write_swagger(api, json.loads((api / "openapi.json").read_text()))
+            self.kept_api = True
+
+        if self.api_on == "keep" and had:
+            keep()
             return
         why = tool_versions.node_problem("@redocly/cli")
         swagger = None if why else self.swagger_assets()
@@ -596,6 +649,15 @@ class Site:
                                                  encoding="utf-8")
             self.write_swagger(api, doc)
             return
+        # The page cannot be made here. The old one stays when it is of this very contract, or when an older plugin
+        # built it and nothing says of which.
+        old, now = recorded(self.final).get("api", ""), fingerprint(self.docs, self.out_name)["api"]
+        if had and old in ("", now, UNCHECKED + now):
+            keep()
+            if old != now:
+                self.api_mode = "Swagger UI (прежняя"
+                self.api_why = f": {why or 'нет npx или сети'}, свежесть не проверена)"
+            return
         rows = "".join(f'<tr id="operation/{html.escape(o)}"><td><code>{html.escape(o)}</code></td>'
                        f"<td>{html.escape(d)}</td></tr>" for o, d in sorted(self.ops.items(), key=lambda x: x[1]))
         body = (f"<h1>Контракт API</h1><p>Полный контракт — <code>documentation/api/openapi.yaml</code>. "
@@ -610,6 +672,7 @@ class Site:
         if self.out.exists():
             shutil.rmtree(self.out)
         (self.out / "assets").mkdir(parents=True)
+        seen = fingerprint(self.docs, self.out_name)  # before the reading: an edit during the build leaves the site behind
         self.collect()
         self.short_titles()
         self.index_ids()
@@ -625,10 +688,9 @@ class Site:
             plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", res.html))
             search.append({"t": pg["title"], "u": pg["url"], "s": dict(SECTIONS).get(pg["section"], ""),
                            "x": html.unescape(plain)[:6000]})
-        for p in self.docs.rglob("*"):
-            r = p.relative_to(self.docs)
-            if p.suffix.lower() in ASSET_EXT and r.parts[0] not in ("plans", self.out_name, *OLD_SITES) \
-                    and not r.parts[0].startswith("."):
+        for _, p in sources(self.docs, self.out_name):
+            if p.suffix.lower() in ASSET_EXT:
+                r = p.relative_to(self.docs)
                 (self.out / r).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(p, self.out / r)
         here = Path(__file__).resolve().parent.parent / "assets"
@@ -642,6 +704,11 @@ class Site:
             "window.DOCS=" + json.dumps(search, ensure_ascii=False) + ";window.IDS=" + json.dumps(ids, ensure_ascii=False) + ";",
             encoding="utf-8")
         (self.out / "assets" / "plugin-version.txt").write_text(plugin_version() + "\n", encoding="utf-8")
+        if self.kept_api:  # the kept page is as old as the contract it was built from, not the one on disk
+            seen["api"] = recorded(self.final).get("api") or UNCHECKED + seen["api"]
+        elif self.api_mode.startswith("таблица"):
+            seen["api"] = TABLE + seen["api"]
+        (self.out / FINGERPRINT).write_text("".join(f"{k} {v}\n" for k, v in seen.items()), encoding="utf-8")
         self.home()
         old = self.final.parent / f".{self.final.name}.old"
         if old.exists():

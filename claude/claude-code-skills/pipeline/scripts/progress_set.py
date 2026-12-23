@@ -5,10 +5,11 @@
 
 Rewrites the first bar (`█…░… N%`) of the file — or of the section that starts at the heading given, e.g.
 "## Исправления по финальному ревью" — and the «N из M» of the count line right under that bar, stamps the
-«обновлено …» time of that section's state line, then redraws the page beside the file. The rows themselves still
+«обновлено …» time of that section's state line (a section with none of its own: the file's general one), then
+redraws the page beside the file. The rows themselves still
 change with Edit, one row per call. A section without a bar is refused — never another section's bar changed instead;
 --create puts one there, with its count line («Сделано: N из M», or --label's word), above the section's table. An Edit of the bar fails whenever the copy in the old string is off by one
-cell; this script is the second allowed writer of a progress file outside Edit/Write (pipeline →
+cell; this script is one of the four allowed to write a progress file outside Edit/Write (pipeline →
 references/progress-keeping.md → How). Percent = ⌊done × 100 / total⌋, the filled cells equal the percent.
 Standard library only.
 """

@@ -80,7 +80,8 @@ and lists what is left.
   missing and which stage writes it, and stop — nothing here can replace it.
 - **The stage runs as usual** — its gates and its stamp included, with this
   person answering. Each document is committed at once, and pushed once it
-  is final — its reviews and their fixes done (`SKILL.md` → Commit each
+  is final — its reviews and their fixes done; a stop before that sends it
+  as a draft, «этап не закрыт» in its commit (`SKILL.md` → Commit each
   document; `scripts/push_branch.py` takes the others' commits first).
 - **A changed decision** in a document whose stage another person runs right
   now is not edited here: write it in the chat as a request to that person,

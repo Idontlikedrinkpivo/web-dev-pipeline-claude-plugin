@@ -18,13 +18,14 @@ dropped the flag — still starts or reuses the server, so the link never falls 
 The Codex build always uses HTTP: its local HTML file preview can be blocked.
 When HTTP was requested but cannot start, report the failure instead of a broken file link.
 
-Before the line it stamps the «обновлено …» time of the file's state line (so nobody edits the time by hand) and
-rebuilds the page. On stderr, never on stdout: a bar that disagrees with the count line (a file edited from the
-shell, so the page and the bar were not redrawn), a row whose status is not one of the shared words (a detail
-belongs after the colon), a file with no count line under its bar.
+Before the line it stamps the «обновлено …» time of the file's general state line (progress_page.state_line), so
+nobody edits the time by hand, and rebuilds the page — one of the four scripts allowed to write a progress file
+outside Edit/Write. On stderr, never on stdout, each with its line: a bar with no count line under it or one that
+disagrees with it, in every section, and a row whose status, in any «Статус…» column, is not one of the shared
+words (a detail belongs after the colon).
 
-The count is the file's count line (the line under its bar, «Сделано: 3 из 6»), without its label; the label is
-the stage's name. Paste the line as printed — never write the link by hand. Standard library only.
+The count is the file's count line (the line under its bar, «Сделано: 3 из 6», never one of a later `## `
+section), without its label; the label is the stage's name. Paste the line as printed — never write the link by hand. Standard library only.
 """
 from __future__ import annotations
 
@@ -52,6 +53,8 @@ COMMON = {"⏳ ждёт", "🔄 в работе", "🔍 проверка", "🔍
 EXTRA = {
     # the e2e section's rows, written by progress_e2e.py
     "progress.md": {"✅ прошёл", "⛔ есть падения"},
+    # a surviving mutant nobody can judge without the user (work → references/health.md → Read the result)
+    "progress-mutation.md": {"❓ ждёт решения"},
     # a test case's outcome in the run report (ui-test-cases → references/run-report.md → Statuses)
     "test-run.md": {"✅ прошёл", "❌ не прошёл", "⛔ заблокирован", "⏭ не автоматизирован", "✅ тест исправлен, прошёл",
                     "⛔ тест не удалось исправить", "❌ дефект приложения", "🖼 расхождение с макетом",
@@ -60,31 +63,32 @@ EXTRA = {
 
 
 def status_warnings(md: Path) -> list[str]:
-    """One warning per row whose status is not one of the allowed words — «✅ закоммичен», «✅ прошёл после
-    исправления теста»: the page counts it apart from «✅ прошёл», and the user reads a status nobody defined."""
+    """One warning per cell of a «Статус…» column that is not one of the allowed words — «✅ закоммичен», «✅ прошёл
+    после исправления теста»: the page counts it apart from «✅ прошёл», and the user reads a status nobody defined.
+    Every such column of every table (a «Статус ревью» beside «Статус»); an empty cell or a word without a mark is
+    not a status."""
     allowed = COMMON | EXTRA.get(md.name, set())
     out = []
-    col = None
-    for line in md.read_text(encoding="utf-8", errors="replace").splitlines():
+    cols = None
+    for n, line in enumerate(md.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
         if not line.lstrip().startswith("|"):
-            col = None
+            cols = None
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if re.match(r"^\s*\|[\s:|-]+\|\s*$", line):
             continue
-        if col is None:
-            col = next((k for k, c in enumerate(cells) if c.startswith("Статус")), -1)
+        if cols is None:
+            cols = [k for k, c in enumerate(cells) if c.startswith("Статус")]
             continue
-        if col < 0 or col >= len(cells):
-            continue
-        cell = re.sub(r"[*`]", "", cells[col])
-        if not cell or cell[:1].isalnum() or cell in ("—", "-"):
-            continue
-        label = re.split(r":|\s·\s", cell, 1)[0].strip()   # as progress_page.status_word reads it
-        if label not in allowed:
-            out.append(f"progress_link: row «{cells[0]}» has the status «{cell}» — not one of the statuses every "
-                       f"progress file shares; use one of them and put the detail after a colon "
-                       f"(pipeline → references/progress-files.md → Statuses)")
+        for col in cols:
+            cell = re.sub(r"[*`]", "", cells[col]) if col < len(cells) else ""
+            if not cell or cell[:1].isalnum() or cell in ("—", "-"):
+                continue
+            label = re.split(r":|\s·\s", cell, 1)[0].strip()   # as progress_page.status_word reads it
+            if label not in allowed:
+                out.append(f"progress_link: {md.name}:{n}: row «{cells[0]}» has the status «{cell}» — not one of the "
+                           f"statuses every progress file shares; use one of them and put the detail after a colon "
+                           f"(pipeline → references/progress-files.md → Statuses)")
     return out
 
 
@@ -120,6 +124,7 @@ def count_of(md: Path) -> str:
                 return re.sub(r"^Готово:\s*", "", got[1]) + f" · {got[0]}%"
     except Exception:
         pass
+    text = re.split(r"^## ", text, maxsplit=1, flags=re.M)[0]   # a section's count is never the file's
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     line = ""
     for i, l in enumerate(lines):  # the count line sits right under the bar's block
@@ -137,21 +142,31 @@ DERIVED_NAMES = {"progress-design.md", "progress-screen-specs.md", "progress-tes
                  "progress-scaffold.md", "progress-stands.md", "progress-ci.md", "progress-deploy.md"}
 
 
-def bar_mismatch(md: Path, count: str) -> str:
-    """A warning when the bar's percent is not the count's, else ""."""
-    text = md.read_text(encoding="utf-8", errors="replace")
-    b = re.search(r"([█░]{20,})\s*(\d+)\s*%", text)
-    c = re.search(r"(\d+)\s*из\s*(\d+)", count)
-    if md.name in DERIVED_NAMES:   # the page computes this bar from the rows; the file's own bar is not read
-        return ""
-    if not b or not c or int(c[2]) == 0 or "успешно" in count:  # a test run's bar is the share that passes
-        return ""
-    want = int(c[1]) * 100 // int(c[2])
-    shown = b[1].count("█")
-    if abs(shown - want) > 1 or abs(int(b[2]) - want) > 1:
-        return (f"progress_link: the bar shows {b[2]}% but the count says {c[1]} из {c[2]} ({want}%) — fix the bar "
-                f"with Edit (a file changed from the shell is not redrawn)")
-    return ""
+def bar_warnings(md: Path) -> list[str]:
+    """One warning per bar of the file — the top one and every section's — that has no count line «N из M» under it,
+    or whose percent is not that count's. A count of passing cases is another measure than the bar of its run."""
+    if md.name in DERIVED_NAMES:   # the page computes these bars from the rows; the file's own are not read
+        return []
+    try:
+        import progress_page
+        found = progress_page.bars(md.read_text(encoding="utf-8", errors="replace"))
+    except Exception:
+        return []
+    out = []
+    for b in found:
+        at = f"progress_link: {md.name}:{b['line']}: the bar" + (f" of «{b['label']}»" if b["label"] else "")
+        c = re.search(r"(\d+)\s*из\s*(\d+)", b["count"])
+        if not c:
+            out.append(f"{at} has no count line «N из M» under it — add «Сделано: N из M» there with Edit, then set "
+                       "both with progress_set.py")
+            continue
+        if int(c[2]) == 0 or re.search(r"успешно|прошли|проходят", b["count"]):
+            continue
+        want = int(c[1]) * 100 // int(c[2])
+        if abs(b["filled"] - want) > 1 or abs(b["pct"] - want) > 1:
+            out.append(f"{at} shows {b['pct']}% but the count says {c[1]} из {c[2]} ({want}%) — set it with "
+                       "progress_set.py (a file changed from the shell is not redrawn)")
+    return out
 
 
 def running(folder: Path) -> str | None:
@@ -198,11 +213,12 @@ def main() -> None:
     count = args[args.index("--count") + 1] if "--count" in args else count_of(md)
     stamp_time(md)
     rebuild(md)
-    for w in status_warnings(md):
+    bars = bar_warnings(md)
+    for w in status_warnings(md) + bars:
         print(w, file=sys.stderr)
-    if not count and md.name not in DERIVED_NAMES:
-        print("progress_link: no count line under the bar («Сделано: N из M») — the page's bar stays empty; add it "
-              "with progress_set.py", file=sys.stderr)
+    if not count and not bars and md.name not in DERIVED_NAMES:
+        print(f"progress_link: {md.name}: no count line («Сделано: N из M») — the chat line has no count; add a bar "
+              "with progress_set.py --create", file=sys.stderr)
     page = md.with_suffix(".html")
     marker = md.parent / ".progress-desktop"
     # Codex-only: native file previews can block HTML. This build must use HTTP
@@ -218,9 +234,6 @@ def main() -> None:
     if desktop and not base:
         sys.exit("progress_link: could not start the local HTTP server; no file link emitted. "
                  "Run progress_server.py for this folder to inspect the error.")
-    warn = bar_mismatch(md, count)
-    if warn:
-        print(warn, file=sys.stderr)
     if base:
         url = base + page.name
     else:

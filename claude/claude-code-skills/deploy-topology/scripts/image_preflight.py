@@ -370,6 +370,8 @@ def check_copy(stand: Stand, stand_project: str, out: list[str]) -> None:
             print("  backend без опубликованного порта — проверки живости и логов пропущены")
         if frontend and backend:
             check_frontend(stand, first_target(frontend), out)
+            if base:  # started again a moment ago: the stop below is judged only once it listens for the signal
+                wait_for(base + "/health/live", 200)
         for name in apps:
             if name == "migrate":
                 continue
