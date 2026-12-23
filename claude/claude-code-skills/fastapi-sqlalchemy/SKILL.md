@@ -19,7 +19,8 @@ Read first, in full; the sections below hold the detail — the packet names the
 - Never `metadata.create_all`, tests included — the tests build the schema from the migrations. → Migrations
 - One `AsyncSession` per request or job, never global or shared — it is one connection. → Session and unit of work
 - An expected violation is a named exception with fields, read by SQLSTATE, not message. → Driver errors and install
-- `40001` / `40P01` pass the repository unchanged — the `bootstrap/` helper reruns it all. → Driver errors and install
+- `40001` / `40P01` pass the repository unchanged — the `bootstrap/` helper reruns it all, a payment only with a key
+  made before it. → Driver errors and install
 - Raw SQL binds every value; identifiers come from an allow-list — a value in SQL is injection. → Raw SQL
 - `domain/` and `application/` import no SQLAlchemy — rules stay free of storage. → Layout with an architecture document
 
@@ -90,20 +91,21 @@ class SqlOrderRepository:                      # implements application.ports.Or
 
 - The migrations are the SQL files in `documentation/db/migrations/` (`0001_init.sql`, `0002_…`), written by `db-schema-design`. Alembic only orders and records them: one revision per file, revision id = the file's number, `down_revision` = the previous one, and `upgrade()` executes that file's text read from `documentation/db/migrations/` (path from the repo root, the same relative path inside the image). Never autogenerate DDL and never retype a file into `op.*` calls — two copies of a migration drift. A released SQL file (main or a `v*` tag has it) is never edited; a change is the next file and the next revision.
 - `downgrade()` undoes what the schema changelog row calls reversible; otherwise it raises with the file name.
-- A file with `CONCURRENTLY` (its own file, `db-schema-design/references/migration-safety.md`) runs inside `with op.get_context().autocommit_block():` — a revision runs in a transaction, and PostgreSQL refuses `CREATE INDEX CONCURRENTLY` inside one. The block commits what ran before it, so `env.py` sets `transaction_per_migration=True`: each revision is then its own transaction, and a failed one leaves the earlier ones recorded.
+- A file with `CONCURRENTLY` (its own file, `db-schema-design/references/migration-safety.md`) runs inside `with op.get_context().autocommit_block():` — a revision runs in a transaction, and PostgreSQL refuses `CREATE INDEX CONCURRENTLY` inside one. The block commits what ran before it, so `env.py` sets `transaction_per_migration=True`: each revision is then its own transaction, and a failed one leaves the earlier ones recorded. The body of `upgrade()`, the lock for simultaneous runs and the stop at an unfinished index: `repo-scaffold/references/migrate-runner.md` → Python.
 - Never `metadata.create_all` — not in application code and not in test fixtures: the tests build their schema with the same migrations (`pytest-patterns`), so a model that disagrees with the files fails there. The one exception is a brownfield repo with no migration files at all: its test fixture keeps `create_all` until the first migration file exists, and the report says so. Migrations run before the app starts, not from the lifespan. `version_table_schema` is the project schema (`db-schema-design` §0).
 - After `alembic upgrade head`, `alembic check` (or autogenerate into a scratch file) must find no difference between the models and the database: a difference is a model that does not match `schema.md`.
 - No database up: render the SQL offline (`alembic upgrade head --sql`) and read it.
 
 ## Driver errors and install
 
-- Conflicts and reruns follow `typescript/references/conflicts-and-retries.md`, shared with the TypeScript stack.
+- Conflicts and reruns follow `work/references/data-rules.md`, shared by every stack.
   Here: an expected violation is classified by `e.orig.sqlstate` and the constraint name (where it sits is a
   version check), never the message, and raised as a domain exception with fields, `from e`
   (`raise BookingOverlap(room_id=…) from e`) — rule 1; its status is the contract's for that named error (`fastapi`).
   Never a bare re-raise of the driver's error as an answer, never `except Exception: pass` (`python`).
 - `40001` / `40P01` propagate unchanged; the one helper in `bootstrap/` reruns the use case's whole run with a fresh
-  `AsyncSession` (three attempts, a short random wait), never a loop in the repository — rule 2. Anything else
+  `AsyncSession` (three attempts, a short random wait), never a loop in the repository; a use case that
+  charges, books or sends outside, past the outbox, is wired into it only with one key made before the helper — rule 2. Anything else
   propagates and ends as the contract's 500 (`fastapi` → «Errors as problem+json») — rule 3. An idempotent create
   is `on_conflict_do_nothing` or a caught `23505`, then a re-select of the winner — rule 4.
 - Async SQLAlchemy needs `sqlalchemy[asyncio]`: from 2.1 greenlet is no longer installed by default, and without it
@@ -131,13 +133,13 @@ Outside `work`, read the file and check each point you rely on against the insta
 2. **Every relationship is `lazy="raise"` and every query that is mapped or serialized loads what it reads**
    (`selectinload` / `joinedload`), the object a create returns included.
 3. **Migrations are the SQL files**: one revision per file executing its text, no autogenerated or retyped DDL, no
-   edited committed file, `CONCURRENTLY` inside `autocommit_block()`, no `create_all` anywhere — except the test
+   edited released file (main or a `v*` tag), `CONCURRENTLY` inside `autocommit_block()`, no `create_all` anywhere — except the test
    fixture of a brownfield repo with no migration files at all.
 4. **`domain/` and `application/` import no SQLAlchemy**; the repository returns entities through a mapper that has
    a round-trip test.
 5. **An expected constraint violation becomes a named exception with fields, `from e`**, classified by SQLSTATE
    and constraint name; nothing else is swallowed or turned into a client answer here; `40001`/`40P01` leaves the
-   repository unchanged for the one rerun helper in `bootstrap/` (`typescript/references/conflicts-and-retries.md`).
+   repository unchanged for the one rerun helper in `bootstrap/` (`work/references/data-rules.md`).
 6. **One `AsyncSession` per request or job**, never module-global, never shared by concurrent tasks.
 7. **No value is formatted into SQL**: `text()` and `execute` take bound parameters (`:name`), never an f-string,
    `%` or `.format()` with a value; a dynamic identifier comes from an allow-list mapping.

@@ -12,6 +12,26 @@ an existing project is a changed architecture decision (`pipeline` → `referenc
 import { randomUUID } from "node:crypto"
 
 import Fastify, { LogController } from "fastify"
+import { stdSerializers } from "pino" // list pino in package.json: the err serializer hands it the other errors
+
+// A database error quotes row values in its message, its `detail`, the query's parameters and so in its stack: the
+// log gets the codes. Follows `cause`, where Drizzle keeps the driver's error.
+function databaseError(error: unknown): { sqlstate?: string; constraint?: string } | undefined {
+  let found: { sqlstate?: string; constraint?: string } | undefined
+  const chain = new Set([error]) // a Set also visits what is added while it is walked, and each error once
+  for (const current of chain) {
+    if (typeof current !== "object" || current === null) continue
+    if ("severity" in current && "code" in current && typeof current.code === "string") { // the driver's own error
+      found = { ...found, sqlstate: current.code }
+      if ("constraint" in current && typeof current.constraint === "string") found.constraint = current.constraint // pg
+      if ("constraint_name" in current && typeof current.constraint_name === "string") // postgres
+        found.constraint = current.constraint_name
+    } else if ("query" in current && "params" in current) found ??= {} // Drizzle's wrapper: its text holds the values
+    if ("cause" in current) chain.add(current.cause)
+    if (current instanceof AggregateError) for (const one of current.errors) chain.add(one)
+  }
+  return found
+}
 
 const app = Fastify({
   logger: {
@@ -19,6 +39,32 @@ const app = Fastify({
     base: { logger: "<project>" }, // the logger name; replaces pid and hostname
     timestamp: () => `,"time":"${new Date().toISOString()}"`, // ISO-8601 UTC, not epoch milliseconds
     formatters: { level: (label) => ({ level: label }) }, // "info", not 30
+    serializers: {
+      // in place of Fastify's own: the address without its query string — a `?token=…` must not reach the log
+      req: (request) => ({
+        method: request.method,
+        url: request.url.replace(/\?.*/, ""),
+        host: request.host,
+        remoteAddress: request.ip,
+      }),
+      err: (err) => {
+        const database = databaseError(err)
+        if (database === undefined) return stdSerializers.err(err)
+        // Fastify's type asks for `message` and `stack`; both of the error's own carry the values
+        return { type: err.constructor.name, message: "database error", stack: "", ...database }
+      },
+    },
+    // with no message pino copies the error's into `msg`, and Fastify's own error handler passes it as the message
+    hooks: {
+      logMethod(args, method) {
+        const first: unknown = args[0]
+        const error = typeof first === "object" && first !== null && "err" in first ? first.err : first
+        if (error instanceof Error && databaseError(error)) {
+          if (args[1] === undefined || String(args[1]).includes(error.message)) args[1] = "database error"
+        }
+        method.apply(this, args)
+      },
+    },
   },
   trustProxy: deps.trustedProxies.length > 0 ? deps.trustedProxies : false, // TRUSTED_PROXIES; empty — believe nobody
   requestIdHeader: "x-request-id", // the caller's id when present...
@@ -29,17 +75,27 @@ app.addHook("onRequest", (request, reply, done) => {
   reply.header("x-request-id", request.id) // echoed, on errors and 404s too
   done()
 })
+// Fastify's own 404 writes the whole address, query string included, into the log and the body
+app.setNotFoundHandler((_request, reply) =>
+  reply.code(404).type("application/problem+json").send({ type: "about:blank", title: "Not Found", status: 404 }),
+) // the members are those the contract's Problem requires
 registerServiceRoutes(app, deps) // before the area routes, so the histogram hook covers them
 ```
 
 - Every line is then `{"level","time","logger","msg"}`, plus `request_id` inside a request and `err` (`type`,
-  `message`, `stack` — pino's serializer) when an error is logged as `{ err }`.
+  `message`, `stack` — pino's serializer) when an error is logged as `{ err }`; a database error has `type`,
+  `sqlstate` and `constraint` only.
 - A module that logs on its own takes a child logger, `app.log.child({ logger: "<area>.<module>" })`, so the
   `logger` field says where a line came from. Code logs through `request.log` or such a child, never `console`.
 - No `transport` and no `pino-pretty` in the app's options: a local `dev` script may pipe through it
   (`tsx watch src/index.ts | pino-pretty`), so every other run writes JSON.
 - A log line carries ids and codes — never a secret, a token, a password or personal data: no request body, no
-  `authorization` or `cookie` header (the default `req` serializer logs neither; keep it that way).
+  `authorization` or `cookie` header, no query string (the `req` serializer above logs none of them; keep it that way).
+- A database error keeps its class, SQLSTATE and constraint name (`work/references/data-rules.md` → rule 3): pino's
+  serializer would copy `detail`, `params` and every `cause`'s message. Give the error as `{ err }`, never formatted
+  into the message or another field — the serializer and the hook look only there. `severity`, `query` and `params`
+  are `pg`'s and Drizzle's names: with another driver in §1, log a real duplicate insert and read the line. The pool's
+  warning below may keep `err.message`: a lost connection's message names no row.
 - `LogController` exists in recent Fastify 5 releases; an older one takes `requestIdLogLabel` as a top-level option
   (`version-checks.md`).
 
@@ -145,7 +201,10 @@ import { buildServer } from "./bootstrap/server.js"
 import { probe } from "./bootstrap/service-routes.js"
 
 const config = loadConfig(process.env)
-const pool = config.databaseUrl === undefined ? undefined : new Pool({ connectionString: config.databaseUrl })
+const pool =
+  config.databaseUrl === undefined
+    ? undefined
+    : new Pool({ connectionString: config.databaseUrl, connectionTimeoutMillis: 5000 }) // unset, it waits for ever
 const app = buildServer({
   logLevel: config.logLevel,
   trustedProxies: config.trustedProxies,
@@ -153,6 +212,16 @@ const app = buildServer({
   build: { version: config.appVersion, commit: config.commitSha },
   poolStats: pool && (() => ({ total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount })),
   // ...the dependencies the routes take
+})
+// A connection the server closes (a restart, a failover) raises `error`, and an `error` nobody listens to ends the
+// process. The pool reports an idle connection; a checked-out one (a transaction) needs a listener of its own.
+pool?.on("error", (err) => {
+  app.log.warn({ reason: err.message }, "idle database connection lost") // not { err }: pg puts the client on it
+})
+pool?.on("connect", (client) => {
+  client.on("error", () => {
+    // nothing to do here: the transaction's next query fails and is logged with its request
+  })
 })
 app.addHook("onClose", async () => {
   await pool?.end() // after the last in-flight request
@@ -177,6 +246,10 @@ process.once("SIGTERM", shutDown)
 process.once("SIGINT", shutDown)
 ```
 
+- `connectionTimeoutMillis` bounds both opening a connection and waiting for a free one. No pool-wide
+  `query_timeout`: it would cut the operations that are long by design — a time limit belongs to the operation.
+- The two listeners and the option are `pg`'s. With another driver in §1, find on the installed version what a lost
+  connection does, idle and inside a transaction, by restarting the database under the running app.
 - Node as PID 1 has no default SIGTERM handling: without these handlers the container ignores the stop and is
   killed at the end of the grace period, mid-request.
 - `app.close()` stops accepting (a request that arrives meanwhile gets 503), finishes the in-flight ones, then runs

@@ -105,13 +105,38 @@ read the architecture, not the SRS table.
   |---|---|
   | several replicas, and a limit on requests counted by the application, or sessions kept on the server | Redis |
   | a measure of response time that a query does not meet with an index or a ready table, read often and changed rarely | Redis as a cache |
+  | updates that reach the screen at once, and several replicas | Redis — messages between the replicas; the data itself stays in PostgreSQL |
+  | a queue of background tasks | PostgreSQL — a table of tasks; Redis only when the measured load is more than the database holds, and the task still stays a row in PostgreSQL |
   | one run of a scheduled job among replicas, the job works with PostgreSQL | PostgreSQL — `pg_advisory_lock` |
   | no duplicate payment, booking or request | PostgreSQL — a unique constraint, an idempotency key |
   | a limit on requests that the proxy in front can count, or one replica for a stated reason | nothing new |
 
-  Redis added — «Хранилища» gets its row, and the «Решение» cell says: what is kept there, the requirement and the
-  reason PostgreSQL is not enough; a lifetime for each use; what the user gets when Redis does not answer (a cache —
-  the slow answer, a limit — let through or refused, a lock — the work does not run, sessions — 503); whether losing
-  it on a restart is acceptable. For example: «поиск по каталогу отвечает за 1 с (NFR-2), запрос с индексом занимает
-  3 с, каталог меняется раз в день → кэш в Redis, срок час; Redis не отвечает — поиск идёт в базу, медленнее». How the code does it is
-  `redis/SKILL.md`, a file beside this skill.
+  Redis keeps only what may be lost or built again. Redis added — «Хранилища» gets its row, and the «Решение» cell says:
+
+  - what is kept there, the requirement and the reason PostgreSQL is not enough;
+  - a lifetime for each use; for a cache also **the delay allowed for each group of data** — «описание книги — до часа,
+    цена и остаток — без задержки». The lifetime is not longer than the delay, and data with no allowed delay is read
+    from PostgreSQL;
+  - what the user gets when Redis does not answer, **a decision for each use apart**, because one word for «limits»
+    decides login by accident: login — attempts are counted in each replica's memory, with an alarm; ordinary
+    requests — let through; a cache — the slow answer; a lock — the work does not run; sessions — 503; updates on the
+    screen — seen at the next reading. These are the defaults of the code's rules; what is written here wins over them;
+  - whether losing it on a restart is acceptable.
+
+  For example: «поиск по каталогу отвечает за 1 с (NFR-2), запрос с индексом занимает 3 с, каталог меняется раз в день →
+  кэш в Redis, срок час, задержка до часа допустима; Redis не отвечает — поиск идёт в базу, медленнее». How the code
+  does it is `redis/SKILL.md`, a file beside this skill.
+- **Several replicas — the arithmetic is written down**, or the overrun shows itself only under load, on the server.
+  The row that speaks of the replicas holds three sums:
+  - database connections: replicas × processes in a replica × the pool's largest size, plus `migrate` and other
+    clients ≤ the database's limit less its reserve. Count the replicas as they are during an update, when the old and
+    the new ones work side by side;
+  - memory: processes in a replica × memory of one ≤ the replica's limit — an estimate here, `deploy-topology`
+    measures it;
+  - Redis, when there is one: keys alive at once × (the size of a value + about 150 bytes for the name and the
+    server's own needs), with a margin — this becomes its `maxmemory`.
+
+  For example: «3 копии × 2 процесса × пул 10 = 60, при обновлении до 4 копий — 80, migrate — 1; предел базы 100, из
+  них 3 служебных → хватает». The limit of somebody else's server is not known — a row in `open-questions.md` to its
+  DBA, and the row says what the system asks for. `deploy-topology` takes the numbers into DEPLOY.md, and each replica
+  checks its share of the connections at startup.

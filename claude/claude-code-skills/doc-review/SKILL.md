@@ -92,7 +92,7 @@ Do not re-classify later.
 | `domain` | Value objects, entity sketches, named errors, the invariant table; `architecture/domain.md` |
 | `scenarios` | One SRS group of a functional area: use cases as sections with Вход / Шаги / Выход / Ошибки / Операция API; `architecture/scenarios/<area>/<group>.md` |
 | `api` | `openapi: "3.0.3"` (or 3.0.x), `paths:`, `components:`; `api/openapi.yaml` with the `paths/` and `components/` files it references, reviewed as one document |
-| `db` | DBML table blocks; `db/schema.md`. The files in `db/migrations/` are reviewed with it as one document: read them all (a migration path given alone resolves to `db/schema.md`). A committed migration file is never edited — a fix it needs is a finding for `db-schema-design` (the next file), not an applied fix |
+| `db` | DBML table blocks; `db/schema.md`. The files in `db/migrations/` are reviewed with it as one document: read them all (a migration path given alone resolves to `db/schema.md`). A released migration file (main or a `v*` tag has it) is never edited — a fix it needs is a finding for `db-schema-design` (the next file), not an applied fix; one not released yet is fixed in place |
 
 Tie-breaker: dominant shape wins. If still ambiguous, ask once.
 

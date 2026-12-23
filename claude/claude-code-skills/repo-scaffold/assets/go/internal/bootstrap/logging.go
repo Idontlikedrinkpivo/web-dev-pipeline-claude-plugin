@@ -7,12 +7,15 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type requestIDKey struct{}
 
 // NewLogger writes one JSON object a line: time (UTC), level, msg, logger, request_id inside a request, and err with its
-// type and message. Give an error as slog.Any("err", err). Never log a secret, a token, a body or personal data.
+// type and message — a database error with its SQLSTATE and constraint instead of the message. Give an error as
+// slog.Any("err", err). Never log a secret, a token, a body or personal data.
 func NewLogger(w io.Writer, level slog.Leveler) *slog.Logger {
 	json := slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level, ReplaceAttr: logField})
 	return slog.New(withRequestID{json}).With("logger", "app")
@@ -29,6 +32,10 @@ func logField(groups []string, a slog.Attr) slog.Attr {
 		return slog.String(a.Key, strings.ToLower(a.Value.String()))
 	}
 	if err, ok := a.Value.Any().(error); ok {
+		if pg, refused := errors.AsType[*pgconn.PgError](err); refused {
+			// the server's message, and every wrapper around it, can quote the row: the codes only
+			return slog.Group(a.Key, "type", fmt.Sprintf("%T", pg), "sqlstate", pg.Code, "constraint", pg.ConstraintName)
+		}
 		return slog.Group(a.Key, "type", fmt.Sprintf("%T", cause(err)), "message", err.Error())
 	}
 	return a

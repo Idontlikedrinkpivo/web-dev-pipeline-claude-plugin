@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"example.com/service/internal/api"
+	"example.com/service/internal/shared/pg"
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgconn"
 	mw "github.com/oapi-codegen/nethttp-middleware"
 )
 
@@ -106,9 +108,31 @@ func TestErrorsOfTheGeneratedCode(t *testing.T) {
 		"not served yet":                {errNotServed, http.StatusNotImplemented},
 		"out of time":                   {fmt.Errorf("read orders: %w", context.DeadlineExceeded), http.StatusServiceUnavailable},
 		"unknown":                       {errors.New("disk is full"), http.StatusInternalServerError},
+		"every attempt lost":            {fmt.Errorf("create order: %w", pg.ErrConflict), http.StatusServiceUnavailable},
+		// only pg.Rerun says that a repeat is safe: a use case nobody wired into it does not ask for one
+		"lost and not rerun": {&pgconn.PgError{Code: "40001"}, http.StatusInternalServerError},
+		// errNotServed stands for a use case's named error
+		"a named error beside the time": {fmt.Errorf("%w: %w", errNotServed, context.DeadlineExceeded), http.StatusNotImplemented},
 	} {
 		if got := answerFor(c.err); got.Status != c.status {
 			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}
+
+func TestOnlyA503SaysWhenToAskAgain(t *testing.T) {
+	for name, c := range map[string]struct {
+		err  error
+		want string
+	}{
+		"every attempt lost": {pg.ErrConflict, retryAfter},
+		"out of time":        {context.DeadlineExceeded, retryAfter},
+		"unknown":            {errors.New("disk is full"), ""},
+	} {
+		w := httptest.NewRecorder()
+		problems{slog.New(slog.DiscardHandler)}.fail(w, httptest.NewRequestWithContext(t.Context(), "POST", "/things", nil), c.err)
+		if got := w.Header().Get("Retry-After"); got != c.want {
+			t.Errorf("%s: %d Retry-After %q", name, w.Code, got)
 		}
 	}
 }

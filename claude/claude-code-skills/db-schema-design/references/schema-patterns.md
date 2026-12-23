@@ -13,6 +13,14 @@ CREATE INDEX idx_orders_active ON orders(status, created_at DESC) WHERE deleted_
 The partial index keeps the hot "active rows" query fast without indexing
 deleted rows nobody reads.
 
+## An action that happens once
+
+A create or a payment whose repeat does harm — the requirements say «не дважды», or its operation takes an
+`Idempotency-Key` — needs what recognises the repeat, in the table of what the action creates: the key under a unique
+index, and beside it `request_fingerprint` (SHA-256 of the request, `text`). The key alone cannot tell a repeat from a new
+request sent under an old key (`work/references/data-rules.md` → rule 4). Both are nullable where the operation
+also runs without a key.
+
 ## Avoid polymorphic foreign keys
 
 A `(type, id)` pair cannot be a `FOREIGN KEY`, so nothing stops it from

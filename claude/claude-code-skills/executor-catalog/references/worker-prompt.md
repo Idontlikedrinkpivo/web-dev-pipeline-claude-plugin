@@ -95,18 +95,19 @@ FROM DEPENDENCIES
 SKILLS ROOT     <absolute folder holding the plugin's skills>
 STACK SKILLS    before you write any code, read each SKILL.md's
                 `## Essentials` in full, then the sections named after its
-                path (`— sections: …`); a path with no sections named is
-                read whole, and so is a `references/…` path. A
-                `<skill>/references/…` path a skill names resolves under
-                SKILLS ROOT
+                path (`— sections: …`). A `references/…` file with sections
+                named: its opening lines and those sections. A path with no
+                sections named is read whole. A `<skill>/references/…` path
+                a skill names resolves under SKILLS ROOT
   <absolute paths of the stack skills `work` picked for this unit from
    architecture §1 «Стек» and the unit's «Файлы»
    (`work/references/stack-skills.md`) — each SKILL.md with
    `— sections: <names>` (`stack-skills.md` → Sections by subject), a
-   references/ file only when the skill sends you there for this unit —
-   plus any skill the user attached; for a frontend unit, also the
-   `frontend` SKILL.md, its one stack profile and the
-   `web-design-guidelines` SKILL.md;
+   references/ file only where `stack-skills.md` names it or the skill
+   sends you there for this unit, with `— sections:` where Sections by
+   subject has a row for it — plus any skill the user attached; for a
+   frontend unit, also the `frontend` SKILL.md, its one stack profile
+   and the `web-design-guidelines` SKILL.md;
    or: none — no stack skill for <stack>; say so in the report>
 
 CURRENT LIB DOCS

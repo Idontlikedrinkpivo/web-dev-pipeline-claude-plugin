@@ -24,11 +24,11 @@ export function sqlState(e: unknown): string | undefined {
 | `23505` | unique violation | the named error for that key (`EmailAlreadyTaken`), or re-reads the winner for an idempotency key |
 | `23503` | FK violation | the named error for the missing reference (`AuthorNotFound`) |
 | `23514` | check violation | usually a bug: the entity should have refused first; rethrow |
-| `40001`, `40P01` | serialization failure, deadlock | rethrow unchanged — the shared helper reruns the use case's whole transaction a bounded number of times (below); what is left is the contract's 503 with `Retry-After` |
+| `40001`, `40P01` | serialization failure, deadlock | rethrow unchanged — the shared helper reruns the use case's whole transaction a bounded number of times when a second run is safe (below); what is left is the contract's 503 with `Retry-After` |
 | anything else | | rethrow unchanged; the global handler logs it with its SQLSTATE and answers the contract's 500 |
 
 A uniqueness clash reaches the client only as its named error, never as a bare 409 — the rules behind this table,
-shared with the Python stack, are `typescript/references/conflicts-and-retries.md` (contract side:
+shared by every stack, are `work/references/data-rules.md` (contract side:
 `openapi-spec-generator` → Step 6).
 
 A rerun wraps load → decide → save, not one statement — the decision was made on the rows the lost transaction
@@ -37,17 +37,36 @@ concurrent one, so the use case itself knows no driver codes:
 
 ```typescript
 // adapters/persistence/rerun.ts — the only loop; the repository never retries
-// bootstrap: const cancelBooking = (input: CancelInput) => rerunOnConflict(() => cancelBookingUseCase.execute(input))
+const lostToAnother = (e: unknown): boolean => ['40001', '40P01'].includes(sqlState(e) ?? '')
+
 export async function rerunOnConflict<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try { return await run() }
     catch (e) {
-      const state = sqlState(e)
-      if (attempt >= attempts || (state !== '40001' && state !== '40P01')) throw e
+      if (attempt >= attempts || !lostToAnother(e)) throw e
       await new Promise((r) => setTimeout(r, 20 * attempt + Math.random() * 30))
     }
   }
 }
+
+// no loop: the use case acted outside the database without a key, so a second run could act twice
+export async function outcomeUnknownOnConflict<T>(run: () => Promise<T>, unknown: (cause: unknown) => Error): Promise<T> {
+  try { return await run() }
+  catch (e) { throw lostToAnother(e) ? unknown(e) : e }
+}
+```
+
+The wiring decides which of the two a use case gets, by its Ошибки table:
+
+```typescript
+// bootstrap — nothing outside the database, or only an outbox row
+const cancelBooking = (input: CancelInput) => rerunOnConflict(() => cancelBookingUseCase.execute(input))
+// a payment in the request: input.operationKey is the client's Idempotency-Key, read by the route before the helper
+const payOrder = (input: PayInput) => rerunOnConflict(() => payOrderUseCase.execute(input))
+// wrong: () => payOrderUseCase.execute({ ...input, operationKey: randomUUID() }) — a new key, a new charge per attempt
+// a partner that takes no key: one run, then the contract's named error, never the 503 that asks for a repeat
+const bookVenue = (input: BookInput) => outcomeUnknownOnConflict(
+  () => bookVenueUseCase.execute(input), (cause) => new OutcomeUnknown(input.bookingId, { cause }))
 ```
 
 Match on the constraint name when one table has several unique constraints, so a duplicate
@@ -81,20 +100,23 @@ so the boundary row compares equal. Sort by another column: that column plus `id
 ## Idempotent create
 
 ```typescript
-async createOnce(user: User, key: IdempotencyKey): Promise<User> {
-  const [row] = await this.db.insert(users).values({ ...toRecord(user), idempotencyKey: key.value })
+// fingerprint — SHA-256 of the path parameters and the validated body, keys sorted; the route makes it with the key
+async createOnce(user: User, key: IdempotencyKey, fingerprint: string): Promise<User> {
+  const [row] = await this.db.insert(users)
+    .values({ ...toRecord(user), idempotencyKey: key.value, requestFingerprint: fingerprint })
     .onConflictDoNothing({ target: users.idempotencyKey }).returning()
   if (row) return toEntity(row)
   const [winner] = await this.db.select().from(users).where(eq(users.idempotencyKey, key.value))
   // the conflict proves the first call's row exists; a missing one is a bug, not a result
   if (!winner) throw new Error(`no row for idempotency key ${key.value} after a conflict`)
-  return toEntity(winner) // same key → the first call's result
+  if (winner.requestFingerprint !== fingerprint) throw new IdempotencyKeyReused(key.value) // same key, other data
+  return toEntity(winner) // same key, same request → the first call's result
 }
 ```
 
 The unique index on the key is the guard; two concurrent retries both miss a pre-read, and only
-the constraint stops the second insert. A repeat with the same key but a different body is a
-named error decided by the entity (architecture invariant table), not silently the first result.
+the constraint stops the second insert. The winner is compared before it is returned: a repeat with other
+data is the contract's `IDEMPOTENCY_KEY_REUSED`, not the first result (`work/references/data-rules.md` → rule 4).
 
 ## Optimistic lock
 
@@ -129,7 +151,8 @@ Across aggregates only through the `UnitOfWork` port the architecture names.
    `documentation/db/migrations/<NNNN>_<slug>.sql` and the updated `documentation/db/schema.md`.
    Then change the table definition in `schema.ts` to match the schema after that file.
 2. Apply with the project's migration command (a plain runner: files in name order, each applied
-   once and recorded in a version table in the project schema). No `drizzle-kit generate`, no
+   once and recorded in a version table in the project schema, one run at a time
+   (`repo-scaffold/references/migrate-runner.md`)). No `drizzle-kit generate`, no
    `meta/` snapshot or journal in that folder.
 3. Never edit a released migration file (main or a `v*` tag has it); a mistake is fixed by the next file.
 4. Required column on a populated table: the steps (nullable → backfill → `SET NOT NULL`) are

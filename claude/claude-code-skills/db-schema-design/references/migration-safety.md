@@ -7,8 +7,8 @@ microseconds, so the plain DDL in `SKILL.md` is the right call there.
 Every step below that says "its own migration" or "the next migration" is
 its own numbered file in `documentation/db/migrations/`
 (`0004_add_bookings_room_fk.sql`, then `0005_validate_bookings_room_fk.sql`).
-Each file starts with `SET search_path TO <db_schema>;`. A committed file is
-never edited: a step that went wrong is undone by the next file.
+Each file starts with `SET search_path TO <db_schema>;`. A released file (main or a `v*` tag has it; one not
+released yet is corrected in place) is never edited: a step that went wrong is undone by the next file.
 
 On a table with rows and traffic, most one-step `ALTER TABLE` forms take an
 `ACCESS EXCLUSIVE` lock, scan every row, or rewrite the table. Every query
@@ -23,17 +23,34 @@ Every such migration file starts with, after its `SET search_path` line:
     SET statement_timeout = '15min';
 
 `lock_timeout` makes the migration fail fast instead of queueing behind a
-long transaction and blocking everyone queued after it. A failed migration
-is retried; a stalled one takes the application down.
+long transaction and blocking everyone queued after it: a stalled migration
+takes the application down, a failed one is run again.
+
+## After a failure
+
+A file that ran in a transaction leaves nothing behind: remove the cause and
+run the migrations again. `CREATE INDEX CONCURRENTLY` is the exception. When it
+fails — duplicate rows under a unique index, a lock timeout — its index stays
+in the database unfinished, and a plain retry stops at its name or, with
+`IF NOT EXISTS`, skips it and records the migration as done. So the project's
+runner looks for unfinished indexes first and stops with the command
+(`repo-scaffold/references/migrate-runner.md`); a person removes the cause,
+runs `DROP INDEX CONCURRENTLY <db_schema>.<index>;` and starts the migrations
+again. A project whose runner has no such check gets it before its first
+index built this way.
+
+Write the statement as `CREATE INDEX CONCURRENTLY IF NOT EXISTS`, one index
+per file: when the runner is killed, PostgreSQL may still finish the index, and
+without these words the retry stops at a healthy one.
 
 ## Safe sequences
 
 | Change | Unsafe one step | Safe sequence | squawk rule |
 |---|---|---|---|
-| Add index | `CREATE INDEX` | `CREATE INDEX CONCURRENTLY`, in its own migration, outside a transaction | `require-concurrent-index-creation` |
+| Add index | `CREATE INDEX` | `CREATE INDEX CONCURRENTLY IF NOT EXISTS`, in its own migration, outside a transaction | `require-concurrent-index-creation` |
 | Add FK | `ADD CONSTRAINT … FOREIGN KEY` | `… NOT VALID`; `VALIDATE CONSTRAINT` in the next migration | `adding-foreign-key-constraint` |
 | Add CHECK | `ADD CONSTRAINT … CHECK` | `… NOT VALID`; then `VALIDATE CONSTRAINT` | `constraint-missing-not-valid` |
-| Add UNIQUE | `ADD CONSTRAINT … UNIQUE` | `CREATE UNIQUE INDEX CONCURRENTLY`; then `ADD CONSTRAINT … UNIQUE USING INDEX` | `disallowed-unique-constraint` |
+| Add UNIQUE | `ADD CONSTRAINT … UNIQUE` | `CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS`; then `ADD CONSTRAINT … UNIQUE USING INDEX` | `disallowed-unique-constraint` |
 | New NOT NULL column / set NOT NULL | `ADD COLUMN … NOT NULL`, `SET NOT NULL` | add nullable → backfill in batches → `CHECK (c IS NOT NULL) NOT VALID` → `VALIDATE` → `SET NOT NULL` (PG ≥ 12 skips the scan) → drop the CHECK | `adding-not-nullable-field` |
 | Column with a volatile default | `ADD COLUMN … DEFAULT gen_random_uuid()` (rewrites the table) | add without default → backfill → `SET DEFAULT` | `adding-field-with-default` |
 | Rename column / table | `RENAME` | expand/contract: add new → backfill and dual write → switch reads → drop old in a later release | `renaming-column`, `renaming-table` |

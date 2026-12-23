@@ -168,7 +168,7 @@ func hit(ctx context.Context, rdb *redis.Client, key string, window time.Duratio
 
 `TxPipelined`, not `Pipelined`: the second is not a transaction, and a break between the two commands leaves a counter
 that never ends. The limit is passed when `Count > limit`. On `Down` the caller does what `SKILL.md` → When Redis does
-not answer says.
+not answer says: for login, the spare counter in the process's memory, under a mutex.
 
 ## Lock
 

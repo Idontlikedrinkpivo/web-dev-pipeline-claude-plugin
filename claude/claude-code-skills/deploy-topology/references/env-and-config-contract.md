@@ -183,8 +183,10 @@ comment asking someone to remember:
 4. **No default for a prod/dev secret.** A missing required secret is a startup crash naming the variable — an empty
    string that silently «works» until the first real call fails is worse. So is one too short for its use (a signing
    or encryption key under 32 characters) or a known placeholder (`change-me`, `secret`, `admin`, `<заглушка>`).
-5. **Resource-budget arithmetic, if the architecture named one.** Worker count × per-worker connection/resource usage
-   ≤ the configured limit, checked at startup.
+5. **Resource-budget arithmetic.** With several replicas the architecture's «Решения по NFR» has the sum «replicas ×
+   processes × pool + migrate ≤ the database's limit». The app sees only itself, so at startup it checks that processes ×
+   pool fit one replica's share of that sum; the whole sum goes to DEPLOY.md («Для DBA», «Подключений»). Several
+   replicas and no such row — a gap named in the report, not a number made up here.
 6. **An optional variable still has a type.** Unset or empty means the default; set to something outside its set —
    `LOG_LEVEL=verbose`, `SHUTDOWN_TIMEOUT_SEC=30s` — is a startup crash naming it.
 7. **An unknown name is ignored, not fatal.** The parser reads only the schema's names, so an old `.env.dev.local`
@@ -208,9 +210,11 @@ terms; this list is their home. A platform that accepts the service checks each 
   config or closed by authorization. The human-readable API documentation lives in the docs site.
 - **Nothing that must be shared lives in the process.** Sessions, rate-limit counters, locks, caches and queues go
   to a store outside it, the one architecture §1 names; with only one replica possible, DEPLOY.md's «Масштабирование»
-  says so and why. A scheduled job takes a distributed lock: `pg_advisory_lock` when it works with PostgreSQL, else a
-  Redis lock. Either one stops a run beside the first, not a run after it, so the job also keeps a mark «this period is
-  done» (`redis/SKILL.md` → Locks). What is kept in Redis follows `redis/SKILL.md` (a file beside this skill, read by path).
+  says so and why. The one exception is the spare login counter that works while Redis is down (`redis/SKILL.md` →
+  When Redis does not answer); it does not make the service «одна реплика». A scheduled job takes a distributed lock:
+  `pg_advisory_lock` when it works with PostgreSQL, else a Redis lock. Either one stops a run beside the first, not a
+  run after it, so the job also keeps a mark «this period is done» (`redis/SKILL.md` → Locks). What is kept in Redis
+  follows `redis/SKILL.md` (a file beside this skill, read by path).
 
 ## The tests the project gets with the generator
 

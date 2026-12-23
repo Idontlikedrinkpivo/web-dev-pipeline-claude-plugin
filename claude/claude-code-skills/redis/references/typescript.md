@@ -35,6 +35,9 @@ export type RedisClient = ReturnType<typeof createRedis>;
 - **`await client.connect()` does not return while Redis is down**: the client goes on trying. Where the application
   works without Redis (a cache, a limit), start it without waiting — `client.connect().catch(onError)` — or a fallen
   Redis stops the start. Where it cannot (sessions), `/health/ready` says so.
+- **A command that was sent is never sent again** (6.4.0, with the queue on or off): a lost answer is an error, so a
+  counter, a cache and a lock share one client. The connection itself comes back alone, with pauses that grow to about
+  two seconds; until then every command fails at once.
 - On shutdown `await client.close()` lets the sent commands finish. In the `onClose` hook, as with the database.
 
 ## Errors
@@ -122,12 +125,21 @@ export async function hit(redis: RedisClient, key: string, windowSec: number) {
 ```
 
 The limit is passed when `count > limit`. On `isRedisDown(error)` the caller does what `SKILL.md` → When Redis does not
-answer says.
+answer says: for login, the spare counter in the process's memory.
 
 **`@fastify/rate-limit` does not take this client**: its `redis` option is made for `ioredis`. So a limit that counts
 in Redis is this function behind a port, called before the password check. The plugin's `ioredis` is not added beside
-node-redis — two clients are two sets of settings and two ways to fail. A project already on `ioredis` gives its client
-to the plugin, with `skipOnError` set by the same table and `nameSpace` with the system's prefix.
+node-redis — two clients are two sets of settings and two ways to fail.
+
+A project already on `ioredis` may let the plugin count:
+
+- ordinary requests — give it the client, with `skipOnError: true` and the system's prefix in `nameSpace`;
+- login — not this way: while Redis is down, `skipOnError: true` lets every attempt through, and `false` answers every
+  login with a 500. Give the plugin a `store` of your own instead: a class with `incr(key, done, timeWindow)`, which
+  answers `done(null, { current, ttl })` with `ttl` in milliseconds, and `child(options)`, called for each limited
+  route. `incr` counts in Redis by the same atomic step and, when Redis fails, in the process's memory with the alarm
+  (`SKILL.md` → When Redis does not answer). With `store` set the plugin ignores `redis` and `nameSpace`, so the store
+  puts the prefix and the route (`options.routeInfo`) into the key itself.
 
 ## Lock
 
@@ -182,8 +194,10 @@ A race is `Promise.all` over two adapters, each with its own client: that is wha
 Checked on 2026-12-20 with `redis` 6.4.0 (Node.js 20+; its README names the servers 7.2, 7.4 and 8.0). Confirm
 against the installed version:
 
-- the default of `commandOptions.timeout` (none in 5, five seconds in 6), and that `rejectInFlight` is still there;
+- the default of `commandOptions.timeout` (none in 5, five seconds in 6), that `rejectInFlight` is still there, and that
+  a sent command is not repeated after a reconnection;
 - `expiration` / `condition` in `set`, the mode argument of `expire`, `execTyped`;
 - the list of error classes the package exports;
 - `close()` and `destroy()` (before 5 — `quit()` and `disconnect()`);
-- in `@fastify/rate-limit` — which client its `redis` option takes (11.3.0: `ioredis`).
+- in `@fastify/rate-limit` — which client its `redis` option takes (11.3.0: `ioredis`), what a `store` of your own is
+  called with, and that `skipOnError` still lets the request through uncounted.

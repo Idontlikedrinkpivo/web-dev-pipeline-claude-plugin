@@ -19,8 +19,8 @@ Read first, in full; the sections below hold the detail — the packet names the
   → Rules 5.
 - Classify driver errors by `sqlState(e)` through the `cause` chain, never `e.code` or the message
   → Rules 6, The reviewer checks 4.
-- `40001` / `40P01` is rethrown; only the `bootstrap/` helper reruns the whole use case → Rules 9,
-  The reviewer checks 8.
+- `40001` / `40P01` is rethrown; only the `bootstrap/` helper reruns the whole use case, and one that pays or books
+  outside only with a key made before the helper → Rules 9, The reviewer checks 8.
 - Idempotent create: unique key plus `onConflictDoNothing()` and a re-read of the winner → Rules 9.
 - A repository returns entities through the mapper (restore factory), never records → Rules 3, 4.
 - One query per read, and keyset pages (`limit + 1`, never `.offset(`) → Rules 7, 8.
@@ -66,11 +66,11 @@ first. Drizzle's placement in them:
 5. **The database enforces what races, and a race test proves it** (`typescript/references/shared-test-rules.md`
    → 2, written by `vitest`). A unique index, FK, or CHECK holds under concurrent writes; an app-side "check,
    then insert" does not. Keep the pre-check if it gives a nicer error, and also classify the violation, because
-   two instances can pass the check together (`typescript/references/conflicts-and-retries.md` → rules 1, 5).
+   two instances can pass the check together (`work/references/data-rules.md` → rules 1, 5).
 6. **Classify driver errors by SQLSTATE read through the `cause` chain** (`sqlState(e)`,
    `references/repository-adapter.md` → Reading the SQLSTATE), never the message: Drizzle wraps the driver error,
    so `e.code` on the outer one is not the SQLSTATE. What `23505`, `23503`, `23514`, `40001` and `40P01` each
-   become is `conflicts-and-retries.md` → rules 1–3. The driver message never goes into a client-facing detail;
+   become is `data-rules.md` → rules 1–3. The driver message never goes into a client-facing detail;
    it carries SQL and parameters.
 7. **One query per read.** Load a list with its related rows through one join or relational query,
    never one query per item in a loop.
@@ -81,15 +81,17 @@ first. Drizzle's placement in them:
 9. **Transactions.** A single-aggregate save is one transaction inside `repository.save`; a write
    spanning aggregates goes through a `UnitOfWork` port only when the architecture names one.
    Idempotent create: a unique constraint on the key plus `.onConflictDoNothing()` (or a caught `23505`)
-   and a re-read of the winner, never an in-process map (`conflicts-and-retries.md` → rule 4). A
+   and a re-read of the winner, never an in-process map (`data-rules.md` → rule 4). A
    serialization failure or deadlock is rethrown, and `rerunOnConflict`, the one helper `bootstrap/` wires,
-   reruns the use case's whole run (`repository-adapter.md` → Reading the SQLSTATE; rule 2).
+   reruns the use case's whole run (`repository-adapter.md` → Reading the SQLSTATE; rule 2) — but one
+   that charges, books or sends outside, past the outbox, only with a key made before the helper: a rollback does not
+   take back a charge.
 10. **Migrations are the SQL files in `documentation/db/migrations/`**, written by `db-schema-design`;
     `schema.ts` follows them, not the other way round. Do not `drizzle-kit generate` them — that
     writes a second migration history from `schema.ts`. Apply them with the command `repo-scaffold`
     wired. Drizzle's `migrate()` reads only drizzle-kit's own folder format, which plain numbered
     files are not, so the default is a plain SQL runner; point `migrationsFolder` there only after
-    checking the installed version reads such files. Never edit a committed file — a change is the
+    checking the installed version reads such files. Never edit a released file (main or a `v*` tag) — a change is the
     next file.
 11. **A query applies a business rule only by its owner's constant.** A filter by status or role
     imports the list from the domain module (the domain model's «Кто ещё применяет»), never a
@@ -143,4 +145,7 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
 7. **No `sql.raw(...)` of a value from a request or a record**: values go through the `sql` tag's `${…}`, a dynamic
    identifier through an allow-list map to the column or table object.
 8. **`40001`/`40P01` is rethrown unchanged by the repository and rerun only by the `bootstrap/` helper**, around the
-   use case's whole run; an idempotent create re-reads the winner (`typescript/references/conflicts-and-retries.md`).
+   use case's whole run. A use case that acts outside the database (a payment, a booking, a message past the
+   outbox) is rerun only with one operation key made before the helper — a key generated inside the use case or
+   inside the function given to the helper is a finding, and so is a rerun without a key: it answers the contract's
+   `OUTCOME_UNKNOWN`. An idempotent create re-reads the winner (`work/references/data-rules.md` → rules 2, 4).

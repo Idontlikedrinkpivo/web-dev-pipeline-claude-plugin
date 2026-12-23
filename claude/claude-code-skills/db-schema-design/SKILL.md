@@ -60,8 +60,8 @@ defect or a check's lines (step 4).
    defect — dispatch `doc-typist` `MODE revise` with one `SETTLEMENT` line
    per line it prints, the text taken from the SRS (`executor-catalog` →
    Nesting; one or two lines you fix yourself), until none is left. Its migration lines (§0's schema header)
-   send the writer back for a file this slice wrote; on an older, released
-   file they go into the report only, since that file is frozen. Then run
+   send the writer back for a file not released yet; on a released one (main
+   or a `v*` tag has it) they go into the report only, since it is frozen. Then run
    `python3 "${CLAUDE_SKILL_DIR}/../doc-versioning/scripts/doc_check.py" . --only documentation/db/`:
    each `migrations` line (a released file — on main or in the newest `v*` tag — changed or deleted;
    `migration:` behind the newest file) sends the writer back — that change
@@ -365,8 +365,8 @@ unless the SRS states a predicate SQL can enforce.
 
 ### Situational patterns
 
-Read `references/schema-patterns.md` when the SRS asks for soft delete,
-a row that may belong to one of several parent kinds, or free-form
+Read `references/schema-patterns.md` when the SRS asks for soft delete, an action that must not happen
+twice (a payment, a booking), a row that may belong to one of several parent kinds, or free-form
 attributes. Every field the SRS names (email, status, price) is a column,
 never a JSONB key, because only a column can carry a type and a constraint.
 
@@ -478,7 +478,7 @@ and outputs — the API-contract step reads directly off these names.
 ## Before you finish
 
 - [ ] Project schema, not `public`: migration headers, connection `search_path`, and version table as §0 sets them — §0
-- [ ] This slice's DDL is a new numbered file in `documentation/db/migrations/` (as-is: none — `migrations:` names the project's folder); no committed file edited; `schema.md` has no SQL block, shows the whole current schema, and its `migration:` names the last file — Output
+- [ ] This slice's DDL is a new numbered file in `documentation/db/migrations/`, a fix to an unreleased one stays in it (as-is: none — `migrations:` names the project's folder); no released file (main or a `v*` tag) edited; `schema.md` has no SQL block, shows the whole current schema, and its `migration:` names the last file — Output
 - [ ] One table per stored entity; PKs, FKs with `ON DELETE`, `NOT NULL`, timestamps, and types as §1 says; reference columns named `<thing>_id` so the API names follow — §1
 - [ ] «Решения по базе» opens with the DBMS and its major version — Output
 - [ ] 3NF; any denormalization names its SRS id — §2

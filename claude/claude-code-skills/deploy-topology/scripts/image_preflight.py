@@ -12,8 +12,9 @@
              DNS) in the image's environment or under /etc/nginx, no proxy_pass to a written address there.
   stand      brings the test compose file up as its own project, on free ports, so the stand that is up stays as it is —
              under UID 5000 (read-only root, no capabilities —
-             as the file already says) and checks: every app service starts; with the database stopped, liveness is
-             200, readiness 503, a restarted backend stays up; the frontend starts with no backend and /metrics is
+             as the file already says) and checks: every app service starts; with the database stopped, the backend
+             neither exits nor is restarted by Docker, liveness is 200, readiness 503, a restarted backend stays up;
+             the frontend starts with no backend and /metrics is
              not reachable through it; probes and scrapes leave no line in the backend's log; /metrics is Prometheus
              text; `docker stop` ends each app service with code 0. --secret-free <image> also runs the image with
              APP_ENV=prod and no secret: it must exit non-zero with a message. Takes the stand down at the end.
@@ -169,6 +170,11 @@ class Stand:
         return run(["docker", "inspect", "--format", "{{.State.Running}}", self.container(service)]).stdout.strip() == "true"
 
 
+def restart_count(stand: Stand, service: str) -> str:
+    """How many times Docker's restart policy has brought the service back."""
+    return run(["docker", "inspect", "--format", "{{.RestartCount}}", stand.container(service)]).stdout.strip()
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -273,11 +279,17 @@ def check_backend(stand: Stand, base: str, stores: list[str], out: list[str]) ->
     if not stores:
         print("  нет базы в compose — проверка без базы пропущена")
         return
+    get(base + "/health/ready")  # leaves a connection idle in the pool, for the stop to break
+    before = restart_count(stand, "backend")
     stand.compose("stop", *stores)
     if not wait_for(base + "/health/ready", 503, 20):
         out.append("без базы: /health/ready не ответил 503")
     if get(base + "/health/live")[0] != 200:
         out.append("без базы: /health/live не 200 — сбой базы будет перезапускать поды по кругу")
+    # Read before the manual restart below: it starts Docker's count again, and the stand hides the crash.
+    if restart_count(stand, "backend") != before or not stand.running("backend"):
+        out.append("без базы: backend упал вместе с соединением — обрыв соединения с базой не обработан "
+                   "(у пула pg нужен обработчик error)")
     stand.compose("restart", "backend")
     time.sleep(5)
     if not stand.running("backend") or not wait_for(base + "/health/live", 200, 20):

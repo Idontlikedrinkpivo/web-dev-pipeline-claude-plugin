@@ -27,9 +27,10 @@ spec states is a question for the specs' owner (`open-questions.md`), not a choi
 | 12 | `401` before any successful sign-in | the login without «сессия закончилась» |
 | 13 | A `4xx` the handler does not know (`403`, `404`, `422`) | not shown as a server error; a screen that has its own row for the code gets it and the handler stays silent |
 | 14 | Too many requests or temporarily unavailable (`429`, `503` with `Retry-After`) | the message; nothing repeats by itself before the time given |
-| 15 | A write failed (`5xx`, no answer) | what the user typed stays, the action can be pressed again, nothing is sent twice by itself |
+| 15 | A write failed (`5xx`, no answer) | what the user typed stays, the action can be pressed again, nothing is sent twice by itself. Where the operation takes an `Idempotency-Key`, the second press carries the same key — a new one is made only after the data changed or the action succeeded: with a new key on every press the server sees a second payment |
 | 16 | Two messages at once | one is shown, by the order of precedence the specs give |
 | 17 | The state appears and goes | it is announced (`role="alert"` or `role="status"`), focus goes where the spec says and is never left on a removed element |
+| 18 | The outcome is unknown (`OUTCOME_UNKNOWN` in the contract) | no «Повторить»: the message says that the action may have been done, and leads to where its result shows (the `GET` the operation's description names) |
 
 Test the situations through the app's real query client and router with only the network stubbed: 1, 4, 7, 8 and 9
 live in how those parts are wired together and stay green in a test of one component.

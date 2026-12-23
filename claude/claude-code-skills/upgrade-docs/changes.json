@@ -1746,5 +1746,547 @@
       }
     },
     "fix": "deploy-topology → references/images.md → Backend image — with a shell (TypeScript): в последней стадии Dockerfile удалить npm, npx, corepack и Yarn в той же строке RUN, что ставит зависимости. Сначала проверить, что команда запуска, команда migrate и healthcheck в compose вызывают node напрямую: где стоит npm run или npx, заменить на node dist/<файл>.js. Если скрипт миграций лежит вне src (scripts/migrate.ts) и в dist не попадает, перенести его в src. Проверка: make up-test (миграции прошли, doctor отвечает READY), затем скан при следующей сборке комплекта."
+  },
+  {
+    "id": "db-restart-fastify",
+    "version": "1.2.336",
+    "title": "Backend на Node.js переживает перезапуск базы данных",
+    "what": "Раньше перезапуск PostgreSQL ронял процесс: у пула pg не было обработчика ошибки соединения. Теперь обрыв только записывается в журнал, ожидание соединения ограничено по времени, а строка запроса адреса (в ней бывает token) не попадает ни в журнал, ни в ответ 404.",
+    "kind": "code",
+    "applies": {
+      "all": [
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "package.json",
+                "pattern": "\\\"pg\\\"\\s*:"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/package.json",
+                "pattern": "\\\"pg\\\"\\s*:"
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "package.json",
+                "pattern": "\\\"fastify\\\"\\s*:"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/package.json",
+                "pattern": "\\\"fastify\\\"\\s*:"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "src/*.ts",
+              "src/*/*.ts",
+              "src/*/*/*.ts",
+              "*/src/*.ts",
+              "*/src/*/*.ts",
+              "*/src/*/*/*.ts"
+            ],
+            "where": "\\bnew\\s+(?:pg\\.)?Pool\\s*\\(",
+            "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+            "pattern": "\\.on\\(\\s*[\\\"']error[\\\"']"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/*.ts",
+              "src/*/*.ts",
+              "src/*/*/*.ts",
+              "*/src/*.ts",
+              "*/src/*/*.ts",
+              "*/src/*/*/*.ts"
+            ],
+            "where": "\\bnew\\s+(?:pg\\.)?Pool\\s*\\(",
+            "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+            "pattern": "\\.on\\(\\s*[\\\"']connect[\\\"']"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/*.ts",
+              "src/*/*.ts",
+              "src/*/*/*.ts",
+              "*/src/*.ts",
+              "*/src/*/*.ts",
+              "*/src/*/*/*.ts"
+            ],
+            "where": "\\bnew\\s+(?:pg\\.)?Pool\\s*\\(",
+            "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+            "pattern": "connectionTimeoutMillis"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/*.ts",
+              "src/*/*.ts",
+              "src/*/*/*.ts",
+              "*/src/*.ts",
+              "*/src/*/*.ts",
+              "*/src/*/*/*.ts"
+            ],
+            "where": "\\bFastify\\s*\\(\\s*\\{",
+            "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+            "pattern": "setNotFoundHandler",
+            "beside": true
+          }
+        }
+      ]
+    },
+    "fix": "typescript-fastify → references/service-endpoints.md: в точке входа у new Pool — connectionTimeoutMillis и два слушателя error (у пула — предупреждение в журнал только с текстом ошибки, у каждого клиента на событии connect — пустой), все там же, где создаётся пул; в настройках логгера — сериализатор req без строки запроса; в buildServer — setNotFoundHandler с телом Problem по контракту. Общий query_timeout не вводить. Проверить: перезапустить базу стенда — backend не перезапускается, запросы после возврата базы отвечают."
+  },
+  {
+    "id": "db-restart-fastapi",
+    "version": "1.2.336",
+    "title": "Первый запрос после перезапуска базы в backend на Python не падает",
+    "what": "Пул соединений проверяет соединение перед выдачей (pool_pre_ping), поэтому после перезапуска базы запросы не получают закрытое соединение, а ожидание свободного соединения ограничено (pool_timeout).",
+    "kind": "code",
+    "applies": {
+      "all": [
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "pyproject.toml",
+                "pattern": "\\bfastapi\\b"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/pyproject.toml",
+                "pattern": "\\bfastapi\\b"
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "pyproject.toml",
+                "pattern": "\\bsqlalchemy\\b"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/pyproject.toml",
+                "pattern": "\\bsqlalchemy\\b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "lacks": {
+            "paths": [
+              "src/*.py",
+              "src/*/*.py",
+              "src/*/*/*.py",
+              "*/src/*.py",
+              "*/src/*/*.py",
+              "*/src/*/*/*.py",
+              "app/*.py",
+              "app/*/*.py",
+              "*/app/*.py",
+              "*/app/*/*.py"
+            ],
+            "where": "\\bcreate_async_engine\\s*\\(",
+            "except": "NullPool|^\\s*(?:import|from)\\s+pytest\\b",
+            "pattern": "\\bpool_pre_ping[\\\"']?\\s*[=:]\\s*True"
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "src/*.py",
+              "src/*/*.py",
+              "src/*/*/*.py",
+              "*/src/*.py",
+              "*/src/*/*.py",
+              "*/src/*/*/*.py",
+              "app/*.py",
+              "app/*/*.py",
+              "*/app/*.py",
+              "*/app/*/*.py"
+            ],
+            "where": "\\bcreate_async_engine\\s*\\(",
+            "except": "NullPool|^\\s*(?:import|from)\\s+pytest\\b",
+            "pattern": "\\bpool_timeout[\\\"']?\\s*[=:]"
+          }
+        }
+      ]
+    },
+    "fix": "fastapi → references/service-endpoints.md → The app factory: у create_async_engine приложения — pool_pre_ping=True и pool_timeout=10 (короче предела запроса проекта). Проверить: перезапустить базу стенда — первый же запрос после её возврата отвечает."
+  },
+  {
+    "id": "migrate-lock",
+    "version": "1.2.336",
+    "title": "Обновление базы: один запуск за раз и остановка на недостроенном индексе",
+    "kind": "code",
+    "what": "Два одновременных запуска миграций больше не мешают друг другу: первый берёт в базе блокировку, второй ждёт и видит, что всё сделано. Если прошлое обновление прервалось на построении индекса, запуск останавливается, называет недостроенный индекс и даёт готовую команду, которая его удалит; сам он ничего не удаляет.",
+    "applies": {
+      "all": [
+        {
+          "any": [
+            {
+              "any": [
+                {
+                  "exists": "src/migrate.ts"
+                },
+                {
+                  "exists": "src/*/migrate.ts"
+                },
+                {
+                  "exists": "scripts/migrate.ts"
+                },
+                {
+                  "exists": "*/src/migrate.ts"
+                },
+                {
+                  "exists": "*/src/*/migrate.ts"
+                },
+                {
+                  "exists": "*/scripts/migrate.ts"
+                }
+              ]
+            },
+            {
+              "any": [
+                {
+                  "grep": {
+                    "path": "env.py",
+                    "pattern": "^\\s*(?:from alembic import|import alembic)\\b"
+                  }
+                },
+                {
+                  "grep": {
+                    "path": "*/env.py",
+                    "pattern": "^\\s*(?:from alembic import|import alembic)\\b"
+                  }
+                },
+                {
+                  "grep": {
+                    "path": "*/*/env.py",
+                    "pattern": "^\\s*(?:from alembic import|import alembic)\\b"
+                  }
+                },
+                {
+                  "grep": {
+                    "path": "*/*/*/env.py",
+                    "pattern": "^\\s*(?:from alembic import|import alembic)\\b"
+                  }
+                }
+              ]
+            },
+            {
+              "any": [
+                {
+                  "exists": "internal/bootstrap/migrate.go"
+                },
+                {
+                  "exists": "*/internal/bootstrap/migrate.go"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "grep": {
+              "path": "documentation/db/schema.md",
+              "pattern": "\\b(?:MySQL|MariaDB)\\b"
+            }
+          }
+        }
+      ]
+    },
+    "behind": {
+      "any": [
+        {
+          "all": [
+            {
+              "any": [
+                {
+                  "exists": "src/migrate.ts"
+                },
+                {
+                  "exists": "src/*/migrate.ts"
+                },
+                {
+                  "exists": "scripts/migrate.ts"
+                },
+                {
+                  "exists": "*/src/migrate.ts"
+                },
+                {
+                  "exists": "*/src/*/migrate.ts"
+                },
+                {
+                  "exists": "*/scripts/migrate.ts"
+                }
+              ]
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "grep": {
+                      "path": "src/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "src/*/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "src/*/*/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "scripts/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "*/src/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "*/src/*/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "*/src/*/*/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  },
+                  {
+                    "grep": {
+                      "path": "*/scripts/*.ts",
+                      "pattern": "indisvalid"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "lacks": {
+            "paths": [
+              "env.py",
+              "*/env.py",
+              "*/*/env.py",
+              "*/*/*/env.py"
+            ],
+            "where": "^\\s*(?:from alembic import|import alembic)\\b",
+            "pattern": "indisvalid|\\brefuse_unfinished_indexes\\("
+          }
+        },
+        {
+          "lacks": {
+            "paths": [
+              "internal/bootstrap/migrate.go",
+              "*/internal/bootstrap/migrate.go"
+            ],
+            "pattern": "indisvalid"
+          }
+        }
+      ]
+    },
+    "fix": "repo-scaffold → references/migrate-runner.md. TypeScript: блокировка (takeTurn) и проверка индексов (refuseUnfinishedIndexes) в коде, который запускает src/migrate.ts; файл с CONCURRENTLY выполняется вне транзакции. Python: bootstrap/migrations.py и вызовы в env.py, после каждого запроса до context.configure() — connection.commit(), иначе Alembic не запишет версию. Go: блокировка уже есть, проверку индексов и её тесты взять из assets/go/internal/bootstrap/migrate.go и migrate_test.go плагина. Таблицу версий проекта не переименовывать: под новым именем все миграции применились бы заново. Инструмент со своей блокировкой оставляет её, добавляется только проверка индексов. Затем тест: несколько запусков сразу на пустой базе заканчиваются без ошибок. В documentation/deploy/deploy.md, если он есть, — новый пункт 1 «Порядка запуска» и часть «Если migrate остановился на недостроенном индексе» (deploy-topology → references/deploy-doc.md)."
+  },
+  {
+    "id": "db-error-log-fastapi",
+    "version": "1.2.336",
+    "title": "Журнал backend на Python без значений из базы",
+    "what": "Ошибка базы пишется в журнал только названием, кодом и именем нарушенного ограничения. Раньше туда попадал её полный текст вместе с данными строки, например почтой пользователя.",
+    "kind": "code",
+    "applies": {
+      "all": [
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "pyproject.toml",
+                "pattern": "\\bfastapi\\b"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/pyproject.toml",
+                "pattern": "\\bfastapi\\b"
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "pyproject.toml",
+                "pattern": "\\bsqlalchemy\\b"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/pyproject.toml",
+                "pattern": "\\bsqlalchemy\\b"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "src/*.py",
+          "src/*/*.py",
+          "src/*/*/*.py",
+          "*/src/*.py",
+          "*/src/*/*.py",
+          "*/src/*/*/*.py",
+          "app/*.py",
+          "app/*/*.py",
+          "app/*/*/*.py",
+          "*/app/*.py",
+          "*/app/*/*.py",
+          "*/app/*/*/*.py"
+        ],
+        "where": "class\\s+\\w+\\((?:logging\\.)?Formatter\\)",
+        "pattern": "\\bsqlstate\\b"
+      }
+    },
+    "fix": "fastapi → references/service-endpoints.md → JSON logs: функция database_error и ветка для неё в JsonFormatter. Ошибку отдавать только через exc_info — найти вызовы журнала, где она вставлена в текст или в extra, и убрать. Проверить: вызвать на стенде дубль уникального поля и прочитать строку журнала — класс, sqlstate и constraint есть, значения нет."
+  },
+  {
+    "id": "db-error-log-fastify",
+    "version": "1.2.336",
+    "title": "Журнал backend на Node.js без значений из базы",
+    "what": "Ошибка базы пишется в журнал только названием, кодом и именем нарушенного ограничения. Раньше туда попадал её полный текст вместе с данными строки, например почтой пользователя.",
+    "kind": "code",
+    "applies": {
+      "all": [
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "package.json",
+                "pattern": "\\\"(?:pg|postgres)\\\"\\s*:"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/package.json",
+                "pattern": "\\\"(?:pg|postgres)\\\"\\s*:"
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "grep": {
+                "path": "package.json",
+                "pattern": "\\\"fastify\\\"\\s*:"
+              }
+            },
+            {
+              "grep": {
+                "path": "*/package.json",
+                "pattern": "\\\"fastify\\\"\\s*:"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "src/*.ts",
+          "src/*/*.ts",
+          "src/*/*/*.ts",
+          "*/src/*.ts",
+          "*/src/*/*.ts",
+          "*/src/*/*/*.ts"
+        ],
+        "where": "\\bFastify\\s*\\(\\s*\\{",
+        "except": "from\\s+[\\\"']vitest[\\\"']|readdir(?:Sync)?\\s*\\(|/migrator[\\\"']",
+        "pattern": "\\bsqlstate\\b",
+        "beside": true
+      }
+    },
+    "fix": "typescript-fastify → references/service-endpoints.md → The logger: функция databaseError, сериализатор err и hooks.logMethod в настройках логгера; pino — в зависимостях package.json. Найти вызовы журнала, где текст ошибки вставлен в сообщение или в другое поле, и убрать. Проверить: вызвать на стенде дубль уникального поля и прочитать строку журнала — класс, sqlstate и constraint есть, значения нет."
+  },
+  {
+    "id": "db-error-log-go",
+    "version": "1.2.336",
+    "title": "Журнал backend на Go без значений из базы",
+    "what": "Ошибка базы пишется в журнал только названием, кодом и именем нарушенного ограничения. Раньше туда попадал её текст, а в нём бывают данные строки, например почта пользователя.",
+    "kind": "code",
+    "applies": {
+      "any": [
+        {
+          "grep": {
+            "path": "go.mod",
+            "pattern": "github\\.com/jackc/pgx/"
+          }
+        },
+        {
+          "grep": {
+            "path": "*/go.mod",
+            "pattern": "github\\.com/jackc/pgx/"
+          }
+        }
+      ]
+    },
+    "behind": {
+      "lacks": {
+        "paths": [
+          "internal/bootstrap/logging.go",
+          "*/internal/bootstrap/logging.go"
+        ],
+        "where": "\\bslog\\.NewJSONHandler\\b",
+        "pattern": "\\bpgconn\\.PgError\\b"
+      }
+    },
+    "fix": "repo-scaffold → assets/go/internal/bootstrap/logging.go и assets/go/cmd/migrate/main.go: перенести ветку *pgconn.PgError в logField и поле reason в журнал миграций. Проверить: go test ./... и дубль уникального поля на стенде."
   }
 ]

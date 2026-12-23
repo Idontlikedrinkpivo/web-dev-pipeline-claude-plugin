@@ -88,7 +88,7 @@ sources:
 | Ошибка | Шаг | Состояние / политика |
 |---|---|---|
 | `<NamedError>` | 2 | остаётся ли состояние |
-| внешняя система | 4 | outbox (по умолчанию для «должен») или в запросе; что если она недоступна |
+| внешняя система | 4 | outbox (по умолчанию для «должен») или в запросе; что если она недоступна; действие в запросе — «повтор сценария безопасен, ключ — …» или «не повторять: `OutcomeUnknown`» |
 
 ## Запросы
 
@@ -112,7 +112,9 @@ sources:
 - **Ошибки** — only names from domain model §3. A name missing there is
   added there (SKILL.md → Writer, `ALSO CHANGED`), not defined here. No HTTP
   status in this table. The policy column is a contract: whether state
-  remains; in-request / must / outbox.
+  remains; in-request / must / outbox; for an in-request action outside,
+  whether the scenario may be rerun and by which key
+  (`use-cases-and-boundaries.md` → Side effects and domain events).
 - **Idempotent request** — the repeat returns what the first call
   returned (stored with the key); say so in Ошибки.
 - **Запросы** — reads are not use cases and never return the entity.

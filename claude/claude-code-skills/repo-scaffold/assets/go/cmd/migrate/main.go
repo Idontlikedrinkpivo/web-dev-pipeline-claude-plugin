@@ -24,7 +24,8 @@ func main() {
 		stop()
 	}
 	if err != nil {
-		log.Error("migration failed", slog.Any("err", err))
+		// the statements are this repository's own: the operator needs the server's words, which "err" drops
+		log.Error("migration failed", slog.Any("err", err), slog.String("reason", err.Error()))
 		os.Exit(1)
 	}
 	log.Info("database is up to date")

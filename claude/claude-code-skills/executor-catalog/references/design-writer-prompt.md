@@ -77,7 +77,8 @@ OUTPUT PATH     <repo-relative path the file must land at, by document:
                 db-schema-design: documentation/db/schema.md, plus
                   documentation/db/migrations/<NNNN>_<slug>.sql —
                   greenfield 0001_init.sql; an increment adds the next
-                  number and never edits a committed file; as-is:
+                  number and never edits a released file (main or a `v*` tag
+                  has it; one not released yet may be corrected); as-is:
                   schema.md alone — the project's own migration folder
                   goes in READ FROM DISK, nothing is written there.
                 openapi-spec-generator: documentation/api/openapi.yaml and

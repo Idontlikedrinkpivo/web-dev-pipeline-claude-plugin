@@ -26,7 +26,7 @@ from fastapi import APIRouter, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Gauge, Histogram, generate_latest
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import PendingRollbackError, SQLAlchemyError, StatementError
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.pool import QueuePool
 from starlette.datastructures import MutableHeaders
@@ -46,6 +46,29 @@ logger = logging.getLogger(__name__)
 access_log = logging.getLogger("http.access")
 
 
+def database_error(error: BaseException) -> dict[str, str] | None:
+    """The SQLSTATE and constraint name of a database error anywhere in the chain; None for any other error."""
+    found: dict[str, str] | None = None
+    chain, seen = [error], set[int]()
+    while chain:
+        current = chain.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        state = getattr(current, "sqlstate", None)
+        if state is not None or isinstance(current, StatementError | PendingRollbackError):
+            found = found or {}
+            if isinstance(state, str):
+                found["sqlstate"] = state
+            constraint = getattr(getattr(current, "diag", current), "constraint_name", None)  # psycopg, else asyncpg
+            if constraint:
+                found["constraint"] = constraint
+        chain += [e for e in (current.__cause__, current.__context__) if e is not None]
+        if isinstance(current, BaseExceptionGroup):
+            chain += current.exceptions
+    return found
+
+
 class JsonFormatter(logging.Formatter):
     """One JSON object per record: time, level, msg, logger, request_id, the `extra` fields, err for an exception."""
 
@@ -58,13 +81,19 @@ class JsonFormatter(logging.Formatter):
             "request_id": REQUEST_ID.get(),
         }
         entry.update({k: v for k, v in vars(record).items() if k not in _RECORD_FIELDS and k not in entry})
-        if record.exc_info is not None and record.exc_info[1] is not None:
+        if record.exc_info and record.exc_info[1] is not None:
             error = record.exc_info[1]
-            entry["err"] = {
-                "type": type(error).__name__,
-                "message": str(error),
-                "stack": self.formatException(record.exc_info),
-            }
+            database = database_error(error)
+            if database is None:
+                entry["err"] = {
+                    "type": type(error).__name__,
+                    "message": str(error),
+                    "stack": self.formatException(record.exc_info),
+                }
+            else:  # its text, and so its traceback, quote the row: the class and the codes only
+                entry["err"] = {"type": type(error).__name__, **database}
+                if str(error) and str(error) in record.getMessage():  # logger.exception(error)
+                    entry["msg"] = "database error"
         return json.dumps(entry, ensure_ascii=False, default=str)
 
 
@@ -156,6 +185,10 @@ def build_service_router(engine: AsyncEngine | None) -> APIRouter:
   `exc_info` (`logger.exception(...)`). Code logs through `logging.getLogger(__name__)`, never `print` (Ruff `T20`).
 - A log line carries ids and codes — never a secret, a token, a password or personal data: no request body, no
   header values, no query string (the access line names the route template, not the raw path).
+- A database error keeps its class, SQLSTATE and constraint name (`work/references/data-rules.md` → rule 3):
+  `database_error` finds it behind `__cause__`, where SQLAlchemy puts the driver's `orig`, and behind a named error
+  or an exception group that wraps it. Give the error as `exc_info`, never formatted into the message or an `extra`
+  field — the formatter reads only `exc_info`.
 - The middleware is pure ASGI, so the request id is set before the router runs and still set when the response
   goes out; the access line is the app's own (`access_log=False` below), with the template and the duration.
 - `/metrics` is a route, not `app.mount("/metrics", make_asgi_app())`: a mount matches only below its prefix, so
@@ -170,7 +203,11 @@ def build_service_router(engine: AsyncEngine | None) -> APIRouter:
 
 ```python
 def create_app(settings: Settings) -> FastAPI:
-    engine = create_async_engine(settings.database_url) if settings.database_url else None
+    engine = (
+        create_async_engine(settings.database_url, pool_pre_ping=True, pool_timeout=10)
+        if settings.database_url
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -188,6 +225,12 @@ def create_app(settings: Settings) -> FastAPI:
 
 app = create_app(Settings())
 ```
+
+- `pool_pre_ping` tests a pooled connection before handing it out and replaces a dead one: without it the first
+  request after a database restart or failover fails on a connection the server has closed.
+- `pool_timeout` is how long a request waits for a free connection — 30 s by default, so set it below the request's
+  own limit. Opening a connection is bounded by the driver instead, through `connect_args` (asyncpg `timeout`,
+  psycopg `connect_timeout`).
 
 ## The production entry — `bootstrap/serve.py`, run as `python -m <package>.bootstrap.serve`
 

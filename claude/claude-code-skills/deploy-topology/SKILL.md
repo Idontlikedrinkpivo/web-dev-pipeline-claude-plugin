@@ -251,10 +251,10 @@ gives each rule's failure message and why it crashes rather than defaults.
   wrong.
 - Every secret and external credential prod needs has **no default** in
   the schema — a missing one is a startup crash with the variable's name, not a silent fallback.
-- If the architecture named a resource budget that scales with worker count
-  (a connection pool, a rate limit), validate the arithmetic at startup
-  against the configured limit instead of discovering the overrun at
-  runtime under load.
+- With several replicas the architecture's «Решения по NFR» has the sum of
+  database connections. Validate at startup that processes × pool fit one
+  replica's share of it, instead of discovering the overrun under load; no
+  such row — name the gap in the report, do not invent the numbers.
 
 ### Step 6. The env schema and its generator
 

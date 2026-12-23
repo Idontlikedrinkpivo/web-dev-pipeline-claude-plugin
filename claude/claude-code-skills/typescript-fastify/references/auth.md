@@ -17,7 +17,8 @@ says, and of this file only the guard rules (401 / 403, role from the database) 
   proxy. Its default store is the process's memory, which each replica counts apart, so the plugin as it is fits only
   «одна реплика» in §1 «Решения по NFR». Several replicas count in Redis by `redis/SKILL.md` → Counters; the plugin's
   `redis` option takes only an `ioredis` client, so with node-redis the limit is the counter of
-  `redis/references/typescript.md` behind a port, without the plugin. «By address» relies on `trustProxy` (`service-endpoints.md`).
+  `redis/references/typescript.md` behind a port, without the plugin; on `ioredis` the `redis` option alone
+  is not enough for login (`redis/references/typescript.md` → Counter). «By address» relies on `trustProxy` (`service-endpoints.md`).
 - Check the current releases and the signatures you call against the installed versions — which hash options are
   the defaults, how the JWT library takes the allowed algorithms (`references/version-checks.md` → Auth libraries).
 

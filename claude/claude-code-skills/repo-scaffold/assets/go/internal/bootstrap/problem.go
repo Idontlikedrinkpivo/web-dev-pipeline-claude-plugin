@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"example.com/service/internal/api"
+	"example.com/service/internal/shared/pg"
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/getkin/kin-openapi/routers"
@@ -31,6 +32,9 @@ const (
 	statusInvalid    = http.StatusUnprocessableEntity // a field, a parameter
 	codeInvalid      = "VALIDATION_ERROR"
 )
+
+// retryAfter is the header of every 503: after how many seconds to ask again.
+const retryAfter = "1"
 
 // problem is the error body of the contract (application/problem+json).
 type problem struct {
@@ -57,12 +61,15 @@ func answerFor(err error) problem {
 		status int
 		code   string
 	}{
-		{context.DeadlineExceeded, http.StatusServiceUnavailable, ""}, // requestLimit has passed
 		{errNotSignedIn, http.StatusUnauthorized, ""},
 		{errNotServed, http.StatusNotImplemented, ""},
 		{errNoRoute, http.StatusNotFound, ""},
 		{routers.ErrPathNotFound, http.StatusNotFound, ""},
 		{routers.ErrMethodNotAllowed, http.StatusMethodNotAllowed, ""},
+		// A named error goes above the two rows below, and wins over them: «the outcome is unknown» carries its cause,
+		// and a 503 here would ask the client to repeat what must be checked first.
+		{pg.ErrConflict, http.StatusServiceUnavailable, ""},           // pg.Rerun gave up: nothing is stored
+		{context.DeadlineExceeded, http.StatusServiceUnavailable, ""}, // requestLimit has passed
 	} {
 		if errors.Is(err, known.err) {
 			return answer(known.status, known.code)
@@ -136,6 +143,9 @@ func (p problems) fail(w http.ResponseWriter, r *http.Request, err error) {
 		p.log.ErrorContext(r.Context(), "request failed", slog.Any("err", err))
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
+	if body.Status == http.StatusServiceUnavailable {
+		w.Header().Set("Retry-After", retryAfter)
+	}
 	w.WriteHeader(body.Status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		p.log.WarnContext(r.Context(), "the answer is not written", slog.Any("err", err))

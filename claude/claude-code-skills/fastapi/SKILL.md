@@ -19,6 +19,7 @@ Read first, in full; the sections below hold the detail — the packet names the
 - Errors reach the client only through the handlers in `bootstrap/` — one error format. → Errors as problem+json
 - A handler parses, calls one use case, maps the result — no rule, no ORM record returned. → The reviewer checks 1
 - Request models `extra="forbid"`, writes take fields by name — a client never sets a role. → The reviewer checks 9
+- An `Idempotency-Key` is settled by a unique constraint — two requests read «absent» together. → Idempotency keys
 - A session cookie needs one CSRF middleware in `bootstrap/` — browsers send it cross-site. → Auth and configuration
 - Login is timing-safe: PyJWT, `pwdlib`, a dummy hash, the role read from the database. → The reviewer checks 3
 - A secret has no default or literal; CORS names exact origins — a missing one stops the start. → Auth and configuration
@@ -73,10 +74,21 @@ The container, and any run the platform stops, starts through the production ent
   - a named domain or use-case error → the status and `code` the contract gives it (foundation §4 named-error → HTTP table), in the contract's Problem body;
   - a request that fails its schema → the contract's validation status, `code` and per-field list, field names in the wire casing. FastAPI's default `{"detail": [...]}` body is not that answer, so the handler for `RequestValidationError` replaces it;
   - a request that cannot be parsed (malformed JSON, an undecodable cursor) → the contract's status for it;
-  - a serialization failure (`40001`) or deadlock (`40P01`) left after the bounded reruns of the shared helper → the contract's 503 with `Retry-After` (`typescript/references/conflicts-and-retries.md` → rule 2);
-  - anything unnamed → logged with its cause (and SQLSTATE for a driver error), the contract's 500 with a generic `detail` — never the message, stack or SQL. An unexpected constraint violation is this case; a duplicate the repository expects arrives as its named error, never a bare 409 (`conflicts-and-retries.md` → rules 1 and 3).
+  - a serialization failure (`40001`) or deadlock (`40P01`) left after the bounded reruns of the shared helper → the contract's 503 with `Retry-After` (`work/references/data-rules.md` → rule 2). A use case that acts outside the database past the outbox, with no operation key, is not rerun: it raises the contract's `OUTCOME_UNKNOWN`, a named error, instead of the 503;
+  - anything unnamed → logged (a database error by class, SQLSTATE and constraint, any other with its cause and stack), the contract's 500 with a generic `detail` — never the message, stack or SQL. An unexpected constraint violation is this case; a duplicate the repository expects arrives as its named error, never a bare 409 (`data-rules.md` → rules 1 and 3).
 - Routes and use cases raise named errors; they do not build bodies or `raise HTTPException(detail=...)`.
 - Brownfield without `openapi.yaml`: keep the error format the repo already returns. Never introduce a second one.
+
+## Idempotency keys
+
+When the spec (or the task) declares an `Idempotency-Key` header on a create: requests without it behave as before;
+with it (`idempotency_key: Annotated[UUID | None, Header()] = None`, no default where the contract requires it), the
+key is stored under a unique index and a replay returns the first call's status and resource instead of a conflict.
+The race is settled by the unique constraint, never an in-process map or a read-then-insert alone
+(`work/references/data-rules.md` → rule 4). The repository inserts with `on_conflict_do_nothing(...).returning(...)`
+and, when no row comes back, selects the winner by the key in the same session (`fastapi-sqlalchemy` → Driver errors
+and install); a caught `23505` would need a rollback before that select, the failed statement having aborted the
+transaction. A winner whose stored fingerprint differs from this request's is the contract's named error.
 
 ## Auth and configuration
 
@@ -95,14 +107,14 @@ The container, and any run the platform stops, starts through the production ent
 - Each integration is configured: its URL, connect and read timeouts (`httpx.Timeout`), its pool's size where it has one, and `<INTEGRATION>_ENABLE`. No address or personal email in code or defaults.
 - TLS verification stays on: `verify=False` and `ssl=False` never appear. A corporate CA comes as a file path (`SSL_CERT_FILE`, `<INTEGRATION>_SSL_FILE`).
 - Behind a proxy: `TRUSTED_PROXIES` reaches uvicorn's `forwarded_allow_ips`, so the client's address and scheme are believed only from those networks; a link for the outside uses `PUBLIC_BASE_URL`.
-- Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to the store architecture §1 names, unless its «Решения по NFR» says «одна реплика» with the reason. In Redis they follow `redis/SKILL.md` and its `references/python.md`. A scheduled job that works with PostgreSQL takes `pg_advisory_lock` and keeps a mark «this period is done» in a table, because a lock does not stop a copy that starts after the first has finished; a Redis lock is for a job that does not (`redis/SKILL.md` → Is Redis needed here; `deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
+- Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to the store architecture §1 names, unless its «Решения по NFR» says «одна реплика» with the reason. The one exception is the spare login counter while Redis is down (`redis/SKILL.md` → When Redis does not answer). In Redis they follow `redis/SKILL.md` and its `references/python.md`. A scheduled job that works with PostgreSQL takes `pg_advisory_lock` and keeps a mark «this period is done» in a table, because a lock does not stop a copy that starts after the first has finished; a Redis lock is for a job that does not (`redis/SKILL.md` → Is Redis needed here; `deploy-topology` → `references/env-and-config-contract.md` → What the application's code holds to).
 
 ## Service endpoints, logs and shutdown
 
 The platform the service is handed to probes it, scrapes it, collects its stdout and stops it with SIGTERM. The code for all four is written once, in `bootstrap/`, from [references/service-endpoints.md](references/service-endpoints.md) — read it before touching them.
 
 - `GET /health/live` touches nothing; `GET /health/ready` checks the database (2 s) and each store the app cannot serve without, never a partner's API; `GET /metrics` serves `prometheus-client`'s registry with `http_request_duration_seconds`, which one pure ASGI middleware fills, labelled by the route template. The three sit outside the contract (`NOT_IN_CONTRACT`, `include_in_schema=False`) and outside auth.
-- Logs are stdlib `logging` with the JSON formatter from `bootstrap/`, configured before the server starts; uvicorn's loggers go through the same handler. One object per line with `time`, `level`, `msg`, `logger`, `request_id` (a contextvar the middleware sets from `X-Request-Id`) and `err`. Code logs through `logging.getLogger(__name__)`, never `print`. No secret, token or personal data in a line.
+- Logs are stdlib `logging` with the JSON formatter from `bootstrap/`, configured before the server starts; uvicorn's loggers go through the same handler. One object per line with `time`, `level`, `msg`, `logger`, `request_id` (a contextvar the middleware sets from `X-Request-Id`) and `err` (for a database error: class, SQLSTATE and constraint only). Code logs through `logging.getLogger(__name__)`, never `print`. No secret, token or personal data in a line.
 - `/metrics` also carries `app_build_info` (`APP_VERSION`, `CI_COMMIT_SHORT_SHA`) and `db_pool_connections`; `/docs`, `/redoc` and `/openapi.json` are off (`docs_url=None`, `redoc_url=None`, `openapi_url=None`): a generated API page does not belong in production, and the docs site shows the contract.
 - Shutdown: uvicorn's `timeout_graceful_shutdown` from `SHUTDOWN_TIMEOUT_SEC`, the lifespan's shutdown disposes the engine, exit 0. One worker process per container; several workers need `prometheus_client`'s multiprocess mode.
 
@@ -151,9 +163,13 @@ Outside `work`, read the file and check each point you rely on against the insta
 9. **A write takes the request model's fields by name**: no `**body.model_dump()` into a record or an update, and
    a field the client may not set — the owner, a role, a status, a price — is not in the request model; request
    models forbid extra fields (`extra="forbid"`), so a sent one is refused, not stored.
-10. **A database conflict answers what the contract declares** (`typescript/references/conflicts-and-retries.md`):
+10. **A database conflict answers what the contract declares** (`work/references/data-rules.md`):
     a duplicate is its named error, never a bare 409; `40001`/`40P01` is 503 with `Retry-After` only after the
-    shared helper's bounded reruns; anything else is the generic 500, the driver message never in the body.
+    shared helper's bounded reruns; anything else is the generic 500, the driver message never in the body. A use case
+    that acts outside the database (a payment, a booking, a message past the outbox) is rerun only with one operation key
+    made before the helper — a key generated inside the use case or inside the function given to the helper is a
+    finding, and so is a rerun without a key: it answers the contract's `OUTCOME_UNKNOWN` (rule 2). An idempotency
+    key is settled by the unique constraint, and the same key with other data is a named error (rule 4).
 11. **With a session cookie, state-changing routes are CSRF-protected** by one middleware in `bootstrap/` (`Origin`
     / `Referer` against exact origins, or a token), and the cookie is `HttpOnly`, `Secure`, `SameSite=Lax` or
     `Strict`, with a `Path`; with a Bearer token in memory no such check is added.

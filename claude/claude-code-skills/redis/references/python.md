@@ -16,23 +16,33 @@ from redis.backoff import NoBackoff
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 
-def create_redis(url: str) -> Redis:
+def create_redis(url: str, *, repeats: int = 1) -> Redis:
     return Redis.from_url(
         url,
         decode_responses=True,
         socket_connect_timeout=0.5,
         socket_timeout=0.5,
         health_check_interval=30,
-        retry=Retry(NoBackoff(), 1, supported_errors=(RedisConnectionError,)),
+        retry=Retry(NoBackoff(), repeats, supported_errors=(RedisConnectionError,)),
     )
+
+
+redis = create_redis(settings.redis_url)                    # in the lifespan
+redis_locks = create_redis(settings.redis_url, repeats=0)   # only where the application has locks
 ```
 
 - **Never the defaults.** Measured on 8.2.1 against a server that accepts a connection and is silent: `Redis(...)`
   repeats a command ten times with five seconds each, so one `GET` held the request for over 40 seconds; `from_url` —
   five seconds. With these settings — half a second.
-- **One repeat, after a lost connection only.** The pool may hold a connection the server has already closed, and one
-  repeat hides that. A command that ran out of time is not repeated: it may have been done.
-- Create it once in the lifespan, keep it where the other adapters are built, and close it on shutdown with
+- **One repeat, after a lost connection only.** It hides a connection that breaks under a command. A command that ran
+  out of time is not repeated: it may have been done.
+- **Locks get their own client with no repeat.** Measured on 8.2.1 with the answer to `acquire` lost: with one repeat
+  `acquire` returned `False`, though the key was this run's own, and `release` raised `LockNotOwnedError` for a lock
+  that was not lost; with none, both raised `ConnectionError`. A connection the server closed while it lay in the pool
+  is replaced before use, so the client without repeats does not trip over it.
+- **The number of repeats is always written out.** With no `retry` argument `Redis(...)` repeats ten times and
+  `from_url` never; `retry=None` means no repeats in both.
+- Create each once in the lifespan, keep it where the other adapters are built, and close it on shutdown with
   `await redis.aclose()`. Creating does not connect, so a fallen Redis does not stop the start.
 - The pool holds 100 connections unless `max_connections` says otherwise; above that a command fails with
   `MaxConnectionsError`, which is a connection error.
@@ -116,14 +126,15 @@ async def hit(redis: Redis, key: str, window: timedelta) -> Hits:
 ```
 
 The limit is passed when `count > limit`. On `REDIS_DOWN` the caller does what `SKILL.md` → When Redis does not answer
-says. After a lost connection the repeat may count one attempt twice: the limit becomes stricter by one, never looser.
+says: for login, the spare counter in the process's memory. After a lost connection the repeat may count one attempt
+twice: the limit becomes stricter by one, never looser.
 
 ## Lock
 
 The client has one: it sets the key with `NX` and a lifetime, and compares a random token in a script at release.
 
 ```python
-lock = redis.lock(keys.reminders_lock(), timeout=LIFETIME_SEC, blocking=False)
+lock = redis_locks.lock(keys.reminders_lock(), timeout=LIFETIME_SEC, blocking=False)    # the client with no repeat
 if not await lock.acquire():                  # raises REDIS_DOWN: the caller logs it, the work does not run
     log.info("skipped: another copy is running")
     return
@@ -184,7 +195,7 @@ A race is `asyncio.gather` over two adapters, each with its own client: that is 
 Checked on 2026-12-20 with redis-py 8.2.1 (Python 3.11+, servers from 7.2). Confirm against the installed version:
 
 - the defaults of `socket_timeout`, `socket_connect_timeout` and `retry`, apart for `Redis(...)` and `from_url` — they
-  changed in 8.0;
+  changed in 8.0 — and what `retry=None` means;
 - the arguments of `expire(nx=)`, `set(ex=, nx=)`, and whether they take a `timedelta`;
 - the signature of `redis.lock(...)` and what `release` raises;
 - `aclose()` (before 5.0.1 — `close()`).

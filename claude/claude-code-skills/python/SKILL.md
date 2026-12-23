@@ -17,7 +17,8 @@ Read first, in full; the sections below hold the detail — the packet names the
 
 - A failure the route tells apart is a class with fields, raised `from e` — the cause stays. → The reviewer checks 1
 - Failures become answers in one module, the exception handlers — a per-route mapper drifts. → The reviewer checks 2
-- Each outbound call has a timeout; only idempotent calls retry — a mute partner stalls all. → The reviewer checks 11
+- Each outbound call has a timeout; only idempotent calls retry, within the time left — a mute partner stalls all.
+  → The reviewer checks 11
 - Impossible states are unrepresentable: a union of frozen dataclasses, not loose flags. → The reviewer checks 4
 - Narrow by `match`, `isinstance` or an honest `TypeIs`; a `cast` on outside data is a lie. → The reviewer checks 5
 - Independent awaits run together, never over one `AsyncSession` — it is one connection. → The reviewer checks 6
@@ -66,7 +67,11 @@ Read first, in full; the sections below hold the detail — the packet names the
     on the call) is set and never `None`, which waits forever; a client library (an SDK, `boto3`, a queue, SMTP)
     gets its connect and read timeouts set, never left at its default — several default to none. A retry is
     bounded (a few attempts, a growing random wait) and only for an idempotent call (a GET, a PUT with the same
-    body, a call carrying an idempotency key): retrying a POST that timed out can charge or send twice. The reason:
-    a partner that stops answering without a timeout holds the request open, then every request behind it, until
-    the connection pool or the worker runs out and the whole service stops answering. A timeout is raised as a
-    named exception `from e` (rule 1) and answered through the one translation (rule 2).
+    body, a call carrying an idempotency key): retrying a POST that timed out can charge or send twice. All attempts
+    with their waits fit into the time the operation has left: one `asyncio.timeout(…)` around the whole call, and no
+    attempt starts when too little is left for it — three attempts of a full timeout each outlive the request nobody
+    is waiting for any more. `CancelledError` is never swallowed (`except BaseException`, a bare `except`): the
+    timeout and the shutdown both stop work through it. The reason for the timeout: a partner that stops answering
+    without one holds the request open, then every request behind it, until the connection pool or the worker runs
+    out and the whole service stops answering. A timeout is raised as a named exception `from e` (rule 1) and
+    answered through the one translation (rule 2).

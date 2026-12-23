@@ -50,6 +50,10 @@ linters:
         - (net/http.ResponseWriter).Write
         - (io.Closer).Close
         - (io.ReadCloser).Close
+    wrapcheck:
+      # these say already what was being done: InTx, Rerun and NoRerun of shared/pg, and a use case's own error
+      extra-ignore-sigs: [shared/pg.InTx(, shared/pg.Rerun(, shared/pg.NoRerun(]
+      ignore-package-globs: ["*/application"]
     exhaustive: {default-signifies-exhaustive: false}
     gochecksumtype: {default-signifies-exhaustive: false}
     rowserrcheck: {packages: [github.com/jackc/pgx/v5, github.com/jackc/pgx/v5/pgxpool]}
@@ -62,10 +66,12 @@ linters:
         - {name: max-control-nesting, arguments: [4]}
         - {name: file-length-limit, arguments: [{max: 500, skipComments: true, skipBlankLines: true}]}
     forbidigo:
+      analyze-types: true # names are read by their types: a method as pgxpool.Pool.Begin, a test's Skip as testing.T.Skip
       forbid:
         - {pattern: '^fmt\.Print.*$', msg: "stdout carries only the JSON log lines"}
-        - {pattern: '^t\.Skip(f|Now)?$', msg: "a skipped test is a silent hole"}
+        - {pattern: '^testing\.(T|B|F|TB)\.Skip(f|Now)?$', msg: "a skipped test is a silent hole"}
         - {pattern: '^http\.(Get|Post|PostForm|Head|DefaultClient)$', msg: "a client without a timeout"}
+        - {pattern: '\.Begin(Tx|Func|TxFunc)?$', pkg: '^github\.com/jackc/pgx/v5(/pgxpool)?$', msg: "a transaction begins in pg.InTx"}
     nolintlint: {require-explanation: true, require-specific: true}
     depguard:
       rules:
@@ -83,6 +89,7 @@ linters:
       - {path: _test\.go, linters: [errcheck], text: "^Error return value is not checked"} # a wrong type assertion or a missing value fails the test by itself
       - {path: internal/testdb/, linters: [errcheck, gosec, wrapcheck]}
       - {path: cmd/, linters: [forbidigo], text: "stdout carries"}
+      - {path: internal/shared/pg/|_test\.go, linters: [forbidigo], text: "pg\\.InTx"} # InTx itself, and a test that holds a lock
 formatters:
   enable: [gofmt, goimports]
 issues: {max-issues-per-linter: 0, max-same-issues: 0}

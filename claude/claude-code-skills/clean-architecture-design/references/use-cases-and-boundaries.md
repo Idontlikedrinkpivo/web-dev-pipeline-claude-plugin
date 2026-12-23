@@ -124,7 +124,7 @@ hope". Decide per gateway and record it in the use case's Ошибки table:
 
 | Option | Use when | Cost |
 |---|---|---|
-| In-request call to the gateway | the action is meaningless without the external result (an authorization, a live quote) | the action fails when the system is down; retries are the caller's problem |
+| In-request call to the gateway | the action is meaningless without the external result (an authorization, a live quote) | the action fails when the system is down; a second run may act twice, so the Ошибки table says whether the scenario may be rerun and by which key (below) |
 | Transactional outbox + relay | the requirement says "must notify", "must be synchronized", "must be reported", or a lost message is a real-world incident | an outbox table, a relay worker, idempotent adapters |
 
 There is no third option. A broker the company already has (RabbitMQ, Kafka,
@@ -142,6 +142,23 @@ side can deduplicate on. The adapter also maps domain events to
 integration-event contracts, which are separate types and version independently
 of the domain. A projection materialized during that same save needs no
 use-case port — name the type in adapters and the test that proves its shape.
+
+**An in-request call and the rerun.** The code reruns a use case whose transaction lost to a concurrent one, whole
+(`work/references/data-rules.md` → rule 2), and a rollback takes back the rows, never the charge. So for an in-request
+call that changes something outside (a payment, a booking, a message; not a read such as a live quote) the external
+system's row of the Ошибки table says one of two:
+
+- **«Повтор сценария безопасен, ключ — …»**: the call carries one key for all attempts and the outside system
+  deduplicates on it. The key is the client's `Idempotency-Key`, or one built from an id stored before the request
+  (`order:<id>:capture`). It is made once, before the scenario runs, so it is a field of its Вход, never a value a step
+  generates: a key made in a step is new on every attempt. A rerun decides anew, so the row also says what undoes the
+  outside action when the second run refuses (Undoing what was done).
+- **«Не повторять: `OutcomeUnknown` — исход неизвестен, проверьте перед повтором»**: there is no such key. A lost
+  transaction, or a call that timed out, ends in that error instead of the 503 that asks the client to repeat.
+
+The contract is written earlier, so check it here: the operation declares `OUTCOME_UNKNOWN` in the second case, and
+503 (with `Idempotency-Key` required where that is the key) in the first. What is missing is a gap to send back to
+`openapi-spec-generator`; a scenario that picks another answer leaves the client repeating a payment.
 
 ## Undoing what was done
 

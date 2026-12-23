@@ -109,10 +109,27 @@ comes from this project's files.
 ## Порядок запуска
 
 1. `migrate` — применяет миграции базы и завершается с кодом 0. Ненулевой код — остановиться:
-   `backend` на непримененной схеме не запускать. Повторный запуск безопасен: применённые миграции
-   пропускаются.
+   `backend` на непримененной схеме не запускать. Повторный запуск безопасен, в том числе одновременный:
+   второй запуск ждёт первого, применённые миграции пропускаются.
 2. `backend` — после успешного `migrate`.
 3. `frontend` — в любой момент: без бэкенда он стартует, а `/api/` отвечает 502, пока тот не появится.
+
+### Если migrate остановился на недостроенном индексе
+
+Индекс, который строится без остановки работы, при сбое остаётся в базе недостроенным. `migrate` сам его не удаляет:
+завершается с ошибкой и пишет в лог имя индекса и готовую команду. Миграции до этого индекса применены, после него — нет.
+
+| В логе | Что делать |
+|---|---|
+| `index … is unfinished` | шаги ниже |
+| `… another session is building an index on its table now` | ничего не удалять: дождаться, пока индекс достроится, и запустить `migrate` снова |
+
+1. Найти причину в логе того запуска, который упал первым: `could not create unique index` — в таблице есть
+   повторяющиеся строки; `lock timeout` или `statement timeout` — базу надолго заняла другая работа.
+2. Устранить её. Какие из повторяющихся строк оставить, решает владелец данных.
+3. Выполнить команду из лога учёткой migrate: `DROP INDEX CONCURRENTLY <schema>.<индекс>;`. Данные таблицы она не
+   меняет. Выполнять отдельно, не внутри транзакции.
+4. Запустить `migrate` снова и дождаться кода 0.
 
 ## Сеть и проверки
 
@@ -260,7 +277,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE <schema>_migrate IN SCHEMA <schema>
 ## Логи
 
 - backend и migrate пишут в stdout по одной JSON-записи на строку: `time` (ISO-8601, UTC), `level`,
-  `msg`, `logger`, `request_id`; у ошибки — `err` с типом, сообщением и стеком. Уровень — `LOG_LEVEL`.
+  `msg`, `logger`, `request_id`; у ошибки — `err` с типом, сообщением и стеком, у ошибки базы —
+  только с типом, кодом SQLSTATE и именем ограничения (`migrate` пишет и сообщение базы). Уровень — `LOG_LEVEL`.
 - Секретов, токенов и персональных данных в логах нет.
 - `request_id` сквозной: берётся из заголовка `X-Request-Id` (его ставит `frontend`) или создаётся,
   и возвращается в ответе.
@@ -346,7 +364,8 @@ trivy image --scanners secret --format json <project>-backend:<тег>
 ## Обновление на новую версию
 
 1. `docker load -i <project>-<новая версия>.tar`.
-2. Запустить `migrate` нового образа, дождаться кода 0.
+2. Запустить `migrate` нового образа, дождаться кода 0. Ошибка — `backend` и `frontend` остаются на прежнем теге;
+   недостроенный индекс — раздел «Порядок запуска».
 3. Перезапустить `backend` и `frontend` на новом теге.
 
 ### С 1.3.0 на 1.4.0
@@ -374,13 +393,13 @@ stubs:
 | Комплект | what `scripts/build-images.sh` puts in the release folder: the tar, `DEPLOY.md`, `<project>.env.example`, `openapi.yaml`, `build/` (the Dockerfiles, `.dockerignore`, the frontend's nginx), `scan/` (the two reports and `summary.txt`), and `OPERATIONS.md` only when `documentation/operations/operations.md` exists — the first time the operations stage adds that name itself, because its file appears after this document (`operations-doc` → step 6); then the `BACKEND_SERVICE` paragraph, when there is a frontend |
 | Карточка сервиса | the sections below, one line each; «Архитектура» — `PLATFORM` in the build script; «Образ» — the project's answer (`images.md` → Shell or no shell); «Пользователь» — each image's numeric `USER` |
 | Контейнеры | the test stand's kit containers, the Dockerfiles' `CMD`, the migrate command |
-| Порядок запуска | the `depends_on` conditions among the test stand's kit containers |
+| Порядок запуска | the `depends_on` conditions among the test stand's kit containers; «Если migrate остановился…» — the messages of the project's runner (`repo-scaffold/references/migrate-runner.md`), word for word; no PostgreSQL — the part goes |
 | Сеть и проверки | the container ports, the published port, the service endpoints; timings by the rules below; a startup row from «Ресурсы»' time to ready; with a frontend, the three paragraphs above — its probes do not check the backend, the whole path is `GET /health/ready` on 8080 answering 200, `BACKEND_SERVICE` is the full name in Kubernetes. No client: the backend is the entry, so the section says to publish only the `/api/` prefix in the ingress, never `/health/*` and `/metrics` |
 | Ресурсы | the measurement in Step 7b (below); the load profile from the SRS NFRs, or «в требованиях не задан»; a Node backend's `NODE_OPTIONS` from the memory limit |
-| Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason. A one-instance component is named with its lock (`pg_advisory_lock`, or a Redis lock when the job does not work with PostgreSQL) |
+| Масштабирование | the process count variable and the peak memory ÷ processes from «Ресурсы»; state kept in the process and one-instance components from the architecture's «Решения по NFR». Anything held in the process (a limit counter, a lock, a cache) means «одна реплика» with the reason; the spare login counter that works only while Redis is down does not. A one-instance component is named with its lock (`pg_advisory_lock`, or a Redis lock when the job does not work with PostgreSQL) |
 | Переменные | the config schema, rendered between the `env-doc` markers by the project's env:doc (`env-and-config-contract.md` → One description per variable); compose-only variables of the stands (`DEV_BIND`, the stands' own store passwords) never appear |
 | Внешние зависимости | what the backend's schema addresses outside the pod — the database, the object store, each third-party API — each with the variable that holds its address; the external systems of architecture foundation §1 as outgoing rows, every outgoing connection named; versions from the architecture |
-| Для DBA | `schema.md` «Решения по базе» (DBMS and major, schema, collation); `CREATE EXTENSION` in `documentation/db/migrations/`; the grants of `docker/db-init/roles.sql`, the database grant written with `<база>`; the pool size the config layer sets |
+| Для DBA | `schema.md` «Решения по базе» (DBMS and major, schema, collation); `CREATE EXTENSION` in `documentation/db/migrations/`; the grants of `docker/db-init/roles.sql`, the database grant written with `<база>`; the pool size the config layer sets and the sum of connections from the architecture's «Решения по NFR» |
 | Логи | the fields the app's JSON formatter writes; nginx's `json_combined` |
 | Метрики | `/metrics`, the request histogram, the stack's default process metrics |
 | Остановка | `SHUTDOWN_TIMEOUT_SEC`'s default in the config layer; the frontend image's stop signal (`docker image inspect --format '{{.Config.StopSignal}}'`) |

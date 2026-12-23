@@ -60,7 +60,8 @@ Create:
 - the migration runner over `documentation/db/migrations/` (SKILL.md §4):
   a plain runner script `src/migrate.ts`, beside the entry point, so `build` compiles it and the image can run it as
   `node dist/…/migrate.js` (the image has no npm, and `scripts/` is not in it); `npm run migrate` is the local command for the
-  same file. Unless §1
+  same file. The code, with the lock and the check of unfinished indexes, and its test
+  `tests/bootstrap/migrations.test.ts`: `references/migrate-runner.md` → TypeScript. Unless §1
   names a tool that reads plain numbered SQL files as they are. Drizzle's
   `migrate()` expects drizzle-kit's own folder format, so it is not that
   tool (`typescript-drizzle-orm`). No `drizzle/` migrations folder
@@ -118,7 +119,9 @@ Create:
 - Alembic (or the named tool) with one revision per file in
   `documentation/db/migrations/`, each executing its file; revision 1 runs
   `0001_init.sql` (SKILL.md §4, `fastapi-sqlalchemy`); `env.py` sets
-  `transaction_per_migration=True`; `make migrate` → `alembic upgrade head`
+  `transaction_per_migration=True`; `make migrate` → `alembic upgrade head`. Alembic has no lock of its own:
+  `bootstrap/migrations.py`, the calls in `env.py` and `tests/integration/test_migrations.py` come from
+  `references/migrate-runner.md` → Python
 - the config schema `bootstrap/env_schema.py` (pydantic-settings `Settings`, each field with its description),
   `bootstrap/settings.py` loading from it, `scripts/env_doc.py` (`uv run python scripts/env_doc.py` and `--check`),
   `tests/deploy/test_env_doc.py` and the root `.env.example` it renders:
@@ -133,7 +136,9 @@ Create:
 
 Django: `models.py` is a one-line re-export; `migrations/` stay at the
 app root, one migration per file in `documentation/db/migrations/`, each a
-`migrations.RunSQL` of that file; `urls.py` is the composition root. No `ModelAdmin` that writes.
+`migrations.RunSQL` of that file. `migrate` has no lock of its own: the project's `migrate` command, a subclass of
+Django's, takes the turn and looks for unfinished indexes on the same connection, then calls `super().handle()`
+(`references/migrate-runner.md`). `urls.py` is the composition root. No `ModelAdmin` that writes.
 
 Forbidden in `domain/` / `application/`: fastapi, starlette, sqlalchemy,
 django, pydantic, httpx (match the architecture's forbidden list).

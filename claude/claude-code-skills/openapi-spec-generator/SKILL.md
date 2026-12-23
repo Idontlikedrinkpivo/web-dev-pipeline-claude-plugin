@@ -375,20 +375,30 @@ Status vocabulary — pick per operation, never copy the whole table:
 | `401` | Missing or invalid auth |
 | `403` | Authenticated but not authorized |
 | `404` | Resource not found |
-| `409` | Only as a named use-case error (below) |
+| `409` | Only as a named use-case error, or `OUTCOME_UNKNOWN` (below) |
 | `422` | A body, query, or path field fails its schema (`code: VALIDATION_ERROR` with `errors`), or a named use-case error the SRS sets to 422 |
 | `429` | Rate limited |
 | `500` | Internal server error |
-| `503` | A write lost to a concurrent transaction (serialization failure, deadlock) after the server's own retries; `Retry-After` says when to repeat |
+| `503` | A write lost to a concurrent transaction (serialization failure, deadlock) after the server's own retries, where a repeat is safe (below); `Retry-After` says when to repeat |
 
 Per operation emit exactly: its success code; one response per named
 use-case error; `422` (`VALIDATION_ERROR`) when it takes a body or
 parameters; `400` only when it takes a JSON body or a cursor; `401` and
 `403` only when the operation is secured; `404` only when the path names a
 resource id; `429` only when the SRS names a rate limit; `503` when it
-changes stored data in a transaction; `500` always. `409` appears only as
-a named use-case error: a uniqueness clash is the use case's named error,
+changes stored data in a transaction and a repeat is safe, else
+`OUTCOME_UNKNOWN`; `500` always. `409` appears only as
+a named error: a uniqueness clash is the use case's named error,
 never a bare 409.
+
+**An operation that acts outside the system during the request** — charges a card, books at a partner, sends a
+message at once — keeps `503` only when a repeat cannot act twice: the outside system deduplicates on a key, and the
+key is the client's (`Idempotency-Key`, required: `references/resource-design.md` → Repeats and idempotency) or is
+built from the id of a stored resource the operation acts on once. Without such a key it declares, in place of `503`,
+the named error `code: OUTCOME_UNKNOWN` — «Исход неизвестен: проверьте перед повтором», status `409` unless the SRS
+or ANSWERS names another, no `Retry-After`: on a payment it asks the client to pay twice. Its description names the
+`GET` that shows what happened. What the SRS says must be delivered or synchronized goes out after the commit and is
+no such action. The server's half is `work/references/data-rules.md` → rule 2.
 
 **`documentation/api/openapi.yaml` is the one source** for the error body, the validation status,
 the casing, and the page shape. Stack skills (`typescript-fastify`,

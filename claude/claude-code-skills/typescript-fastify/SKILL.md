@@ -96,10 +96,12 @@ first. Fastify's placement in them:
   hierarchy in a brownfield repo), everything else (log it; 500 with a generic `detail`, never the
   internal message, stack, or SQL).
 - A database conflict is answered the way the contract declares it, the same in both stacks
-  (`typescript/references/conflicts-and-retries.md`): an expected duplicate or dangling reference reaches the
+  (`work/references/data-rules.md`): an expected duplicate or dangling reference reaches the
   handler as its named error, never a bare 409 (rule 1); a `40001` / `40P01` left after the `bootstrap/` helper's
   bounded reruns is the contract's 503 with `Retry-After`, recognised through the persistence error helper
-  (`sqlState`, rule 2); any other driver error is the third case, logged with its SQLSTATE, the 500 (rule 3).
+  (`sqlState`, rule 2); a use case that acts outside the database past the outbox, with no operation key,
+  is not rerun and answers the contract's `OUTCOME_UNKNOWN` instead of the 503 (rule 2); any other driver error is
+  the third case, logged by class, SQLSTATE and constraint, the 500 (rule 3).
 - Every extension member an error can emit (`errors`, `retryable`, a context key) is declared in the
   spec's Problem schema and in the shared route response schema, or the serializer strips it. Do not
   open the schema to let undeclared members through; error context is not spread into the body
@@ -134,8 +136,9 @@ caller's access predicate.
 When the spec (or the task) declares an `Idempotency-Key` header on a create: requests without it
 behave as before; with it, the key is stored under a unique index and a replay returns the first
 call's status and resource instead of a conflict. The race is settled by the unique constraint, never an
-in-process map or a read-then-insert alone (`typescript/references/conflicts-and-retries.md` → rule 4; the
-insert itself is `typescript-drizzle-orm`'s).
+in-process map or a read-then-insert alone (`work/references/data-rules.md` → rule 4; the
+insert itself is `typescript-drizzle-orm`'s). A repeat whose stored fingerprint differs from the request's is the
+contract's named error.
 
 ## Versions side by side
 
@@ -161,7 +164,7 @@ for all four is written once, in `bootstrap/` and the entry point, from
   `http_request_duration_seconds` labelled by the route template. The three sit outside the contract
   (`NOT_IN_CONTRACT`) and outside auth.
 - Logs are the built-in pino logger, one JSON object per line with `time`, `level`, `msg`, `logger`, `request_id`
-  and `err`; code logs through `request.log` or a child of `app.log`, never `console`. No secret, token or personal
+  and `err` (for a database error: class, SQLSTATE and constraint only); code logs through `request.log` or a child of `app.log`, never `console`. No secret, token or personal
   data in a line.
 - The entry point owns SIGTERM and SIGINT: `app.close()` within `SHUTDOWN_TIMEOUT_SEC`, a resource closed in an
   `onClose` hook, exit 0.
@@ -180,7 +183,9 @@ application's code holds to):
 - Behind a proxy: `TRUSTED_PROXIES` reaches Fastify's `trustProxy`, so the client's address and scheme are believed
   only from those networks; a link for the outside uses `PUBLIC_BASE_URL`.
 - Nothing shared lives in the process: sessions, rate-limit counters, locks and caches go to the store
-  architecture §1 names, unless its «Решения по NFR» says «одна реплика» with the reason. In Redis they follow
+  architecture §1 names, unless its «Решения по NFR» says «одна реплика» with
+  the reason. The one exception is the spare login counter while Redis is down (`redis/SKILL.md` → When Redis does
+  not answer). In Redis they follow
   `redis/SKILL.md` and its `references/typescript.md`. A scheduled job that works with PostgreSQL takes
   `pg_advisory_lock` and keeps a mark «this period is done» in a table, because a lock does not stop a copy that
   starts after the first has finished; a Redis lock is for a job that does not (`redis/SKILL.md` → Is Redis needed
@@ -206,11 +211,12 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
    built in a route or hook.
 2. **Every status a route can answer is one the contract declares for that operation**: a duplicate is a named
    error, never a bare 409 from a SQLSTATE; a serialization failure or deadlock is 503 with `Retry-After` only
-   after the bounded reruns (`typescript/references/conflicts-and-retries.md`).
+   after the bounded reruns, and `OUTCOME_UNKNOWN` where an outside action has no operation key
+   (`work/references/data-rules.md` → rule 2).
 3. **A cursor is decoded inside `try` and checked for shape, value types and sort before the query**; anything else
    is the contract's 400, never a 500.
 4. **An idempotency key or a duplicate is settled by the database constraint**, never by an in-process map or a
-   read-then-insert alone (`conflicts-and-retries.md` → rule 4).
+   read-then-insert alone (`data-rules.md` → rule 4).
 5. **Auth runs in a hook before validation, registered on the prefix it protects**; missing credentials 401, a
    missing permission 403.
 6. **A new or changed route carries the contract's `operationId` and `tags`**, and the contract test passes.
@@ -221,7 +227,9 @@ of fetching docs. Outside `work`, read the file and check each point you rely on
 9. **A password is hashed with Argon2id** (`@node-rs/argon2` or `argon2`), never a bare `crypto` digest or a
    hand-rolled salt; an unknown email still verifies against a dummy hash, so it costs the time a wrong password
    does. Login and registration are rate-limited by address and by account where architecture §1 puts it — in the
-   app, `@fastify/rate-limit` on those routes, answering the contract's 429 with `Retry-After`.
+   app, `@fastify/rate-limit` on those routes or the counter of `redis/references/typescript.md`, answering the
+   contract's 429 with `Retry-After`. With several copies («Решения по NFR» does not say «одна реплика») the count is
+   shared between them, and a test with two instances of the application shows it.
 10. **A write takes the contract's fields by name**: the body is never spread into an insert or an update, and a
     field the client may not set — the owner, a role, a status, a price — is not in the request schema, and the
     schema refuses extra fields (`additionalProperties: false`; with Zod the strict object form, `zod-skill` →

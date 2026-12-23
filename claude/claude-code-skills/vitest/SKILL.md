@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 **Which layering applies.** The cases (architecture document, Framework-first, existing repo) are in
 `typescript/references/which-layout-governs.md`, and the rules every test suite shares (mapper round-trip, race
-test, property test, grouping, mutants, no database reachable) in `typescript/references/shared-test-rules.md` —
+test, property test, grouping, mutants, no database reachable, half a write) in `typescript/references/shared-test-rules.md` —
 read both first. Vitest's placement in the cases:
 
 - **An architecture document exists** — the foundation §6 test plan:

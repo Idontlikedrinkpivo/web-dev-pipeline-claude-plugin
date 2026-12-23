@@ -364,6 +364,7 @@ components:
       description: |
         Client-generated UUID for idempotent POST requests.
         Same key returns cached response if request was already processed.
+        Same key with other data is refused: IDEMPOTENCY_KEY_REUSED.
       schema:
         type: string
         format: uuid

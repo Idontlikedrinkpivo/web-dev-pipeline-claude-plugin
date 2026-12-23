@@ -68,7 +68,10 @@ repeat by their meaning; a `POST` is not:
 
 - **`Idempotency-Key` is required** (`common-patterns.md` → Idempotency Key, with `required: true`) on a `POST`
   whose duplicate does harm: money moves, an order or a booking is taken for a limited resource, a message leaves
-  the system — and wherever the SRS says a duplicate must not appear. The same key returns the first answer.
+  the system — and wherever the SRS says a duplicate must not appear. The same key returns the first answer;
+  the same key with other data is the operation's named error `code: IDEMPOTENCY_KEY_REUSED`, status `409` unless the SRS
+  or ANSWERS names another: the first answer would tell the client that its new request was done
+  (`work/references/data-rules.md` → rule 4).
 - **Optional or none** on a plain create the user would notice and remove themselves.
 - **An action repeated** returns its result again when the state is already there: cancelling a cancelled booking
   is `200` with the item, unless the SRS names that case an error (then its named error and status, Step 6).

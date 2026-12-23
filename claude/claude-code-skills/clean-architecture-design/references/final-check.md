@@ -130,7 +130,9 @@ states the rule; fix the document there, not here.
   id, never restated; the transaction boundary is marked.
 - Every error is a name from domain model §3, with a state policy and no
   HTTP status; every external call has a side-effect policy consistent
-  with the foundation's transaction-model row.
+  with the foundation's transaction-model row; an in-request action outside
+  says whether the scenario may be rerun and by which key, and the contract
+  declares the matching answer (503 or `OUTCOME_UNKNOWN`).
 - Every `operationId` exists in the contract (searched over `documentation/api/`); every
   query names its operation and «Источник строк».
 - Every key scenario (≥ 3 ports or external calls, parallel calls, a

@@ -201,7 +201,7 @@ read from a variable when the project has browser tests.
 
 **Migrations run from the documentation folder.** The SQL files in
 `documentation/db/migrations/` (`db-schema-design`) are the migrations —
-reviewed, numbered `NNNN_<slug>.sql`, never edited once committed. Do not
+reviewed, numbered `NNNN_<slug>.sql`, never edited once released (main or a `v*` tag). Do not
 copy them into the code tree: a copy drifts from the reviewed file. Point
 the project's migration tool at that folder (runner config or a small
 script) and wire one command (`make migrate` or `npm run migrate`) for a run from the repository; in the image the same
@@ -212,7 +212,20 @@ table in the project schema, and applies a file that contains
 sends the file as one query string runs it as one implicit transaction, and
 PostgreSQL refuses `CREATE INDEX CONCURRENTLY` there. A tool with its own format (Alembic,
 EF, Liquibase) gets one entry per file that executes that file's text —
-`references/stack-files.md`. The runner reads the folder by its
+`references/stack-files.md`.
+
+Several copies may start the runner at once, so a run takes its turn: by the
+tool's own lock or, when the tool has none (a plain runner, Alembic), by an
+advisory lock asked for in short tries — a query that waits for it deadlocks
+with `CREATE INDEX CONCURRENTLY`. Then, before any file, it looks in the
+project schema for indexes such a statement left unfinished and stops with
+the command that drops them: a retry would trip over them or skip them, and
+what is dropped in a working database is a person's decision. The code for
+TypeScript and Python and the test of simultaneous runs on an empty database,
+which every project with a database gets: `references/migrate-runner.md`; the
+Go skeleton has them.
+
+The runner reads the folder by its
 repo-relative path, so the backend image carries it at that same path
 (`deploy-topology`). If no migration file exists, wire the runner
 over the empty folder — do not invent `CREATE TABLE`, because tables nobody
@@ -223,7 +236,7 @@ and `SET search_path TO <schema>;`, and every later file with the `SET` line
 (`db-schema-design` §0, the rule's home) — run
 `python3 "${CLAUDE_SKILL_DIR}/../db-schema-design/scripts/table_docs.py" . --check`
 and read its migration lines. If a line is missing, do not edit the file — it
-belongs to `db-schema-design`, and a committed one is frozen — do not apply
+belongs to `db-schema-design`, and a released one is frozen — do not apply
 it either: name the gap for `db-schema-design` in the report. Point
 `DATABASE_URL`'s `search_path` (and the migration tool's own version-table
 config) at that same schema.
@@ -260,7 +273,9 @@ them, committed `docs: решение изменено — …` first (`pipeline
 - logs JSON lines to stdout, one object per record: `time` (ISO-8601
   UTC), `level`, `msg`, `logger`, `request_id` (from `X-Request-Id`, else
   generated, echoed in the response header), and `err` with type,
-  message and stack for an error — never a secret, token or personal data
+  message and stack for an error, a database error with type, SQLSTATE and
+  constraint only (its text quotes the row) — never a secret, token or
+  personal data
 - on SIGTERM and SIGINT stops accepting, finishes in-flight requests
   within `SHUTDOWN_TIMEOUT_SEC` (default 25, under Kubernetes' 30 s grace
   period), closes the database pool and exits 0

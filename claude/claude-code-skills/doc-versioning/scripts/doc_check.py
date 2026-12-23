@@ -16,8 +16,9 @@ OpenAPI, the three architecture documents, the screen specs — and the open-que
                 is one the source has had (a row of its journal).
   ids           an FR / NFR / BR / UC / A id (SRS) or an operationId (OpenAPI) that the main branch has and the
                 working copy lost, with no «удалён: <id>» journal row — a renumber or a silent deletion.
-  migrations    a released migration file (the main branch or the newest v* tag has it) changed or deleted —
-                released ones are append-only, this iteration's own may be corrected; the schema's
+  migrations    a released migration file (the main branch or the newest v* tag has it) changed or deleted, the
+                whole folder included — released ones are append-only, this iteration's own may be corrected; what
+                main added or changed after the branch left it is not the branch's change. The schema's
                 `migration:` is not the newest file's number.
   openapi       an operationId used twice; a `$ref` to a file that does not exist or to a component no file
                 defines; an operation without a 500 (or 5XX / default) response.
@@ -189,21 +190,38 @@ def check_ids(root: Path, ref: str | None, out: list) -> None:
                            f"«удалён: {op}» в info.x-changelog")
 
 
+def migration_changes(root: Path, base: str) -> dict[str, str]:
+    """{file: A, M, D …} — the working copy's migrations against base; a rename is the old file deleted."""
+    lines = git(root, "diff", "--no-renames", "--name-status", base, "--", "documentation/db/migrations").splitlines()
+    return {name: st for st, _, name in (line.partition("\t") for line in lines)}
+
+
 def check_migrations(root: Path, ref: str | None, schema: "w.Doc | None", out: list) -> None:
-    folder = root / "documentation/db/migrations"
-    if not folder.is_dir():
-        return
-    seen: set[str] = set()
+    folder = root / "documentation/db/migrations"   # may be gone altogether: git still names what it held
     # only a released migration is frozen — the main branch has it, or the newest v* tag does (a project that
     # works on main); one this iteration wrote and has not released yet may be corrected in place
     tag = git(root, "describe", "--tags", "--abbrev=0", "--match", "v*").strip()
-    for base in [b for b in (ref, tag) if b]:
-        for line in git(root, "diff", "--name-status", base, "--", "documentation/db/migrations").splitlines():
-            st, _, name = line.partition("\t")
-            if st[:1] in ("M", "D", "R") and name not in seen:
-                seen.add(name)
-                out.append(f"{name}: миграция из {base} {'изменена' if st[0] == 'M' else 'удалена или переименована'} "
-                           "— файлы миграций только добавляются (doc-versioning → Registry)")
+    fork = git(root, "merge-base", ref, "HEAD").strip() if ref else ""   # where the branch left main
+    main = migration_changes(root, ref) if ref else {}
+    if fork:
+        # the branch answers for what it changed since the fork and main does not have in the same form; a file it
+        # added itself counts once main has one of that name with other text (a squash merge, then an edit)
+        since = migration_changes(root, fork)
+        frozen = {name: (ref, "M" if st == "A" else st) for name, st in since.items()
+                  if name in main and not st == main[name] == "A"}
+        # its own file, squash-merged into main and then deleted: the fork never held it, the branch's commits did
+        wrote = git(root, "log", "--format=", "--no-renames", "--name-only", f"{fork}..HEAD", "--",
+                    "documentation/db/migrations").split("\n")
+        frozen.update({name: (ref, "D") for name in wrote if main.get(name) == "D"})
+    else:   # no common commit: a missing file cannot be told from one that only main added
+        frozen = {name: (ref, st) for name, st in main.items() if st == "M"}
+    if tag and not (fork and w.git_ok(root, "merge-base", "--is-ancestor", tag, fork)):   # a tag main does not hold
+        for name, st in migration_changes(root, tag).items():
+            if st != "A":
+                frozen.setdefault(name, (tag, st))
+    for name, (base, st) in sorted(frozen.items()):
+        out.append(f"{name}: миграция из {base} {'удалена или переименована' if st == 'D' else 'изменена'} "
+                   "— файлы миграций только добавляются (doc-versioning → Registry)")
     nums = sorted(int(m.group(1)) for f in folder.glob("*.sql") for m in [re.match(r"(\d+)_", f.name)] if m)
     mig = schema.meta.get("migration") if schema else None
     if nums and mig and mig.isdigit() and int(mig) != nums[-1]:

@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strings"
@@ -31,6 +32,9 @@ func Migrate(ctx context.Context, url string, files fs.FS) error {
 	}
 	defer conn.Close(context.WithoutCancel(ctx))
 	if err := lock(ctx, conn, schema); err != nil {
+		return err
+	}
+	if err := refuseUnfinishedIndexes(ctx, conn, schema); err != nil {
 		return err
 	}
 	// the table of versions is made before the first file, so the schema has to be there already
@@ -88,4 +92,40 @@ func lock(ctx context.Context, conn *pgx.Conn, schema string) error {
 		case <-tick.C:
 		}
 	}
+}
+
+// Every account sees who builds an index and who holds which lock, but not always which index it is: hence the table.
+const unfinishedIndexes = `
+	SELECT format('%I.%I', n.nspname, c.relname),
+	       EXISTS (SELECT FROM pg_stat_progress_create_index p JOIN pg_locks l ON l.pid = p.pid
+	               WHERE p.datname = current_database() AND l.relation = i.indrelid
+	                 AND l.mode = 'ShareUpdateExclusiveLock' AND l.granted)
+	FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+	WHERE n.nspname = $1 AND c.relkind = 'i' AND NOT i.indisvalid
+	ORDER BY 1`
+
+// refuseUnfinishedIndexes stops the run when a CREATE INDEX CONCURRENTLY that failed has left its index behind: a retry
+// would stop at the name, or skip the index unbuilt. Dropping it is for a person, who first removes the cause.
+func refuseUnfinishedIndexes(ctx context.Context, conn *pgx.Conn, schema string) error {
+	rows, err := conn.Query(ctx, unfinishedIndexes, schema)
+	if err != nil {
+		return fmt.Errorf("look for unfinished indexes: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (error, error) {
+		var name string
+		var building bool
+		if err := row.Scan(&name, &building); err != nil {
+			return nil, fmt.Errorf("read an index: %w", err)
+		}
+		if building {
+			return fmt.Errorf("index %s is not ready, and another session is building an index on its table now: "+
+				"wait for it, then run the migrations again", name), nil
+		}
+		return fmt.Errorf("index %s is unfinished: its CREATE INDEX CONCURRENTLY failed. Remove the cause (the log of that run "+
+			"names it: duplicate rows, a timeout), run DROP INDEX CONCURRENTLY %s; and then the migrations again", name, name), nil
+	})
+	if err != nil {
+		return fmt.Errorf("look for unfinished indexes: %w", err)
+	}
+	return errors.Join(found...)
 }

@@ -9,7 +9,7 @@ disable-model-invocation: true
 # Redis in a web application
 
 Redis here holds what several copies of the server must share and what may be lost: a cache, counters, locks,
-sessions. The facts of the business live in PostgreSQL. Queues and background jobs are not covered.
+sessions, messages that something changed. The facts of the business live in PostgreSQL.
 
 ## Essentials
 
@@ -19,9 +19,12 @@ Read first, in full; the sections below hold the detail — the packet names the
   never goes away: a full memory, or a user locked out for good. → Keys and lifetimes
 - A key carries everything the value depends on: the user or role when the answer differs by them, every filter, the
   format's version — a missing part serves one person's data to another. → Keys and lifetimes
-- Each use says what happens when Redis does not answer, and the code does that: a cache goes to the source, a lock
-  is not taken, a session answers 503. → When Redis does not answer
-- Short timeouts are set by hand — the clients' defaults keep a request waiting for seconds or for ever. → The client
+- Each use says what happens when Redis does not answer, and the code does that: a cache goes to the source, the login
+  limit counts in the process's memory, a lock is not taken, a session answers 503. → When Redis does not answer
+- Short timeouts are set by hand — the clients' defaults keep a request waiting for seconds or for ever. A lock's
+  commands are never repeated: a repeat hears «busy» from its own lock. → The client
+- The right to see the data is checked before the cache is read, and data that may not lag is not cached — a hit goes
+  past every check the source would make. → Cache
 - The cache is cleared after the commit, not before it — a read in between puts the old value back. → Cache
 - A counter is raised first and compared after, in one atomic step — «read, compare, add» lets parallel requests
   through. → Counters
@@ -42,15 +45,25 @@ not there, do not add it: say in the report what is missing.
 | One run of a scheduled job among several copies, the job works with PostgreSQL | `pg_advisory_lock` and the mark «this period is done» (→ Locks) in a table — no new store |
 | «Not twice»: a payment, a booking, a repeated request | a unique constraint, an idempotency key in PostgreSQL |
 | A limit of requests, a cache, sessions shared by several copies | Redis, if the architecture has it |
+| A queue of background tasks | a table in PostgreSQL, a worker takes a row with `FOR UPDATE SKIP LOCKED`; Redis only where the architecture says that the measured load is more than the database holds |
+| Updates that reach the screen at once, with several copies of the server | Redis pub/sub between the copies, if the architecture has it; one copy needs no store |
 | One copy of the server, and §1 says «одна реплика» with the reason | the process's memory, with a size limit and a lifetime |
+
+**A message may be lost, the data may not.** Pub/sub delivers at most once: a copy that was reconnecting never hears of
+the change. So a message says only what changed, and the screen reads the data again after every reconnection. A queue's
+task stays a row in PostgreSQL and Redis carries only its id, in a stream with a consumer group: what nobody confirmed
+stays there for another worker to claim, so a task done twice must do no harm; a regular pass over the rows picks up what
+got lost. A stream has no lifetime, so each `XADD` trims it with `MAXLEN`. A channel's name begins with
+`REDIS_KEY_PREFIX` too: channels are common to all the databases of one server.
 
 ## Where the code lives
 
 - Redis is an adapter, like the database. `domain/` and `application/` do not import the client: they call a port
   named after the job (`LoanRulesCache`, `ReminderLock`), not after the tool (`RedisClient`). The file comes from the
   architecture's file tree; with no architecture document, the repository's own place for such code.
-- One client per process, created at the start and closed at shutdown in `bootstrap/`. A client per request opens a
-  connection each time and runs the server out of them.
+- One client per process, created at the start and closed at shutdown in `bootstrap/`; in Python a second one, without
+  the repeat, for locks (→ The client). A client per request opens a connection each time and runs the server out of
+  them.
 - Key names are built in one place, by functions; a name typed by hand in two files drifts, and the clearing stops
   finding what the reading wrote.
 
@@ -86,12 +99,20 @@ The settings and their code are in the stack's reference: [references/python.md]
 - A command that ran out of time is not repeated: it may have been done, and the request has waited enough. One repeat
   after a broken connection is fine for a read, a `SET` and a limit's counter, which at worst becomes stricter by one.
   Where counting twice does harm, the repeat is switched off.
+- **Taking, extending and releasing a lock are not repeated.** When only the answer was lost, the lock is already taken,
+  and the repeat hears «busy» from its own key: nobody does the work until the lifetime ends, and the log says that
+  another copy is running. A repeated release says «lost» in the same way. Without a repeat it is an honest error of
+  connection. The Python client needs a second instance for this; node-redis and the Go settings repeat nothing.
 - Text from Redis is decoded by the client, in one setting, so that `b"1"` and `"1"` never meet.
 
 ## Cache
 
 Cache what is slow and read often, after it was measured or the architecture named it. A quick query by key needs no
 cache: it needs an index.
+
+**The right comes first.** Whether this user may see this object is checked before Redis is asked, by the data of the
+database: a hit skips the source, and with it a check that lives in the source's query. The role in the key does not
+replace it — the key says whose answer this is, not that the right still stands.
 
 1. **Read**: look in Redis; nothing there, an error, or a value that does not pass the schema → ask the source, put
    the answer with a lifetime, return it. An error while putting does not spoil the answer.
@@ -108,6 +129,11 @@ cache: it needs an index.
 6. **Many misses at once** (the key of a heavy query expired) all go to the database. Let one of them compute: inside
    a process, requests for one key wait for one calculation. Lifetimes get a random addition of about a tenth, so that
    keys written together do not expire together.
+7. **Data that may not lag is not cached**: a price at payment, a stock level, a right. How long each group of data may
+   lag is in the architecture («Решения по NFR»), and its lifetime is not longer than that, the random addition
+   included: a failed clearing (step 3) shows the old value for that long. Where such a read is too heavy without a
+   cache, the row's version is part of the key: each change raises it in its own PostgreSQL transaction, and the reader
+   takes it from the database first, then looks in the cache.
 
 **The group stamp.** A key per group holds a random value; the stamp is part of every data key of the group. To clear
 the group, after the commit delete the stamp — do not write a new one over it: with a full memory Redis still deletes
@@ -177,17 +203,25 @@ Only when the architecture chose server-side sessions. The cookie's rules are in
 
 ## When Redis does not answer
 
-Decided per use, before the code, in the architecture. Where it is silent, take this table and name the choice in the
-report:
+Decided per use, before the code, in the architecture, and what is written there wins over this table. Where it is
+silent, take the table and name the choice in the report:
 
 | Use | With no Redis | Why |
 |---|---|---|
 | Cache | go to the source; the user sees nothing | it only saves time |
 | Limit on ordinary requests | let the request through | a failed helper must not stop the product |
-| Limit on login | let it through, and raise an alarm: a line at error level and a metric | nobody could sign in otherwise; but guessing is open, so people must know. Stricter — only by a requirement |
+| Limit on login | count in the process's memory by the same limit and window, and raise an alarm: a line at error level and a metric | refusing would let nobody sign in, letting everybody through would open guessing. Stricter — only by a requirement |
 | Lock | not taken, the work does not run | two runs at once is what it guards against |
 | Session | 503 with `Retry-After`, never 401 | 401 signs everybody out, though their sessions are fine |
+| Message about a change, a queue's id | the change and the task are saved all the same; the next reading or pass over the rows finds them | the data is in PostgreSQL |
 
+- **The spare login counter** is asked only after Redis failed: every attempt goes to Redis first, so the shared count
+  comes back by itself, with no restart. It follows Counters: raised before the password check, the address and the
+  account apart, a window that attempts do not move, the same 429 with `Retry-After`. Its table has a size limit (ten
+  thousand entries, say), because the names in it come from outside; when it is full, the ended windows go first, then
+  the one nearest its end — never a refusal to newcomers. It is not cleared when Redis returns: the entries end with
+  their windows, and a Redis that comes and goes does not give a new set of attempts each time. The limit is then
+  every process's own and starts from zero, so N of them let through up to N times more: that is what the alarm is for.
 - Catch the client's own errors of connection and time — and let the rest fail: a wrong type or a mistake in a script
   is a defect, and caught as an outage it stays unseen for months. In the cache alone any Redis error may lead to the
   source, with the line in the log.
@@ -216,17 +250,26 @@ report:
   show lifetimes, scripts or a broken connection as they are. Unit tests of a use case take a fake of the port.
 - **Every test has its own random prefix.** Tests then run side by side and clean nothing up: their keys expire. No
   `FLUSHDB`: the address may be a stand's.
-- What each use gets:
+- What each use gets — only the uses this application has:
   - every one — the key has a lifetime after the call (`TTL` above zero), and the behaviour with Redis down: a client
     pointed at a closed port, the answer checked and the time it took. A refused write is tested on the adapter, with a
     client that raises that error: a full memory on a shared server would fail the other tests;
+  - every one — Redis came back, and the same client works without a restart. The client is pointed at a free port
+    where nobody listens; after the first failure the test opens a small forwarder on that port to the server of
+    `TEST_REDIS_URL`, and asks again until a deadline of about five seconds, because a client may pause between its
+    attempts to connect. The shared server itself is never stopped: the other tests need it;
   - cache — the second read does not reach the source; a change is visible at once; a broken value is a miss; two users
-    do not share an entry;
-  - counter — N parallel requests over the limit let through exactly the limit; the window does not move; two
-    instances of the application count together;
+    do not share an entry; a user without the right is refused with the value already cached; with a group stamp or a
+    version, a change made after the reader asked the source and before it wrote to the cache is what the next read sees;
+  - counter — N parallel requests over the limit let through exactly the limit; the window does not move, and after its
+    end (`PEXPIRE`) the count starts anew; two instances of the application count together. For login, with Redis down,
+    an attempt over the limit is still 429, while an ordinary request passes; with Redis back, the shared count again;
   - lock — two at once, one runs; after the lifetime ran out the old owner does not release the new one's lock; a
     scheduled job started again after a success does nothing, after a failure it runs;
-  - session — an ended or revoked one is 401, a failed Redis is 503.
+  - session — an ended or revoked one is 401, a failed Redis is 503; a logout at the same moment as an extension leaves
+    the session ended;
+  - message, queue — a change made while the subscriber was away is on the screen after the reconnection; a task whose
+    id was lost is done by the regular pass.
 - Waiting for a lifetime: set a short one through the parameter, or shorten it with `PEXPIRE`; do not sleep for real
   minutes.
 - No Redis here to run on: write the tests, run the rest, and report that run as owed, as with the database
@@ -235,17 +278,20 @@ report:
 ## The reviewer checks
 
 1. **Every key is written with a lifetime in the same command or transaction.** Look for `SET` without one, `INCR`
-   with a separate `EXPIRE`, a lock with no lifetime.
+   with a separate `EXPIRE`, a lock with no lifetime, a stream written without `MAXLEN`.
 2. **The key holds everything the value depends on** — user, role, tenant, filters, format version, the system's
    prefix — and no email, token or other personal data in the open.
 3. **The cache is cleared after the commit, by every use case that changes the source**; a failed clearing does not
-   fail the change.
+   fail the change. The right is checked before the cache is read; data that may not lag is not cached, or its version
+   from the database is in the key.
 4. **A counter is raised before the comparison and before the work, atomically**; the window's end does not move; 429
    carries `Retry-After`.
-5. **A lock is released by comparing the token on the server**; «busy» and «lost» are told apart; a scheduled
-   job has the mark «this period is done»; the work's result is protected by the database if a double run does harm.
-6. **Redis down: each use does what the architecture or the table says**, a test proves it, and the client has short
-   limits for connecting and for an answer. A refused write (`OOM`, `READONLY`) goes the same way. A
-   caught error is the client's own, not a built-in one of the same name.
-7. **Only the adapter and `bootstrap/` import the client**; one client per process, closed at shutdown.
+5. **A lock is released by comparing the token on the server**, and its commands are not repeated by the client; «busy»
+   and «lost» are told apart; a scheduled job has the mark «this period is done»; the work's result is protected by the
+   database if a double run does harm.
+6. **Redis down: each use does what the architecture or the table says**, login still has a limit, a test proves it and
+   the return of Redis without a restart, and the client has short limits for connecting and for an answer. A refused
+   write (`OOM`, `READONLY`) goes the same way. A caught error is the client's own, not a built-in one of the same name.
+7. **Only the adapter and `bootstrap/` import the client**; one client per process, in Python one more for locks,
+   closed at shutdown.
 8. **No `KEYS`, `FLUSHDB`, `FLUSHALL`, `pickle`**; tests run on a real Redis at `TEST_REDIS_URL` with their own prefix.

@@ -29,8 +29,8 @@ Read first, in full; the sections below hold the detail — the packet names the
 - Ids of different things are different types — a user id is not an email → The reviewer checks 7.
 - One rule, one module: a format, status list or limit is imported from its owner, never copied
   → The reviewer checks 9.
-- Every outbound call has an explicit timeout; a retry is bounded and only for an idempotent call — a hung partner
-  stops the whole service → The reviewer checks 11.
+- Every outbound call has an explicit timeout; a retry is bounded, fits the time the operation has left and is only
+  for an idempotent call — a hung partner stops the whole service → The reviewer checks 11.
 - A generic answer writes one log line with the cause's name, never secrets, keys or addresses → The reviewer checks 3.
 
 ## The machine checks — keep them green, never disable one without a reason in the comment
@@ -82,8 +82,11 @@ Read first, in full; the sections below hold the detail — the packet names the
     (an SDK, a queue, a mail or storage client) gets its timeout option set, never its default — several default to
     none. A retry is bounded (a few attempts, a growing random wait) and only for an idempotent call (a GET, a PUT
     with the same body, a call carrying an idempotency key): retrying a POST that timed out can charge or send
-    twice. The reason: a partner that stops answering without a timeout holds the request open, then every request
-    behind it, until the connection pool or the event loop's sockets run out and the whole service stops answering.
-    A timeout is a failure with its cause (rule 1), answered through the one translation (rule 2).
+    twice. All attempts with their waits fit into the time the operation has left: one `AbortSignal.timeout(ms)` made
+    before the first attempt goes into every attempt and into the wait between them, and no attempt starts when too
+    little is left for it — three attempts of a full timeout each outlive the request nobody is waiting for any
+    more. The reason for the timeout: a partner that stops answering without one holds the request open, then every
+    request behind it, until the connection pool or the event loop's sockets run out and the whole service stops
+    answering. A timeout is a failure with its cause (rule 1), answered through the one translation (rule 2).
 
 Python has the same rules in its own words: `python`.

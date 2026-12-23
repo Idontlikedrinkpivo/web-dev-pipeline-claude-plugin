@@ -72,8 +72,9 @@ RULES
   `.svg` with the command in the skill's diagram reference, from the
   diagram's folder: D2 views and the ER with `d2`, sequence views with
   `plantuml` or its Docker image. If the renderer is missing, write the
-  source file and say so. A migration file already committed is never
-  edited; a schema change is a new numbered file.
+  source file and say so. A released migration file (main or a `v*` tag
+  has it) is never edited — a schema change is a new numbered file; one not
+  released yet may be corrected in place.
 - Where an input already states the sentence, carry it. Where
   SETTLEMENT names an id, write that part in the template's shape.
 - Do not add an id, a column, an operation, a screen, or a rule that

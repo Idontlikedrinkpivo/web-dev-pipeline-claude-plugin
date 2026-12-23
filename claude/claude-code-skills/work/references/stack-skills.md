@@ -33,7 +33,7 @@ names each by its real path from the disk's root, never by a placeholder the age
 | the contract test (`tests/contract/test_openapi_contract.py`) | `fastapi` and its `references/contract-test-template.py` |
 | SQLAlchemy models, repositories, sessions, the unit of work; Alembic revisions and `env.py` | `fastapi-sqlalchemy` |
 | `tests/`, `conftest.py` | `pytest-patterns`; a new or rewritten `tests/conftest.py` also its `references/conftest-template.py` |
-| code that works with Redis and its tests — a cache, a counter in a shared store, a lock, a session; by its files, its «Цель» or an import of the client | `redis` and the reference of its stack: `references/python.md`, `references/typescript.md` or `references/go.md` |
+| code that works with Redis and its tests — a cache, a counter in a shared store, a lock, a session, a queue or live updates through it; by its files, its «Цель» or an import of the client | `redis` and the reference of its stack: `references/python.md`, `references/typescript.md` or `references/go.md` |
 | any `.go` | no skill: the samples — «Go» below |
 | Playwright specs and config | `playwright-cli`, but not its `SKILL.md` (the browser-driving loop): list `references/test-config.md` and `references/playwright-tests.md`; add `references/test-generation.md` when the unit records specs from the running app or heals failing ones — of it only its «Inside dev-pipeline» block, §0 and §3.1–3.3 apply, and the packet says so |
 | any — its `Подход` starts with «Причина не установлена», or it is a defect asked in chat whose cause is not obvious | also `references/diagnose.md` of `work` itself, read whole: reproduce, the cause, three attempts |
@@ -58,8 +58,8 @@ with other libraries gets `none`, like any stack the table does not name. What a
   `internal/bootstrap/` and `internal/shared/pg/`.
 
 There is no «The reviewer checks» for Go either. `STACK REVIEW RULES` gets the same two files under the same conditions,
-by path: they name what the linters do not see here — a query inside a loop, a transaction past `pg.InTx`, a database
-past `testdb`, a migration that locks a table. The run report has a line for it: «Правила стека»
+by path: they name what the linters do not see here — a query inside a loop, a payment rerun without a key,
+a database past `testdb`, a migration that locks a table. The run report has a line for it: «Правила стека»
 (`references/run-report.md`).
 
 ## Sections by subject
@@ -78,14 +78,17 @@ match.
 | `typescript-drizzle-orm` | Essentials, «Which layout applies» | «Rules» — a table, a query, a transaction, a migration; «Shape of a repository adapter» — a repository or its mapper; «The reviewer checks» — any Drizzle code |
 | `python` | Essentials | «The machine checks» — Ruff or type-checker config, a `noqa` / `type: ignore`; «The reviewer checks» — source code, not only tests or config |
 | `pytest-patterns` | Essentials, «Which layout governs», «Test layout» | «Real database, not mocks» — an integration or adapter test, a mock; «Fixtures» — conftest or factories, a race test; «API tests» — an HTTP test; «Coverage» — coverage config or its threshold; «References» — a new conftest or factory; «Properties and mutants» — a property test, a surviving mutant; «The reviewer checks» — any test |
-| `fastapi` | Essentials, «Which layout governs» | «Use the `fastapi` CLI» — the entrypoint, `pyproject.toml`, the serve entry; «Conventions» — a route, a dependency, a request or response model; «Errors as problem+json» — the exception handlers, a new named error; «Auth and configuration» — login, tokens, a cookie, settings, CORS; «Service endpoints, logs and shutdown» — `bootstrap/`, health, metrics, logging; «The contract test» — a route added or changed; «Tooling and libraries» — a new dependency, an outbound call; «The reviewer checks» — a route or `bootstrap/` code |
+| `fastapi` | Essentials, «Which layout governs» | «Use the `fastapi` CLI» — the entrypoint, `pyproject.toml`, the serve entry; «Conventions» — a route, a dependency, a request or response model; «Errors as problem+json» — the exception handlers, a new named error; «Idempotency keys» — a create with the header; «Auth and configuration» — login, tokens, a cookie, settings, CORS; «Service endpoints, logs and shutdown» — `bootstrap/`, health, metrics, logging; «The contract test» — a route added or changed; «Tooling and libraries» — a new dependency, an outbound call; «The reviewer checks» — a route or `bootstrap/` code |
 | `fastapi-sqlalchemy` | Essentials, «Which layout governs», «Layout with an architecture document» | «Session and unit of work» — a session, a commit, a unit of work; «Models and column types» — a model or a column; «Relationships under AsyncSession» — a query or a model with relations; «Migrations» — a migration or `env.py`; «Driver errors and install» — a write that can conflict, a constraint violation, the install; «Raw SQL» — `text()`, `exec_driver_sql`; «The reviewer checks» — any SQLAlchemy code |
-| `redis` | Essentials, «Keys and lifetimes», «The client», «When Redis does not answer» | «Is Redis needed here» — a lock, or the first unit that brings Redis in; «Where the code lives» — a new adapter, `bootstrap/`; «Cache» — a cached read or a write that must clear it; «Counters» — a limit on requests; «Locks» — a lock, a scheduled job among several copies; «Sessions» — server-side sessions; «The server» — its settings, readiness; «Tests» — any of its code or tests; «The reviewer checks» — any of its code |
+| `redis` | Essentials, «Keys and lifetimes», «The client», «When Redis does not answer» | «Is Redis needed here» — a lock, a queue of background tasks, live updates on the screen, or the first unit that brings Redis in; «Where the code lives» — a new adapter, `bootstrap/`; «Cache» — a cached read or a write that must clear it; «Counters» — a limit on requests, the login limit included; «Locks» — a lock, a scheduled job among several copies; «Sessions» — server-side sessions; «The server» — its settings, readiness; «Tests» — any of its code or tests; «The reviewer checks» — any of its code |
+| `redis/references/` — the file of the stack | «The client», «Errors» | «Cache» — a cached read or a write that must clear it; «Counter» — a limit on requests, the login limit included; «Lock» — a lock, a scheduled job among several copies; «Tests» — any of its code or tests |
 
-`work` writes after each `SKILL.md` path in `STACK SKILLS` the sections to read:
-`<path> — sections: <the «always» ones>, <the by-subject ones>`. Essentials and the «always» sections are always
-named; a by-subject section is named when the unit's `Файлы`, «Цель» or «Тестовые сценарии» match its facts; under
-doubt, the whole file — a path with no sections named is read whole. A `references/…` path is read whole. The
+`work` writes after each `SKILL.md` path in `STACK SKILLS`, and after a `references/` file that has a row here, the
+sections to read: `<path> — sections: <the «always» ones>, <the by-subject ones>`. Essentials and the «always»
+sections are always named; a by-subject section is named when the unit's `Файлы`, «Цель» or «Тестовые сценарии»
+match its facts; under doubt, the whole file — a path with no sections named is read whole. A `references/…` file is
+read whole unless sections are named after its path, and then as its opening lines and those sections. Its
+«Version-sensitive points» are never named: Step 2b puts their answers into `CURRENT LIB DOCS`. The
 reason: the full set is about 500 lines of dense rules per unit for a hundred lines of code, and the rules in the
 middle were the ones the worker lost; Essentials keeps the costly ones in front, the named sections keep the rest
 that this unit needs. The reviewer reads the whole «The reviewer checks» of each picked

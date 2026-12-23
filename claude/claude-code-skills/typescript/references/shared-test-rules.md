@@ -13,8 +13,9 @@ its own tool. One text, because the same rules worded differently in three skill
 2. **Race test.** A guard against a double action (a row lock, a conditional update, a unique key, an idempotency
    key) gets a race test against the real database: two concurrent calls, each with its own session or connection
    (never one transaction shared), then count the effect — exactly one refund, one row — and assert what the second
-   caller got. Without it nothing shows that the lock is taken, or taken before the read it protects. That data is
-   committed outside the per-test rollback, so clean it up explicitly.
+   caller got: a named refusal, or, for two calls with one idempotency key, the same id as the first. Without it
+   nothing shows that the lock is taken, or taken before the read it protects. That data is committed outside the
+   per-test rollback, so clean it up explicitly.
 3. **Property test.** An invariant over many values (a format, a range, a round trip, «whoever edits can see») gets
    a property test beside its examples.
 4. **Group by behaviour.** Group tests (files, classes, `describe` blocks) by behaviour, never by plan unit (`U17:`);
@@ -28,3 +29,7 @@ its own tool. One text, because the same rules worded differently in three skill
    as they would run, run the rest, and report the database run as owed — in a `work` packet a line in `CONCERNS`
    with the command to run. Never swap the database for SQLite, a mocked session or a mocked client to get a green
    run: that run proves nothing about the queries.
+7. **Half a write leaves nothing.** A use case that writes several rows gets a test that breaks it after the first write
+   — a later row the database refuses, or a port that raises — and then finds no row of it. It commits for real, as in
+   rule 2, and counts from another session or connection: inside the test's own transaction a missing one can stay
+   unseen. A test that only sees the error says nothing about what was stored.
