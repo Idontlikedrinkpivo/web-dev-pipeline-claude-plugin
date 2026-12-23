@@ -296,6 +296,8 @@ def renumber(root: Path, version: str) -> None:
         head, dot, tail = x.partition("·") if isinstance(x, str) else ("", "", "")
         return f"{version} ·{tail}" if dot and head.strip() in was else x
     data = {k: [new(x) for x in v] if isinstance(v, list) else new(v) for k, v in data.items()}
+    if isinstance(data.get("planned"), dict):   # {change: version}: under the old number it would wait for a version that never comes
+        data["planned"] = {k: version if v in was else v for k, v in data["planned"].items()}
     (root / MARK).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -330,7 +332,9 @@ def start_chain(root: Path, version: str, created: bool = False) -> str:
             return ""
     # another iteration still open keeps its line: the next one's list can be made while this one runs
     line = beside_open(root, "chain", version, f"{version} · стенды и CI сразу после каркаса")
-    return "" if record(root, "chain", line) else (
+    # when it was opened, for reflect and the price in the summary: a commit's date moves with a rebase, the folder's with a clone
+    at = beside_open(root, "opened", version, f"{version} · {time.strftime('%Y-%m-%d %H:%M', time.gmtime())}")
+    return "" if record(root, "chain", line) and record(root, "opened", at) else (
         f"порядок этапов не записан — {MARK} испорчен: поправьте его (коммит — только с этим файлом) и запустите снова")
 
 
@@ -699,7 +703,7 @@ def main() -> None:
         write(path, version, parent, rows)
         print(f"sessions: «{hit[0]['title']}» — {label(hit[0])}")
         import project_memory   # beside this script
-        if rest[1] == "остановлена" and not asks(hit[0]) and project_memory.plugin_author():   # for the others the close alone runs it
+        if rest[1] == "остановлена" and not asks(hit[0]) and project_memory.plugin_author(root):   # for the others the close alone runs it
             print("sessions: остановка — запустите reflect (навык dev-pipeline:reflect) за время с прошлого разбора; не нужно "
                   "только на короткое «подожди» и на «стоп · до исправлений»")
         if rest[1] == "закрыт" and hit[0]["stage"] == "work" and together() and not any(r["when"] == AFTER_RUN for r in rows):

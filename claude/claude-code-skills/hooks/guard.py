@@ -56,7 +56,7 @@ import shlex
 import subprocess
 import sys
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timezone
 from itertools import product
 from pathlib import Path
 
@@ -1023,24 +1023,16 @@ RULES = [("commit-sweeps-index", "names no paths"), ("commit-chained", "chained 
          ("bar-by-hand", "progress bar by hand"), ("container-unlabelled", "nothing says whose it is")]
 
 
-def host_home() -> Path:
-    """The host's own folder: $CODEX_HOME, ~/.codex for the Codex build (its manifest is .codex-plugin), else
-    ~/.claude."""
-    if os.environ.get("CODEX_HOME"):
-        return Path(os.environ["CODEX_HOME"])
-    codex = (Path(__file__).resolve().parent.parent / ".codex-plugin").is_dir()
-    return Path.home() / (".codex" if codex else ".claude")
-
-
 def log_refusal(project: str, tool: str, inp: dict, why: str) -> None:
     """One line per refusal outside the project, for reflect's «Отказы хука» (reflect/scripts/guard_report.py): how
     often each rule fires in real work, and the commands to judge whether a refusal was wrong."""
     import project_memory   # only now: the project's number costs a git call, and most calls are not refused
-    store = host_home() / "dev-pipeline-feedback" / ".guard"
+    store = project_memory.reports() / ".guard"
     store.mkdir(parents=True, exist_ok=True)
     rule = next((code for code, mark in RULES if mark in why), "other")
     what = inp if isinstance(inp, str) else str(inp.get("command") or inp.get("file_path") or inp.get("notebook_path") or "")
-    row = {"ts": datetime.now().isoformat(timespec="seconds"), "rule": rule, "tool": tool, "what": what[:240]}
+    # universal time with its zone: reflect's --since is in it, as the session logs are
+    row = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "rule": rule, "tool": tool, "what": what[:240]}
     with project_memory.kept(store, Path(project), ".jsonl", write=True).open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 

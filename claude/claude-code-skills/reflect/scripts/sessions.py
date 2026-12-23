@@ -12,15 +12,18 @@ usage:
   sessions.py digest <session.jsonl> <out.md> [--since …]  the session as a short chronological digest (from --since on):
                      the person's messages, the replies, skills and agents run, and the nested-session flow — the
                      card a parent opened it with, messages between sessions, sessions opened, renamed, archived,
-                     and the hand-over chain: ПЕРЕДАН, ОЧИСТКА (approved | refused), ПРОДОЛЖЕНИЕ, ПРОДОЛЖАЙ ЗДЕСЬ
+                     and the hand-over chain: ПЕРЕДАН, ОЧИСТКА (approved | refused), ПРОДОЛЖЕНИЕ, ПРОДОЛЖАЙ ЗДЕСЬ —
+                     where there is one, the digest opens with what these lines mean and what to look for in them
   sessions.py window <project-dir> [--version <v>]
-                     the --since every other command takes: from the iteration's first commit on its branch (or
-                     its plans/<version>/ folder's date), or later — from the end of the last «Окно: … — <end>» in
-                     ~/.claude/dev-pipeline-feedback/<project>-<number>.md (project_memory.kept) when that ends after it, so no moment is read
-                     twice. UTC, as the logs and the «Окно» line keep time. The version: --version, else the
+                     the --since every other command takes: when the iteration was opened (project_memory.py → opened:
+                     the recorded time, else the author's date of its first commit; neither — exit 1, ask the user), or
+                     later — where this version's parts in ~/.claude/dev-pipeline-feedback/<project>-<number>.md (kept) stop following
+                     one another (covered): a gap between two parts is read, a moment already read is not. UTC, as the
+                     logs and the «Прочитано» line keep time. The version: --version, else the
                      iteration branch, else the newest plans/ folder without summary.md; then «часть: <n>» — this
                      iteration's sections already in that file plus one, the number the new section takes; and «разбор
-                     плагина: да | нет» — whether the plugin's faults are looked for here unasked (the plugin's author)
+                     плагина: да | нет» — whether the plugin's faults are looked for here unasked (the plugin's author), with the
+                     reason, and a line when the question about it is still to be put
   sessions.py mine   <project-dir> <own session id | title> <out.md> [--since YYYY-MM-DD[THH:MM]]
                      a nested session's digest of its own conversation, for the check before its stage closes
                      (pipeline → references/handover-check.md): by its id — $CLAUDE_CODE_SESSION_ID, the name of its
@@ -45,6 +48,9 @@ up only there. It reads no model; its digest goes to one session-reviewer.
 from __future__ import annotations
 import json, os, re, subprocess, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
+from project_memory import ask_standing, covered, kept, no_place, not_author, of, opened, reports, sections  # noqa: E402
 
 HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
 MAX_NAME = 200  # a longer folder name is cut here and gets "-<hash>"
@@ -286,6 +292,16 @@ def session_line(name: str, inp: dict) -> str:
     return f"{SESSION_TOOLS[name]}: {what}"
 
 
+# only a run of an older plugin, or a fault of today's, has these lines: explained in the digest that holds them, not to every reviewer
+CHAIN_RX = re.compile(r"\[[^\]]*\] (?:ПЕРЕДАН [→←]|ОЧИСТКА |ПРОДОЛЖЕНИЕ после передачи|ПРОДОЛЖАЙ ЗДЕСЬ)")
+CHAIN_SAID = """# Передача этапа между сессиями: в этом дайджесте есть её строки
+# ПЕРЕДАН → / ← — этап отчитался, что передаёт работу; ОЧИСТКА <id>: approved | refused — родительская сессия очистила его чат;
+# ПРОДОЛЖЕНИЕ после передачи — очищенный чат начал заново; ПРОДОЛЖАЙ ЗДЕСЬ — в очистке отказано, чат идёт дальше.
+# Так работал плагин до 1.2.293; теперь передача из-за контекста — сбой. Искать: ПЕРЕДАН, после которого нет ни ОЧИСТКИ, ни
+# ПРОДОЛЖАЙ ЗДЕСЬ; продолжение, которое сделало заново уже закоммиченную задачу; правило, потерянное после передачи.
+"""
+
+
 def cmd_digest(src: str, out: str, since: str | None = None) -> None:
     rows: list[str] = []
     opened = False   # a nested session's first message is its card from the parent, not typed by the person
@@ -363,7 +379,7 @@ def cmd_digest(src: str, out: str, since: str | None = None) -> None:
                         rows.append(f"[{ts}] ОЧИСТКА {sid}: результата нет")
         elif t == "system" and d.get("subtype") == "compact_boundary":
             rows.append(f"[{ts}] === CONTEXT COMPACTED ===")
-    Path(out).write_text("\n".join(rows) + "\n")
+    Path(out).write_text((CHAIN_SAID if any(CHAIN_RX.match(x) for x in rows) else "") + "\n".join(rows) + "\n")
     print(f"{out}: {len(rows)} entries")
 
 
@@ -477,50 +493,36 @@ def git_out(cwd: str, *args: str) -> str:
 
 
 def cmd_window(cwd: str, version: str | None) -> None:
-    from datetime import datetime, timezone
-    cwd = os.path.abspath(cwd)
-    plans = Path(cwd) / "documentation" / "plans"
-    branch = git_out(cwd, "rev-parse", "--abbrev-ref", "HEAD")
-    m = re.fullmatch(r"iteration/(\d+\.\d+\.\d+)", branch)
+    project = of(cwd)
+    plans = project / "documentation" / "plans"
+    m = re.fullmatch(r"iteration/(\d+\.\d+\.\d+)", git_out(cwd, "rev-parse", "--abbrev-ref", "HEAD"))
     if not version and m:
         version = m.group(1)
     if not version and plans.is_dir():
         vs = sorted((p for p in plans.iterdir() if p.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+", p.name)
                      and not (p / "summary.md").exists()), key=lambda p: tuple(int(x) for x in p.name.split(".")))
         version = vs[-1].name if vs else None
-    utc = lambda ts: datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M")
-    start, why = None, ""
-    base = next((b for b in ("origin/main", "main", "origin/master", "master")
-                 if git_out(cwd, "rev-parse", "-q", "--verify", b)), None)
-    if base and m and m.group(1) == version:
-        first = git_out(cwd, "log", "--reverse", "--format=%ct", f"{base}..HEAD").splitlines()
-        if first:
-            start, why = utc(int(first[0])), f"первый коммит ветки {branch}"
-    folder = plans / version if version else None
-    if not start and folder and folder.is_dir():
-        st = folder.stat()
-        start, why = utc(getattr(st, "st_birthtime", st.st_mtime)), f"дата папки documentation/plans/{version}/"
+    start, why = opened(project, version)
     if not start:
-        print("window: ни ветки итерации, ни папки plans/<версия> — спросите пользователя, с какой даты читать")
+        print("window: не видно, когда открыта версия: ни записи, ни её коммитов — спросите пользователя, с какой даты читать")
         sys.exit(1)
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
-    from project_memory import kept, of, plugin_author, reports
-    feedback = kept(reports(), of(cwd), ".md", write=True, also=version or "")
-    ends = re.findall(r"^Окно: \d{4}-\d\d-\d\d \d\d:\d\d — (\d{4}-\d\d-\d\d \d\d:\d\d)",
-                      feedback.read_text(encoding="utf-8", errors="replace"), re.M) if feedback.exists() else []
-    later = max((e for e in ends if e > start), default=None)
-    if later:
-        start, why = later, f"конец последнего «Окно» в {feedback} (это уже прочитано)"
-    print(f"window: итерация {version or '?'} · с {start} UTC — {why}")
+    feedback = kept(reports(), project, ".md", write=True, also=version or "")
+    text = feedback.read_text(encoding="utf-8", errors="replace") if feedback.exists() else ""
+    done = sections(text, version)   # «### Дополнение» lines are not sections, one without «часть» counts as one
+    until, gap = covered(text, version, start)
+    if gap:
+        start, why = until, f"с этого места до {gap} UTC переписку никто не разбирал (пропуск между частями в {feedback})"
+    elif until > start:
+        start, why = until, f"до этого места уже прочитано ({feedback})"
+    print(f"window: итерация {version} · с {start} UTC — {why}")
     print(f"--since {start.replace(' ', 'T')}")
-    # the number this section takes (reflect → The section → Its heading): this iteration's sections already in the
-    # feedback file plus one — a section without «часть» counts as one; «### Дополнение» lines are not sections
-    done = len(re.findall(rf"^## .* · итерация {re.escape(version)} · ", feedback.read_text(encoding="utf-8",
-               errors="replace"), re.M)) if version and feedback.exists() else 0
-    print(f"часть: {done + 1}")
-    print(f"разбор плагина: да — отчёт: {feedback}" if plugin_author() else
-          "разбор плагина: нет — отчётов для автора плагина здесь нет; только уроки проекта и расход, а разбор плагина — по просьбе "
-          f"(тогда отчёт: {feedback})")
+    print(f"часть: {len(done) + 1}")   # the number this section takes (reflect → The section → Its heading)
+    no = not_author(project)
+    print(f"разбор плагина: нет — {no}; по просьбе — отчёт: {feedback}" if no else f"разбор плагина: да — отчёт: {feedback}")
+    if place := no_place(project):
+        print(f"отчёт сюда не писать: {place} — спросите пользователя, куда его положить вне проекта")
+    if ask_standing(project):
+        print("прежние отчёты есть, а о постоянном разборе не спрашивали — задать этот вопрос один раз (reflect → The standing review)")
 
 
 if __name__ == "__main__":

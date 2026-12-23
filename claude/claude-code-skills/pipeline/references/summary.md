@@ -37,7 +37,7 @@ in a small iteration «UI-тесты: не затронуты» in its own row.
 | Малая итерация | что пропущено и почему | план, ревью плана, финальное ревью, мутации — одна правка из чата: <что изменили>; UI-тесты: <кейсы затронутых экранов или «не затронуты»>; полный набор не запускался | chat-change |
 | Прошлый итог | обещано и взято из «Найдено после выпуска» → сделано; каждое обещание — по номеру: сделано, нет и почему, больше не нужно | 4 → 2 · О-1 сделано · О-2 нет: ждём образец файла, обещано снова · О-3 больше не нужно · Н-1 сделано | plans/2.3.2/summary.md, after-release.md |
 | Гейты | пропущены: проверки этапов, сверка документов, инструкция для поддержки — каждая с причиной | grill-me (S-13, маленькая правка); инструкция для поддержки — пользователь отказался | отчёты этапов |
-| Цена | токены / деньги / время, если сессия их показывает | — | статистика сессии |
+| Цена | чатов · кругов исправлений после проверок · расход по ценам API | чатов 12 · кругов исправлений 2 · ~84 $ · 2026-12-02 — 2026-12-09 · оценка: журналы только этого компьютера, закрытие версии не вошло, счёт по подписке другой | measure.py |
 
 ## Обещано следующей версии
 | № | Что обещали | Где записано |
@@ -109,6 +109,12 @@ release/2.3.3/ · 2.3.3-20261123-1210 · 412 МБ · принятый риск �
 The «Эксплуатация» row counts the rows this version's operations stage added to
 `documentation/operations/open-questions.md` («эксплуатация <version>» in the row's brackets): the stage ran after the plan,
 so this line is where the user sees what the release went out without.
+
+**The «Цена» row is printed, not written.** Before the summary is committed run
+`python3 "${CLAUDE_SKILL_DIR}/../reflect/scripts/measure.py" "$PWD" --price <version>` and paste its line whole: how many chats, how many
+rounds of fixes the checks sent back, the total at API prices with its period and what it leaves out or holds besides (another version open at the time) — or «не рассчитана — <причина>».
+Tell the user the total in one line too. Three numbers and no judgement: comparing versions is the plugin author's work (`reflect` →
+`references/comparing.md`), and one version dearer than another says nothing by itself. The breakdown by agents stays out of the project.
 
 **The «Прошлый итог» row answers for the last version.** `scripts/project_memory.py` prints what it promised and which rows of
 `after-release.md` this version took; go through them one by one and look in the documents, the plan and the commits, not in memory. Done →

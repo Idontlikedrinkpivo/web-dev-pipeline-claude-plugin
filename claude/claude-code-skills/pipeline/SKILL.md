@@ -198,7 +198,10 @@ stage that ran last hands over to this section; it does not end the sitting itse
      document that differs from its last stamped state (`doc-versioning` → `references/version-birth.md`,
      the iteration's close) — nothing differs, nothing is committed.
 2. **The site.** Rebuild the documentation site (`docs-site`) and commit it when it changed.
-3. **The summary** — `references/summary.md`: its shape, where each number comes from, what the last version promised, the two tables the user fills;
+3. **The project's lessons and the summary**, so that the tag carries both. The lessons — `reflect` → The project's lessons: from the
+   version's reports, no session is read; «новых нет» is written too. Then `references/summary.md`: its shape, where each number comes from, what the
+   last version promised, the two tables the user fills; the row «Цена» is the line
+   `python3 "${CLAUDE_SKILL_DIR}/../reflect/scripts/measure.py" "$PWD" --price <version>` prints;
    committed like the iteration's other reports. Before its row «CI», look at the server's run for the commit that was sent
    (`references/summary.md` → The run on the server): red → say in plain words what fell and offer to fix it.
 4. **The tag** `v<version>` on the current commit. First, when the product has screens and the iteration's runs
@@ -218,8 +221,8 @@ stage that ran last hands over to this section; it does not end the sitting itse
    is the iteration closed, a ✗ names the step left. The tag is the baseline the next iteration's pins and
    diffs read against. Steps 1–4 also run when the user asks «итог», «как отработал пайплайн» or
    «сводка» after `work`. They close the version: a folder with `summary.md` is done.
-5. **`reflect`**, unasked: the project's lessons and the cost for everyone; the review of the plugin itself only for its
-   author (`reflect` → Who gets what). It commits `documentation/plans/lessons.md` after the tag, which is as it should be.
+5. **The review of the plugin** (`reflect` → When the plugin is reviewed), unasked only for its author: `close_iteration.py`, step
+   «5 reflect», says whether it is due, or that a question about it is. For everyone else there is nothing to do here.
 6. **The closing lines**, in Russian, after `scripts/push_branch.py` ran once more for what was committed since the
    tag: the work is done and is on
    `iteration/<version>`, with the script's line; the command that pushes the tag (`git push origin v<version>`);
@@ -315,7 +318,7 @@ no full set at the close, so the summary says «полный набор не з�
 change when the change contradicts a document (`references/decision-changes.md`), the security-audit question (the
 user may decline it — the summary's «Безопасность» row), the question about the release kit (`deploy-topology` `MODE kit`,
 asked in every version; a no goes into the «Релиз» row), the stamp,
-the site, the summary, the tag, `reflect`. The summary's «Малая итерация» row says what was skipped and why
+the site, the project's lessons, the summary, the tag, and the review of the plugin where its author works. The summary's «Малая итерация» row says what was skipped and why
 (`references/summary.md`): with no plan, a small iteration reads as a forgotten plan.
 `scripts/close_iteration.py` refuses step 3 for a version that never had a `plan.md` and has no such row.
 

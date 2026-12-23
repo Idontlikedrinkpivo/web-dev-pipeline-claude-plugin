@@ -4,18 +4,19 @@
 
     python3 guard_report.py <project dir> [--since YYYY-MM-DD[THH:MM]]
 
-Reads ~/.claude (or $CODEX_HOME, ~/.codex)/dev-pipeline-feedback/.guard/<project folder>-<number>.jsonl
+Reads ~/.claude (or $CLAUDE_CONFIG_DIR)/dev-pipeline-feedback/.guard/<project folder>-<number>.jsonl
 (project_memory.kept) — one line per refusal, written by the hook — and prints a block to paste unchanged: the count per rule and, for each rule, up to three distinct
-commands it refused. Reflect reads those commands: a refusal of a command that was right is a finding on the hook
-(its rule is too wide); a rule that fires again and again in one session is a finding on the skill that keeps
-asking for that command. Standard library only.
+commands it refused, the oldest first. --since is universal time, as in every command of reflect; a line without a zone
+was written in this computer's local time. Reflect reads those commands: a refusal of a command that was right is a
+finding on the hook (its rule is too wide); a rule that fires again and again in one session is a finding on the skill
+that keeps asking for that command. Standard library only.
 """
 from __future__ import annotations
 
 import collections
 import json
-import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pipeline" / "scripts"))
@@ -29,23 +30,38 @@ NAMES = {"commit-sweeps-index": "коммит без путей при чужи�
          "container-unlabelled": "контейнер без меток проекта и этапа", "other": "другое"}
 
 
+def when(text: str, zoneless=None) -> datetime | None:
+    """The moment a time stamp names, None when it is none. Without a zone it is in <zoneless>, or local time."""
+    try:
+        t = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None and zoneless:
+        t = t.replace(tzinfo=zoneless)
+    return t.astimezone(timezone.utc)
+
+
 def main() -> None:
     args = sys.argv[1:]
     if not args:
         sys.exit(__doc__)
     project = project_memory.of(args[0])
-    since = args[args.index("--since") + 1] if "--since" in args else ""
+    since = args[args.index("--since") + 1] if "--since" in args[:-1] else ""
+    start = when(since, timezone.utc) if since else None
+    if since and not start:
+        sys.exit(f"guard_report: --since «{since}» — дата или время, как 2026-01-02T10:00")
     rows = []
-    for home in {Path.home() / ".claude", Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))}:
-        f = project_memory.kept(home / "dev-pipeline-feedback" / ".guard", project, ".jsonl")
-        if f.exists():
-            for line in f.read_text(encoding="utf-8").splitlines():
-                try:
-                    r = json.loads(line)
-                except ValueError:
-                    continue
-                if r.get("ts", "") >= since:
-                    rows.append(r)
+    f = project_memory.kept(project_memory.reports() / ".guard", project, ".jsonl")
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            at = when(r.get("ts", ""))
+            if at and (not start or at >= start):
+                rows.append(dict(r, at=at))
+    rows.sort(key=lambda r: r["at"])
     print("### Отказы хука")
     print()
     if not rows:
@@ -54,7 +70,7 @@ def main() -> None:
     by = collections.defaultdict(list)
     for r in rows:
         by[r.get("rule", "other")].append(r)
-    print(f"Всего: {len(rows)} ({rows[0]['ts'][:10]} — {rows[-1]['ts'][:10]})")
+    print(f"Всего: {len(rows)} ({rows[0]['at']:%Y-%m-%d} — {rows[-1]['at']:%Y-%m-%d})")
     print()
     print("| Правило | Отказов | Примеры команд |")
     print("|---|---|---|")

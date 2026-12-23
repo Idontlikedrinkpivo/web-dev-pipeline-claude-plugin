@@ -28,6 +28,9 @@
         },
         {
           "exists": "documentation/deploy/deploy.md"
+        },
+        {
+          "exists": "scripts/build-images.sh"
         }
       ]
     },

@@ -148,11 +148,14 @@ written in each source file.
    number, level, reason; MANIFEST: the manifest's current `version`.
 3. **Plugin code changes waiting** (greenfield, increment, and a code audit's fix plan — the first plan of its iteration):
    `python3 "${CLAUDE_SKILL_DIR}/../upgrade-docs/scripts/project_format.py" list . --kind code`.
-   A change `upgrade-code` left for «the first unit of the next iteration»
-   is lost unless this plan carries it. When the list is not empty, ask
-   one question (`pipeline/references/question-format.md`): put them into
-   this plan as its first units, or leave them for `upgrade-code`. A yes
-   fills DEFERRED in the packet — id, title, `fix` and the «Не обновлены: …» or «Где: …» parts of each.
+   A change marked «в план — выбрано» is answered already, so do not ask:
+   chosen for this version, an earlier one (it did not make it) or
+   «следующей версии» → into DEFERRED, named in one line; for a later
+   version → left to that one. About the rest, when there are any, ask one
+   question (`pipeline/references/question-format.md`): put them into this
+   plan as its first units, or leave them for `upgrade-code`. The marked
+   ones and those a yes adds fill DEFERRED in the packet — id, title,
+   `fix` and the «Не обновлены: …» or «Где: …» parts of each.
 4. **Increment, brownfield and a code audit's fix: the inventory.** Resolve the
    `code-explorer` row and dispatch it under `executor-catalog` → Dispatch
    contract. Read that section's bullets and stop before its example. Ask

@@ -308,8 +308,8 @@ session not to repeat it; what it asked in its own window, the parent does not r
   the decision already.
 - A stage dropped on the way: `mark` it «убран» and archive its session
   (`mcp__ccd_session_mgmt__archive_session`).
-- **The iteration's close** (`SKILL.md` → End of the pipeline: the last stamp, the site, the summary, the tag,
-  `reflect`, the closing lines, the cleanup question) is the last row, «<version> · закрытие». After it, archive the
+- **The iteration's close** (`SKILL.md` → End of the pipeline: the last stamp, the site, the project's lessons and the
+  summary, the tag, the review of the plugin where it is due, the closing lines, the cleanup question) is the last row, «<version> · закрытие». After it, archive the
   rows left unused, report the iteration closed, and open the next iteration when the user asks — the parent's
   context is small enough to carry several. A chain running without the user ends here too, with the line «Итерация …
   закрыта. Чтобы начать …, напишите «продолжим»…» (`references/unattended.md` → Parent and nested sessions). Before the user leaves the work to run alone, collect the standing answers

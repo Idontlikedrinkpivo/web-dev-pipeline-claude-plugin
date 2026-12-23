@@ -8,10 +8,10 @@ description: >-
 
 # Reflect
 
-An iteration's sessions show two kinds of trouble, and each has its own reader. What the **project** taught — its data, its
+A version shows two kinds of trouble, and each has its own reader. What the **project** taught — its data, its
 services, its tests — is for the next version of the project: it goes into the project's file of lessons, which `brainstorm`
 and `plan` read. Where the **plugin** failed is for the person who maintains it: it goes, with evidence, into a report outside
-the project. This skill reads the sessions once and sorts what they show into the two.
+the project. The lessons come from the version's own reports, before the tag; only the review of the plugin reads the sessions.
 
 Write both in Russian. Do not translate skill names, rule names,
 file paths or ids.
@@ -20,26 +20,48 @@ file paths or ids.
 
 | | The plugin's author | Everyone else |
 |---|---|---|
-| The project's lessons — `documentation/plans/lessons.md` | at the close and at every stop | at the close |
-| What the iteration cost | in the report, under «### Расход» | one line in the chat; nothing is written |
-| The review of the plugin — `~/.claude/dev-pipeline-feedback/` | at the close and at every stop | only when asked: «разбери сессии для плагина» |
+| The project's lessons — `documentation/plans/lessons.md` | at the close, before the tag; what the review of the sessions adds — also at a stop and after the tag | at the close, before the tag |
+| What the iteration cost | the row «Цена» of the summary, and in detail in the report, under «### Расход» | the row «Цена» of the summary |
+| The review of the plugin — `~/.claude/dev-pipeline-feedback/` | at the close, after the tag, and at every stop | only when asked: «разбери сессии для плагина» |
 
 Most people who use the plugin do not maintain it, and an unasked review spent their limit on a report they had no use for.
-The author is known by a report (`*.md`) already lying in `~/.claude/dev-pipeline-feedback/`; `sessions.py window` says it in
-the line «разбор плагина: да | нет». The folder alone is no sign: the plugin's own journals (`.guard`, `.acceptance`) create it for
-everyone. The request works for anyone, and the first report it writes turns the unasked review on from then on — say so in
-the closing line: «Дальше буду разбирать работу плагина в конце каждой версии и при остановках. Не нужно — удалите отчёты из
-~/.claude/dev-pipeline-feedback/».
+The author is whoever agreed to the standing review (below): `sessions.py window` says it in the line «разбор плагина: да | нет».
+A report in that folder is no consent: it may be the only one its reader ever asked for.
 
-With «нет» and no request, the steps below run without the plugin's half: the parts marked **[плагин]** are skipped, and the report
-says nothing of them.
+## The standing review
+
+After a review the user asked for, once its report is given, ask one question, in a message of its own
+(`pipeline` → `references/question-format.md`) — unless `~/.claude/dev-pipeline-feedback/.asked` lies there: it was answered before.
+
+```text
+**Вопрос 1 из 1. Разбирать ли работу плагина дальше без просьбы**
+
+Отчёт готов: 4 находки о том, где ошибся сам плагин. Такой разбор можно делать всегда: в конце каждой версии и
+при каждой остановке работы, во всех ваших проектах. Он нужен тому, кто дорабатывает плагин. На проект он не
+влияет: уроки проекта записываются и без него.
+
+  A. Да, всегда. Каждый разбор перечитывает переписку и тратит лимит. Отчёты цитируют ваши слова и лежат
+     только на этом компьютере, в папке ~/.claude/dev-pipeline-feedback.
+  B. Нет, только когда попрошу. Больше об этом не спрошу. (рекомендую)
+
+Рекомендую B: разбор полезен, только если вы читаете отчёты или отправляете их автору плагина.
+
+Ответьте сообщением: буква или свой текст.
+```
+
+Write the answer with `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD" --standing on` (A) or `off` (B), and
+say its line. «Не разбирай больше» at any time is `off`: it takes away the consent alone, the reports stay. Never write the mark
+without the user's own yes.
+
+**`window` or `close_iteration.py` says there are earlier reports and the question was never put** — the reviews used to run
+because a report lay there. Ask the same question at once, with this in place of its first sentence: «Раньше разбор шёл сам,
+потому что в папке лежат прежние отчёты. Теперь на это нужно ваше согласие.» — and recommend A: that is how it worked for them. On a
+yes go on with the review this run came for.
 
 ## What counts
 
 A **lesson** is trouble the project itself will meet again and the next version can do something about: what it is, what it is
 not, and how it is worded — `pipeline` → `references/project-memory.md` → Lessons: the file.
-
-**[плагин]** The rest of this section is about the plugin.
 
 A **finding** is a moment where the plugin, not the project, was the
 cause — and it cost the user something:
@@ -53,9 +75,7 @@ cause — and it cost the user something:
   «ПЕРЕДАН» — the host compacts and the session goes on, `pipeline` →
   `references/context.md` → Compaction);
 - a rule was followed until a `=== CONTEXT COMPACTED ===` line and lost
-  after it, or, in a run before 1.2.293, after a hand-over (`ПЕРЕДАН` → `ОЧИСТКА` → `ПРОДОЛЖЕНИЕ` in
-  the digests; `list` marks the cleared session's new transcript
-  «# продолжение … после передачи» — read both as one stage);
+  after it;
 - the session spent many turns working out what a skill should have said
   (how to start the stand, which branch, where a file goes);
 - a skill's instruction was wrong for the case (it led the stage astray).
@@ -66,27 +86,52 @@ else's system. That is a lesson when it can come back. How the plugin dealt with
 broken or when a rule that would have cut the loss is missing: the lesson spares this project, the rule spares every other.
 Such a finding names the rule and what the stage did, not the trouble itself.
 
-## When
+## The project's lessons
 
-At the iteration's close (`pipeline` → End of the pipeline) — for everyone; on «разбери сессии для плагина»; and, where the
-plugin's author works, **at every stop**
+At the iteration's close, beside the summary and before the tag (`pipeline` → End of the pipeline, step 3), for everyone; and on
+«уроки проекта». Before the tag, because the release is what the next version starts from. No session is read for them: what went wrong
+in a version stands in its reports, and a second reading of the chats cost more than all it added.
+
+1. **Read the version's reports** in `documentation/plans/<version>/`, what the summary has already taken you through not twice:
+   - `run-report.md` — units returned and escalated, grade corrections, «Изменённые решения»; `U<n>-returned.md` — why one came back;
+   - `plan-review.md`, `docs-consistency.md` — what was found before the code;
+   - `test-run.md`, `security-audit.md` — the failed cases and the findings, not the passed rows.
+
+   One that is missing — a stage skipped, a small iteration — is passed over; none at all → step 3 with no lesson.
+2. **Pick the lessons** (What counts): the same cause behind several returns, a defect that came from the project's data or from
+   somebody else's service, a decision changed late because nobody had asked. One trouble in several reports is one lesson; what the
+   documents or the project's rules already say is none.
+   Each names where it is seen — a document, a test or a decision. One you cannot point at is an impression: leave it out.
+3. **Write the file** by `pipeline` → `references/project-memory.md` → Lessons:
+   the file, which holds its template. Missing → create it. An old row whose trouble came again gets the version added; one that now
+   stands in a document or the project's rules moves to «Ушло в правила». Set «Последний разбор: версия <version> ·
+   <date>», with no new lesson too — `close_iteration.py`, step «3 уроки», reads it. Then run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`: its line «!! уроков действует …» means
+   the list has outgrown its reader — check every live row against the documents and `CLAUDE.md`, move what they say already, merge
+   rows about one trouble.
+4. **Commit the file alone**, `docs: уроки проекта — <version>`, on the iteration's branch; `tag_iteration.py` sends it with the branch.
+   Say in one line: «Уроки проекта: 2 новых, в documentation/plans/lessons.md» — the file as a clickable link — or «Новых уроков нет».
+
+## When the plugin is reviewed
+
+On «разбери сессии для плагина», for anyone; and, where the plugin's author works, at the iteration's close, after the tag
+(`pipeline` → End of the pipeline, step 5), and **at every stop**
 of the work by the user («стоп», «на сегодня всё», the day closed): in a parent session after a nested
 one reported «ОСТАНОВЛЕНА» or the user said stop there (the parent runs it — it alone sees every nested session's
 end); without a parent, in the stage's session after `pipeline` → `references/pause-and-resume.md` → Pausing. A stop
 writes a part section (The section → Its heading); the close's run then reads only what came after. A
 live test that stops mid-way otherwise leaves its evidence only in transcripts nobody reads later; a part costs one
 reviewer per session read, so a short hold is not a stop: «подожди», «секунду» or a question mid-way, after which
-the user goes on in the same session, runs no reflect — the next part or the close reads that time anyway.
+the user goes on in the same session, runs no review — the next part or the close reads that time anyway.
 
-## Steps
+## The review's steps
 
 1. **Scope.** `python3 "${CLAUDE_SKILL_DIR}/scripts/sessions.py" window "$PWD"` (add `--version <v>` when the
-   iteration being closed is not the current branch's) prints the window's start as `--since <…>` — the
-   iteration's first commit, or the end of the last «Окно» already in the feedback file when that is later (a
-   part read before a restart, a stop, a run by hand mid-iteration), so no moment is read twice and a window from
-   the last section to a stop is one part — and the line `часть: <n>`, the number this section takes (The
-   section → Its heading), and «разбор плагина: да | нет» (Who gets what); exit 1 means neither a
-   branch nor a folder names the iteration: ask the user from which date (`YYYY-MM-DD`, or
+   iteration being closed is not the current branch's) prints the window's start as `--since <…>`: when the
+   iteration was opened, or later — up to where the parts already in the feedback file have read it without a gap. A
+   part missing in the middle is named, and the window starts there: what lies between two parts nobody has read. Then the line
+   `часть: <n>`, the number this section takes (The
+   section → Its heading), and «разбор плагина: да | нет» (Who gets what). Exit 1 means nothing in the project says when the
+   iteration was opened: ask the user from which date (`YYYY-MM-DD`, or
    `YYYY-MM-DDTHH:MM` for a time). That `--since` goes into every command
    below. List this project's sessions in it:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/sessions.py" list "$PWD" --since <the window's start>`.
@@ -100,34 +145,32 @@ the user goes on in the same session, runs no reflect — the next part or the c
    the iteration opened, say so in the report — sessions may sit under a
    path not passed. The script lists a session copied under both paths once,
    and skips one that a later session continued (its messages are the start
-   of the longer one) as «повтор»; a session the parent cleared at a hand-over
-   stays listed, its new transcript marked «# продолжение «<title>» после
-   передачи · продолжает <id>» — digest both.
+   of the longer one) as «повтор»; one marked «# продолжение «<title>» после
+   передачи · продолжает <id>» is the second half of that stage — digest both.
 2. **Digest.** For each session:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/sessions.py" digest <session.jsonl> <tmp>/<n>.md --since <the same start>`
    — the user's typed messages, Claude's replies, the skills and agents
-   run, the nested-session flow with the hand-over chain, and the compaction marks, in order; tool output is
-   left out. **[плагин]** Then
+   run, the nested-session flow, and the compaction marks, in order; tool output is
+   left out. Then
    the failed calls of the whole window, the agents' own logs included:
    `python3 "${CLAUDE_SKILL_DIR}/scripts/sessions.py" errors "$PWD" <tmp>/errors.md --since <the same start>`
    (and the same `--also`) — an agent that fixed its own failed command
    never told the session, and a wrong flag or path a skill gave shows up
    only there.
 3. **Review.** Read `executor-catalog` and resolve `session-reviewer`.
-   Dispatch one per digest, and **[плагин]** one for `errors.md` (its lines in
+   Dispatch one per digest, and one for `errors.md` (its lines in
    `references/reviewer-prompt.md` → The errors digest), in parallel, in the
-   foreground, with the packet in `references/reviewer-prompt.md`: the digest path, REVIEW — «плагин и проект», or «только
-   проект» when the plugin's half is skipped —, the plugin's skills
+   foreground, with the packet in `references/reviewer-prompt.md`: the digest path, the plugin's skills
    folder (`${CLAUDE_SKILL_DIR}/..`), the plugin version installed now — the
    `version` field of the plugin's manifest in that same folder,
    `.claude-plugin/plugin.json`; the same number goes into the section's «версия плагина».
    A digest over ~400 KB goes to one reviewer that reads it in parts.
-4. **Merge.** The lessons first: one trouble seen in several sessions is one lesson; drop what is not one (What counts) and what
-   the project's documents or rules already say. **[плагин]** Collect the reviewers' findings; merge the same failure seen
+4. **Merge.** Collect the reviewers' findings; merge the same failure seen
    in several sessions into one finding with each occurrence; drop what
    «What counts» excludes; for each, check the current skill text — a rule
    that already says the right thing is marked «уже в правилах с <version>,
-   нарушено» rather than proposed again.
+   нарушено» rather than proposed again. The lessons they saw: one trouble in several sessions is one lesson, and it goes on to
+   step 6 only with a document, a test or a decision that shows it.
 5. **Measure.**
    `python3 "${CLAUDE_SKILL_DIR}/scripts/measure.py" "$PWD" --since <the same start>` (and the same `--also`)
    plus `--progress documentation/plans/<version>/progress.md` for each iteration of the window — at the close
@@ -135,39 +178,34 @@ the user goes on in the same session, runs no reflect — the next part or the c
    cleanup — and `--units <previous tag>..HEAD` — what the iteration's sessions and agents spent, from Claude
    Code's own logs: by group and by agent, the models, the context each agent reached, «Принятие задач» (units
    accepted at the first review, units sent back, the cost of one accepted unit, and the same split by grade —
-   which grade loses the most), and the flags it raises. Its output goes into the section unchanged,
-   under «### Расход»: the maintainer tunes unit size, reviews and packets from these numbers, and a paraphrase
-   loses them. A flag becomes a finding only when a skill caused it (a stage pasting whole documents, a
-   session kept for days on a huge context). Without the plugin's half nothing is kept: the total and the two dearest groups go
-   into the report's line.
-   **[плагин]** Then `python3 "${CLAUDE_SKILL_DIR}/scripts/guard_report.py" "$PWD" --since <the same start>` — what the
+   which grade loses the most), and the flags it raises. Its output goes into the section from «Окно» on, without its own
+   first heading and otherwise unchanged, under «### Расход»: the maintainer tunes unit size, reviews and packets from these numbers, and a paraphrase
+   loses them; its line «Прочитано: …» is what the next `window` and the close go by. A flag becomes a finding only when a skill caused it (a stage pasting whole documents, a
+   session kept for days on a huge context).
+   Then `python3 "${CLAUDE_SKILL_DIR}/scripts/guard_report.py" "$PWD" --since <the same start>` — what the
    plugin's command guard (`hooks/guard.py`) refused, per rule with sample commands; its block goes under «###
    Отказы хука» unchanged. Read the samples: a refused command that was right is a finding on the hook (the rule
    is too wide); one rule firing again and again is a finding on the skill that keeps asking for that command.
-6. **Write the lessons** into the project's `documentation/plans/lessons.md` by `pipeline` → `references/project-memory.md` → Lessons:
-   the file, which holds its template. Missing → create it. An old row whose trouble came again gets the version added; one that now
-   stands in a document or the project's rules moves to «Ушло в правила». The close also sets «Последний разбор: версия <version> ·
-   <date>», with no new lesson too — `close_iteration.py` reads it; a stop leaves that line alone, as its part is not the whole
-   version. Then run `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/project_memory.py" "$PWD"`: its line «!! уроков действует …» means
-   the list has outgrown its reader — check every live row against the documents and `CLAUDE.md`, move what they say already, merge
-   rows about one trouble. Commit the file alone, `docs: уроки проекта — <version>`, on the iteration's branch, and run
-   `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/lessons.md`. On any other branch leave it uncommitted and say where it lies.
-7. **[плагин] Write the report.** Append one section to the file `window` named in «разбор плагина: да — отчёт: …»
-   (asked for where it said «нет» → the path the same line gives after «тогда отчёт:»; the name carries the project's
-   number, so never compose it yourself; create the folder and the file when missing; never rewrite earlier sections). Shape
-   below. Nothing of it goes into the project: it quotes the user. A finding that turns up after the
+6. **Add the new lessons**, if any, as in The project's lessons, step 3. The line «Последний разбор» stays as it is: the close's own
+   reading of the reports sets it. Commit the file alone, on the iteration's branch, and run
+   `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/push_branch.py" . --own documentation/plans/lessons.md`; after the tag too — it holds
+   the rest already. On any other branch leave it uncommitted and say where it lies.
+7. **Write the report.** Append one section to the file `window` names after «отчёт:» (its name carries the project's number, so
+   never compose it yourself; create the folder and the file when missing; never rewrite earlier sections). «отчёт сюда не писать: …» in its output → ask the
+   user for a place outside the project and write it there. Shape
+   below. Nothing of it goes into the project: it quotes the user. No key, password, token or personal data goes into it either, a
+   sample command of the measure's or the guard's included: put «<секрет>» in its place and name the date and the session. A finding that turns up after the
    section is written (a check after the cleanup, a script run later in the same stop) goes at the end of the
    file as «### Дополнение к <the section's heading without «## »>» with the same seven lines — never into the
-   section above, and with no «Окно» line of its own, so the next window is not moved.
-8. **Report** in one line: the lessons file as a clickable link and how many lessons are new, how many sessions read, the run's
-   total from the measure — «Уроки проекта: 2 новых, в documentation/plans/lessons.md; прочитано сессий: 9; версия стоила $84,
-   больше всего — исполнители и ревью кода.» No lesson: «Новых уроков нет» in its place. **[плагин]** Then the report's link and
-   its number of findings. With none, write the section anyway, saying so —
-   the maintainer sees the iteration was reviewed.
+   section above, and with no «Окно» or «Прочитано» line of its own, so the next window is not moved.
+8. **Say it** in one line: the report's link, its number of findings, how many sessions were read, the window's total from the
+   measure, the new lessons if any — «Разбор плагина: 4 находки, <ссылка>; прочитано сессий: 9; расход ~84 $, больше всего —
+   исполнители и ревью кода.» With no finding, write the section anyway, saying so —
+   the maintainer sees the iteration was reviewed. Asked for and not standing → The standing review.
 
 ## The section
 
-**[плагин]** The report's shape.
+The report's shape.
 
 ```markdown
 ## <project> · итерация <version> · <YYYY-MM-DD>[ · часть <n>, до <what ended it> | закрытие]
@@ -200,8 +238,9 @@ the file plus one, a section without «часть» counting as one. A stop writ
 **Comparing two versions of the plugin** («стало ли дешевле после правки»): `references/comparing.md` — several
 runs per version, `measure.py --json` and `scripts/compare.py`.
 
-**Asked only what the iteration cost** («сколько стоила итерация», «куда ушли токены за итерацию»): run step 5
-alone, from the iteration's first commit or the date the user names, and answer with its tables and flags in plain
+**Asked only what the iteration cost** («сколько стоила итерация», «куда ушли токены за итерацию»): for a closed
+version read the row «Цена» of its `summary.md`; for an open one run `measure.py "$PWD" --price <version>` for the total and its period, then step 5's measure alone from that period's start or the date the
+user names, and answer with its tables and flags in plain
 words; nothing is written. What this one session spent is `explain-usage`, not this skill.
 
 **`scripts/context_size.py`** is not a step of this skill: it lives beside the other session readers and measures the

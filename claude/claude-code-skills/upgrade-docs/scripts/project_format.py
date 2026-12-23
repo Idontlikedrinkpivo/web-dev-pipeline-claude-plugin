@@ -10,6 +10,9 @@
                                                          # only, without the changes' text)
     python3 project_format.py check <project dir> <id>   # exit 0 when this change is no longer pending
     python3 project_format.py skip  <project dir> <id>   # the user declined it for good: never offered again
+    python3 project_format.py plan  <project dir> <id> [<id> …]
+                                                         # the user put these code changes into an iteration's plan, to be its
+                                                         # first units: recorded, so that no later chat asks about them again
     python3 project_format.py stamp <project dir>        # record the installed version — only when nothing is pending
     python3 project_format.py born  <project dir>        # a new project's first document (brainstorm or srs-writer, when
                                                          # documentation/ did not exist at the stage's start): record the
@@ -43,11 +46,13 @@ A change that got a new id keeps the former ones, and the id the Codex edition g
 takes them, a refusal recorded under one holds, and skip records them all.
 The stamp is documentation/.dev-pipeline.json — {"plugin": "<version>", "by": "claude" or "codex" — whose version it is,
 "skipped": [ids], "accepted": [the code audit's kept deviations while the project has no architecture: {"id", "audit",
-"rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents; "id" — the project's
-own number (project_scope.project_id), written with the stamp once a commit can give it. Changes up to the
+"rule", "where": [...], "reason", "date"}]} and other answers of the user, committed with the documents. "planned" is
+{"<id>": version} of the code changes chosen for a plan — the iteration open at the choice, "" for the next one; `list`
+and `next` mark them, `skip` and `stamp` take the record off. "id" is the project's own number (project_scope.project_id), written with the
+stamp once a commit can give it. Changes up to the
 stamped version count as done, but for the "always" ones; a project without a stamp is checked against all, and so is one whose stamp is the other
 plugin's (stamped_version below). The refusals hold under any stamp.
-Read-only except skip, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
+Read-only except skip, plan, stamp and born. Standard library only. Adding a row: ../references/adding-a-change.md.
 """
 from __future__ import annotations
 
@@ -106,6 +111,10 @@ def stamp_of(root: Path, write: bool = False) -> dict:
         if "skipped" in st:
             v = st["skipped"]
             st["skipped"] = [str(x) for x in v] if isinstance(v, (list, dict)) else [v] if isinstance(v, str) and v else []
+        if "planned" in st:
+            v = st["planned"]
+            v = v if isinstance(v, dict) else dict.fromkeys(v if isinstance(v, list) else [v] if isinstance(v, str) and v else [])
+            st["planned"] = {str(k): str(x or "") for k, x in v.items()}
         return st
     if write and p.exists():
         sys.exit(f"{STAMP} испорчен и не прочитан, поэтому ничего не записано: в нём отказы и ответы пользователя. "
@@ -114,6 +123,8 @@ def stamp_of(root: Path, write: bool = False) -> dict:
 
 
 def write_stamp(root: Path, st: dict) -> None:
+    if not st.get("planned"):
+        st.pop("planned", None)
     project_scope.mark_id(st, root)
     first = {k: st[k] for k in ("plugin", "by") if k in st}
     (root / STAMP).parent.mkdir(parents=True, exist_ok=True)
@@ -278,9 +289,23 @@ def all_changes() -> list[dict]:
 
 def pending(root: Path, only: str | None = None) -> list[dict]:
     st = stamp_of(root)
-    since, skipped = ver(stamped_version(st) or "0"), set(st.get("skipped", []))
+    since, skipped = ver(stamped_version(st) or "0"), doc_set.refusals(st.get("skipped", []))
     return [c for c in all_changes() if (c.get("always") or ver(c["version"]) > since) and not names(c) & skipped
             and (only is None or kind(c) == only) and holds(root, c["applies"]) and holds(root, c["behind"])]
+
+
+def planned(root: Path) -> dict:
+    """{id: version} of the changes the user chose for a plan ("" — the next version), under today's ids."""
+    said = stamp_of(root).get("planned", {})
+    return {c["id"]: said[n] for c in all_changes() for n in names(c) & set(said)}
+
+
+def mark(chosen: dict, c: dict) -> str:
+    """The line that says the user has already answered about this change."""
+    if c["id"] not in chosen:
+        return ""
+    v = chosen[c["id"]]
+    return f"\n  Решение пользователя: в план — выбрано, для {'версии ' + v if v else 'следующей версии'}"
 
 
 def main() -> None:
@@ -298,13 +323,19 @@ def main() -> None:
                 f"the project's stamp {st['plugin']} is not this plugin's number, so the files themselves were checked."
                 if st.get("plugin") else "this project has no stamp of the plugin version.")
         print(f"The dev-pipeline plugin is {installed()}; {head} {len(todo)} change(s) of the plugin's formats are not in the project yet.")
-        groups = [k for k in SKILL if any(kind(c) == k for c in todo)]
+        chosen = planned(root)
+        waiting = [c for c in todo if c["id"] not in chosen]
+        groups = [k for k in SKILL if any(kind(c) == k for c in waiting)]
         for k in groups:
             print(f"{WHAT[k].capitalize()} — the {SKILL[k]} skill: "
-                  + "; ".join(f"«{c['title']}» ({c['version']})" for c in todo if kind(c) == k) + ".")
-        print("Tell the user in one or two plain sentences and offer "
-              + " and ".join(f"the {SKILL[k]} skill for the {WHAT[k]}" for k in groups)
-              + "; change nothing without their answer.")
+                  + "; ".join(f"«{c['title']}» ({c['version']})" for c in waiting if kind(c) == k) + ".")
+        if len(waiting) < len(todo):
+            print("The user has already chosen these for an iteration's plan, do not offer them again: "
+                  + "; ".join(f"«{c['title']}»" for c in todo if c["id"] in chosen) + ".")
+        if groups:
+            print("Tell the user in one or two plain sentences and offer "
+                  + " and ".join(f"the {SKILL[k]} skill for the {WHAT[k]}" for k in groups)
+                  + "; change nothing without their answer.")
         return
     if cmd == "next":
         only = sys.argv[sys.argv.index("--kind") + 1] if "--kind" in sys.argv else "docs"
@@ -320,15 +351,16 @@ def main() -> None:
             return
         c = rest[0]
         print(f"change {todo.index(c) + 1} of {len(todo)} pending ({only})")
-        print(f"[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
+        print(f"[{c['id']}] {c['title']} — {c['version']}{mark(planned(root), c)}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
         return
     if cmd == "list":
         only = sys.argv[sys.argv.index("--kind") + 1] if "--kind" in sys.argv else None
         if only not in (None, *SKILL):
             sys.exit(f"--kind is docs or code, not {only}")
-        todo = pending(root, only)
+        todo, chosen = pending(root, only), planned(root)
         if "--json" in sys.argv:
-            print(json.dumps([{**c, "not_updated": lagging(root, c["behind"]) or found(root, c["behind"])} for c in todo], ensure_ascii=False, indent=1))
+            print(json.dumps([{**c, "not_updated": lagging(root, c["behind"]) or found(root, c["behind"]),
+                               **({"planned": chosen[c["id"]]} if c["id"] in chosen else {})} for c in todo], ensure_ascii=False, indent=1))
             return
         st = stamp_of(root)
         foreign = " (not this plugin's number, not counted)" if st.get("plugin") and not stamped_version(st) else ""
@@ -341,7 +373,7 @@ def main() -> None:
         if rest:
             print(f"also pending, for the {SKILL[kind(rest[0])]} skill: " + ", ".join(c["id"] for c in rest))
         for c in ([] if "--count" in sys.argv else todo):
-            print(f"\n[{c['id']}] {c['title']} — {c['version']}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
+            print(f"\n[{c['id']}] {c['title']} — {c['version']}{mark(chosen, c)}\n  Что: {c['what']}\n  Чем исправить: {c['fix']}{left(root, c, '  ')}")
         return
     if cmd == "check":
         cid = sys.argv[3]
@@ -387,6 +419,28 @@ def main() -> None:
         own = doc_set.foreign(root)
         print(f"missing: {len(missing)}; the project's own files under documentation/: {len(own)}")
         return
+    if cmd == "plan":
+        st = stamp_of(root, write=True)
+        todo, said, chosen = pending(root), sys.argv[3:], []
+        if not said:
+            sys.exit("не названо ни одного изменения — в план ничего не записано. Обозначения печатают list и next")
+        for cid in said:
+            c = next((c for c in todo if cid in names(c)), None)
+            if c is None:
+                sys.exit((f"изменение «{cid}» этому проекту сейчас не нужно: сделано, отклонено или не про него"
+                          if any(cid in names(x) for x in all_changes()) else
+                          f"такого изменения нет: «{cid}» (обозначения печатают list и next)") + " — в план ничего не записано")
+            if kind(c) != "code":
+                sys.exit(f"«{cid}» меняет документы, а не код: в план оно не идёт, его делает upgrade-docs — в план ничего не записано")
+            chosen.append(c["id"])
+        sys.path.insert(0, str(HERE.parent.parent / "pipeline" / "scripts"))
+        from project_memory import current  # the open iteration is told the same way everywhere
+        version = current(root) or ""
+        behind = {c["id"] for c in todo}  # a record of a change since made is dropped, or it would answer for a later lag
+        st["planned"] = {**{i: v for i, v in planned(root).items() if i in behind}, **dict.fromkeys(chosen, version)}
+        write_stamp(root, st)
+        print(f"{STAMP}: в план — {', '.join(chosen)}, для {'версии ' + version if version else 'следующей версии'}")
+        return
     if cmd in ("skip", "stamp"):
         st = stamp_of(root, write=True)
         if cmd == "skip":  # every id of the change: the other edition's plugin knows it by its own
@@ -394,13 +448,15 @@ def main() -> None:
             known = next((names(c) for c in all_changes() if cid in names(c)), {cid} & {d[0] for d in doc_set.SET})
             if not known:
                 sys.exit(f"такого изменения или документа нет: «{cid}» — отказ не записан. Обозначения печатают list, next и set")
-            st["skipped"] = sorted(set(st.get("skipped", [])) | known)
+            st["skipped"] = sorted(doc_set.refusals(set(st.get("skipped", [])) | known))
+            st["planned"] = {i: v for i, v in st.get("planned", {}).items() if i not in st["skipped"]}
         else:
             todo = pending(root)
             if todo:
                 print("not stamped — pending: " + ", ".join(f"{c['id']} ({SKILL[kind(c)]})" for c in todo))
                 sys.exit(1)
             st["by"], st["plugin"] = installed_plugin()
+            st.pop("planned", None)
         write_stamp(root, st)
         print(f"{STAMP}: {json.dumps(st, ensure_ascii=False)}")
         return

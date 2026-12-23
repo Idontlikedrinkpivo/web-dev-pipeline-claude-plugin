@@ -89,7 +89,8 @@ and 3 below are skipped when the branch already has documents.
    line says whether to ask. The stages that follow build on the answer.
 4. **Code changes the plugin still wants** — when the script names them,
    say so in one line: `upgrade-code` makes them now, or `plan` makes them
-   the iteration's first unit.
+   the iteration's first unit. The ones it says were already chosen for a
+   plan are only named, not offered again.
 5. **What was found after the last release** — when the script names waiting rows: ask which of them this version takes
    (`references/project-memory.md` → Found after the release). The script committed the file; the states and the line «Спрошено в
    <version>: …» are yours to write, «ничего» included — by that line `brainstorm` and `plan` know not to ask again.
@@ -115,10 +116,11 @@ yet, typed the same way from the diff since the last tag. A changed level
 is asked again; on a yes the session renames the open folder and replaces
 the old number in that iteration's `version` fields, rows and pins, and in
 the values of `documentation/.dev-pipeline.json` that begin with it (`chain`,
-`order`, `transitions`, `declined` — its stage order, answers and refusals), in one
+`order`, `transitions`, `declined`, `opened` — its stage order, answers, refusals and start) or are it (`planned`), in one
 commit (`docs: итерация <old> → <new>`), and renames the branch to
 `iteration/<new>` (`git branch -m`; the push command removes the old remote
-name too; `open_iteration.py <new>` then finishes the answers file if a number was missed) — it was never released, so nothing outside the iteration names
+name too; `open_iteration.py <new>` then finishes the answers file if a number was missed; where the plugin's
+author works, the parts of this iteration in the report outside the project take the new number in their headings) — it was never released, so nothing outside the iteration names
 it. The plan's last unit bumps the manifest's `version` to the folder's
 name — only when the manifest says otherwise: a new repository's scaffold
 already wrote it, and a fix appended to a plan that already ran (`plan`

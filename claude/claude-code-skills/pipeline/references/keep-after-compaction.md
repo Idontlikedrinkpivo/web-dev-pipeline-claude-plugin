@@ -35,8 +35,8 @@ The «every-stage» section is printed after the stage's own.
   (`references/question-format.md`).
 - A document stage ends with its close commit — `docs: <документ> <version> · review: <состояние>`, empty when
   nothing was stamped (`doc-versioning` → `references/version-birth.md`).
-- The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, summary, tag, reflect to the
-  end, servers and the main test stand (`down` without `-v`). `scripts/tag_iteration.py` sends the
+- The iteration closes in `scripts/close_iteration.py`'s order: audit, stamp, site, the project's lessons and the summary with its price, tag, the review of the plugin (its
+  author only), servers and the main test stand (`down` without `-v`). `scripts/tag_iteration.py` sends the
   branch and tags it, never `git tag` by hand: sending may rewrite commits, and the tag must stand on one that is on the
   branch. Not sent (exit 1) — no tag, and the closing lines say so instead of giving the command that pushes it.
   Exit 4 with a question (others' code under the closed commit) is the user's; `git tag` by hand only on their yes, with the
@@ -46,7 +46,7 @@ The «every-stage» section is printed after the stage's own.
 - At every stop by the user («стоп», «на сегодня всё», «ОСТАНОВЛЕНА» from a nested session) run `reflect` for the
   window since its last section — a part (`references/pause-and-resume.md` → Pausing, step 6) — only where
   `reflect/scripts/sessions.py window "$PWD"` says «разбор плагина: да»: the plugin's author works there; with a parent, the
-  parent runs it. At the close `reflect` runs for everyone: it writes the project's lessons. A short «подожди» after which the work goes on is not a stop.
+  parent runs it. The project's lessons are for everyone and come before the tag, from the version's reports. A short «подожди» after which the work goes on is not a stop.
 - In a nested session: report to the parent «ЭТАП … ЗАКРЫТ · дальше: …» after the handover check, the line
   `scripts/subsessions.py … closing <key> …` printed (`references/handover-check.md`); unsure of the stage —
   `scripts/subsessions.py … whoami <own id>`.

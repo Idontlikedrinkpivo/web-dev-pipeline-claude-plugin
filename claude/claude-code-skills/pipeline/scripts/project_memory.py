@@ -3,8 +3,13 @@
 """What earlier versions left to the next one, printed for the stage that starts it (pipeline → references/project-memory.md).
 
     python3 project_memory.py [<project dir>] [--version <v>] [--new]
+    python3 project_memory.py [<project dir>] --standing on|off [--new]
 
-Three parts, each said to be absent when it is: the live lessons of documentation/plans/lessons.md; of the last closed
+--standing keeps the user's answer to the one question about reviewing the plugin itself at every close and stop (reflect → Who gets
+what): on — the mark .author in the folder of reports; off — the mark is removed, the reports stay. Either way the question counts as
+asked. Refused, with the reason and exit 1, where that folder is no place for a report.
+
+Without it, three parts, each said to be absent when it is: the live lessons of documentation/plans/lessons.md; of the last closed
 version's summary.md (of those the branch holds) — the escaped defects, the manual interventions and what was promised; the
 rows of documentation/plans/after-release.md waiting for a version (not its «Сделано») and whether this version has been
 asked about them. The version: --version, else the iteration branch, else the newest open folder; it
@@ -14,15 +19,18 @@ What lies outside a project about it — the plugin author's report, the guard's
 named «<folder>-<number>» (kept), the number telling two folders named alike apart (project_scope.project_id).
 
 Also imported: where_am_i.py and open_iteration.py (the list), close_iteration.py (promises, rows still taken, the lessons'
-last review, reports), reflect's sessions.py, measure.py and guard_report.py, hooks/guard.py and subsessions.py. Exit 0;
-2 — several projects here and none named (project_scope.py asks which). Standard library only.
+last review, reports, how far the plugin's review has read), reflect's sessions.py, measure.py and guard_report.py, hooks/guard.py and
+subsessions.py. Exit 0; 1 — --standing refused; 2 — several projects here and none named (project_scope.py asks which).
+Standard library only.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -175,6 +183,119 @@ def reports() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "dev-pipeline-feedback"
 
 
+def no_place(root: Path | None) -> str:
+    """Why a report must not be written in the folder of reports, or "": a report quotes the user, so it may not lie inside the
+    project, nor go through a link nobody looked behind."""
+    home = reports()
+    if home.is_symlink():
+        return f"папка отчётов {home} — ссылка на другое место"
+    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() if root else ""
+    for inside in {Path(x).resolve() for x in (root, top) if x}:
+        if inside in home.resolve().parents:
+            return f"папка отчётов {home} лежит внутри проекта, а отчёт цитирует вашу переписку"
+    return ""
+
+
+def not_author(root: Path | None = None) -> str:
+    """Why the plugin's own faults are not looked for here unasked, or "" where they are: the user agreed to it, and the mark .author
+    stands in the folder of reports. A report alone is no consent — one asked for once would turn the reviews on for good; nor is
+    the folder, which the plugin makes for everyone (hooks/guard.py keeps its refusals there, measure.py its numbers)."""
+    mark = reports() / ".author"
+    if mark.is_symlink() or not mark.is_file():
+        return "постоянный разбор не включён"
+    return no_place(root)
+
+
+def plugin_author(root: Path | None = None) -> bool:
+    return not not_author(root)
+
+
+def ask_standing(root: Path | None = None) -> bool:
+    """Whether the question about the standing review is still to be put: reports lie here from before there was a mark, and
+    nobody has answered it. Not where a yes would be refused."""
+    home = reports()
+    return not no_place(root) and any(home.glob("*.md")) and not any((home / x).exists() for x in (".author", ".asked"))
+
+
+def standing(root: Path, way: str) -> str:
+    """Write the answer; the line to say."""
+    home = reports()
+    if way == "on" and (why := no_place(root)):
+        return f"не включено: {why}"
+    home.mkdir(parents=True, exist_ok=True)
+    (home / ".asked").touch()
+    if way == "on":
+        (home / ".author").touch()
+        return "постоянный разбор включён"
+    (home / ".author").unlink(missing_ok=True)
+    return "постоянный разбор выключен, отчёты остались"
+
+
+def opened(root: Path | str, version: str | None) -> tuple[str | None, str]:
+    """(when the version was opened, «YYYY-MM-DD HH:MM» UTC; where that is known from) — or (None, why not). The time open_iteration.py
+    wrote; else, for one opened before it did, the author's date of the version's first commit: a rebase or a merge gives the commits
+    new committer dates, and the folder on the disk is dated by the clone."""
+    root = Path(root)
+    git = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
+    if not version:
+        return None, "версия не названа"
+    try:
+        said = json.loads(read(root / "documentation" / ".dev-pipeline.json") or "{}").get("opened", "")
+    except (ValueError, AttributeError):
+        said = ""
+    for line in said if isinstance(said, list) else [said]:
+        head, _, when = str(line).partition("·")
+        if head.strip() == version and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", when.strip()):
+            return when.strip(), "версия открыта"
+    said_at = lambda out: next((datetime.fromtimestamp(int(x), timezone.utc).strftime("%Y-%m-%d %H:%M")
+                                for x in out.split() if x.isdigit()), None)
+    base = next((b for b in ("origin/main", "main", "origin/master", "master")
+                 if git("rev-parse", "-q", "--verify", b).returncode == 0), None)
+    name = f"iteration/{version}"
+    ref = next((x for x in (f"refs/heads/{name}", f"refs/remotes/origin/{name}") if git("rev-parse", "-q", "--verify", x).returncode == 0), None)
+    # begun on an earlier version not merged yet: that one's commits are not this one's start
+    names = git("for-each-ref", "--format=%(refname)", "refs/heads/iteration", "refs/remotes/origin/iteration").stdout.split()
+    earlier = [x for x in names if (m := re.search(r"/(\d+\.\d+\.\d+)$", x)) and vkey(m.group(1)) < vkey(version)]
+    if base and ref and (at := said_at(git("log", "--reverse", "--first-parent", "--format=%at", ref, "--not", base, *earlier, "--").stdout)):
+        return at, f"первый коммит ветки {name}"
+    folder = f"documentation/plans/{version}"
+    if at := said_at(git("log", "--reverse", "--format=%at", "HEAD", "--", folder).stdout):
+        return at, f"первый коммит папки {folder}/"
+    return None, "в проекте нет ни записи об открытии, ни коммитов этой версии"
+
+
+def sections(text: str, version: str) -> list[str]:
+    """The parts of a report file about this version, each up to the next one's heading. The heading names it after «итерация»
+    («итерации 2.1.0 и 2.1.1»); elsewhere a number is only mentioned («часть 1, до выпуска 1.2.1»). «## Расход» is no part: it is
+    the heading measure.py prints, when its output was pasted whole."""
+    found = re.split(r"^(?=## (?!Расход\b))", text, flags=re.M)
+    def about(heading: str) -> str:
+        return next((x for x in heading.split("·") if "итераци" in x), heading)
+    return [x for x in found if x.startswith("## ") and re.search(rf"(?<![\d.]){re.escape(version)}(?![\d.])", about(x.partition("\n")[0]))]
+
+
+STAMP = r"(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)"
+SLACK = 10   # minutes between two parts that are no gap: the next command starts a little after the one before it ended
+
+
+def covered(text: str, version: str, start: str | None) -> tuple[str, str]:
+    """(up to when the review of the plugin has read this version without a gap, where the first gap ends — "" when there is none).
+    A part says what it read in «Прочитано: <from> — <to> UTC» (measure.py); in a part from before that line only the end of «Окно» is
+    known — the time of the last call in it — so it is taken as read up to there."""
+    parts = []
+    for body in sections(text, version):
+        if m := re.search(rf"^Прочитано: {STAMP} — {STAMP} UTC", body, re.M):
+            parts.append((m.group(1).replace("T", " "), m.group(2).replace("T", " ")))
+        else:
+            parts += [("", m.group(1).replace("T", " ")) for m in re.finditer(rf"^Окно: [\d\- :T]+ — {STAMP}", body, re.M)]
+    at = start or ""
+    for since, until in sorted(parts):
+        if since and at and datetime.fromisoformat(since) > datetime.fromisoformat(at) + timedelta(minutes=SLACK):
+            return at, since
+        at = max(at, until)
+    return at, ""
+
+
 def of(given: str | Path) -> Path:
     """The project a reflect script was started for: the one project_scope finds, else the folder itself."""
     found = project_scope.active(given)
@@ -219,12 +340,6 @@ def kept(folder: Path, root: Path, suffix: str = "", write: bool = False, also: 
     return new
 
 
-def plugin_author() -> bool:
-    """Whether the plugin's own faults are reviewed here unasked: a report lies in dev-pipeline-feedback. The folder alone says
-    nothing — the plugin makes it for everyone (hooks/guard.py keeps its refusals there, measure.py its numbers)."""
-    return any(reports().glob("*.md"))
-
-
 def current(root: Path) -> str | None:
     branch = subprocess.run(["git", "-C", str(root), "symbolic-ref", "-q", "--short", "HEAD"], capture_output=True,
                             text=True).stdout.strip()
@@ -240,7 +355,12 @@ def current(root: Path) -> str | None:
 def main() -> None:
     args = sys.argv[1:]
     version = args[args.index("--version") + 1] if "--version" in args else None
-    root = project_scope.resolve(next((a for a in args if not a.startswith("--") and a != version), "."), "--new" in args)
+    way = args[args.index("--standing") + 1] if "--standing" in args and args[-1] != "--standing" else None
+    root = project_scope.resolve(next((a for a in args if not a.startswith("--") and a not in (version, way)), "."), "--new" in args)
+    if "--standing" in args:
+        said = standing(root, way) if way in ("on", "off") else "не понято: --standing on или --standing off"
+        print(said)
+        sys.exit(0 if said.startswith("постоянный") else 1)
     version = version or current(root)
 
     rows = lessons(root)

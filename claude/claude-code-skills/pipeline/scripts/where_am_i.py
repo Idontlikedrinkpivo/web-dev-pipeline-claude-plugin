@@ -588,7 +588,9 @@ def former_names(root: Path, version: str | None, data: dict, ref: str = "") -> 
     """Numbers the answers file still carries for this iteration from before it was renamed: the rename is several steps in
     several places, and a session can stop between them. Without this the iteration would lose its order, answers and refusals."""
     lines = [x for v in data.values() for x in (v if isinstance(v, list) else [v])]
-    heads = {str(x).partition("·")[0].strip() for x in lines if "·" in str(x)} - {version}
+    chosen = data.get("planned")   # {a change of the plugin: the version whose plan takes it}
+    heads = ({str(x).partition("·")[0].strip() for x in lines if "·" in str(x)}
+             | {str(x) for x in (chosen.values() if isinstance(chosen, dict) else ())}) - {version}
     return {h for h in heads if re.fullmatch(r"\d+\.\d+\.\d+", h) and renamed(root, h, version, ref)} if version else set()
 
 

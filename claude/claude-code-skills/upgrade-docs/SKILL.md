@@ -19,8 +19,10 @@ project's verify skill — and belong to `upgrade-code`, which follows these ste
 
 The format changes apply only to documents the plugin wrote, so «nothing pending» says nothing about a project
 that has none of them, so the **set** comes first: `project_format.py set` reads the code for what the documents describe (a
-database, an HTTP API, screens, containers), names each document of the set the project needs and whether it is
-there, and the missing ones are written from the code as it is (`references/as-is.md`).
+database, an HTTP API, screens, containers, and whether somebody runs the system: an HTTP API, a stand, the deploy
+document or the build script), names each document of the set the project needs and whether it is there, and the missing
+ones are written from the code as it is (`references/as-is.md`). The operations document is both in the set and among the
+changes, so «не нужно» to either is recorded for both.
 
 ## Steps
 

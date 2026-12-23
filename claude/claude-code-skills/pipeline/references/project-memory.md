@@ -9,7 +9,7 @@ version folders, or in the one file a closed folder keeps, so the cleanup never 
 
 | File | Holds | Written by | Read by |
 |---|---|---|---|
-| `documentation/plans/lessons.md` | what went wrong in this project and what to do next time | `reflect`, at the close (and at the stops where it runs) | `brainstorm`, `plan` |
+| `documentation/plans/lessons.md` | what went wrong in this project and what to do next time | `reflect`, at the close, before the tag, from the version's reports; what a review of the sessions adds — also at a stop and after the tag | `brainstorm`, `plan` |
 | `documentation/plans/<version>/summary.md` of the last closed version | «Проскочившие дефекты», «Ручные вмешательства», «Обещано следующей версии» | the close; the first two tables — the user | `brainstorm`, `plan`, the next summary |
 | `documentation/plans/after-release.md` | what was noticed while no version was open, and what was done about it | the session the user told | the session that opens the next version, `brainstorm`, `plan`; «где я» counts it |
 
@@ -40,7 +40,7 @@ from before 1.2.327 — and needs no question: the stage's report says «про�
 
 | № | Что случилось | Что делать в следующий раз | Версия |
 |---|---|---|---|
-| У-1 | <одно-два предложения: что произошло и чего это стоило> | <действие, которое можно выполнить> | <version> |
+| У-1 | <одно-два предложения: что произошло и чего это стоило> — видно: <требование, тест-кейс или решение> | <действие, которое можно выполнить> | <version> |
 
 ## Ушло в правила
 
@@ -54,6 +54,9 @@ from before 1.2.327 — and needs no question: the stage's report says «про�
 - **What is a lesson.** Something about this project — its data, its outside services, its tests, how its people decide — that
   cost time or a defect, would happen again in the next version, and can be met by doing something differently. One-off bugs
   already fixed, product decisions (they live in the documents) and faults of the plugin (the author's report) are not lessons.
+- **It points at its evidence**, at the end of the first cell: a requirement or another document's id, a test case, a decision with its
+  date («видно: BR-4, TC-12», «видно: решение от <дата>, SRS §3»). The reports it came from are removed after the close, so a report's name
+  alone is no address. With nothing to point at it is an impression, and the next version cannot check it.
 - **«Что делать» is an action somebody can carry out**: «проверять загрузку на файле в 200 МБ», not «внимательнее
   относиться к загрузке».
 - **Own words, no quotes, names or secrets.** The file is in git and everyone on the project reads it.

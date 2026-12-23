@@ -27,9 +27,14 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
    still behind: name them to the user; the change is all of them, not the first. Say also what in the
    code or settings changes, how many files (count them in the project, never guess) and that the app's behaviour
    does not change. A row whose `fix` names its own question asks it — the quality gates ask whether to make them
-   now on a separate branch or as the first unit of the next iteration. «Первой задачей итерации» is «позже»
-   here: nothing is made and nothing recorded. When that iteration opens, `open_iteration.py` names the change
-   again, and `plan` makes it the iteration's first unit — or the user runs this skill then.
+   now on a separate branch or as the first unit of the next iteration. «Первой задачей итерации» makes nothing
+   here, but record it, or a closed chat loses the answer: `project_format.py plan . <id>`, and `plan` then makes
+   the change a first unit without asking again. With an iteration open, switch to its branch first, then record
+   and commit `documentation/.dev-pipeline.json` by its path: `chore: обновление плагина — в план итерации`. With
+   none open, leave the file uncommitted: `open_iteration.py` carries it to the new version's branch and commits it
+   there, while a commit on `chore/plugin-…` would not reach a version started from main; it is then no reason to
+   ask about a dirty tree and goes into no other commit. A change `next` already marks «в план — выбрано» is
+   answered: say so in one line and go on with `--after <id>`, unless the user wants it made now.
 
 3. **Make the chosen change.** The branch as `upgrade-docs` step 3 → «The branch», but outside an open iteration it is
    `chore/plugin-<installed version>`. Before the first change, run the project's own checks — the `lint`,

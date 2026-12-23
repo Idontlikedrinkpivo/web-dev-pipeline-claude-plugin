@@ -32,7 +32,8 @@ What it does, in order (pipeline → references/service-version.md):
    (subsessions.py → start_chain). That line, and how the user wants the transitions asked when it was recorded before the
    branch existed, are committed here.
 4. Prints what the opening stage says next: who runs the design (products with screens, asked once —
-   pipeline → references/design-owner.md) and the plugin's code changes still pending (upgrade-code).
+   pipeline → references/design-owner.md) and the plugin's code changes still pending (upgrade-code), those the user
+   already chose for a plan apart.
 5. What was found after the last release (documentation/plans/after-release.md) waited uncommitted in the working tree: it is
    committed on this branch, and the rows no version has taken are printed (pipeline → references/project-memory.md).
 
@@ -317,20 +318,33 @@ def after_release(root: Path, version: str, notes: list) -> str | None:
             "takes and write the answer into the file; a small iteration only marks its own (pipeline → references/project-memory.md → Found after the release).")
 
 
-def code_changes(root: Path) -> str | None:
+def code_changes(root: Path, version: str) -> str | None:
     fmt = HERE.parent.parent / "upgrade-docs" / "scripts"
     if not (root / "documentation").is_dir() or not (fmt / "project_format.py").is_file():
         return None
     try:
         sys.path.insert(0, str(fmt))
         import project_format
-        todo = project_format.pending(root, "code")
+        todo, chosen = project_format.pending(root, "code"), project_format.planned(root)
+        ver = project_format.ver
     except Exception:
         return None
-    if not todo:
-        return None
-    return ("Plugin code changes still pending (upgrade-code): " + "; ".join(f"{c['id']} «{c['title']}»" for c in todo)
-            + " — offer /dev-pipeline:upgrade-code, or `plan` makes them this iteration's first unit.")
+    # chosen for this version, the next one ("") or an earlier one that did not make it: the answer is given
+    mine = [c for c in todo if c["id"] in chosen and ver(chosen[c["id"]]) <= ver(version)]
+    later = [c for c in todo if c["id"] in chosen and c not in mine]
+    waiting = [c for c in todo if c["id"] not in chosen]
+    named = lambda some: "; ".join(f"{c['id']} «{c['title']}»" for c in some)
+    lines = []
+    if mine:
+        lines.append(f"Plugin code changes the user already chose for this iteration's plan: {named(mine)} — `plan` makes them "
+                     "its first units without asking again.")
+    if later:
+        lines.append("Plugin code changes the user already chose for a later version, leave them to it: "
+                     + "; ".join(f"{named([c])} ({chosen[c['id']]})" for c in later) + ".")
+    if waiting:
+        lines.append(f"Plugin code changes still pending (upgrade-code): {named(waiting)} — offer /dev-pipeline:upgrade-code, or "
+                     "`plan` makes them this iteration's first unit.")
+    return "\n".join(lines) or None
 
 
 def main() -> None:
@@ -474,7 +488,7 @@ def main() -> None:
     for n in notes:
         print(f"- {n}")
     print(design_line(root, picked_up))
-    line = code_changes(root)
+    line = code_changes(root, version)
     if line:
         print(line)
     if found:

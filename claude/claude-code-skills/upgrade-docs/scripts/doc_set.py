@@ -3,12 +3,15 @@
 Used by project_format.py `set`. A project written without the plugin has its own documents or none; the format
 changes in changes.json apply only to documents the plugin wrote, so «nothing pending» there says nothing about
 whether the set exists. This module says that: a document is needed when the code shows the thing it describes
-(a database, an HTTP API, screens, containers), present when its canonical file is there.
+(a database, an HTTP API, screens, containers, a system that is run), present when its canonical file is there.
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
+
+CHANGES = Path(__file__).resolve().parents[1] / "changes.json"
 
 SERVER = r'"(fastify|express|koa|hono|@nestjs/core|@hapi/hapi)"'
 SERVER_PY = r"\b(fastapi|flask|django|starlette|litestar|aiohttp)\b"
@@ -48,6 +51,25 @@ def _grep(root: Path, paths: list, pattern: str) -> bool:
     return False
 
 
+def operations_change() -> dict:
+    """The row of changes.json that asks for the same document as `set-operations` of the set."""
+    return next(c for c in json.loads(CHANGES.read_text(encoding="utf-8")) if "operations-doc" in (c["id"], *c.get("aliases", [])))
+
+
+def refusals(skipped: set) -> set:
+    """One document under two ids — in the set and among the changes — so a «не нужен» to either is one to both."""
+    c = operations_change()
+    one = {"set-operations", c["id"], *c.get("aliases", [])}
+    return set(skipped) | (one if one & set(skipped) else set())
+
+
+def operated(root: Path, server: bool) -> list:
+    """Why the system is one somebody runs, in the user's words; empty — nothing says so. The files are the ones the
+    document's own change looks for, read from there so that the set and the change cannot answer differently."""
+    files = [p for p in (x["exists"] for x in operations_change()["applies"]["any"]) if (root / p).exists()]
+    return (["приложение отвечает по HTTP"] if server else []) + (["есть " + ", ".join(files)] if files else [])
+
+
 def signals(root: Path) -> dict:
     """What the code shows, each with the evidence a person can check."""
     code = _any(root, NODE + PY + ["go.mod", "*/go.mod", "pom.xml", "*/pom.xml", "*.csproj", "*/*.csproj"])
@@ -55,7 +77,8 @@ def signals(root: Path) -> dict:
     db = _grep(root, NODE, DB) or _grep(root, PY, DB_PY) or _any(root, MIGRATIONS)
     ui = _grep(root, NODE, UI)
     containers = _any(root, DOCKER)
-    return {"code": code, "server": server, "db": db, "ui": ui, "containers": containers}
+    return {"code": code, "server": server, "db": db, "ui": ui, "containers": containers,
+            "operated": bool(operated(root, server))}
 
 
 # chain order; each: id, title, the files that make it present, the signal that makes it needed, how it is written
@@ -80,7 +103,7 @@ SET = [
     ("set-deploy", "Документ развёртывания", ["documentation/deploy/deploy.md"], "containers",
      "deploy-topology, только шаг 8, как есть: по Dockerfile и compose-файлам проекта (перестройка контейнеров — "
      "изменение кода devops-ready в upgrade-code)"),
-    ("set-operations", "Эксплуатационный документ", ["documentation/operations/operations.md"], "server",
+    ("set-operations", "Эксплуатационный документ", ["documentation/operations/operations.md"], "operated",
      "operations-doc, как обычно: он и так пишется по построенной системе"),
     ("set-project-map", "Карта проекта", ["documentation/project-map/project-map.md"], "code",
      "repo-scaffold, только §6 «Project map», по коду"),
@@ -103,6 +126,8 @@ def _present(root: Path, pattern: str) -> bool:
 def state(root: Path, skipped: set) -> list:
     """[(id, title, status, why, how)] in chain order; status: есть | нет | неполный | не нужен | пропущен."""
     sig = signals(root)
+    why = {**WHY, "operated": "; ".join(operated(root, sig["server"]))}
+    skipped = refusals(skipped)
     out = []
     for did, title, files, need, how in SET:
         have = [f for f in files if _present(root, f)]
@@ -112,7 +137,7 @@ def state(root: Path, skipped: set) -> list:
             status = "пропущен"
         else:
             status = "есть" if len(have) == len(files) else "неполный" if have else "нет"
-        out.append((did, title, status, WHY[need], how))
+        out.append((did, title, status, why[need], how))
     return out
 
 

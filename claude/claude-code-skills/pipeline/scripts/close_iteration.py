@@ -68,11 +68,12 @@ One line per step, ✅ done or ✗ what is missing, in order:
               order a finished section is not enough: every case has passed on the code that goes out in every browser the user
               chose (affected_cases.py --rest says 0; with 0 the section itself is not asked for); a small iteration has none —
               only the cases it ran must have each of those browsers — nor one whose acceptance the summary says was refused (full_set)
-  5 reflect   for everyone: documentation/plans/lessons.md names <version> in «Последний разбор» and is committed. For the plugin's
-              author (project_memory.plugin_author) also:
-              <project>-<number>.md in the folder of reports (project_memory.kept) has a section of <version> whose «Окно»
-              ends at or after the iteration's last commit (the tag's, else the one a waiting tag belongs on, else
-              HEAD's; by its author date) — a part of it does not count
+  3 lessons   documentation/plans/lessons.md names <version> in «Последний разбор» and is committed: written from the version's
+              reports before the tag, so the release carries what it taught
+  5 reflect   for the plugin's author alone (project_memory.plugin_author): <project>-<number>.md in the folder of reports
+              (project_memory.kept) has sections of <version> that read it without a gap from its opening to the iteration's
+              last commit (the tag's, else the one a waiting tag belongs on, else HEAD's; by its author date) — a part of it does not
+              count (project_memory.covered). Logs that could not be read whole are said, never a ✗: they cannot be mended
   6 servers   no progress or documentation-site server of this project still running; with docker up, neither the main test
               stand nor a container a stage left (leftovers.py --close; the user's own dev / live stand stays)
 
@@ -83,6 +84,7 @@ Standard library only.
 from __future__ import annotations
 
 import contextlib
+import json
 from collections import Counter
 import os
 import re
@@ -771,6 +773,17 @@ def unreviewed(root: Path, version: str, folder: Path, ref: str, closed: bool) -
                    "(review-medium) · тесты: …»; у коммита без Plan-Unit первым в строке — его номер")
 
 
+def only_planned(root: Path) -> bool:
+    """Whether documentation/.dev-pipeline.json differs from its commit by the changes chosen for a plan alone — and by the
+    project's number, which is written along with them the first time."""
+    rest = lambda text: {k: v for k, v in json.loads(text or "{}").items() if k not in ("planned", "id")}
+    try:
+        return rest(memory.read(root / "documentation/.dev-pipeline.json")) == rest(
+            git(root, "show", "HEAD:./documentation/.dev-pipeline.json")[1])
+    except (ValueError, AttributeError):
+        return False
+
+
 def forgot(root: Path, version: str) -> list[str]:
     """The commits after the tag that change documents the tag should have carried. A document added to the released version
     is none of them: its commit's last block of lines holds «Kit-Document: <version>» (the session's attribution may stand
@@ -861,8 +874,9 @@ def main() -> None:
         steps.append(("1 штамп", later or not open_docs, "" if not open_docs else theirs if later else
                       "отличаются от последнего штампа: " + ", ".join(open_docs) + " (doc_state.py dirty)"))
         # the refusal of a tag is left uncommitted on main for the next iteration's branch (tag_iteration.py)
+        # so is a plugin change put into the next plan while no version is open (upgrade-code, step 2)
         _, dirty = git(root, "status", "--porcelain", "--", "documentation", ":!documentation/plans",
-                       *([":!documentation/.dev-pipeline.json"] if untagged else []))
+                       *([":!documentation/.dev-pipeline.json"] if untagged or only_planned(root) else []))
         steps.append(("2 сайт", later or not dirty, "" if not dirty else theirs if later else
                       f"не закоммичено в documentation/: {len(dirty.splitlines())} файл(ов) — пересоберите сайт и закоммитьте"))
         summary = folder / "summary.md"
@@ -901,6 +915,12 @@ def main() -> None:
                 left = []
             if left:
                 steps[-1] = ("3 итог", True, "открытые вопросы (назвать в итоге): " + "; ".join(left))
+        seen = memory.reviewed(root)
+        newer = later and bool(seen) and memory.vkey(seen) > memory.vkey(version)   # a later version's lessons have taken its place
+        why = "" if newer else f"в {memory.LESSONS} нет строки «Последний разбор: версия {version}» — запишите уроки версии " \
+            "(reflect → The project's lessons); новых нет — только эту строку" if seen != version else \
+            f"{memory.LESSONS} не закоммичен" if git(root, "status", "--porcelain", "--", memory.LESSONS)[1] else ""
+        steps.append(("3 уроки", not why, why))
         late = ""
         if tagged and not later:   # until the next work starts, a commit here is one the close forgot
             if after := forgot(root, version):
@@ -909,36 +929,24 @@ def main() -> None:
         steps.append(("4 метка", (tagged or bool(untagged)) and not late and not full,
                       full or late or (f"без метки: {untagged}" if untagged else "" if tagged else
                                        f"нет метки v{version} — её ставит tag_iteration.py, отправив ветку")))
-        report = memory.kept(memory.reports(), root, ".md", also=version)
-        # a section of this version whose window («Окно: <start> — <end>», UTC) reaches the iteration's last commit:
-        # a part written mid-iteration («часть 1, до перезапуска») does not cover the rest — it once passed this step,
-        # and the close went on without reflect (ai-initiatives 2.2.0, 2026-10-31)
-        head = re.compile(rf"^## .*(?<![\d.]){re.escape(version)}(?![\d.]).*$", re.M)
         # the author date, not the committer's: sending the branch later may rewrite the tagged commit and would move the
         # committer date past a finished reflect; with the tag still waiting for the branch, the commit it belongs on
         _, last = git(root, "log", "-1", "--format=%at", kept or "HEAD")
         last_utc = datetime.fromtimestamp(int(last), timezone.utc).strftime("%Y-%m-%d %H:%M") if last else ""
-        ends = []
-        text = memory.read(report)
-        for m in head.finditer(text):
-            nxt = re.search(r"^## ", text[m.end():], re.M)
-            body = text[m.end(): m.end() + nxt.start()] if nxt else text[m.end():]
-            ends += re.findall(r"Окно: [\d\- :T]+ — (\d{4}-\d\d-\d\d[ T]\d\d:\d\d)", body)
-        newest = max((e.replace("T", " ") for e in ends), default="")
-        reflected = bool(newest) and newest >= last_utc[:15]   # ten-minute slack; a run after the tag ends later anyway
-        why = ("в разборе сессий нет раздела этой версии — запустите reflect" if not ends else
-               f"разбор этой версии кончается {newest} UTC, а итерация шла до {last_utc} — запустите reflect с этого места"
-               if not reflected else "")
-        if not memory.plugin_author():   # the plugin's own faults are reviewed here only when asked
-            reflected, why = True, ""
-        seen = memory.reviewed(root)
-        newer = later and bool(seen) and memory.vkey(seen) > memory.vkey(version)   # a later version's review has taken its place
-        if seen != version and not newer:
-            reflected, why = False, "; ".join(x for x in (why, f"в {memory.LESSONS} нет строки «Последний разбор: версия {version}» — "
-                                                          "запустите reflect: он пишет уроки проекта") if x)
-        elif not newer and git(root, "status", "--porcelain", "--", memory.LESSONS)[1]:
-            reflected, why = False, "; ".join(x for x in (why, f"{memory.LESSONS} не закоммичен") if x)
-        steps.append(("5 reflect", reflected, why))
+        why = ""
+        if memory.plugin_author(root):   # for the others the plugin's own faults are reviewed only when asked
+            text = memory.read(memory.kept(memory.reports(), root, ".md", also=version))
+            until, gap = memory.covered(text, version, memory.opened(root, version)[0])
+            reflected = until >= last_utc[:15]   # ten-minute slack; a run after the tag ends later anyway
+            why = ("в разборе сессий нет раздела этой версии — запустите reflect" if not memory.sections(text, version) else
+                   "" if reflected else
+                   f"разбор этой версии пропустил время с {until} до {gap} UTC — запустите reflect, он начнёт с этого места" if gap else
+                   f"разбор этой версии кончается {until} UTC, а итерация шла до {last_utc} — запустите reflect с этого места")
+        lost = "" if why or not memory.plugin_author(root) else next(
+            (m.group(1) for x in memory.sections(text, version) for m in re.finditer(r"^Прочитано: .*(журналы неполные.*)$", x, re.M)), "")
+        if memory.ask_standing(root):   # a report alone used to keep the review going; now the user's word does
+            lost = "прежние отчёты есть, а о постоянном разборе не спрашивали — задайте этот вопрос один раз (reflect → The standing review)"
+        steps.append(("5 reflect", not why, why or lost))
         # the site's server and the stands serve the whole project: once the next work has started they are its own
         servers = [root / "documentation" / "plans" / version / ".progress-server",
                    *([] if later else [root / "documentation" / "_web-docs" / ".site-server"])]

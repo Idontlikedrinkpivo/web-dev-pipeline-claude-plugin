@@ -76,6 +76,11 @@ and git keeps the record through the `Plan-Unit:` trailers too. A
 pre-existing progress file from another run of the same plan is overwritten,
 not appended to.
 
+A unit marked done from git alone, with no record of its review left, gets
+«итог ревью не сохранился» in «Ревью», never a guess or «—»: `reflect`'s
+`measure.py` counts it apart and leaves it out of the share accepted at the
+first review.
+
 ## Writing the file
 
 The user watches the page beside the file, `progress.html`, and the plugin's
