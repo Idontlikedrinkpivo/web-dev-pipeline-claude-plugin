@@ -111,7 +111,7 @@ documentation/requirements/srs/
 ├── areas/
 │   ├── 01-<slug>.md     one capability group: its FR rows and its use cases
 │   └── …
-├── diagrams/            drawn after you by `diagram-artist`, embedded in `srs.md`
+├── diagrams/            drawn by `diagram-artist`, embedded in `srs.md`
 ├── open-questions.md
 └── ui-wishes.md
 ```
@@ -236,7 +236,7 @@ on it at once.
 
 The subsections live in their group's area file; `srs.md` §6 holds the
 use-case table (Layout), and above the table the Use Case diagrams, one per role, drawn by `diagram-artist` from the table and
-the rows «Кто». You draw nothing; on an increment the image lines stay where they are. One subsection per use case:
+the rows «Кто». You draw nothing; on an increment the image lines stay where they are, and only with `AGREED` in the packet do you add those of the agreed pictures (`SKILL.md` → Outline). One subsection per use case:
 
 ```
 ### UC-<n>. <VerbPhrase>

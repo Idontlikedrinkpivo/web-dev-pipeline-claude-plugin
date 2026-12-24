@@ -145,6 +145,8 @@ This is directional guidance — adjust phrasing to fit dialogue context. The us
 ### Path B template (questions were asked)
 
 ```
+[The pictures were shown above (`diagrams` → `references/picture-first.md`):] Схемы выше: кто что может делать[, и как проходит <процесс>]. [Новое и изменённое обведено оранжевым. Убрано: <что>.] Посмотрите, все ли роли и действия на месте и нет ли лишнего.
+
 Вот что, по нашему разговору, войдёт в бизнес-требования:
 
 **Что строим:** [1–3 sentences — the shape that emerged from dialogue, forward-looking, plain words]
@@ -228,7 +230,7 @@ This is one mental act — re-read as the user — not a checklist to mechanical
 
 A revision is not a confirmation. After any user revision (even a trivially-understood swap like "move deferred item X back into scope"), integrate the change, re-present the revised scoping synthesis with the change reflected, and wait for explicit confirmation before writing the doc. The loop is:
 
-1. Present scoping synthesis → user responds
+1. Present scoping synthesis → user responds (a remark on the pictures: `diagrams` → `references/picture-first.md` → The answer; the redrawn one is shown with the revised synthesis)
 2. User confirms → write the doc
 3. User revises → integrate, re-present revised scoping synthesis, return to step 1
 

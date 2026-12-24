@@ -33,7 +33,7 @@ run updates this file in place. Do not copy the foundation's §5 tree or §2 mod
 section (`diagrams` → Which diagrams a document has). They show what the document says and add nothing, so they have
 no `version`, no changelog and no row in the document's changelog; there is no separate diagram index. The document is
 the source: a wish to change what a picture says is a change of the document, typed there as any other, and the picture is
-redrawn after it. A redrawn picture alone moves no version.
+redrawn after it. Only before the document exists is it the other way round (`diagrams` → `references/picture-first.md`). A redrawn picture alone moves no version.
 
 ## Implementation plan (never versioned)
 

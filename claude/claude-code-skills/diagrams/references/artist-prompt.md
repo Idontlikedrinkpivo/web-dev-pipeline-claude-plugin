@@ -7,12 +7,15 @@ SKILLS ROOT: <the folder that holds this plugin's skills>
 SKILL: diagrams/references/style.md; <the page of each kind in DRAW, from the table in SKILL.md>; the example and the files they name; nothing else of the skill
 PROJECT: <the product's name, as the document's title has it>
 PROJECT ROOT: <path>
-DOCUMENT: <path; a split document — its folder, and in it every part to read>
+DOCUMENT: <path; a split document — its folder, and in it every part to read; before the document exists — the agreed
+          outline (picture-first.md); several paths — the later one wins where they differ>
 DRAW:
 - <kind> → <path of the file>[: only <role | object | process>]
 MODE: new | redraw
-REDRAW: <file> — <what changed in the document, or the user's words>      (MODE redraw)
-EMBED: <document> → <section>: <the embed line>      (a line per picture; none — the line is already there)
+REDRAW: <file> — <what changed in the document, or the user's words>      (MODE redraw: a line per picture that exists;
+          one in DRAW without a line is new)
+EMBED: <document> → <section>: <the embed line>      (a line per picture; none — the line is already there, or the
+          document is not written yet)
 SCRATCH: <an empty temporary folder, for the PNG>
 
 RULES
@@ -29,7 +32,8 @@ QUESTIONS: <what the document leaves unsaid or contradicts, with the place> | н
 NOTES: <what a rule asks to report: a picture wider than 2600, a scenario too long> | нет
 ```
 
-`BLOCKED` is for a document without the section a picture is drawn from. A gap inside the section (a status without a way
+`BLOCKED` is for a document without the section a picture is drawn from. An outline (`picture-first.md`) has its own sections: use cases under
+«Сценарии», statuses in a table under «Состояния», the roles in «Кто что может». A gap inside the section (a status without a way
 out) is not: draw what is stated and put the gap under QUESTIONS.
 
 ## Embed lines
@@ -37,8 +41,9 @@ out) is not: draw what is stated and put the gap under QUESTIONS.
 | Kind | Line | Where |
 |---|---|---|
 | process | `![Бизнес-процесс: <название>](diagrams/process-<process>.svg)` | under the heading of the flow it shows |
-| Use Case | `![Варианты использования: <роль>](diagrams/use-cases-<role>.svg)` | first thing in SRS §6 |
-| states | `![Состояния: <объект>](diagrams/states-<object>.svg)` | SRS §5, under the table of rules |
+| Use Case of the whole product | `![Варианты использования](diagrams/use-cases.svg)` | business requirements, under the table «Кто · Что может» |
+| Use Case | `![Варианты использования: <роль>](diagrams/use-cases-<role>.svg)` | first thing in SRS §6, in the order of the roles in the document |
+| states | `![Состояния: <объект>](diagrams/states-<object>.svg)` | SRS §5, under the table of rules, or of transitions when the object has one |
 | context, containers | `![Контекст](diagrams/context.svg)`, `![Контейнеры](diagrams/containers.svg)` | first thing in architecture §1, in this order |
 | modules | `![Модули](diagrams/modules.svg)` | architecture §2, under the table |
 | sequence | `[<scenario>](diagrams/<scenario>.svg)` | the scenario's row «Последовательность» |

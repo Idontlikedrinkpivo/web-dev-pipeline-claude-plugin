@@ -124,9 +124,9 @@ specific artifact's content needs.
 
 ## Diagrams
 
-This document has one kind of diagram, the business process (`brainstorm-sections.md` → Business process), and its
-writer does not draw it: `diagram-artist` does, after the grill. Leave the image lines `![…](diagrams/…)` that stand
-where they are. No fenced mermaid block and no box-drawing characters: neither is checked against the text, and the
+This document has two kinds of diagram: the Use Case of the whole product under the table «Кто · Что может», and the business
+process under its flow (`brainstorm-sections.md` → Actors, Business process). `diagram-artist` draws both, as a rule before the document is written
+(`diagrams` → `references/picture-first.md`). On an increment leave the image lines `![…](diagrams/…)` where they are. No fenced mermaid block and no box-drawing characters: neither is checked against the text, and the
 documentation site shows them as code.
 
 Everything else with a structure is a table or a list: a before/after of fields, one source feeding many readers, a

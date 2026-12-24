@@ -12,6 +12,9 @@ A diagram shows what a document already says. The document is the source: a name
 does not appear on the picture, and a wish to change the picture is a change of the document or of the layout, said in
 the chat. Nobody edits the drawing by hand.
 
+In the business requirements and the SRS the picture comes first: it is drawn from a short outline, the user agrees on it, and the document is
+written by it — `references/picture-first.md`. Once the document exists, it is the source there too.
+
 There are nine kinds. All look alike, because every drawing follows `references/style.md`; what goes into a kind is on its own page.
 `diagram-artist` draws, a program checks, a person looks at the result in the chat. Nothing has to be installed for any
 of it.
@@ -22,6 +25,7 @@ A diagram has one place; other documents link to it. The file lies in `diagrams/
 
 | Document | Diagram | Drawn when | File | Page |
 |---|---|---|---|---|
+| Business requirements | Use Case of the whole product | it says who can do what: two roles, or three actions | `use-cases.svg` | `references/use-case.md` → The whole product |
 | Business requirements | business process (BPMN) | work passes from one role to another | `process-<process>.svg` | `references/bpmn.md` |
 | SRS §6 | Use Case | there are use cases: one per role and per external system that starts them; over 12 use cases of a role — split by topic | `use-cases-<role>.svg` | `references/use-case.md` |
 | SRS §5 | states | an object has statuses with transitions | `states-<object>.svg` | `references/states.md` |
@@ -75,6 +79,10 @@ question. It goes to the document's owner; the picture shows the document as it 
 
 ### Inside a stage
 
+The order when nothing was agreed before the document: the database and the architecture always, the requirements in the cases
+of `references/picture-first.md` → When. Requirements whose pictures were agreed first take part from step 2 on: the pictures exist, and the
+step asks whether they still say what the document says.
+
 1. The document is written and committed (`pipeline` → Commit each document); requirements have also been grilled, because
    the grill rewrites them.
 2. Decide what to draw: the table above against the document and the files in `diagrams/`. Due and absent, or shown and
@@ -89,8 +97,8 @@ question. It goes to the document's owner; the picture shows the document as it 
    the user is shown the pictures, and an old one would mislead.
 6. At the close show what the stage drew (`pipeline` → `references/parent-session.md` → The stage's diagrams).
 
-Three documents go another way. Business requirements have no review: the picture goes into the commit of the grill's
-result. The deployment document has none either: its picture is drawn in `deploy-topology` Step 8, before the kit is
+Three documents go another way. Business requirements have no review: pictures agreed first go into the commit of the document, and
+those the grill changed, or nobody agreed on before, into the commit of the gate's result. The deployment document has none either: its picture is drawn in `deploy-topology` Step 8, before the kit is
 built. A document written from code (`upgrade-docs`) has no close: `upgrade-docs/references/as-is.md` → The diagrams
 has its order and its commit.
 

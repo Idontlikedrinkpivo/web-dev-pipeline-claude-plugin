@@ -92,7 +92,7 @@ rows nobody decided.
 
 | Document | Canonical path | ID namespaces to preserve | Downstream |
 |---|---|---|---|
-| Business requirements | `documentation/requirements/business-requirements/business-requirements.md`; `diagrams/process-<process>.svg` beside it | R (product) — **unversioned** | SRS (offer; not a version cascade) |
+| Business requirements | `documentation/requirements/business-requirements/business-requirements.md`; `diagrams/use-cases.svg`, `process-<process>.svg` beside it | R (product) — **unversioned** | SRS (offer; not a version cascade) |
 | SRS | `documentation/requirements/srs/srs.md` — the index, one version and journal — and `areas/NN-<slug>.md`, one per capability group; `diagrams/use-cases-<role>.svg`, `states-<object>.svg` beside it | A · FR · NFR · BR · UC · AC | DB schema, OpenAPI, domain model, scenarios, mockups (`ui-design`) |
 | Interface wishes | `ui-wishes.md` beside the SRS | none — **unversioned**; one line per wish with its source quote and FR/UC | `ui-design` reads it as input; never a contract, never grounds for a finding |
 | DB schema | `documentation/db/schema.md` — DBML and notes, the whole current schema, no SQL; `diagrams/er.svg` and its `er.layout.json` beside it | table and column names | OpenAPI, domain model, plan. Not the design branch |

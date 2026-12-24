@@ -253,6 +253,10 @@ worse than omitting it.
   (multiple humans, agents, or systems meaningfully involved). Skip for
   non-behavioral brainstorms (naming briefs, data-shape briefs, pure
   research, decision frameworks).
+  With two roles, or three things one can do, the section holds the table «Кто · Что может»: a row per role, its actions as a verb and an object,
+  separated by «;» («Забронировать переговорную; Отменить бронь»). An action is what the role comes for, not a step on the way; the same action of two roles has
+  the same words. The Use Case diagram is this table drawn (`diagrams` → `references/use-case.md` → The whole product), and the SRS makes use
+  cases of it. An external system that starts something is a row too.
 
 - **Key Flows** — include when the proposed thing has multi-step behavior.
   Expected by default for behavioral brainstorms unless the proposed thing
@@ -263,8 +267,8 @@ worse than omitting it.
 
 - **Business process** — when work passes from one role to another (a request, an approval, a hand-over), its flow in
   Key Flows says at each step who does it, what is decided there and what happens on every answer, down to each way it
-  ends. The process diagram is drawn from exactly these sentences after the grill (`diagrams` →
-  `references/bpmn.md`), so a role or a refusal missing here is missing on the picture. The prose stays complete
+  ends. The process diagram is drawn from exactly these sentences, before the document when they are agreed first (`diagrams` →
+  `references/picture-first.md`, `references/bpmn.md`), so a role or a refusal missing here is missing on the picture. The prose stays complete
   without it: later stages read the text. One person's own path through the product is a flow without a diagram.
 
 - **Acceptance Examples** — include when any requirement has a

@@ -1589,6 +1589,14 @@ def main(given: Path | None = None, copy: SimpleNamespace | None = None) -> None
             if unfinished and not starts_over(folder, name):   # the line about the two checks says what to do with it
                 opens.append(f"{stage} не закончен ({name}: {tail})")
 
+    for key, name in (("brd", "бизнес-требования"), ("srs", "SRS")):   # diagrams → references/picture-first.md
+        outline = root / ".pipeline-work/outline" / f"{key}.md"
+        if outline.is_file():
+            said = re.search(r"(?m)^Согласовано:\s*(\S.*)$", outline.read_text(encoding="utf-8", errors="replace"))
+            waits = not said or said.group(1).strip().lower() == "нет"
+            opens.append(f"{name}: " + ("схемы до документа ждут ответа пользователя" if waits else "схемы согласованы, документ по ним не дописан")
+                         + f" (.pipeline-work/outline/{key}.md)")
+
     docs = registry(root)
     by_path = {d.rel: d for d in docs}
     open_stages: dict = {}

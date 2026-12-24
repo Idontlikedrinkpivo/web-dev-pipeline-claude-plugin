@@ -95,7 +95,7 @@ Do not proceed until you have a feature description from the user.
 
 This resume scan needs `documentation/requirements/`, so it applies only to a repo-backed run. If there is no git repository, skip the scan and continue.
 
-In a repo-backed run, if the user references an existing brainstorm topic or document, or `documentation/requirements/business-requirements/business-requirements.md` already exists:
+In a repo-backed run, if the user references an existing brainstorm topic or document, or `documentation/requirements/business-requirements/business-requirements.md` or an outline of it (below) already exists:
 - Read the document.
 - Ask before resuming, one question per Interaction Rule 4:
 
@@ -116,6 +116,8 @@ In a repo-backed run, if the user references an existing brainstorm topic or doc
   ```
 
   There is one document per product (Artifact Root), so «заново» rewrites that file; it never starts a second one.
+- An outline waits in `.pipeline-work/outline/brd.md` — the last run stopped at the pictures, whether or not the document exists: no question, go on by `diagrams` →
+  `references/picture-first.md` → Coming back to it.
 - If resuming, summarize the current state briefly, continue from its existing decisions and outstanding questions, and update the existing document instead of creating a duplicate.
 
 #### 0.1a What Earlier Versions Left
@@ -279,7 +281,10 @@ The scoping synthesis is the user's last chance to correct scope before the docu
 
 1. **Read `references/synthesis-summary.md` before composing anything.** It owns the two-stage shape, the section keep tests, the bullet budget, the anti-patterns, soft-cut, and routing into the document body; none of that is in this file. Composing from memory reliably produces the known failures: the internal three-bucket draft pasted into chat, implementation detail leaking into the synthesis, the proposal pitch.
 2. **Let the reference pick Path A or Path B.** Path A (announce, no confirmation) is **only** Lightweight with no blocking question fired; every other case, including a richly pre-loaded Standard/Deep opener that needed no dialogue, is Path B with an unconditional confirmation. Do not decide the path from memory.
-3. **Compose and present** per the reference. Session-settled decisions — common in rich-context Path B openers — render as `Уже решено:` lines, never as questions or call-outs.
+3. **A Standard or Deep scope with a document to follow: the pictures first.** Read `diagrams` → `references/picture-first.md` and follow it: who can do what,
+   and each piece of work that passes between roles, are drawn from an outline and shown right above the synthesis, so that one «да» covers both. It names
+   the cases with nothing to draw or to agree on.
+4. **Compose and present** per the reference. Session-settled decisions — common in rich-context Path B openers — render as `Уже решено:` lines, never as questions or call-outs.
 
 This phase runs for every tier, including Lightweight.
 
@@ -303,6 +308,9 @@ When a doc is warranted, compose it using:
 - `references/brainstorm-sections.md` — section contract (business requirements document contract, Product Contract hard floor, include-when-material catalog, agency rules, ID conventions).
 - `references/business-audience.md` — read it **now**: the default customer-facing structure, topic-local generated question blocks, examples and readability checks.
 - `references/markdown-rendering.md` — read it **now**, before composing: it defines how the sections are presented, and composing without it produces drift the section contract alone cannot prevent.
+
+An agreed outline exists (`.pipeline-work/outline/brd.md`) — its table «Кто · Что может» and its flows go into the document
+word for word, with the embed lines under them (`diagrams` → `references/picture-first.md` → The document).
 
 Session-settled decisions land in the Product Contract's Key Decisions section carrying their `session-settled:` annotation (shape in `references/settled-decisions.md`), so the SRS and the design stages can inherit the label into their own decision entries.
 
@@ -330,9 +338,10 @@ The document is written first, then interrogated. A written Product Contract is 
 3. **Apply what the grill reversed** in this same document, by `grill-me`'s rule (When a pipeline stage invoked this file → the reversals), and each deferred question as an `open-questions.md` row classed by its addressee (`grill-me` → The ledger). Re-run the Ready for SRS Check over anything the grill changed.
 4. **Record it in the frontmatter** — `grilled: YYYY-MM-DD` — so a later session can tell the gate closed without replaying this conversation. See the `doc-versioning` skill for the field.
 
-**The process diagram.** The gate closed or was skipped, and the document tells of work that passes from one role to another — send
-`diagram-artist` for it (`diagrams` → Dispatch) before the commit below, which carries the picture too. After the grill, not
-before: the grill rewrites the flow. The user stopped at the gate's question — the next session draws it.
+**The pictures after the gate.** Agreed before the document — compare them with it once more: the grill may have changed a role, an action or a
+step (`diagrams` → `references/picture-first.md` → The document, step 4). Not agreed, and the document has a table «Кто · Что может» or work that
+passes from one role to another — send `diagram-artist` now (`diagrams` → Dispatch). Either way before the commit below, which carries them. The
+user stopped at the gate's question — the next session does it.
 
 A paused run that never reached a document skips this gate: there is nothing settled to interrogate. Say so in the pause summary.
 

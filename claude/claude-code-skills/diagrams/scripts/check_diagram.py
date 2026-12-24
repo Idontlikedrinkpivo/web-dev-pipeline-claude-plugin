@@ -588,7 +588,7 @@ def read(path: Path) -> Picture:
 
 
 def check_kind(path: Path, kind: str, pic: Picture) -> None:
-    m = re.fullmatch(r"(context|containers|modules|infrastructure)\.svg|(use-cases|process|states)-.*\.svg|"
+    m = re.fullmatch(r"(context|containers|modules|infrastructure|use-cases)\.svg|(use-cases|process|states)-.*\.svg|"
                      r"(er)(-.*)?\.svg", path.name)
     expected = next(filter(None, m.groups()[:3]), "") if m else ""
     if not expected and path.with_suffix(".steps").is_file():
@@ -982,7 +982,45 @@ def scenarios(docs: Sequence[str]) -> Dict[str, Tuple[str, List[str]]]:
     return {k: v for k, v in found.items() if k not in retired}
 
 
+def actions(docs: Sequence[str]) -> Dict[str, List[str]]:
+    """Role → what it can do, from the table «Кто · Что может» of the business requirements or their outline."""
+    found: Dict[str, List[str]] = {}
+    for doc in map(without_code, docs):
+        for _, head, rows in tables(re.sub(r"(?s)<!--.*?-->", "", doc)):
+            if [plain(c).lower() for c in head[:2]] != ["кто", "что может"]:
+                continue
+            for row in rows:
+                if len(row) > 1 and plain(row[0]):
+                    found.setdefault(plain(row[0]), []).extend(filter(None, map(plain, re.split(r";|<br\s*/?>", row[1]))))
+    return found
+
+
+def check_actions(pic: Picture, docs: Sequence[str], errors: List[str]) -> None:
+    """The Use Case of the whole product, use-cases.svg: every role, everything it can do, and nothing more."""
+    known = actions(docs)
+    if not known:
+        errors.append("в документе не найдена таблица «Кто · Что может»")
+        return
+    low = lambda s: s[:1].lower() + s[1:]
+    said = {x.id: low(plain(x.doc or " ".join(x.texts))) for x in pic.nodes}
+    kinds = {x.id: x.type for x in pic.nodes}
+    here = {kind: {said[i] for i in said if kinds[i] == kind} for kind in ("actor", "usecase")}
+    want = {(low(role), low(act)) for role, acts in known.items() for act in acts}
+    drawn = {(said[a], said[b]) for x in pic.links for a, b in ((x.a, x.b), (x.b, x.a))
+             if kinds.get(a) == "actor" and kinds.get(b) == "usecase"}
+    for word, kind, names in (("роли", "actor", {low(r) for r in known}), ("действия", "usecase", {a for _, a in want})):
+        errors += [f"{word} {quote(x)} из таблицы «Кто · Что может» на картинке нет" for x in sorted(names - here[kind])]
+        errors += [f"{word} {quote(x)} нет в таблице «Кто · Что может»" for x in sorted(here[kind] - names)]
+    errors += [f"{quote(r)} не связан с действием {quote(a)}, а в таблице это его действие" for r, a in sorted(want - drawn)
+               if r in here["actor"] and a in here["usecase"]]
+    errors += [f"связи {quote(r)} — {quote(a)} в таблице «Кто · Что может» нет" for r, a in sorted(drawn - want)
+               if r in {low(x) for x in known}]
+
+
 def check_use_cases(pic: Picture, path: Path, docs: Sequence[str], errors: List[str]) -> None:
+    if path.name == "use-cases.svg":
+        check_actions(pic, docs, errors)
+        return
     known = scenarios(docs)
     if not known:
         errors.append("в документе не найдено: сценарии «### UC-<n>. <Название>»")

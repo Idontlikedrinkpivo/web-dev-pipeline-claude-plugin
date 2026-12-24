@@ -60,7 +60,8 @@ RULES
   names a row — beside the document, except the architecture's shared
   documentation/architecture/open-questions.md. The diagrams are drawn
   after you by another agent: a line `![…](diagrams/…)` that stands in the
-  document stays where it is, and you add none; a key scenario's
+  document stays where it is, and you add none (only an SRS written by agreed
+  pictures gets its lines — srs-writer → Outline); a key scenario's
   «Последовательность» row is text of the settlement like any other. A released migration file (main or a `v*` tag
   has it) is never edited — a schema change is a new numbered file; one not
   released yet may be corrected in place.

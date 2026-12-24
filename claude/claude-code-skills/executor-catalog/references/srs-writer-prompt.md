@@ -30,7 +30,10 @@ EXECUTOR        srs-author
 
 OUTPUT PATH     documentation/requirements/srs/srs.md and its areas/
                 files (srs-writer/references/srs-template.md → Layout)
-MODE            greenfield | increment | grill-reversal | as-is
+MODE            outline | greenfield | increment | grill-reversal | as-is
+                outline — say of which: «outline (greenfield)» or
+                «outline (increment)»: write only OUTLINE PATH
+                (srs-writer → Outline)
                 as-is: the system exists and the SRS does not — write it
                 from the code and the project's own documents named in
                 READ FROM DISK, per <SKILLS ROOT>/upgrade-docs/references/
@@ -40,8 +43,13 @@ VERSION         <x.y.z — the open iteration's version (srs-writer, step 2);
                 as-is: the service's current version (upgrade-docs/
                 references/as-is.md §9)>
 
+OUTLINE PATH    <outline only: .pipeline-work/outline/srs.md, absolute;
+                otherwise: none>
+AGREED          <greenfield or increment after the user agreed on the
+                pictures: the same file; otherwise: none>
+
 READ FROM DISK  <the source when it is a file (the business-requirements
-                document, a note); on increment or grill-reversal also the
+                document, a note); on increment, its outline, or grill-reversal also the
                 current SRS — documentation/requirements/srs/srs.md and every
                 areas/*.md; on as-is the code that shows the behaviour (routes,
                 screens, jobs, the tests) and the project's own documents>
@@ -73,7 +81,10 @@ LANGUAGE        Russian prose, including section headings and table
                 keys stay English.
 
 RULES
-- You write OUTPUT PATH and any `open-questions.md` row or `ui-wishes.md`
+- On outline you write OUTLINE PATH and nothing else.
+- With AGREED set: its roles, use cases and statuses go into the SRS letter
+  for letter; a departure is a line in CONCERNS, never a silent change.
+- Otherwise you write OUTPUT PATH and any `open-questions.md` row or `ui-wishes.md`
   line your decisions named — nothing else.
 - Do not invent a product decision. A gap is a row in `open-questions.md`
   beside the SRS. Do not add an open-questions section to the SRS.
@@ -93,8 +104,9 @@ RULES
   version. Do not add a changelog row.
 - Frontmatter is only `title`, `date`, `updated`, `version`. Do not
   write `status`, `grilled`, `reviewed`, or `sources`.
-- Diagrams are drawn after you by another agent: a line
-  `![…](diagrams/…)` stays where it is, and none is added.
+- Diagrams are drawn by another agent: a line
+  `![…](diagrams/…)` stays where it is, and none is added, except with
+  AGREED: the agreed pictures exist, and you put their lines in.
 - On increment: follow srs-writer/references/srs-template.md → Artifact
   Root and Resume, and doc-versioning. Do not
   change `version`, `updated`, or `## Журнал изменений`. Never renumber:
@@ -115,6 +127,7 @@ Last message, exactly these fields:
 ```
 STATUS            DONE | DONE_WITH_CONCERNS | BLOCKED | HARDER_THAN_EXPECTED
 FILE WRITTEN      the output path, or none
+                  (outline: OUTLINE PATH)
 COUNTS            FR range, UC range, N rows in open-questions.md
                   (N of them from DEFERRED), N wishes in
                   ui-wishes.md
