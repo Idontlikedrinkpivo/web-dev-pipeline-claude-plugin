@@ -91,12 +91,22 @@ What it prints:
 - **The last line** goes into the close report: «стенды удалены: …» — with what stays for a neighbour — or «осталось: …» and why. «не проверено, docker не
   отвечает: …» — what it names was not checked (worktrees were): start Docker and call again, or say so in the report.
 
-A single container in the middle of a stage: `docker rm -f -v <name>` — without `-v` its nameless volume stays for good.
+**A container whose work is over is removed, never left stopped** — by whoever started it, as soon as nothing needs it, not only
+at the close. A stopped one runs nothing and still sits in the user's Docker list; a database with its data in memory loses the data at
+the stop anyway, so keeping it saves nothing.
+
+- One container — `docker rm -f -v <name>`; without `-v` its nameless volume stays for good.
+- A stand or a copy raised by compose — `docker compose -p <its project> down -v --remove-orphans`, never `stop`.
+- `docker stop` is for a check that starts the same container again: what the app does while its database is away.
+- The project's `verify` skill may still end with `stop`, from before this rule: remove instead, and correct that line in it.
 
 **The main test stand** works between the stages and goes off once, at the iteration's close (the plugin owner's decision;
 `SKILL.md` → End of the pipeline, step 7), by the same script with `--close` (`references/closing-cleanup.md`), together with
 its data: the next iteration raises a new one. Not at a stage's close, not on «на сегодня всё»; earlier
-only for a patch of a released version (`work` → `references/chat-change.md` → Put the open version aside). A stand the user asked to start for
+only for another version's stand: a patch of a released version (`work` → `references/chat-change.md` → Put the open version aside), an
+older iteration run beside this one. Then it is removed with its data too, not stopped. Raised with no iteration open — by
+`upgrade-code`, say — it goes at the end of that work: no close is coming to remove it. «тестовый стенд остановлен, а не удалён» from
+the script: still needed in this iteration → start it; else remove it by the command the line gives. A stand the user asked to start for
 themselves (`dev`, `live`, `stage=user`) is never touched.
 
 ## The packet

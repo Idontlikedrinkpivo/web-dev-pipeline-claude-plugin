@@ -53,7 +53,13 @@ is «позже»»: a non-answer counts as «позже»), the «The branch» 
 4. **Stamp.** As `upgrade-docs` step 4: the stamp needs nothing of either kind pending, so document changes left
    for `upgrade-docs` keep it off — say so.
 
-5. **Report.** The format-change part of `upgrade-docs` step 5 (made, skipped, left for later, the branch), plus the
+5. **Containers.** What the checks raised is removed, not stopped: with no iteration open no close is coming to clean up after this
+   work. `python3 "${CLAUDE_SKILL_DIR}/../pipeline/scripts/leftovers.py" . --remove` takes the containers with the plugin's labels
+   (give yours the stage `stands`) and the copies of the stand. The main test stand stays as it is while an iteration is open or when it was running before you
+   came; one you started goes with its data: `docker compose -p <its project> down -v --remove-orphans`. The user's own stand
+   (`-dev`, `-live`) is never touched.
+
+6. **Report.** The format-change part of `upgrade-docs` step 5 (made, skipped, left for later, the branch), plus the
    checks before and after; not its document-set part.
 
 ## Переход на схему переменных (`env-schema`)

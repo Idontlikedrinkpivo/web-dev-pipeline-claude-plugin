@@ -241,8 +241,9 @@ switching the main tree back and forth:
    (`.env.test.local`) and regenerate the generated files the build needs
    (a bundled OpenAPI, the client);
 4. run `work` from that folder: `plan_state.py` takes its plans folder;
-5. one stand per machine: stop the newer iteration's stand before raising the
-   older one's, and say so;
+5. one stand per machine: before raising the older iteration's stand, remove the newer one's test stand with its data
+   (`docker compose -p <the test stand's project> down -v`, never the user's own stand), and say so. Its database has the newer
+   version's migrations, which the older code does not know; the newer iteration raises a new one;
 6. after its tag, from the main folder: `pipeline/scripts/worktree_saved.py --removal <the worktree>`. It names what would go with
    the folder, the files git ignores too: the kit, `sessions.md`, screenshots, settings.
    - Commits no other branch holds — send the branch (`push_branch.py`).

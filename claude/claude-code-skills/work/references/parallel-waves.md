@@ -32,6 +32,10 @@ one commit — and most plans never need this file.
   - its own bucket and env when the tests need object storage, its own ports when they need a stand;
   - a line in `resume.md` → «Запущено» (container; port; bucket; `worktree: <full path>`).
 
+  The stream's containers are the session's: an executor leaves them running for the stream's next unit. After its last unit is
+  committed — `docker rm -f -v <name>`, and their items leave «Запущено». Not `docker stop`: the data is in memory and goes with the
+  stop, so a stopped container keeps nothing and only waits in the user's list for a close hours away.
+
   Inside a stream the executor runs only the unit's own tests, with `--maxWorkers=2` (pytest `-n 2`); the full
   suite runs once the unit's patch lands in the main tree (Step 5). Streams at once: about one per four cores,
   at most three — a full run takes every core, and two more beside it turn into timeouts. After a unit of a stream

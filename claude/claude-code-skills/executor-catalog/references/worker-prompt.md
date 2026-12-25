@@ -272,7 +272,11 @@ RULES
 - In a stream (WORKTREE yes and a TEST_DATABASE_URL in the packet): run only this
   unit's tests, on that database, with `--maxWorkers=2` (pytest `-n 2`), and e2e
   only with `-g` on your cases. The full suite runs in the main tree after your
-  patch lands (`work/references/parallel-waves.md` → Streams).
+  patch lands (`work/references/parallel-waves.md` → Streams). That database is
+  the session's: leave it running.
+- A container or a copy of the stand you started yourself is removed before your
+  report, not stopped: `docker rm -f -v <name>`, for a copy
+  `docker compose -p <its project> down -v --remove-orphans`.
 - A long command (an e2e suite, the full test suite) runs in one ordinary
   call with `timeout: 600000`: the call returns when the command ends, so
   there is nothing to wait for. One that reaches the limit is not stopped, the

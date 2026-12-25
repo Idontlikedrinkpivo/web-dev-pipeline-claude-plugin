@@ -549,6 +549,12 @@ def look(root: Path, stage: str = "", version: str = "", close: bool = False) ->
         fresh = [v for v in inspected("volume", loose, unread) if start and made(v) >= start]
         if fresh:
             words.append(f"безымянных томов, появившихся с начала итерации: {len(fresh)} — чьи, не видно; спросить пользователя")
+        # stopped instead of removed: at a stage's close it stays (its data may still be needed), but not in silence
+        halted = {c["proj"] for c in mine if c["kind"] == "test" and c["proof"] != "name" and c["id"] not in going}
+        halted -= {c["proj"] for c in mine if c["up"]} | theirs
+        if halted:
+            words.append("тестовый стенд остановлен, а не удалён: " + "; ".join(
+                f"{p} — ещё нужен в этой итерации: запустить; нет: docker compose -p {p} down -v --remove-orphans" for p in sorted(halted)))
         for c in mine:
             if c["id"] in going:   # its data goes with it
                 continue

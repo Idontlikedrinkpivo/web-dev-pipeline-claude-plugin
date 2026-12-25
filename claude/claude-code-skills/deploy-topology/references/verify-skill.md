@@ -76,9 +76,10 @@ add variables to it all the time — but the doctor runs before the next drive.
   run's output apart from the owner's: the report and results folders, the
   screenshot folder, any shared state (token caches, rate-limit records)
   and the environment variables or the copy that redirect them.
-- **Cleanup** — record which services were running before; stop only what
-  the run started, but leave the main test stand up: the next stages use it;
-  never remove the stand's volumes; never touch another
+- **Cleanup** — record which services were running before; remove only what
+  the run started, containers and their volumes (`docker rm -f -v`, a copy —
+  `docker compose -p <its project> down -v`), and leave none of it stopped; but leave
+  the main test stand up: the next stages use it; never remove its volumes; never touch another
   stand (dev, demo); stop every watcher; evidence stays. End by comparing
   the end state with the start, the main test stand aside.
 - **Traps** — every environment fault met so far, each with its symptom,

@@ -16,7 +16,8 @@ The «every-stage» section is printed after the stage's own.
   removes what the stage started; what it only shows is not removed by hand; its last line goes into the report (`pipeline` →
   `references/handover-check.md` → The stage's leftovers).
 - Each container left behind by `docker run` or `docker create` carries `--name <stand>-<what>` and both labels,
-  `dev-pipeline.project` and `dev-pipeline.stage`; a one-off one, `docker compose run` too, — `--rm`. The main test stand goes off only at the iteration's close.
+  `dev-pipeline.project` and `dev-pipeline.stage`; a one-off one, `docker compose run` too, — `--rm`. One whose work is over is
+  removed at once, `docker rm -f -v <name>`, never left stopped. The main test stand is removed only at the iteration's close.
 - A decision made or changed in the chat goes into its document before the stage closes (`pipeline` →
   `references/decision-changes.md`).
 - At a stage's input take the questions addressed to it (`doc-versioning/scripts/open_questions.py "$PWD" --for "<этап>"`),
